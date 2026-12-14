@@ -147,7 +147,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 2.6) {
                 MainActor.assumeIsolated {
-                    print("P1: \(AppModel.shared.editorWindow?.debugP1Info() ?? "-")")
+                    print("P1: \(AppModel.shared.editorWindow?.debugFrame() ?? "-") \(AppModel.shared.editorWindow?.debugP1Info() ?? "-")")
                     fflush(stdout)
                     exit(0)
                 }

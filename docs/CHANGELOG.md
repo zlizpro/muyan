@@ -4,6 +4,12 @@
 
 ## 2026-12-14
 
+### 热修复：新建/打开后编辑器窗口 0×0（看不见）
+- 根因：P0 顶栏 `header` 参与 Auto Layout 但未设 `translatesAutoresizingMaskIntoConstraints = false`，
+  autoresizing 生成的 0 尺寸约束与手动约束冲突，AppKit 把窗口宽度压成 0（进程在、窗口“打开”但不可见）
+- 修法：header 关闭 autoresizing 约束转换；内容根视图给定初始 frame
+- 验证：`P1 win=1280×880 content=1280×828 visible=true`；安装版打开示例窗口 1280×880 可见
+
 ### UI P1：侧栏行信息与预览工具条
 - 幻灯片侧栏行高 34，两行显示：`序号 标题` + `● 有备注 / 无备注`（备注徽标青色）
 - 预览区顶部新增状态条：`16:9 · 第 x/y 页 · ● 实时`，随翻页实时更新

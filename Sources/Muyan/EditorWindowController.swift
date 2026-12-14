@@ -318,9 +318,11 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         splitView.addSubview(left)
         splitView.addSubview(right)
 
-        let root = NSView()
+        let root = NSView(frame: window?.contentRect(forFrameRect: window?.frame ?? .zero) ?? .zero)
+        root.autoresizingMask = [.width, .height]
         window?.contentView = root
         let header = makeHeaderBar()
+        header.translatesAutoresizingMaskIntoConstraints = false
         headerBar = header
         splitView.translatesAutoresizingMaskIntoConstraints = false
         root.addSubview(header)
@@ -662,6 +664,10 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
 
     /// Smoke diagnostics: editor geometry (font/layout sanity).
     func debugStatus() -> String { statusLabel.stringValue }
+
+    func debugFrame() -> String {
+        "win=\(window?.frame ?? .zero) content=\(window?.contentView?.frame ?? .zero) visible=\(window?.isVisible ?? false)"
+    }
 
     func debugP1Info() -> String {
         "info=[\(previewInfo?.stringValue ?? "")] rowH=\(outlineTable?.rowHeight ?? -1) notes=\(lastSlideNotes.map { $0 ? 1 : 0 })"
