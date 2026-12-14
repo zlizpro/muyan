@@ -54,6 +54,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                         return "\(t.stringValue)@y\(Int(t.frame.origin.y))"
                                     }
                                     print("GENERAL_LABELS: " + labels.joined(separator: " | "))
+                                    let popups = first.subviews.compactMap { ($0 as? NSPopUpButton)?.itemTitles.joined(separator: "/") }
+                                    print("GENERAL_POPUPS: " + popups.joined(separator: "  ||  "))
                                 }
                             }
                             fflush(stdout)

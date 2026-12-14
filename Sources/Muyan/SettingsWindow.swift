@@ -85,13 +85,14 @@ final class SettingsWindowController: NSWindowController {
         row(L10n.t("默认换页动画", "Default transition"), trPopup)
 
         let snPopup = NSPopUpButton()
-        for s2 in ["c/t", "c", "h.v", "false"] { snPopup.addItem(withTitle: s2) }
-        if let i = ["c/t", "c", "h.v", "false"].firstIndex(of: SettingsStore.defaultSlideNumber) {
+        for opt in Self.slideNumberOptions { snPopup.addItem(withTitle: opt.label) }
+        if let i = Self.slideNumberOptions.firstIndex(where: { $0.value == SettingsStore.defaultSlideNumber }) {
             snPopup.selectItem(at: i)
         }
         snPopup.target = self
         snPopup.action = #selector(defaultSlideNumberChanged(_:))
         row(L10n.t("页码格式", "Slide number"), snPopup)
+        snPopup.toolTip = L10n.t("页码显示样式：\"3/6\" 表示第 3 页、共 6 页。", "Slide number style: \"3/6\" means slide 3 of 6.")
 
         let langPopup = NSPopUpButton()
         for l in L10n.Lang.allCases { langPopup.addItem(withTitle: l.label) }
@@ -266,6 +267,14 @@ final class SettingsWindowController: NSWindowController {
 
     // MARK: - general actions
 
+    /// Human-readable slide-number options (reveal values under the hood).
+    static let slideNumberOptions: [(label: String, value: String)] = [
+        (L10n.t("3/6 · 当前页 / 总页数", "3/6 · current / total"), "c/t"),
+        (L10n.t("3 · 仅当前页码", "3 · current slide only"), "c"),
+        (L10n.t("3.1 · 横向.纵向", "3.1 · horizontal.vertical"), "h.v"),
+        (L10n.t("不显示页码", "Hide slide numbers"), "false"),
+    ]
+
     @objc private func defaultThemeChanged(_ sender: NSPopUpButton) {
         let list = DeckTemplates.themes()
         if list.indices.contains(sender.indexOfSelectedItem) {
@@ -291,7 +300,9 @@ final class SettingsWindowController: NSWindowController {
     }
 
     @objc private func defaultSlideNumberChanged(_ sender: NSPopUpButton) {
-        SettingsStore.defaultSlideNumber = sender.titleOfSelectedItem ?? "c/t"
+        let opts = Self.slideNumberOptions
+        guard opts.indices.contains(sender.indexOfSelectedItem) else { return }
+        SettingsStore.defaultSlideNumber = opts[sender.indexOfSelectedItem].value
     }
 
     // MARK: - editor actions
