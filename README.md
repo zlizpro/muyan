@@ -40,6 +40,12 @@ bash Scripts/build_app.sh   # 打 .app 到 ~/Applications
 窗口顶部工具栏从左到右：**新建 · 打开 ｜ 主题 ▾ · 动画 ▾｜ 观众窗 · 演讲者窗**。
 主题/动画下拉对当前文档**即时生效**（只改 frontmatter，可撤销）；⌘⇧T 打开带实时预览的大面板。
 
+## 设置（⌘,）
+
+- **通用**：新幻灯片默认主题 / 默认换页动画 / 默认页码格式
+- **编辑器**：字号（实时生效）、自动保存开关
+- **主题管理**：内置 + 导入主题列表、导入 CSS…（可多选）、从 URL 下载、打开主题目录、删除导入主题、双击/按钮应用到当前文档
+
 ## 主题与动画
 
 **内置**：Reveal.js 4.3.1 官方全集 —— 11 套主题（beige/black/blood/league/moon/night/serif/simple/sky/solarized/white）+ 6 种换页动画（none/fade/slide/convex/concave/zoom），工具栏直接切换。
