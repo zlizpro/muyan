@@ -6,7 +6,7 @@ import WebKit
 /// Reveal.js preview (WKWebView). `⌘\` toggles the split.
 @MainActor
 final class EditorWindowController: NSWindowController {
-    private let textView = MarkdownTextView()
+    let textView = MarkdownTextView()
     private let scrollView = NSScrollView()
     private let preview = PreviewWebView()
     private var splitView: NSSplitView!
@@ -15,6 +15,8 @@ final class EditorWindowController: NSWindowController {
     private var selectionTask: Task<Void, Never>?
     private var previewSlideIndex = 0
     private var jumpOverride: Int?
+    /// Guards the toolbar popups while we programmatically sync them.
+    var isSyncingToolbar = false
     private var autosaveTask: Task<Void, Never>?
     private var banner: ConflictBanner?
 
@@ -25,7 +27,9 @@ final class EditorWindowController: NSWindowController {
             backing: .buffered, defer: false)
         window.title = "幕演 — 未打开文档"
         window.center()
+        window.toolbarStyle = .unified
         super.init(window: window)
+        window.toolbar = makeToolbar()
         watcher = FileWatcher(onEvent: {
             AppModel.shared.externalFileChanged()
         })
@@ -126,6 +130,7 @@ final class EditorWindowController: NSWindowController {
         textView.setSelectedRange(NSRange(location: 0, length: 0))
         renderToPreview()
         updateWindowTitle()
+        syncToolbarToDocument()
         startWatching()
     }
 
@@ -193,6 +198,7 @@ final class EditorWindowController: NSWindowController {
         let restored = min(max(0, caret + delta), newNS.length)
         textView.setSelectedRange(NSRange(location: restored, length: 0))
         save()
+        syncToolbarToDocument()
     }
 
     /// Replace the whole buffer through NSTextView's change/undo machinery

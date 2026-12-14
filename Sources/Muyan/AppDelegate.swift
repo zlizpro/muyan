@@ -37,6 +37,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
 
+        if let idxStr = ProcessInfo.processInfo.environment["SD_SMOKE_TOOLBAR"], let idx = Int(idxStr) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+                MainActor.assumeIsolated {
+                    let popup = EditorWindowController.toolbarThemePopup
+                    popup.selectItem(at: idx)
+                    AppModel.shared.editorWindow?.toolbarThemeChanged()
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                        MainActor.assumeIsolated {
+                            let t = AppModel.shared.editorWindow?.currentText() ?? ""
+                            print("TOOLBAR_THEME: " + t.components(separatedBy: "\n").prefix(3).joined(separator: " ⏎ "))
+                            fflush(stdout)
+                        }
+                    }
+                }
+            }
+        }
+
         if let theme = ProcessInfo.processInfo.environment["SD_SMOKE_THEME"] {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
                 MainActor.assumeIsolated {
@@ -76,6 +93,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if ProcessInfo.processInfo.environment["SD_SMOKE"] == "1" {
             DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
                 AppModel.shared.editorWindow?.smokeProbe { report in
+                    let items = AppModel.shared.editorWindow?.window?.toolbar?.items.map(\.itemIdentifier.rawValue) ?? []
+                    print("TOOLBAR: \(items)")
                     print("SMOKE_RESULT: \(report)")
                     fflush(stdout)
                     exit(0)

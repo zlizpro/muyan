@@ -1,6 +1,6 @@
 ---
 theme: black
-transition: zoom
+transition: 
 slideNumber: c/t
 ---
 

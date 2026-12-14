@@ -1,0 +1,155 @@
+import AppKit
+import Foundation
+
+/// The editor window's toolbar: primary actions + the two live dropdowns
+/// (theme / transition) that apply to the open document immediately.
+/// The ⌘⇧T sheet stays as the "with preview" route; the toolbar is the
+/// one-click route.
+extension EditorWindowController: NSToolbarDelegate {
+
+    static let toolbarThemePopup = NSPopUpButton(frame: NSRect(x: 0, y: 0, width: 118, height: 24), pullsDown: false)
+    static let toolbarTransitionPopup = NSPopUpButton(frame: NSRect(x: 0, y: 0, width: 108, height: 24), pullsDown: false)
+
+    func makeToolbar() -> NSToolbar {
+        let tb = NSToolbar(identifier: "MuyanEditorToolbar")
+        tb.delegate = self
+        tb.displayMode = .iconAndLabel
+        tb.allowsUserCustomization = false
+
+        let theme = Self.toolbarThemePopup
+        theme.removeAllItems()
+        for t in DeckTemplates.themes { theme.addItem(withTitle: t.title) }
+        theme.target = self
+        theme.action = #selector(toolbarThemeChanged)
+
+        let tr = Self.toolbarTransitionPopup
+        tr.removeAllItems()
+        for t in DeckTemplates.transitions { tr.addItem(withTitle: t.title) }
+        tr.target = self
+        tr.action = #selector(toolbarTransitionChanged)
+        return tb
+    }
+
+    func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
+        [.muyanNew, .muyanOpen, .space, .muyanTheme, .muyanTransition, .flexibleSpace, .muyanAudience, .muyanPresenter]
+    }
+
+    func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
+        toolbarDefaultItemIdentifiers(toolbar) + [.space, .flexibleSpace]
+    }
+
+    func toolbar(_ toolbar: NSToolbar,
+                 itemForItemIdentifier itemIdentifier: NSToolbarItem.Identifier,
+                 willBeInsertedIntoToolbar flag: Bool) -> NSToolbarItem? {
+        switch itemIdentifier {
+        case .muyanNew:
+            let item = NSToolbarItem(itemIdentifier: itemIdentifier)
+            item.label = "新建"
+            item.toolTip = "新建幻灯片（⌘N）"
+            item.image = NSImage(systemSymbolName: "doc.badge.plus", accessibilityDescription: "新建")
+            item.action = #selector(toolbarNewDeck)
+            item.target = self
+            return item
+
+        case .muyanOpen:
+            let item = NSToolbarItem(itemIdentifier: itemIdentifier)
+            item.label = "打开"
+            item.toolTip = "打开目录或 .md（⌘O）"
+            item.image = NSImage(systemSymbolName: "folder", accessibilityDescription: "打开")
+            item.action = #selector(toolbarOpen)
+            item.target = self
+            return item
+
+        case .muyanTheme:
+            let item = NSToolbarItem(itemIdentifier: itemIdentifier)
+            item.label = "主题"
+            item.toolTip = "切换主题（即时生效；⌘⇧T 预览版）"
+            item.view = Self.toolbarThemePopup
+            return item
+
+        case .muyanTransition:
+            let item = NSToolbarItem(itemIdentifier: itemIdentifier)
+            item.label = "动画"
+            item.toolTip = "切换换页动画"
+            item.view = Self.toolbarTransitionPopup
+            return item
+
+        case .muyanAudience:
+            let item = NSToolbarItem(itemIdentifier: itemIdentifier)
+            item.label = "观众窗"
+            item.toolTip = "全屏放映（⌘F）"
+            item.image = NSImage(systemSymbolName: "play.rectangle", accessibilityDescription: "观众窗")
+            item.action = #selector(toolbarAudience)
+            item.target = self
+            return item
+
+        case .muyanPresenter:
+            let item = NSToolbarItem(itemIdentifier: itemIdentifier)
+            item.label = "演讲者"
+            item.toolTip = "演讲者窗（⌘P）"
+            item.image = NSImage(systemSymbolName: "person.wave.2", accessibilityDescription: "演讲者窗")
+            item.action = #selector(toolbarPresenter)
+            item.target = self
+            return item
+
+        default:
+            return nil
+        }
+    }
+
+    // MARK: - actions
+
+    @objc func toolbarNewDeck() { AppModel.shared.presentNewDeck() }
+    @objc func toolbarOpen() { AppModel.shared.openFolder() }
+    @objc func toolbarAudience() { AppModel.shared.ensureAudienceWindow().showWindow(nil) }
+    @objc func toolbarPresenter() { AppModel.shared.ensurePresenterWindow().showWindow(nil) }
+
+    @objc func toolbarThemeChanged() {
+        guard !isSyncingToolbar else { return }
+        let i = Self.toolbarThemePopup.indexOfSelectedItem
+        guard DeckTemplates.themes.indices.contains(i) else { return }
+        applyTheme(theme: DeckTemplates.themes[i].id, transition: currentTransitionID())
+    }
+
+    @objc func toolbarTransitionChanged() {
+        guard !isSyncingToolbar else { return }
+        let i = Self.toolbarTransitionPopup.indexOfSelectedItem
+        guard DeckTemplates.transitions.indices.contains(i) else { return }
+        applyTheme(theme: currentThemeID(), transition: DeckTemplates.transitions[i].id)
+    }
+
+    // MARK: - state helpers
+
+    /// Reflect the open document's config in the dropdowns (no actions fired).
+    func syncToolbarToDocument() {
+        isSyncingToolbar = true
+        defer { isSyncingToolbar = false }
+        let theme = currentThemeID()
+        let tr = currentTransitionID()
+        if let i = DeckTemplates.themes.firstIndex(where: { $0.id == theme }) {
+            Self.toolbarThemePopup.selectItem(at: i)
+        }
+        if let i = DeckTemplates.transitions.firstIndex(where: { $0.id == tr }) {
+            Self.toolbarTransitionPopup.selectItem(at: i)
+        }
+    }
+
+    func currentThemeID() -> String {
+        let deck = MarkdownPipeline.render(text: textView.string)
+        return (deck.config["theme"]?.value as? String) ?? "black"
+    }
+
+    func currentTransitionID() -> String {
+        let deck = MarkdownPipeline.render(text: textView.string)
+        return (deck.config["transition"]?.value as? String) ?? "slide"
+    }
+}
+
+extension NSToolbarItem.Identifier {
+    static let muyanNew = NSToolbarItem.Identifier("muyan.new")
+    static let muyanOpen = NSToolbarItem.Identifier("muyan.open")
+    static let muyanTheme = NSToolbarItem.Identifier("muyan.theme")
+    static let muyanTransition = NSToolbarItem.Identifier("muyan.transition")
+    static let muyanAudience = NSToolbarItem.Identifier("muyan.audience")
+    static let muyanPresenter = NSToolbarItem.Identifier("muyan.presenter")
+}
