@@ -4,6 +4,11 @@
 
 ## 2026-12-14
 
+### 设置中心：外观模式移到通用页第一行
+- 设置 ⌘, → 通用 最上方即「外观」下拉：跟随系统 / 白天（浅色）/ 黑夜（深色），持久化到 `muyan.appearance`
+- 同步联动 `NSApp.appearance` 与编辑器纸面、顶栏/侧栏/预览舞台配色
+- 验证：AX 读取首个下拉值为当前外观，选项含三项
+
 ### 修复：黑夜模式下演讲者 HUD 面板发白、备注看不清
 - 根因：HUD 用 `NSColor.windowBackgroundColor.cgColor` 给 layer 设背景，**cgColor 在赋值时快照当前外观**，深色模式下仍是浅色底，白字不可读
 - 修法：`viewDidChangeEffectiveAppearance` 里用 `performAsCurrentDrawingAppearance` 重算 layer 背景与下一页边框；备注文字改 `.labelColor`

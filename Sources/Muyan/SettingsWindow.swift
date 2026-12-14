@@ -72,6 +72,16 @@ final class SettingsWindowController: NSWindowController {
             y -= 42
         }
 
+        // Day / night first: it's the most-changed preference.
+        let appearancePopup = NSPopUpButton()
+        for m in Self.appearanceOptions { appearancePopup.addItem(withTitle: m.label) }
+        if let i = Self.appearanceOptions.firstIndex(where: { $0.id == SettingsStore.appearance }) {
+            appearancePopup.selectItem(at: i)
+        }
+        appearancePopup.target = self
+        appearancePopup.action = #selector(appearanceChanged(_:))
+        row(L10n.t("外观", "Appearance"), appearancePopup)
+
         let themePopup = NSPopUpButton()
         for t in DeckTemplates.themes() { themePopup.addItem(withTitle: DeckTemplates.label(for: t)) }
         if let i = DeckTemplates.themes().firstIndex(where: { $0.id == SettingsStore.defaultTheme }) {
@@ -108,15 +118,6 @@ final class SettingsWindowController: NSWindowController {
         langPopup.target = self
         langPopup.action = #selector(languageChanged(_:))
         row(L10n.t("语言", "Language"), langPopup)
-
-        let appearancePopup = NSPopUpButton()
-        for m in Self.appearanceOptions { appearancePopup.addItem(withTitle: m.label) }
-        if let i = Self.appearanceOptions.firstIndex(where: { $0.id == SettingsStore.appearance }) {
-            appearancePopup.selectItem(at: i)
-        }
-        appearancePopup.target = self
-        appearancePopup.action = #selector(appearanceChanged(_:))
-        row(L10n.t("外观", "Appearance"), appearancePopup)
 
         let hint = NSTextField(labelWithString: L10n.t("新建幻灯片时生效；已有文件仍以各自的 frontmatter 为准。", "Applies to new decks; existing files keep their own frontmatter."))
         hint.font = .systemFont(ofSize: 11)
