@@ -17,6 +17,8 @@ Sources/
     ├── PreviewWebView.swift                 内嵌 Reveal 的 WKWebView + 资产定位
     ├── EditorWindowController.swift          分栏编辑窗（NSTextView + 预览 + 冲突提示条）
     ├── PresenterWindows.swift               观众窗（全屏）+ 演讲者窗（备注/计时器/导航）
+    ├── DeckTemplates.swift                 起步模板 + 11 主题/6 动画清单
+    ├── NewDeckSheet.swift                  新建面板（模板/主题色卡/实时预览）
     ├── MarkdownTextView.swift               编辑器控件
     ├── MarkdownHighlighter.swift            md 语法高亮（MiaoYan 性能分级思路）
     └── FileWatcher.swift                    FSEvents 目录级监听（300ms 防抖）
@@ -37,6 +39,7 @@ bash Scripts/build_app.sh   # 打 .app 到 ~/Applications
 
 | 键 | 作用 |
 |---|---|
+| ⌘N | 新建幻灯片（选模板/主题/动画，实时预览） |
 | ⌘O / ⌘S | 打开目录 / 保存 |
 | ⌘\ | 切换分栏 |
 | ⌘. | 焦点到预览（翻页） |

@@ -45,6 +45,7 @@ final class AppModel {
 
     var document: Document?
     var editorWindow: EditorWindowController?
+    private var newDeckSheet: NewDeckSheet?
     var audienceWindow: AudienceWindowController?
     var presenterWindow: PresenterWindowController?
 
@@ -115,6 +116,18 @@ final class AppModel {
 
     func save() {
         document?.save()
+    }
+
+    // MARK: - new deck
+
+    func presentNewDeck() {
+        guard let host = editorWindow?.window else { return }
+        let sheet = NewDeckSheet()
+        newDeckSheet = sheet
+        sheet.present(from: host) { [weak self] url in
+            self?.newDeckSheet = nil
+            self?.openPath(url.path)
+        }
     }
 
     // MARK: - external changes (FSEvents)

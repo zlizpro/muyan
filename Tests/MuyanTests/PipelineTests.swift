@@ -98,6 +98,23 @@ final class PipelineTests: XCTestCase {
         XCTAssertEqual(MarkdownPipeline.slideIndex(forUTF16Offset: ns.length, in: md), 2)
     }
 
+    func testDeckTemplates() {
+        // every template stamps the chosen config and renders
+        for t in DeckTemplates.all {
+            let md = t.build("moon", "fade")
+            XCTAssertTrue(md.contains("theme: moon"), t.id)
+            XCTAssertTrue(md.contains("transition: fade"), t.id)
+            XCTAssertGreaterThanOrEqual(MarkdownPipeline.render(text: md).slides.count, 1, t.id)
+        }
+        // 经典结构 = 5 slides
+        let classic = DeckTemplates.all.first { $0.id == "classic" }!
+        XCTAssertEqual(MarkdownPipeline.render(text: classic.build("black", "slide")).slides.count, 5)
+        // preview text renders one slide, config applied
+        let deck = MarkdownPipeline.render(text: DeckTemplates.previewText(theme: "night", transition: "zoom"))
+        XCTAssertEqual(deck.slides.count, 1)
+        XCTAssertTrue(deck.slides[0].html.contains("<h1"))
+    }
+
     func testEmptySlidesSkipped() {
         let md = "页一\n\n---\n\n---\n\n页二\n"
         let deck = MarkdownPipeline.render(text: md)

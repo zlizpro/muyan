@@ -37,6 +37,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
 
+        if ProcessInfo.processInfo.environment["SD_SMOKE_NEWDECK"] == "1" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                MainActor.assumeIsolated {
+                    AppModel.shared.presentNewDeck()
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
+                        MainActor.assumeIsolated {
+                            let sheetAttached = AppModel.shared.editorWindow?.window?.attachedSheet != nil
+                            print("NEWDECK_SHEET: attached=\(sheetAttached) windows=\(NSApplication.shared.windows.map(\.title))")
+                            fflush(stdout)
+                            exit(0)
+                        }
+                    }
+                }
+            }
+        }
+
         if let needle = ProcessInfo.processInfo.environment["SD_SMOKE_CURSOR"] {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                 MainActor.assumeIsolated {
@@ -87,6 +103,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         mainMenu.addItem(fileItem)
         let fileMenu = NSMenu(title: "文件")
         fileItem.submenu = fileMenu
+        let newItem = fileMenu.addItem(withTitle: "新建幻灯片…", action: #selector(newDeck), keyEquivalent: "n")
+        newItem.target = self
+        fileMenu.addItem(.separator())
         let openItem = fileMenu.addItem(withTitle: "打开目录…", action: #selector(openFolder), keyEquivalent: "o")
         openItem.target = self
         fileMenu.addItem(.separator())
@@ -128,6 +147,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     // MARK: - actions
 
+    @objc func newDeck() { AppModel.shared.presentNewDeck() }
     @objc func openFolder() { AppModel.shared.openFolder() }
     @objc func save() { AppModel.shared.save() }
     @objc func reload() { AppModel.shared.reloadAll() }
