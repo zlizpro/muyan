@@ -31,13 +31,18 @@ enum MarkdownHighlighter {
     static func apply(to textView: MarkdownTextView) {
         guard let storage = textView.textStorage else { return }
         let fullRange = NSRange(location: 0, length: storage.string.utf16.count)
+        let baseFont = textView.font ?? NSFont.monospacedSystemFont(ofSize: 13, weight: .regular)
+        let headingFont = baseFont.withWeight(.bold)
+
         storage.beginEditing()
         storage.removeAttribute(.foregroundColor, range: fullRange)
-        storage.removeAttribute(.font, range: fullRange)
+        // NEVER remove the font attribute: with none set, NSTextView falls
+        // back to the system proportional font and the editor loses its
+        // monospace look (looked like the editor "took on the theme").
+        storage.addAttribute(.font, value: baseFont, range: fullRange)
 
         let plain = storage.string as NSString
         let fullText = plain.substring(with: fullRange)
-        let baseFont = textView.font ?? NSFont.monospacedSystemFont(ofSize: 13, weight: .regular)
 
         // frontmatter region: file starts with ---, until the closing ---
         if fullText.hasPrefix("---\n") || fullText == "---" {
@@ -61,7 +66,8 @@ enum MarkdownHighlighter {
             }
         }
 
-        applyPattern(heading, storage: storage, range: fullRange, color: colors[0])
+        applyPattern(heading, storage: storage, range: fullRange,
+                     color: colors[0], font: headingFont)
         applyPattern(separator, storage: storage, range: fullRange, color: colors[3])
         applyPattern(comment, storage: storage, range: fullRange, color: colors[2])
         if fullText.utf8.count < 500_000 {

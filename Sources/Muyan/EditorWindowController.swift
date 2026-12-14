@@ -50,6 +50,7 @@ final class EditorWindowController: NSWindowController {
         textView.textContainer?.widthTracksTextView = true
         textView.autoresizingMask = [.width]
         textView.font = NSFont.monospacedSystemFont(ofSize: 13, weight: .regular)
+        textView.textContainerInset = NSSize(width: 12, height: 14)
         textView.backgroundColor = NSColor(red: 0.07, green: 0.08, blue: 0.1, alpha: 1)
         textView.textColor = NSColor(white: 0.85, alpha: 1)
         textView.insertionPointColor = .white
@@ -175,6 +176,13 @@ final class EditorWindowController: NSWindowController {
     }
 
     func currentText() -> String { textView.string }
+
+    /// Smoke diagnostics: editor geometry (font/layout sanity).
+    func debugLayoutInfo() -> String {
+        let clip = scrollView.contentView
+        let frames = splitView.subviews.map { "[\(Int($0.frame.origin.x)),\(Int($0.frame.width))]" }.joined()
+        return "origin=\(Int(clip.bounds.origin.x)),\(Int(clip.bounds.origin.y)) inset=\(textView.textContainerInset) split=\(frames) win=\(Int(window?.frame.width ?? 0))"
+    }
 
     /// Apply theme/transition to the open document — frontmatter only,
     /// body untouched. Reuses the normal edit pipeline (undo, autosave).

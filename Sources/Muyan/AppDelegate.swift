@@ -93,6 +93,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if ProcessInfo.processInfo.environment["SD_SMOKE"] == "1" {
             DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
                 AppModel.shared.editorWindow?.smokeProbe { report in
+                    if let tv = AppModel.shared.editorWindow?.textView, let ts = tv.textStorage {
+                        var fonts: [String] = []
+                        for idx in [10, 40, 90] where idx < ts.length {
+                            let f = ts.attribute(.font, at: idx, effectiveRange: nil) as? NSFont
+                            fonts.append("\(f?.fontName ?? "nil")@\(Int(f?.pointSize ?? 0))")
+                        }
+                        print("EDITOR_LAYOUT: " + (AppModel.shared.editorWindow?.debugLayoutInfo() ?? "nil"))
+                    print("EDITOR_FONTS: \(fonts) default=\(tv.font?.fontName ?? "nil")@\(Int(tv.font?.pointSize ?? 0))")
+                    }
                     let items = AppModel.shared.editorWindow?.window?.toolbar?.items.map(\.itemIdentifier.rawValue) ?? []
                     print("TOOLBAR: \(items)")
                     print("SMOKE_RESULT: \(report)")

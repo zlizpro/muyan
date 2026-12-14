@@ -1,6 +1,6 @@
 ---
-theme: black
-transition: 
+theme: solarized
+transition: slide
 slideNumber: c/t
 ---
 
