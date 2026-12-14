@@ -4,6 +4,11 @@
 
 ## 2026-12-14
 
+### 修复：多屏放映时本机屏黑屏
+- 原因：macOS 关闭「显示器各自拥有单独空间」时，窗口进原生全屏（toggleFullScreen）会把另一块屏一起压黑
+- 方案：观众窗改为**无边框铺满副屏**（borderless + level mainMenu+1 + ignoresMouseEvents），不进全屏 Space；本机屏保持桌面，演讲者窗可见且保持 key 接收方向键
+- 细节：光标只在观众屏隐藏（CGDisplayHideCursor 按 displayID），本机鼠标照常；结束演讲恢复窗口样式与光标（验证 borderless/ignoresMouse=true/key=演讲者窗，本机屏实拍无黑屏）
+
 ### 演示细节：回到最后一页 + 下一页缩略图
 - 结束演讲时把编辑器定位到演讲者停留的那一页（光标 + 预览一起跳，`jumpToSlide`）——验证讲者停第 4 页、结束后 caretSlide=3
 - 演讲者窗新增「下一页预览」实时缩略图：第二个 PreviewWebView 加载同一 deck 并随翻页 `goToSlide(next)`，末页钳制在最后一页（NEXT 探针 0→1、2→3、5→5）

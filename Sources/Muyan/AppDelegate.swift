@@ -76,7 +76,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             DispatchQueue.main.asyncAfter(deadline: .now() + 2.8) {
                 MainActor.assumeIsolated {
                     let titles = NSApp.windows.filter { $0.isVisible }.map(\.title)
+                    let aud = AppModel.shared.audienceWindow?.window
+                    let style = aud?.styleMask.contains(.borderless) == true ? "borderless" : "native"
                     print("PRESENT_ON: presenting=\(AppModel.shared.isPresenting) windows=\(titles) page=\(AppModel.shared.presenterWindow?.debugInfo() ?? "nil")")
+                    print("AUDIENCE_STYLE: \(style) ignoresMouse=\(aud?.ignoresMouseEvents ?? false) level=\(aud?.level.rawValue ?? -1) key=\(NSApp.keyWindow?.title ?? "nil")")
                 }
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 3.2) {

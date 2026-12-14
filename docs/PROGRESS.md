@@ -63,6 +63,7 @@
 | 演示 | 统一退出（Esc/按钮/关窗） | ✅ | PRESENT_OFF 回到编辑器 |
 | 演示 | 结束后回到最后讲的那一页 | ✅ | 讲者停第 4 页，结束后 caretSlide=3 |
 | 演示 | 演讲者窗下一页实时缩略图 | ✅ | NEXT@0=[1,0]、NEXT@2=[3,0]、末页钳制 [5,0] |
+| 演示 | 多屏不黑屏（观众窗无边框伪全屏） | ✅ | borderless/ignoresMouse=true，本机屏实拍演讲者窗可见 |
 | 预览 | Reveal 4.3.1 内嵌渲染，零 CDN | ✅ | SMOKE scripts 列表 |
 | 预览 | 光标跟随（编辑哪页显示哪页） | ✅ | cur 探针 3 场景 |
 | 预览 | 公式（KaTeX 本地）/ 代码高亮 / 表格 / 删除线 | ✅ | katexCount/hljsClasses/tableCount |

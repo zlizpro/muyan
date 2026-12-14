@@ -187,6 +187,8 @@ final class AppModel {
                 p.setFrame(Self.centeredFrame(for: p, on: s), display: true)
             }
             ensureAudienceWindow().present(on: audienceScreen)
+            // Keep the presenter window key so arrow keys keep driving the talk.
+            pres.window?.makeKeyAndOrderFront(nil)
         } else {
             if let p = pres.window, let s = NSScreen.main {
                 p.setFrame(s.visibleFrame.insetBy(dx: 24, dy: 24), display: true)
@@ -213,6 +215,7 @@ final class AppModel {
             NSEvent.removeMonitor(monitor)
             escMonitor = nil
         }
+        audienceWindow?.leavePresentationStyle()
         audienceWindow?.close()
         presenterWindow?.close()
         // Resume editing exactly where the talk ended.

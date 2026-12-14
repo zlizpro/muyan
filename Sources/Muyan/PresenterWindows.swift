@@ -32,16 +32,54 @@ final class AudienceWindowController: NSWindowController, NSWindowDelegate {
 
     override func showWindow(_ sender: Any?) {
         super.showWindow(sender)
-        window?.toggleFullScreen(nil)
+        // Manual open: fill the window's current screen without entering a
+        // native fullscreen Space (that blacks out the other display when
+        // "Displays have separate Spaces" is off).
+        if let screen = window?.screen ?? NSScreen.main {
+            present(on: screen)
+        }
     }
 
-    /// Start on a specific display (called by startPresentation so the deck
-    /// lands on the projector, not the built-in screen).
+    /// Fill a whole display, borderless and click-through, so the presenter
+    /// window on the other screen stays visible and keeps keyboard focus.
     func present(on screen: NSScreen) {
-        if let window {
-            window.setFrame(screen.frame, display: false)
+        guard let window else { return }
+        window.styleMask = [.borderless]
+        window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        window.level = .mainMenu + 1
+        window.ignoresMouseEvents = true
+        window.setFrame(screen.frame, display: true)
+        window.orderFrontRegardless()
+        presentationScreen = screen
+        hideCursor(on: screen)
+    }
+
+    /// Restore a normal window so the controller can be reused later.
+    func leavePresentationStyle() {
+        guard let window else { return }
+        window.styleMask = [.titled, .closable, .resizable, .fullSizeContentView]
+        window.level = .normal
+        window.ignoresMouseEvents = false
+        window.collectionBehavior = [.managed]
+        showCursor()
+    }
+
+    private var presentationScreen: NSScreen?
+
+    private func displayID(_ screen: NSScreen) -> CGDirectDisplayID? {
+        (screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value
+    }
+
+    /// Only the projector display hides the pointer; the laptop keeps it.
+    private func hideCursor(on screen: NSScreen) {
+        if let id = displayID(screen) { CGDisplayHideCursor(id) }
+    }
+
+    private func showCursor() {
+        if let screen = presentationScreen, let id = displayID(screen) {
+            CGDisplayShowCursor(id)
         }
-        showWindow(nil)
+        presentationScreen = nil
     }
 
     func windowWillClose(_ notification: Notification) {

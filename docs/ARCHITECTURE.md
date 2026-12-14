@@ -85,6 +85,7 @@ graph TD
 15. **最近/模板**：UserDefaults `muyan.recentFiles` + 菜单代理动态生成；模板扫描 App Support/Muyan/templates
 16. **演示模式**：`startPresentation()` 统一编排（屏幕分配/单屏降级/Esc 监听）；`endPresentation()` 关窗回编辑器，窗口关闭回调兜底；结束时 `jumpToSlide(讲者当前页)`
 17. **下一页缩略图**：演讲者窗内第二个 PreviewWebView 载同一 deck，`nextTargetIndex()` 随翻页 goTo（末页钳制）
+18. **观众窗放映形态**：borderless + 铺满副屏 + level mainMenu+1 + 忽略鼠标（不进原生全屏 Space，避免另一屏被压黑）；仅在该 displayID 隐藏光标
 
 ## 固定决策（不要回退）
 
