@@ -39,6 +39,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
 
+        if ProcessInfo.processInfo.environment["SD_SMOKE_PRESENT5"] == "1" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) {
+                MainActor.assumeIsolated { AppModel.shared.startPresentation() }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.4) {
+                MainActor.assumeIsolated {
+                    print("TOOLBAR_START: label=\(AppModel.shared.editorWindow?.presentToolbarItem?.label ?? "nil") presenting=\(AppModel.shared.isPresenting)")
+                    AppModel.shared.editorWindow?.toolbarPresent()
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.8) {
+                MainActor.assumeIsolated {
+                    let titles = NSApp.windows.filter { $0.isVisible }.map(\.title)
+                    print("TOOLBAR_END: label=\(AppModel.shared.editorWindow?.presentToolbarItem?.label ?? "nil") presenting=\(AppModel.shared.isPresenting) windows=\(titles)")
+                    fflush(stdout)
+                    exit(0)
+                }
+            }
+        }
+
         if ProcessInfo.processInfo.environment["SD_SMOKE_PRESENT4"] == "1" {
             UserDefaults.standard.removeObject(forKey: "muyan.presenterFill")
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) {

@@ -30,6 +30,7 @@ final class EditorWindowController: NSWindowController {
     private var outlineVisible = true
     private var focusMode = false
     private var savedSplitPosition: CGFloat = 576
+    var presentToolbarItem: NSToolbarItem?
     /// Guards the toolbar popups while we programmatically sync them.
     var isSyncingToolbar = false
     private var autosaveTask: Task<Void, Never>?
@@ -152,6 +153,9 @@ final class EditorWindowController: NSWindowController {
         preview.configure()
         preview.onSourceClick = { [weak self] line, _, slide in
             self?.jumpToSourceLine(line, slide: slide)
+        }
+        AppModel.shared.onPresentationChange = { [weak self] presenting in
+            self?.updatePresentItem(presenting: presenting)
         }
 
         splitView = NSSplitView()

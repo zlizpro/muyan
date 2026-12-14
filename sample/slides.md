@@ -18,7 +18,7 @@ slideNumber: c/t
 
 - FSEvents 目录监听
 - cmark-gfm 原生转 HTML
-- `Reveal.slide(h, v)` 同步双窗
+- `Reveal.slide(h, v)` 同步双窗显示
 
 <!-- 备注：这页现场演示——在左边把 300ms 改成 500ms -->
 

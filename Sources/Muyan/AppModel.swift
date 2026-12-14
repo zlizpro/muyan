@@ -161,6 +161,8 @@ final class AppModel {
     // MARK: - presentation mode (one action)
 
     private(set) var isPresenting = false
+    /// Called whenever presentation mode starts or ends (toolbar state).
+    var onPresentationChange: ((Bool) -> Void)?
     private var escMonitor: Any?
     private var presenterScreen: NSScreen?
     private var lastPresentedIndex = 0
@@ -174,6 +176,7 @@ final class AppModel {
             return
         }
         isPresenting = true
+        onPresentationChange?(true)
 
         var screens = NSScreen.screens
         // Test hook: force the single-display path on a multi-monitor Mac.
@@ -223,6 +226,7 @@ final class AppModel {
         guard isPresenting else { return }
         let lastSlide = max(lastPresentedIndex, presenterWindow?.currentIndex ?? 0)
         isPresenting = false
+        onPresentationChange?(false)
         if let monitor = escMonitor {
             NSEvent.removeMonitor(monitor)
             escMonitor = nil
@@ -278,6 +282,7 @@ final class AppModel {
     /// Nothing left on screen: quietly restore the editor (no extra closes).
     private func finishPresentation() {
         isPresenting = false
+        onPresentationChange?(false)
         if let monitor = escMonitor {
             NSEvent.removeMonitor(monitor)
             escMonitor = nil

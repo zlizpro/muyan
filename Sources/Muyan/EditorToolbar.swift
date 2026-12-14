@@ -15,6 +15,7 @@ extension EditorWindowController: NSToolbarDelegate {
         tb.delegate = self
         tb.displayMode = .iconAndLabel
         tb.allowsUserCustomization = false
+        tb.displayMode = .iconAndLabel
 
         let theme = Self.toolbarThemePopup
         theme.removeAllItems()
@@ -77,10 +78,12 @@ extension EditorWindowController: NSToolbarDelegate {
         case .muyanPresent:
             let item = NSToolbarItem(itemIdentifier: itemIdentifier)
             item.label = L10n.t("开始演讲", "Present")
-            item.toolTip = L10n.t("一键开始演讲：观众窗全屏 + 演讲者窗（⌘⏎）", "Start presenting: fullscreen audience + presenter window (⌘⏎)")
+            item.toolTip = L10n.t("开始 / 结束演讲（⌘⏎ 开始，Esc 结束）", "Start / end the talk (⌘⏎ start, Esc end)")
             item.image = NSImage(systemSymbolName: "play.rectangle.fill", accessibilityDescription: L10n.t("开始演讲", "Present"))
             item.action = #selector(toolbarPresent)
             item.target = self
+            presentToolbarItem = item
+            updatePresentItem(presenting: AppModel.shared.isPresenting)
             return item
 
         case .muyanAudience:
@@ -110,7 +113,25 @@ extension EditorWindowController: NSToolbarDelegate {
 
     @objc func toolbarNewDeck() { AppModel.shared.presentNewDeck() }
     @objc func toolbarOpen() { AppModel.shared.openFolder() }
-    @objc func toolbarPresent() { AppModel.shared.startPresentation() }
+    @objc func toolbarPresent() {
+        // One control for both directions: from the editor you can always
+        // end the talk without hunting for the presenter window.
+        if AppModel.shared.isPresenting {
+            AppModel.shared.endPresentation()
+        } else {
+            AppModel.shared.startPresentation()
+        }
+    }
+
+    func updatePresentItem(presenting: Bool) {
+        guard let item = presentToolbarItem else { return }
+        item.label = presenting ? L10n.t("结束演讲", "End Talk") : L10n.t("开始演讲", "Present")
+        item.image = NSImage(systemSymbolName: presenting ? "stop.circle.fill" : "play.rectangle.fill",
+                             accessibilityDescription: item.label)
+        item.toolTip = presenting
+            ? L10n.t("结束演讲并回到编辑器（Esc）", "End the talk and return to the editor (Esc)")
+            : L10n.t("一键开始演讲：观众窗全屏 + 演讲者窗（⌘⏎）", "Start presenting: fullscreen audience + presenter window (⌘⏎)")
+    }
     @objc func toolbarAudience() { AppModel.shared.ensureAudienceWindow().showWindow(nil) }
     @objc func toolbarPresenter() { AppModel.shared.ensurePresenterWindow().showWindow(nil) }
 
