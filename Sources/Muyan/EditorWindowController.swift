@@ -448,14 +448,17 @@ final class EditorWindowController: NSWindowController {
             outlineWidth?.constant = 0
         }
 
-        if hud == nil, let content = window?.contentView {
+        if hud == nil, let host = preview.superview {
+            // Host the HUD inside the preview pane: NSSplitView lays out its
+            // own panes directly, so a subview added to the split view gets
+            // stretched and its constraints are ignored.
             let panel = PresentationHUD()
             panel.translatesAutoresizingMaskIntoConstraints = false
-            content.addSubview(panel, positioned: .above, relativeTo: nil)
+            host.addSubview(panel, positioned: .above, relativeTo: nil)
             NSLayoutConstraint.activate([
-                panel.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -16),
-                panel.topAnchor.constraint(equalTo: content.topAnchor, constant: 16),
-                panel.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -16),
+                panel.trailingAnchor.constraint(equalTo: host.trailingAnchor, constant: -16),
+                panel.topAnchor.constraint(equalTo: host.topAnchor, constant: 16),
+                panel.bottomAnchor.constraint(equalTo: host.bottomAnchor, constant: -16),
                 panel.widthAnchor.constraint(equalToConstant: 368),
             ])
             panel.onPrev = { [weak self] in
@@ -527,6 +530,8 @@ final class EditorWindowController: NSWindowController {
     }
 
     func debugSetHUDNote(_ text: String) { hud?.debugSetNote(text) }
+
+    func debugHUDNotes() -> String { hud?.debugNotesInfo() ?? "no-hud" }
 
     func debugMovePreview(to index: Int) {
         preview.evaluateJavaScript("Reveal.slide(\(index))", completionHandler: nil)

@@ -48,13 +48,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 MainActor.assumeIsolated {
                     let presenterVisible = AppModel.shared.presenterWindow?.window?.isVisible ?? false
                     let aud = AppModel.shared.audienceWindow?.window
-                    print("INTEGRATED_ON: \(AppModel.shared.editorWindow?.debugHUDInfo() ?? "nil") presenterVisible=\(presenterVisible) audienceMask=\(Int(aud?.styleMask.rawValue ?? 0))")
+                    print("INTEGRATED_ON: \(AppModel.shared.editorWindow?.debugHUDInfo() ?? "nil") presenterVisible=\(presenterVisible) audienceMask=\(Int(aud?.styleMask.rawValue ?? 0)) notes[\(AppModel.shared.editorWindow?.debugHUDNotes() ?? "-")]")
                     AppModel.shared.editorWindow?.debugMovePreview(to: 3)
                 }
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 3.8) {
                 MainActor.assumeIsolated {
-                    print("INTEGRATED_NAV: \(AppModel.shared.editorWindow?.debugHUDInfo() ?? "nil")")
+                    print("INTEGRATED_NAV: \(AppModel.shared.editorWindow?.debugHUDInfo() ?? "nil") notes[\(AppModel.shared.editorWindow?.debugHUDNotes() ?? "-")]")
                     AppModel.shared.editorWindow?.debugSetHUDNote("HUD-NOTE 测试")
                 }
             }

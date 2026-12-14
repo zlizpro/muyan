@@ -51,11 +51,29 @@ final class PresentationHUD: NSVisualEffectView, NSTextViewDelegate {
         notes.isHorizontallyResizable = false
         notes.textContainer?.widthTracksTextView = true
         notes.delegate = self
+        notes.textColor = .labelColor
+        // Fixed-width writing column: the panel is 368 wide, 24 pt of
+        // padding, so the notes column is 344. Without pinning the width the
+        // text view's container grows past the scroll view and the text
+        // appears to be missing.
+        let notesWidth: CGFloat = 344
+        notes.minSize = NSSize(width: notesWidth, height: 190)
+        notes.maxSize = NSSize(width: notesWidth, height: CGFloat.greatestFiniteMagnitude)
+        notes.frame = NSRect(x: 0, y: 0, width: notesWidth, height: 190)
+        notes.isHorizontallyResizable = false
+        notes.textContainer?.containerSize = NSSize(width: notesWidth, height: CGFloat.greatestFiniteMagnitude)
+        notes.textContainer?.widthTracksTextView = true
         let notesScroll = NSScrollView()
         notesScroll.documentView = notes
         notesScroll.hasVerticalScroller = true
-        notesScroll.drawsBackground = false
+        notesScroll.drawsBackground = true
+        notesScroll.backgroundColor = .textBackgroundColor
         notesScroll.borderType = .noBorder
+        notesScroll.wantsLayer = true
+        notesScroll.layer?.borderWidth = 1
+        notesScroll.layer?.borderColor = NSColor.separatorColor.cgColor
+        notesScroll.layer?.cornerRadius = 6
+        notesScroll.layer?.masksToBounds = true
 
         let nextTitle = NSTextField(labelWithString: L10n.t("下一页", "Next slide"))
         nextTitle.font = .systemFont(ofSize: 11, weight: .semibold)
@@ -145,6 +163,11 @@ final class PresentationHUD: NSVisualEffectView, NSTextViewDelegate {
     }
 
     func focusNotes() { window?.makeFirstResponder(notes) }
+
+    func debugNotesInfo() -> String {
+        let scroll = notes.enclosingScrollView
+        return "notesLen=\(notes.string.count) notesW=\(Int(notes.frame.width)) scrollW=\(Int(scroll?.frame.width ?? -1)) hudW=\(Int(frame.width)) hudH=\(Int(frame.height))"
+    }
 
     func debugSetNote(_ text: String) {
         notes.string = text
