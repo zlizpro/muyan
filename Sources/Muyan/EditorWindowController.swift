@@ -244,7 +244,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         left.addSubview(scroll)
 
         // Breadcrumb row: file identity + save state (mockup parity).
-        let front = NSView()
+        let front = ZoomHeaderView()
         front.wantsLayer = true
         front.translatesAutoresizingMaskIntoConstraints = false
         let chips = NSTextField(labelWithString: "📄")
@@ -434,7 +434,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     // MARK: - view modes & header
 
     private func makeHeaderBar() -> NSView {
-        let bar = NSView()
+        let bar = ZoomHeaderView()
         bar.wantsLayer = true
 
         let title = NSTextField(labelWithString: "")
@@ -2191,5 +2191,18 @@ final class SlideThumbCell: NSTableCellView {
         titleLabel.textColor = .labelColor
         subLabel.stringValue = hasNote ? "● " + L10n.t("有备注", "Has notes") : L10n.t("无备注", "No notes")
         subLabel.textColor = hasNote ? .systemTeal : .tertiaryLabelColor
+    }
+}
+
+
+/// Empty chrome area of the top bars: double-click zooms / unzooms the window,
+/// like a native macOS title bar.
+final class ZoomHeaderView: NSView {
+    override func mouseDown(with event: NSEvent) {
+        if event.clickCount == 2 {
+            window?.zoom(nil)
+            return
+        }
+        super.mouseDown(with: event)
     }
 }
