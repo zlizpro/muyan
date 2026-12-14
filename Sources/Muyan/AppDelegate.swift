@@ -141,6 +141,40 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
 
+        if ProcessInfo.processInfo.environment["SD_SMOKE_MODES"] == "1" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) {
+                MainActor.assumeIsolated { AppModel.shared.openPath(URL(fileURLWithPath: "sample/slides.md").path) }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) {
+                MainActor.assumeIsolated {
+                    let ed = AppModel.shared.editorWindow
+                    print("MODES_SPLIT: \(ed?.debugModeInfo() ?? "-")")
+                    ed?.setEditorMode(.edit)
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.8) {
+                MainActor.assumeIsolated {
+                    let ed = AppModel.shared.editorWindow
+                    print("MODES_EDIT: \(ed?.debugModeInfo() ?? "-")")
+                    ed?.setEditorMode(.preview)
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.4) {
+                MainActor.assumeIsolated {
+                    let ed = AppModel.shared.editorWindow
+                    print("MODES_PREVIEW: \(ed?.debugModeInfo() ?? "-")")
+                    ed?.setEditorMode(.split)
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4.0) {
+                MainActor.assumeIsolated {
+                    print("MODES_BACK: \(AppModel.shared.editorWindow?.debugModeInfo() ?? "-")")
+                    fflush(stdout)
+                    exit(0)
+                }
+            }
+        }
+
         if ProcessInfo.processInfo.environment["SD_SMOKE_TEMPLATES"] == "1" {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
                 MainActor.assumeIsolated {

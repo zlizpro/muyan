@@ -46,6 +46,18 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     private var savedSplitX: CGFloat = 576
     private var savedOutlineVisible = true
     private var previewPane: NSView?
+    private var leftPane: NSView?
+    private var headerBar: NSView?
+    private var modeControl: NSSegmentedControl?
+    private var docTitleLabel: NSTextField?
+    private var docPathLabel: NSTextField?
+    private var frontBar: NSView?
+    private var frontChips: NSTextField?
+    private var lastThemeLabel = ""
+    private var lastTransitionLabel = ""
+    private var suppressedMode: EditorMode?
+    enum EditorMode: Int { case edit = 0, split = 1, preview = 2 }
+    private var editorMode: EditorMode = .split
     private var previewTrailing: NSLayoutConstraint?
     private var hudPaneConstraints: [NSLayoutConstraint] = []
     private var previewToHUDRight: NSLayoutConstraint?
@@ -184,8 +196,40 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         sideView = side
 
         let left = NSView()
+        leftPane = left
         left.addSubview(side)
         left.addSubview(scroll)
+
+        // Frontmatter summary bar: keeps config out of the first screen of
+        // the document while staying one click away.
+        let front = NSView()
+        front.translatesAutoresizingMaskIntoConstraints = false
+        let chips = NSTextField(labelWithString: "")
+        chips.font = .systemFont(ofSize: 10.5)
+        chips.textColor = .secondaryLabelColor
+        chips.lineBreakMode = .byTruncatingTail
+        chips.translatesAutoresizingMaskIntoConstraints = false
+        let jump = NSButton(title: L10n.t("跳到正文", "To body"), target: self, action: #selector(jumpToBody))
+        jump.bezelStyle = .inline
+        jump.font = .systemFont(ofSize: 10)
+        jump.contentTintColor = .controlAccentColor
+        jump.translatesAutoresizingMaskIntoConstraints = false
+        front.addSubview(chips)
+        front.addSubview(jump)
+        left.addSubview(front)
+        frontBar = front
+        frontChips = chips
+        NSLayoutConstraint.activate([
+            front.topAnchor.constraint(equalTo: left.topAnchor),
+            front.leadingAnchor.constraint(equalTo: side.trailingAnchor, constant: 8),
+            front.trailingAnchor.constraint(equalTo: left.trailingAnchor, constant: -8),
+            front.heightAnchor.constraint(equalToConstant: 26),
+            chips.leadingAnchor.constraint(equalTo: front.leadingAnchor),
+            chips.centerYAnchor.constraint(equalTo: front.centerYAnchor),
+            chips.trailingAnchor.constraint(lessThanOrEqualTo: jump.leadingAnchor, constant: -8),
+            jump.trailingAnchor.constraint(equalTo: front.trailingAnchor),
+            jump.centerYAnchor.constraint(equalTo: front.centerYAnchor),
+        ])
         statusLabel.font = NSFont.monospacedDigitSystemFont(ofSize: 10.5, weight: .regular)
         statusLabel.textColor = .secondaryLabelColor
         statusLabel.translatesAutoresizingMaskIntoConstraints = false
@@ -210,7 +254,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             deckScrollView.bottomAnchor.constraint(equalTo: side.bottomAnchor),
             deckScrollView.leadingAnchor.constraint(equalTo: side.leadingAnchor),
             deckScrollView.trailingAnchor.constraint(equalTo: side.trailingAnchor),
-            scroll.topAnchor.constraint(equalTo: left.topAnchor),
+            scroll.topAnchor.constraint(equalTo: front.bottomAnchor, constant: 2),
             scroll.bottomAnchor.constraint(equalTo: statusLabel.topAnchor, constant: -4),
             scroll.leadingAnchor.constraint(equalTo: side.trailingAnchor),
             scroll.trailingAnchor.constraint(equalTo: left.trailingAnchor),
@@ -220,14 +264,29 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
 
         let right = NSView()
         previewPane = right
+        // Dark stage so the deck reads as a projected canvas, not more editor.
+        let stage = NSView()
+        stage.wantsLayer = true
+        stage.layer?.backgroundColor = NSColor(calibratedWhite: 0.12, alpha: 1).cgColor
+        stage.translatesAutoresizingMaskIntoConstraints = false
+        right.addSubview(stage)
+        NSLayoutConstraint.activate([
+            stage.topAnchor.constraint(equalTo: right.topAnchor, constant: 10),
+            stage.bottomAnchor.constraint(equalTo: right.bottomAnchor, constant: -10),
+            stage.leadingAnchor.constraint(equalTo: right.leadingAnchor, constant: 10),
+            stage.trailingAnchor.constraint(equalTo: right.trailingAnchor, constant: -10),
+        ])
         preview.translatesAutoresizingMaskIntoConstraints = false
-        right.addSubview(preview)
-        let trailing = preview.trailingAnchor.constraint(equalTo: right.trailingAnchor)
+        preview.wantsLayer = true
+        preview.layer?.cornerRadius = 6
+        preview.layer?.masksToBounds = true
+        stage.addSubview(preview)
+        let trailing = preview.trailingAnchor.constraint(equalTo: stage.trailingAnchor)
         previewTrailing = trailing
         NSLayoutConstraint.activate([
-            preview.topAnchor.constraint(equalTo: right.topAnchor),
-            preview.bottomAnchor.constraint(equalTo: right.bottomAnchor),
-            preview.leadingAnchor.constraint(equalTo: right.leadingAnchor),
+            preview.topAnchor.constraint(equalTo: stage.topAnchor),
+            preview.bottomAnchor.constraint(equalTo: stage.bottomAnchor),
+            preview.leadingAnchor.constraint(equalTo: stage.leadingAnchor),
             trailing,
         ])
         preview.probeTag = "editor"
@@ -248,10 +307,170 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         splitView.addSubview(left)
         splitView.addSubview(right)
 
-        window?.contentView = splitView
+        let root = NSView()
+        window?.contentView = root
+        let header = makeHeaderBar()
+        headerBar = header
+        splitView.translatesAutoresizingMaskIntoConstraints = false
+        root.addSubview(header)
+        root.addSubview(splitView)
+        NSLayoutConstraint.activate([
+            header.topAnchor.constraint(equalTo: root.topAnchor),
+            header.leadingAnchor.constraint(equalTo: root.leadingAnchor),
+            header.trailingAnchor.constraint(equalTo: root.trailingAnchor),
+            header.heightAnchor.constraint(equalToConstant: 36),
+            splitView.topAnchor.constraint(equalTo: header.bottomAnchor),
+            splitView.leadingAnchor.constraint(equalTo: root.leadingAnchor),
+            splitView.trailingAnchor.constraint(equalTo: root.trailingAnchor),
+            splitView.bottomAnchor.constraint(equalTo: root.bottomAnchor),
+        ])
+        let savedRaw = UserDefaults.standard.object(forKey: "muyan.editorMode") as? Int
+        let saved = savedRaw.flatMap(EditorMode.init(rawValue:)) ?? .split
+        setEditorMode(saved, persist: false)
         window?.delegate = self
         NotificationCenter.default.addObserver(self, selector: #selector(libraryChanged),
                                                name: Notification.Name("MuyanLibraryChanged"), object: nil)
+    }
+
+
+    // MARK: - view modes & header
+
+    private func makeHeaderBar() -> NSView {
+        let bar = NSView()
+        bar.wantsLayer = true
+        bar.layer?.backgroundColor = NSColor.windowBackgroundColor.cgColor
+
+        let title = NSTextField(labelWithString: "")
+        title.font = .systemFont(ofSize: 12, weight: .semibold)
+        title.translatesAutoresizingMaskIntoConstraints = false
+        docTitleLabel = title
+
+        let path = NSTextField(labelWithString: "")
+        path.font = .systemFont(ofSize: 10)
+        path.textColor = .secondaryLabelColor
+        path.lineBreakMode = .byTruncatingMiddle
+        path.translatesAutoresizingMaskIntoConstraints = false
+        docPathLabel = path
+
+        let mode = NSSegmentedControl(labels: [L10n.t("编辑", "Edit"),
+                                               L10n.t("分屏", "Split"),
+                                               L10n.t("预览", "Preview")],
+                                      trackingMode: .selectOne,
+                                      target: self, action: #selector(modeChanged(_:)))
+        mode.segmentStyle = .texturedRounded
+        mode.controlSize = .small
+        mode.selectedSegment = editorMode.rawValue
+        mode.translatesAutoresizingMaskIntoConstraints = false
+        modeControl = mode
+
+        bar.addSubview(title)
+        bar.addSubview(path)
+        bar.addSubview(mode)
+
+        let line = NSBox()
+        line.boxType = .separator
+        line.translatesAutoresizingMaskIntoConstraints = false
+        bar.addSubview(line)
+
+        NSLayoutConstraint.activate([
+            title.leadingAnchor.constraint(equalTo: bar.leadingAnchor, constant: 12),
+            title.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
+            path.leadingAnchor.constraint(equalTo: title.trailingAnchor, constant: 8),
+            path.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
+            path.trailingAnchor.constraint(lessThanOrEqualTo: mode.leadingAnchor, constant: -12),
+            mode.centerXAnchor.constraint(equalTo: bar.centerXAnchor),
+            mode.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
+            line.leadingAnchor.constraint(equalTo: bar.leadingAnchor),
+            line.trailingAnchor.constraint(equalTo: bar.trailingAnchor),
+            line.bottomAnchor.constraint(equalTo: bar.bottomAnchor),
+        ])
+        return bar
+    }
+
+    @objc private func modeChanged(_ sender: NSSegmentedControl) {
+        guard let mode = EditorMode(rawValue: sender.selectedSegment) else { return }
+        setEditorMode(mode)
+    }
+
+    func setEditorMode(_ mode: EditorMode, persist: Bool = true) {
+        editorMode = mode
+        modeControl?.selectedSegment = mode.rawValue
+        guard !presentationMode else { return }
+        switch mode {
+        case .edit:
+            leftPane?.isHidden = false
+            previewPane?.isHidden = true
+        case .split:
+            leftPane?.isHidden = false
+            previewPane?.isHidden = false
+            splitView.setPosition(max(420, splitView.bounds.width * 0.45), ofDividerAt: 0)
+        case .preview:
+            leftPane?.isHidden = true
+            previewPane?.isHidden = false
+        }
+        if persist { UserDefaults.standard.set(mode.rawValue, forKey: "muyan.editorMode") }
+    }
+
+    private func updateHeader() {
+        docTitleLabel?.stringValue = AppModel.shared.document?.fileURL.lastPathComponent
+            ?? L10n.t("未打开文档", "No document")
+        docPathLabel?.stringValue = AppModel.shared.document
+            .map { ($0.fileURL.deletingLastPathComponent().path as NSString).abbreviatingWithTildeInPath } ?? ""
+    }
+
+    private func frontmatterParts(_ text: String) -> (theme: String, transition: String, number: String) {
+        var theme = "", transition = "", number = ""
+        let lines = text.components(separatedBy: "\n")
+        guard lines.first?.trimmingCharacters(in: .whitespaces) == "---" else { return ("", "", "") }
+        for line in lines.dropFirst() {
+            let t = line.trimmingCharacters(in: .whitespaces)
+            if t == "---" { break }
+            if t.hasPrefix("theme:") { theme = String(t.dropFirst(6)).trimmingCharacters(in: .whitespaces) }
+            if t.hasPrefix("transition:") { transition = String(t.dropFirst(11)).trimmingCharacters(in: .whitespaces) }
+            if t.hasPrefix("slideNumber:") { number = String(t.dropFirst(12)).trimmingCharacters(in: .whitespaces) }
+        }
+        return (theme, transition, number)
+    }
+
+    private func themeDisplayName(_ id: String) -> String {
+        DeckTemplates.themes().first(where: { $0.id == id })?.title ?? id
+    }
+
+    private func updateFrontBar() {
+        let parts = frontmatterParts(textView.string)
+        lastThemeLabel = parts.theme.isEmpty ? "—" : themeDisplayName(parts.theme)
+        lastTransitionLabel = parts.transition.isEmpty ? "—" : parts.transition
+        frontChips?.stringValue = L10n.t(
+            "主题 \(lastThemeLabel) · 动画 \(lastTransitionLabel) · 页码 \(parts.number.isEmpty ? "默认" : parts.number)",
+            "Theme \(lastThemeLabel) · Transition \(lastTransitionLabel) · Numbers \(parts.number.isEmpty ? "default" : parts.number)")
+        frontBar?.isHidden = presentationMode
+    }
+
+    /// Range right after the closing `---` of the frontmatter, if present.
+    private func bodyStartRange() -> NSRange? {
+        let text = textView.string as NSString
+        guard text.length > 3 else { return nil }
+        guard text.hasPrefix("---") else { return nil }
+        let afterOpen = text.range(of: "\n")
+        guard afterOpen.location != NSNotFound else { return nil }
+        let close = text.range(of: "\n---", options: [], range: NSRange(location: afterOpen.location,
+                                                                     length: text.length - afterOpen.location))
+        guard close.location != NSNotFound else { return nil }
+        var loc = close.location + close.length
+        if loc < text.length, text.character(at: loc) == 10 { loc += 1 }
+        return NSRange(location: loc, length: 0)
+    }
+
+    private func scrollEditorPastFrontmatter() {
+        guard let range = bodyStartRange() else { return }
+        textView.scrollRangeToVisible(range)
+    }
+
+    @objc private func jumpToBody() {
+        guard let range = bodyStartRange() else { return }
+        textView.setSelectedRange(range)
+        textView.scrollRangeToVisible(range)
+        window?.makeFirstResponder(textView)
     }
 
     override func showWindow(_ sender: Any?) {
@@ -293,11 +512,14 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             return
         }
         textView.string = doc.text
+        updateHeader()
+        updateFrontBar()
         // Setting .string parks the caret at EOF — start at the top so the
         // preview opens on slide 1 and cursor-follow begins from there.
         textView.setSelectedRange(NSRange(location: 0, length: 0))
         isDirty = false
         renderToPreview()
+        scrollEditorPastFrontmatter()
         updateWindowTitle()
         syncToolbarToDocument()
         startWatching()
@@ -330,6 +552,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         lastSlideCount = max(1, deck.slides.count)
         cachedWordCount = MarkdownEditing.wordCount(textView.string)
         rebuildOutline()
+        updateFrontBar()
         updateStatusBar()
     }
 
@@ -420,6 +643,10 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
 
     /// Smoke diagnostics: editor geometry (font/layout sanity).
     func debugStatus() -> String { statusLabel.stringValue }
+
+    func debugModeInfo() -> String {
+        "mode=\(editorMode.rawValue) leftHidden=\(leftPane?.isHidden ?? true) previewHidden=\(previewPane?.isHidden ?? true) chips=[\(frontChips?.stringValue ?? "")] header=\(headerBar?.isHidden == false) status=[\(statusLabel.stringValue)]"
+    }
 
     func debugLayoutInfo() -> String {
         let clip = scrollView.contentView
@@ -555,6 +782,11 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     func enterPresentationMode() {
         guard !presentationMode, let sv = splitView else { return }
         presentationMode = true
+        suppressedMode = editorMode
+        editorMode = .split
+        leftPane?.isHidden = false
+        previewPane?.isHidden = false
+        headerBar?.isHidden = true
         savedSplitX = sv.subviews.first?.frame.width ?? 576
         // The outline's fixed width would floor the editor pane at 176pt;
         // collapse it so the preview can truly fill the window.
@@ -627,6 +859,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     func exitPresentationModeKeepingTalk() {
         guard presentationMode else { return }
         presentationMode = false
+        headerBar?.isHidden = false
         hud?.isHidden = true
         hud?.stopTimer()
         NSLayoutConstraint.deactivate(hudPaneConstraints)
@@ -642,12 +875,14 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         // Keep the deck on the last presented page.
         AppModel.shared.presenterMoved(to: AppModel.shared.presentedIndex)
         updatePresentItem(presenting: true)
+        if let m = suppressedMode { suppressedMode = nil; setEditorMode(m, persist: false) }
         window?.makeFirstResponder(textView)
     }
 
     func exitPresentationMode(lastSlide: Int) {
         guard presentationMode else { return }
         presentationMode = false
+        headerBar?.isHidden = false
         hud?.isHidden = true
         hud?.stopTimer()
         NSLayoutConstraint.deactivate(hudPaneConstraints)
@@ -661,6 +896,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             outlineWidth?.constant = 176
         }
         jumpToSlide(lastSlide)
+        if let m = suppressedMode { suppressedMode = nil; setEditorMode(m, persist: false) }
     }
 
     private func previewSlideChanged(_ index: Int) {
@@ -1276,9 +1512,10 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         } else {
             state = L10n.t("已保存", "Saved")
         }
+        let meta = lastThemeLabel.isEmpty ? "—" : "\(lastThemeLabel) · \(lastTransitionLabel)"
         statusLabel.stringValue = L10n.t(
-            "第 \(page)/\(total) 页 · \(cachedWordCount) 字 · \(state)",
-            "Slide \(page)/\(total) · \(cachedWordCount) words · \(state)")
+            "第 \(page)/\(total) 页 · \(cachedWordCount) 字 · \(state) · \(meta)",
+            "Slide \(page)/\(total) · \(cachedWordCount) words · \(state) · \(meta)")
     }
 
     // MARK: - editing commands (menu / shortcuts)
