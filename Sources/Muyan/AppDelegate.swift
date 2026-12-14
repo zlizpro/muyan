@@ -22,6 +22,38 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             AppModel.shared.openPath(path)
         }
 
+        if ProcessInfo.processInfo.environment["SD_SMOKE_WELCOME"] == "1" {
+            UserDefaults.standard.removeObject(forKey: "muyan.didOnboard")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                MainActor.assumeIsolated { AppModel.shared.showWelcomeIfNeeded() }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.9) {
+                MainActor.assumeIsolated {
+                    print("WELCOME_WINDOWS: \(NSApp.windows.map { $0.title })")
+                    fflush(stdout)
+                    exit(0)
+                }
+            }
+        }
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_EXAMPLE"] == "1" {
+            UserDefaults.standard.set(true, forKey: "muyan.didOnboard")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+                MainActor.assumeIsolated { AppModel.shared.openExampleDeck() }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.2) {
+                MainActor.assumeIsolated {
+                    let title = AppModel.shared.editorWindow?.window?.title ?? "nil"
+                    let path = AppModel.shared.document?.fileURL.path ?? "nil"
+                    print("EXAMPLE_OPEN: title=\(title) path=\(path)")
+                    fflush(stdout)
+                    exit(0)
+                }
+            }
+        }
+
+        AppModel.shared.showWelcomeIfNeeded()
+
         if ProcessInfo.processInfo.environment["SD_SMOKE_LOOP"] == "1" {
             let box = TickBox()
             Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { _ in
@@ -305,6 +337,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         appMenu.addItem(.separator())
         let settingsItem = appMenu.addItem(withTitle: L10n.t("设置…", "Settings…"), action: #selector(openSettings), keyEquivalent: ",")
         settingsItem.target = self
+        let updateItem = appMenu.addItem(withTitle: L10n.t("检查更新…", "Check for Updates…"), action: #selector(checkUpdates), keyEquivalent: "")
+        updateItem.target = self
+        let welcomeItem = appMenu.addItem(withTitle: L10n.t("欢迎页", "Welcome"), action: #selector(showWelcomeAction), keyEquivalent: "")
+        welcomeItem.target = self
         appMenu.addItem(.separator())
         appMenu.addItem(withTitle: L10n.t("退出幕演", "Quit Muyan"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
 
@@ -411,6 +447,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc func newDeck() { AppModel.shared.presentNewDeck() }
     @objc func themeSheetAction() { AppModel.shared.presentThemeSheet() }
+    /// Lightweight update check: no Sparkle yet (needs a Developer ID and a
+    /// hosted appcast), so this points at the release page.
+    @objc func checkUpdates() {
+        guard let url = URL(string: "https://github.com/zlizpro/muyan/releases") else { return }
+        NSWorkspace.shared.open(url)
+    }
+
+    @objc func showWelcomeAction() { AppModel.shared.showWelcome() }
+
     @objc func aboutAction() {
         let credits = NSMutableAttributedString(string: L10n.t(
             "纯本地 Markdown 演示工具。\n\n内置：Reveal.js 4.3.1 · KaTeX 0.16 · Mermaid 10.9 · cmark-gfm · Yams\n第三方许可见应用内 THIRD_PARTY_NOTICES.md",

@@ -1,0 +1,114 @@
+import AppKit
+import Foundation
+
+/// First-run welcome window: three obvious entry points (new / open / example),
+/// plus a "don't show again" switch. Shown only when the app starts with no
+/// document and the flag has not been set.
+@MainActor
+final class WelcomeWindowController: NSWindowController, NSWindowDelegate {
+    var onNew: (() -> Void)?
+    var onOpen: (() -> Void)?
+    var onExample: (() -> Void)?
+
+    private let suppressCheck = NSButton(
+        checkboxWithTitle: L10n.t("下次启动直接进入编辑", "Skip this screen next time"),
+        target: nil, action: nil)
+
+    init() {
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 560, height: 448),
+            styleMask: [.titled, .closable, .fullSizeContentView],
+            backing: .buffered, defer: false)
+        window.title = L10n.t("欢迎使用幕演", "Welcome to Muyan")
+        window.titlebarAppearsTransparent = true
+        window.titleVisibility = .hidden
+        window.isMovableByWindowBackground = true
+        window.center()
+        super.init(window: window)
+        window.delegate = self
+        build()
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
+
+    private func build() {
+        guard let content = window?.contentView else { return }
+
+        let icon = NSImageView()
+        icon.image = NSApp.applicationIconImage
+        icon.imageScaling = .scaleProportionallyUpOrDown
+        icon.translatesAutoresizingMaskIntoConstraints = false
+
+        let title = NSTextField(labelWithString: "幕演")
+        title.font = .systemFont(ofSize: 30, weight: .bold)
+        title.alignment = .center
+
+        let subtitle = NSTextField(labelWithString: L10n.t(
+            "本地 Markdown 演示 · 边写边播 · 100% 离线",
+            "Local-first Markdown slides · write and present · fully offline"))
+        subtitle.font = .systemFont(ofSize: 13)
+        subtitle.textColor = .secondaryLabelColor
+        subtitle.alignment = .center
+
+        let newButton = makeButton(
+            L10n.t("新建演示…", "New Presentation…"),
+            action: #selector(newTapped), keyEquivalent: "\r")
+        newButton.bezelColor = .controlAccentColor
+        let openButton = makeButton(L10n.t("打开文件夹…", "Open Folder…"), action: #selector(openTapped))
+        let exampleButton = makeButton(L10n.t("先看看内置示例", "Open the built-in example"), action: #selector(exampleTapped))
+
+        suppressCheck.state = .on
+        suppressCheck.font = .systemFont(ofSize: 11)
+        suppressCheck.contentTintColor = .secondaryLabelColor
+
+        let stack = NSStackView(views: [icon, title, subtitle, newButton, openButton, exampleButton, suppressCheck])
+        stack.orientation = .vertical
+        stack.alignment = .centerX
+        stack.spacing = 12
+        stack.setCustomSpacing(16, after: subtitle)
+        stack.setCustomSpacing(6, after: newButton)
+        stack.setCustomSpacing(20, after: exampleButton)
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        content.addSubview(stack)
+
+        NSLayoutConstraint.activate([
+            icon.widthAnchor.constraint(equalToConstant: 72),
+            icon.heightAnchor.constraint(equalToConstant: 72),
+            newButton.widthAnchor.constraint(equalToConstant: 320),
+            openButton.widthAnchor.constraint(equalToConstant: 320),
+            exampleButton.widthAnchor.constraint(equalToConstant: 320),
+            stack.centerXAnchor.constraint(equalTo: content.centerXAnchor),
+            stack.centerYAnchor.constraint(equalTo: content.centerYAnchor, constant: 6),
+        ])
+    }
+
+    private func makeButton(_ title: String, action: Selector, keyEquivalent: String = "") -> NSButton {
+        let button = NSButton(title: title, target: self, action: action)
+        button.bezelStyle = .rounded
+        button.controlSize = .large
+        button.keyEquivalent = keyEquivalent
+        return button
+    }
+
+    // MARK: - actions
+
+    @objc private func newTapped() { finish(then: onNew) }
+    @objc private func openTapped() { finish(then: onOpen) }
+    @objc private func exampleTapped() { finish(then: onExample) }
+
+    private func finish(then action: (() -> Void)?) {
+        if suppressCheck.state == .on {
+            UserDefaults.standard.set(true, forKey: "muyan.didOnboard")
+        }
+        close()
+        action?()
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        if suppressCheck.state == .on {
+            UserDefaults.standard.set(true, forKey: "muyan.didOnboard")
+        }
+        AppModel.shared.welcomeClosed()
+    }
+}

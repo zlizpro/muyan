@@ -19,6 +19,7 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/Muyan"
 cp -R "$PROJ/Assets/SlideView" "$APP/Contents/Resources/SlideView"
 cp "$PROJ/THIRD_PARTY_NOTICES.md" "$APP/Contents/Resources/THIRD_PARTY_NOTICES.md"
+cp "$PROJ/sample/slides.md" "$APP/Contents/Resources/ExampleSlides.md"
 
 cat > "$APP/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
@@ -28,8 +29,8 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 	<key>CFBundleName</key><string>幕演</string>
 	<key>CFBundleDisplayName</key><string>幕演</string>
 	<key>CFBundleIdentifier</key><string>dev.muyan.app</string>
-	<key>CFBundleVersion</key><string>0.1.0</string>
-	<key>CFBundleShortVersionString</key><string>0.1.0</string>
+	<key>CFBundleVersion</key><string>0.4.0</string>
+	<key>CFBundleShortVersionString</key><string>0.4.0</string>
 	<key>CFBundleExecutable</key><string>Muyan</string>
 	<key>CFBundlePackageType</key><string>APPL</string>
 	<key>LSMinimumSystemVersion</key><string>14.0</string>

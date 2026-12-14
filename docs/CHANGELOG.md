@@ -4,6 +4,12 @@
 
 ## 2026-12-14
 
+### M4 · 分发（进行中）
+- 首启欢迎页：图标/标题/副标题 + 新建演示（↵）/打开文件夹/内置示例三入口 + 「下次启动直接进入编辑」；无文档且未标记时自动出现（验证 WELCOME_WINDOWS）
+- 内置示例打进 Resources（ExampleSlides.md），示例按钮拷贝到 Application Support 并打开（验证 EXAMPLE_OPEN）
+- 版本 0.4.0；App 菜单「检查更新…」打开 GitHub releases（轻量占位）
+- 签名审计：`security find-identity -v -p codesigning` = 0 个有效身份 → 保持 ad-hoc；Sparkle 需 Developer ID + 公开 appcast，暂阻塞
+
 ### M3 · 渲染全覆盖与合规
 - Mermaid 10.9.1 vendor 到 `reveal/mermaid/`（3.3MB），```mermaid 围栏自动转 `.mermaid` div 并本地渲染；按主题明暗自动选 mermaid theme（验证 MERMAID_SVG=2）
 - 资产 staging 刷新改**清单对比**（相对路径+大小），修掉「新增目录不同步」：此前只看 reveal.js mtime（如 mermaid/ 永远进不了 App Support）

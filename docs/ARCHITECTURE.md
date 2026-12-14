@@ -80,6 +80,7 @@ graph TD
 10. **大纲**：`slideTitles` → 侧栏表 → 选中即移动光标（光标反向同步高亮，有防循环标志）
 11. **Mermaid**：`pre > code.language-mermaid` → `.mermaid` div → 本地 `mermaid.run`（主题明暗映射）
 12. **资产 staging**：`__manifest.txt`（路径+大小）对比 → 变化才覆盖式同步（保留用户主题）
+13. **首启引导**：didFinishLaunching → 无文档且未标记 → 欢迎页；三个入口复用 ⌘N/打开目录/示例拷贝
 
 ## 固定决策（不要回退）
 

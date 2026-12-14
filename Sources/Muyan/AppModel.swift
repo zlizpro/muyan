@@ -49,6 +49,7 @@ final class AppModel {
     private var themeSheet: ThemeSheet?
     private var settingsWindow: SettingsWindowController?
     var audienceWindow: AudienceWindowController?
+    var welcomeWindow: WelcomeWindowController?
     var presenterWindow: PresenterWindowController?
 
     // MARK: - open / save
@@ -148,6 +149,47 @@ final class AppModel {
         }
         settingsWindow?.showWindow(nil)
         NSApplication.shared.activate(ignoringOtherApps: true)
+    }
+
+    // MARK: - welcome / onboarding
+
+    func showWelcomeIfNeeded() {
+        guard document == nil else { return }
+        guard UserDefaults.standard.bool(forKey: "muyan.didOnboard") == false else { return }
+        showWelcome()
+    }
+
+    func showWelcome() {
+        if let existing = welcomeWindow {
+            existing.showWindow(nil)
+            NSApp.activate(ignoringOtherApps: true)
+            return
+        }
+        let wc = WelcomeWindowController()
+        wc.onNew = { [weak self] in self?.presentNewDeck() }
+        wc.onOpen = { [weak self] in self?.openFolder() }
+        wc.onExample = { [weak self] in self?.openExampleDeck() }
+        welcomeWindow = wc
+        wc.showWindow(nil)
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    func welcomeClosed() {
+        welcomeWindow = nil
+    }
+
+    /// Open the shipped sample deck (staged into Application Support once).
+    func openExampleDeck() {
+        guard let src = Bundle.main.url(forResource: "ExampleSlides", withExtension: "md") else { return }
+        let fm = FileManager.default
+        let dir = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("Muyan/示例", isDirectory: true)
+        try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        let dest = dir.appendingPathComponent(L10n.t("示例演示.md", "Example Deck.md"))
+        if !fm.fileExists(atPath: dest.path) {
+            try? fm.copyItem(at: src, to: dest)
+        }
+        openPath(dest.path)
     }
 
     // MARK: - three-window sync
