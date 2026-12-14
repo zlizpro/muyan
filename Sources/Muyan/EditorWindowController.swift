@@ -56,6 +56,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     private var docPathLabel: NSTextField?
     private var frontBar: NSView?
     private var frontChips: NSTextField?
+    private var savedPillLabel: NSTextField?
+    private var lastSaveAt: Date?
     private var lastSlideNotes: [Bool] = []
     private var previewInfo: NSTextField?
     private var lastThemeLabel = ""
@@ -86,6 +88,10 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         window.title = L10n.t("幕演 — 未打开文档", "Muyan — No document")
         window.center()
         window.toolbarStyle = .unified
+        window.appearance = NSAppearance(named: .darkAqua)
+        if UserDefaults.standard.object(forKey: "muyan.editorDark") == nil {
+            SettingsStore.editorDark = true
+        }
         super.init(window: window)
         window.toolbar = makeToolbar()
         window.toolbar?.isVisible = false
@@ -170,6 +176,18 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         seg.controlSize = .small
         seg.translatesAutoresizingMaskIntoConstraints = false
         side.addSubview(seg)
+        let plus = NSButton(title: "＋", target: self, action: #selector(sidebarNewDeck))
+        plus.bezelStyle = .inline
+        plus.font = .systemFont(ofSize: 13)
+        plus.contentTintColor = .secondaryLabelColor
+        plus.translatesAutoresizingMaskIntoConstraints = false
+        let collapse = NSButton(title: "‹", target: self, action: #selector(toggleOutline))
+        collapse.bezelStyle = .inline
+        collapse.font = .systemFont(ofSize: 14)
+        collapse.contentTintColor = .secondaryLabelColor
+        collapse.translatesAutoresizingMaskIntoConstraints = false
+        side.addSubview(plus)
+        side.addSubview(collapse)
 
         let deck = NSOutlineView()
         let deckColumn = NSTableColumn(identifier: .init("deck"))
@@ -206,22 +224,27 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         left.addSubview(side)
         left.addSubview(scroll)
 
-        // Frontmatter summary bar: keeps config out of the first screen of
-        // the document while staying one click away.
+        // Breadcrumb row: file identity + save state (mockup parity).
         let front = NSView()
+        front.wantsLayer = true
+        front.layer?.backgroundColor = NSColor(calibratedWhite: 0.165, alpha: 1).cgColor
         front.translatesAutoresizingMaskIntoConstraints = false
-        let chips = NSTextField(labelWithString: "")
-        chips.font = .systemFont(ofSize: 10.5)
+        let chips = NSTextField(labelWithString: "📄")
+        chips.font = .systemFont(ofSize: 11)
         chips.textColor = .secondaryLabelColor
-        chips.lineBreakMode = .byTruncatingTail
+        chips.lineBreakMode = .byTruncatingMiddle
         chips.translatesAutoresizingMaskIntoConstraints = false
-        let jump = NSButton(title: L10n.t("跳到正文", "To body"), target: self, action: #selector(jumpToBody))
-        jump.bezelStyle = .inline
-        jump.font = .systemFont(ofSize: 10)
-        jump.contentTintColor = .controlAccentColor
-        jump.translatesAutoresizingMaskIntoConstraints = false
+        let savedPill = NSTextField(labelWithString: "")
+        savedPill.font = .systemFont(ofSize: 10)
+        savedPill.textColor = .secondaryLabelColor
+        savedPill.alignment = .center
+        savedPill.wantsLayer = true
+        savedPill.layer?.cornerRadius = 9
+        savedPill.layer?.backgroundColor = NSColor(calibratedWhite: 0.24, alpha: 1).cgColor
+        savedPill.translatesAutoresizingMaskIntoConstraints = false
         front.addSubview(chips)
-        front.addSubview(jump)
+        front.addSubview(savedPill)
+        savedPillLabel = savedPill
         left.addSubview(front)
         frontBar = front
         frontChips = chips
@@ -232,9 +255,11 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             front.heightAnchor.constraint(equalToConstant: 26),
             chips.leadingAnchor.constraint(equalTo: front.leadingAnchor),
             chips.centerYAnchor.constraint(equalTo: front.centerYAnchor),
-            chips.trailingAnchor.constraint(lessThanOrEqualTo: jump.leadingAnchor, constant: -8),
-            jump.trailingAnchor.constraint(equalTo: front.trailingAnchor),
-            jump.centerYAnchor.constraint(equalTo: front.centerYAnchor),
+            chips.trailingAnchor.constraint(lessThanOrEqualTo: savedPill.leadingAnchor, constant: -8),
+            savedPill.trailingAnchor.constraint(equalTo: front.trailingAnchor),
+            savedPill.centerYAnchor.constraint(equalTo: front.centerYAnchor),
+            savedPill.widthAnchor.constraint(greaterThanOrEqualToConstant: 82),
+            savedPill.heightAnchor.constraint(equalToConstant: 18),
         ])
         statusLabel.font = NSFont.monospacedDigitSystemFont(ofSize: 10.5, weight: .regular)
         statusLabel.textColor = .secondaryLabelColor
@@ -251,7 +276,13 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             ow,
             seg.topAnchor.constraint(equalTo: side.topAnchor, constant: 6),
             seg.leadingAnchor.constraint(equalTo: side.leadingAnchor, constant: 8),
-            seg.trailingAnchor.constraint(equalTo: side.trailingAnchor, constant: -8),
+            seg.trailingAnchor.constraint(equalTo: collapse.leadingAnchor, constant: -6),
+            plus.centerYAnchor.constraint(equalTo: seg.centerYAnchor),
+            plus.trailingAnchor.constraint(equalTo: collapse.leadingAnchor, constant: -2),
+            plus.widthAnchor.constraint(equalToConstant: 18),
+            collapse.centerYAnchor.constraint(equalTo: seg.centerYAnchor),
+            collapse.trailingAnchor.constraint(equalTo: side.trailingAnchor, constant: -8),
+            collapse.widthAnchor.constraint(equalToConstant: 16),
             outlineScrollView.topAnchor.constraint(equalTo: seg.bottomAnchor, constant: 6),
             outlineScrollView.bottomAnchor.constraint(equalTo: side.bottomAnchor),
             outlineScrollView.leadingAnchor.constraint(equalTo: side.leadingAnchor),
@@ -355,15 +386,16 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     private func makeHeaderBar() -> NSView {
         let bar = NSView()
         bar.wantsLayer = true
-        bar.layer?.backgroundColor = NSColor.windowBackgroundColor.cgColor
+        bar.layer?.backgroundColor = NSColor(calibratedWhite: 0.145, alpha: 1).cgColor
 
         let title = NSTextField(labelWithString: "")
-        title.font = .systemFont(ofSize: 12, weight: .semibold)
+        title.font = .systemFont(ofSize: 13, weight: .semibold)
+        title.textColor = .labelColor
         title.translatesAutoresizingMaskIntoConstraints = false
         docTitleLabel = title
 
         let path = NSTextField(labelWithString: "")
-        path.font = .systemFont(ofSize: 10)
+        path.font = .systemFont(ofSize: 11)
         path.textColor = .secondaryLabelColor
         path.lineBreakMode = .byTruncatingMiddle
         path.translatesAutoresizingMaskIntoConstraints = false
@@ -398,6 +430,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
 
         let present = NSButton(title: L10n.t("▶ 开始演讲", "▶ Present"), target: self, action: #selector(toolbarPresent))
         present.bezelStyle = .rounded
+        present.bezelColor = .controlAccentColor
+        present.contentTintColor = .white
         present.controlSize = .small
         present.keyEquivalent = "\r"
         present.keyEquivalentModifierMask = [.command]
@@ -438,6 +472,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         ])
         return bar
     }
+
+    @objc private func sidebarNewDeck() { AppModel.shared.presentNewDeck() }
 
     @objc private func headerThemeChanged() {
         let i = headerThemePopup.indexOfSelectedItem
@@ -511,9 +547,11 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         let parts = frontmatterParts(textView.string)
         lastThemeLabel = parts.theme.isEmpty ? "—" : themeDisplayName(parts.theme)
         lastTransitionLabel = parts.transition.isEmpty ? "—" : parts.transition
-        frontChips?.stringValue = L10n.t(
+        let name = AppModel.shared.document?.fileURL.lastPathComponent ?? "—"
+        frontChips?.stringValue = "📄  \(name)   /   Markdown"
+        frontChips?.toolTip = L10n.t(
             "主题 \(lastThemeLabel) · 动画 \(lastTransitionLabel) · 页码 \(parts.number.isEmpty ? "默认" : parts.number)",
-            "Theme \(lastThemeLabel) · Transition \(lastTransitionLabel) · Numbers \(parts.number.isEmpty ? "default" : parts.number)")
+            "Theme \(lastThemeLabel) · Transition \(lastTransitionLabel)")
         frontBar?.isHidden = presentationMode
     }
 
@@ -848,6 +886,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         doc.text = textView.string
         doc.save()
         isDirty = false
+        lastSaveAt = Date()
         updateWindowTitle()
         updateStatusBar()
     }
@@ -1367,7 +1406,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
 
     @objc private func libraryChanged() { reloadDeckTree() }
 
-    func toggleOutline() {
+    @objc func toggleOutline() {
         outlineVisible.toggle()
         sideView?.isHidden = !outlineVisible
         outlineWidth?.constant = outlineVisible ? 176 : 0
@@ -1595,6 +1634,12 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             state = L10n.t("未保存…", "Unsaved…")
         } else {
             state = L10n.t("已保存", "Saved")
+        }
+        if !isDirty {
+            let f = DateFormatter(); f.dateFormat = "HH:mm"
+            savedPillLabel?.stringValue = L10n.t("已保存 \(f.string(from: Date()))", "Saved \(f.string(from: Date()))")
+        } else {
+            savedPillLabel?.stringValue = L10n.t("未保存", "Unsaved")
         }
         let meta = lastThemeLabel.isEmpty ? "—" : "\(lastThemeLabel) · \(lastTransitionLabel)"
         statusLabel.stringValue = L10n.t(
