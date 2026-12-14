@@ -250,6 +250,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
 
         window?.contentView = splitView
         window?.delegate = self
+        NotificationCenter.default.addObserver(self, selector: #selector(libraryChanged),
+                                               name: Notification.Name("MuyanLibraryChanged"), object: nil)
     }
 
     override func showWindow(_ sender: Any?) {
@@ -952,21 +954,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         if library { reloadDeckTree() }
     }
 
-    private func libraryRootURL() -> URL {
-        var url: URL
-        if let saved = UserDefaults.standard.string(forKey: "muyan.libraryRoot") {
-            url = URL(fileURLWithPath: saved)
-        } else if let doc = AppModel.shared.document {
-            url = doc.fileURL.deletingLastPathComponent()
-        } else {
-            url = URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Documents")
-        }
-        var isDir: ObjCBool = false
-        if !FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir) || !isDir.boolValue {
-            url = URL(fileURLWithPath: NSHomeDirectory())
-        }
-        return url
-    }
+    private func libraryRootURL() -> URL { AppModel.shared.libraryRootURL() }
 
     func reloadDeckTree() {
         deckRoot = DeckNode(url: libraryRootURL(), isDirectory: true)
@@ -985,7 +973,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         panel.allowsMultipleSelection = false
         panel.prompt = L10n.t("设为演示库", "Use as Library")
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        UserDefaults.standard.set(url.path, forKey: "muyan.libraryRoot")
+        AppModel.shared.setLibraryRoot(url)
         reloadDeckTree()
     }
 
@@ -1056,6 +1044,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         reloadDeckTree()
         return deckRoot?.children.count ?? -1
     }
+
+    @objc private func libraryChanged() { reloadDeckTree() }
 
     func toggleOutline() {
         outlineVisible.toggle()

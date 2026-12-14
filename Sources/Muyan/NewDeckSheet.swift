@@ -155,6 +155,7 @@ final class NewDeckSheet: NSObject {
 
         let panel = NSSavePanel()
         panel.allowedContentTypes = [UTType(filenameExtension: "md") ?? .plainText]
+        panel.directoryURL = AppModel.shared.newDeckSaveDirectory()
         panel.nameFieldStringValue = sanitizedName() + ".md"
         panel.canCreateDirectories = true
         panel.beginSheetModal(for: sheet) { [weak self] response in

@@ -149,6 +149,15 @@ final class LibraryWindowController: NSWindowController, NSOutlineViewDataSource
         updateCount()
     }
 
+    func reloadRoot() {
+        let url = AppModel.shared.libraryRootURL()
+        rootURL = url
+        root = DeckNode(url: url, isDirectory: true)
+        pathLabel.stringValue = (url.path as NSString).abbreviatingWithTildeInPath
+        outline.reloadData()
+        updateCount()
+    }
+
     @objc private func refresh() {
         root.invalidate()
         outline.reloadData()

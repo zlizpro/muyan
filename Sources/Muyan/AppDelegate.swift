@@ -131,6 +131,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
 
+        if ProcessInfo.processInfo.environment["SD_SMOKE_NEWDECKDIR"] == "1" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                MainActor.assumeIsolated {
+                    let dir = AppModel.shared.newDeckSaveDirectory()
+                    let inside = AppModel.shared.isInLibrary(URL(fileURLWithPath: "sample/slides.md"))
+                    let outside = AppModel.shared.isInLibrary(URL(fileURLWithPath: "/tmp/outside.md"))
+                    print("NEWDECK_DIR: \(dir.path) inside=\(inside) outside=\(outside)")
+                    fflush(stdout)
+                    exit(0)
+                }
+            }
+        }
+
         if ProcessInfo.processInfo.environment["SD_SMOKE_SIDEBAR"] == "1" {
             let sample = URL(fileURLWithPath: "sample").path
             UserDefaults.standard.set(sample, forKey: "muyan.libraryRoot")

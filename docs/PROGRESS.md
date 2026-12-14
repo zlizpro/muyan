@@ -98,6 +98,8 @@
 | 应用 | 欢迎页「最近演示」列表（最多 5） | ✅ | RECENTS count=1；点击即开 |
 | 应用 | 演示库（文件树浏览+打开） | ✅ | LIBRARY decks=2；⌘⇧L / 欢迎页入口 |
 | 应用 | 编辑器侧边栏文件树（幻灯片/演示库切换） | ✅ | SIDEBAR decks=2；单击切换文档 |
+| 应用 | 新建演示默认保存到演示库；库外保存提示 | ✅ | NEWDECK_DIR inside=true outside=false |
+| 应用 | 演示库根目录可设置并实时同步 | ✅ | 菜单/右键/演示库窗口，MuyanLibraryChanged |
 | 应用 | 多文档标签页 | ⬜ 未做 | 需 Document 提升为窗口级（重构） |
 | 演示 | 重渲染后不跳回第 1 页 | ✅ | 0.8s 事件抑制窗，hudPage=2 |
 | 演示 | 工具栏图标+文字（可见性） | ✅ | displayMode=.iconAndLabel，AX 读出「结束演讲」 |

@@ -143,6 +143,7 @@ final class AppModel {
         sheet.present(from: host) { [weak self] url in
             self?.newDeckSheet = nil
             self?.openPath(url.path)
+            self?.offerAdoptFolderIfNeeded(for: url)
         }
     }
 
@@ -416,6 +417,71 @@ final class AppModel {
     func showWelcomeIfNeeded() {
         guard document == nil else { return }
         showWelcome()
+    }
+
+    // MARK: - library root
+
+    /// Root folder of the deck tree (sidebar + library window + new decks).
+    func libraryRootURL() -> URL {
+        var url: URL
+        if let saved = UserDefaults.standard.string(forKey: "muyan.libraryRoot") {
+            url = URL(fileURLWithPath: saved)
+        } else if let doc = document {
+            url = doc.fileURL.deletingLastPathComponent()
+        } else {
+            url = URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Documents/幕演")
+        }
+        var isDir: ObjCBool = false
+        if !FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir) || !isDir.boolValue {
+            // Default library is a real folder so new decks have a home.
+            try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+            if !FileManager.default.fileExists(atPath: url.path) {
+                url = URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Documents")
+            }
+        }
+        return url
+    }
+
+    func setLibraryRoot(_ url: URL) {
+        UserDefaults.standard.set(url.path, forKey: "muyan.libraryRoot")
+        NotificationCenter.default.post(name: Notification.Name("MuyanLibraryChanged"), object: nil)
+    }
+
+    func isInLibrary(_ url: URL) -> Bool {
+        let root = libraryRootURL().standardizedFileURL.path
+        let path = url.standardizedFileURL.path
+        return path == root || path.hasPrefix(root + "/")
+    }
+
+    func chooseLibraryRoot() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.allowsMultipleSelection = false
+        panel.prompt = L10n.t("设为演示库", "Use as Library")
+        panel.directoryURL = libraryRootURL()
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        setLibraryRoot(url)
+        libraryWindow?.reloadRoot()
+        showLibrary()
+    }
+
+    /// Where a newly created deck should be saved by default.
+    func newDeckSaveDirectory() -> URL { libraryRootURL() }
+
+    /// Offer to adopt the folder a deck was saved into as the library root.
+    func offerAdoptFolderIfNeeded(for url: URL) {
+        guard !isInLibrary(url) else { return }
+        let alert = NSAlert()
+        alert.messageText = L10n.t("这份演示不在演示库里", "This deck is outside the library")
+        alert.informativeText = L10n.t(
+            "它保存在 \(url.deletingLastPathComponent().path)。要把该文件夹设为演示库吗？这样侧边栏就能看到它。",
+            "It was saved in \(url.deletingLastPathComponent().path). Use that folder as the library so it shows in the sidebar?")
+        alert.addButton(withTitle: L10n.t("设为演示库", "Use as Library"))
+        alert.addButton(withTitle: L10n.t("保持现状", "Keep As Is"))
+        if alert.runModal() == .alertFirstButtonReturn {
+            setLibraryRoot(url.deletingLastPathComponent())
+        }
     }
 
     func showLibrary() {
