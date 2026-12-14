@@ -48,6 +48,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     private var previewPane: NSView?
     private var leftPane: NSView?
     private var headerBar: NSView?
+    private var previewStage: NSView?
     var presentButton: NSButton?
     var quickButton: NSButton?
     var appearanceButton: NSButton?
@@ -237,7 +238,6 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         // Breadcrumb row: file identity + save state (mockup parity).
         let front = NSView()
         front.wantsLayer = true
-        front.layer?.backgroundColor = NSColor(calibratedWhite: 0.165, alpha: 1).cgColor
         front.translatesAutoresizingMaskIntoConstraints = false
         let chips = NSTextField(labelWithString: "📄")
         chips.font = .systemFont(ofSize: 11)
@@ -250,7 +250,6 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         savedPill.alignment = .center
         savedPill.wantsLayer = true
         savedPill.layer?.cornerRadius = 9
-        savedPill.layer?.backgroundColor = NSColor(calibratedWhite: 0.24, alpha: 1).cgColor
         savedPill.translatesAutoresizingMaskIntoConstraints = false
         let sidebarDivider = NSBox()
         sidebarDivider.boxType = .separator
@@ -329,8 +328,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
 
         let stage = NSView()
         stage.wantsLayer = true
-        stage.layer?.backgroundColor = NSColor(calibratedWhite: 0.12, alpha: 1).cgColor
         stage.translatesAutoresizingMaskIntoConstraints = false
+        previewStage = stage
         right.addSubview(stage)
         NSLayoutConstraint.activate([
             info.topAnchor.constraint(equalTo: right.topAnchor, constant: 6),
@@ -425,7 +424,6 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     private func makeHeaderBar() -> NSView {
         let bar = NSView()
         bar.wantsLayer = true
-        bar.layer?.backgroundColor = NSColor(calibratedWhite: 0.145, alpha: 1).cgColor
 
         let title = NSTextField(labelWithString: "")
         title.font = .systemFont(ofSize: 13, weight: .semibold)
@@ -530,6 +528,20 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     private func refreshAppearanceIcon() {
         let dark = EditorStyle.currentPalette.bg.brightnessComponent < 0.5
         appearanceButton?.title = dark ? "☀" : "☾"
+        refreshChromeColors(dark: dark)
+    }
+
+    /// Every custom-painted surface follows day / night.
+    private func refreshChromeColors(dark: Bool) {
+        headerBar?.layer?.backgroundColor = (dark ? NSColor(calibratedWhite: 0.145, alpha: 1)
+                                                 : NSColor(calibratedWhite: 0.965, alpha: 1)).cgColor
+        frontBar?.layer?.backgroundColor = (dark ? NSColor(calibratedWhite: 0.165, alpha: 1)
+                                                  : NSColor(calibratedWhite: 0.925, alpha: 1)).cgColor
+        savedPillLabel?.layer?.backgroundColor = (dark ? NSColor(calibratedWhite: 0.24, alpha: 1)
+                                                        : NSColor(calibratedWhite: 0.86, alpha: 1)).cgColor
+        previewStage?.layer?.backgroundColor = (dark ? NSColor(calibratedWhite: 0.12, alpha: 1)
+                                                      : NSColor(calibratedWhite: 0.90, alpha: 1)).cgColor
+        preview.layer?.borderColor = nil
     }
 
     @objc private func toggleQuickSettings(_ sender: NSButton) {

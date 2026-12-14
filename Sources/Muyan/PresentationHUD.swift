@@ -79,7 +79,7 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         notes.drawsBackground = true
         notes.backgroundColor = .textBackgroundColor
         notes.font = .systemFont(ofSize: 13)
-        notes.textColor = .black
+        notes.textColor = .labelColor
         notes.usesSingleLineMode = false
         notes.lineBreakMode = .byWordWrapping
         notes.cell?.wraps = true
