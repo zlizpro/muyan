@@ -55,7 +55,7 @@
 | 平台 | 导出 PDF / 图片序列（16:9 裁切） | ✅ | 6 PNG + 6 页 PDF（2560×1440） |
 | 平台 | 最近文件（菜单动态、8 条、可清） | ✅ | RECENT 命中 sample 目录 |
 | 平台 | 用户模板目录（templates/*.md） | ✅ | TEMPLATES count=5 hasUser=true |
-| 平台 | 多文档标签页 | ⬜ 未做 | 需窗口级 Document 重构，已记录 backlog |
+| 平台 | 多文档标签页 | ❌ 已取消 | 用户决定不做（2026-12-14），保留单文档模型 |
 | 打磨 | 探针诚实化（hljsBlocks / mathEngine） | ✅ | hljsBlocks=2、katex(local) |
 | 演示 | 一键开始演讲（⌘⏎ / 工具栏） | ✅ | PRESENT_ON 双窗启动，presenting=true |
 | 演示 | 双屏分配：观众窗→副屏 1920×1080 | ✅ | CGWindow bounds 落在 X=1512 |
@@ -102,8 +102,7 @@
 | 应用 | 演示库根目录可设置并实时同步 | ✅ | 菜单/右键/演示库窗口，MuyanLibraryChanged |
 | 应用 | 设置中心含「演示库」页签 | ✅ | 选择/显示/恢复默认；SETTINGS_LIB path 正确 |
 | 新建 | 模板下拉选择（14+用户模板） | ✅ | NEWDECK_SELECT 4:tech、预览刷新 |
-| 应用 | 多窗口/标签页 | ⏸ 不做（哥决定） | 聚焦单文档 + 模板库 |
-| 应用 | 多文档标签页 | ⬜ 未做 | 需 Document 提升为窗口级（重构） |
+| 应用 | 多窗口/标签页 | ❌ 已取消 | 用户决定（2026-12-14）：聚焦单文档 + 模板库 + 侧边栏切换 |
 | 演示 | 重渲染后不跳回第 1 页 | ✅ | 0.8s 事件抑制窗，hudPage=2 |
 | 演示 | 工具栏图标+文字（可见性） | ✅ | displayMode=.iconAndLabel，AX 读出「结束演讲」 |
 | 预览 | Reveal 4.3.1 内嵌渲染，零 CDN | ✅ | SMOKE scripts 列表 |
