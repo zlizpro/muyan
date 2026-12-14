@@ -61,7 +61,7 @@ enum SettingsStore {
     /// Fill the laptop screen with the presenter view (borderless, NOT a
     /// native fullscreen Space — that would black out the projector).
     static var presenterFill: Bool {
-        get { defaults.object(forKey: Key.presenterFill) as? Bool ?? true }
+        get { defaults.object(forKey: Key.presenterFill) as? Bool ?? false }
         set { defaults.set(newValue, forKey: Key.presenterFill) }
     }
 

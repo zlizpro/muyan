@@ -123,6 +123,7 @@ final class PresenterWindowController: NSWindowController, NSTextViewDelegate, N
             styleMask: [.titled, .closable, .resizable],
             backing: .buffered, defer: false)
         window.title = L10n.t("幕演 — 演讲者窗", "Muyan — Presenter")
+        window.contentMinSize = NSSize(width: 900, height: 600)
         window.center()
         super.init(window: window)
         window.delegate = self

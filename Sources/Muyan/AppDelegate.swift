@@ -39,6 +39,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
 
+        if ProcessInfo.processInfo.environment["SD_SMOKE_PRESENT4"] == "1" {
+            UserDefaults.standard.removeObject(forKey: "muyan.presenterFill")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) {
+                MainActor.assumeIsolated { AppModel.shared.startPresentation() }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.6) {
+                MainActor.assumeIsolated {
+                    let pw = AppModel.shared.presenterWindow?.window
+                    let ed = AppModel.shared.editorWindow?.window
+                    let aud = AppModel.shared.audienceWindow?.window
+                    print("WINDOWED: fill=\(SettingsStore.presenterFill) presenterMask=\(Int(pw?.styleMask.rawValue ?? 0)) resizable=\(pw?.styleMask.contains(.resizable) ?? false) audienceMask=\(Int(aud?.styleMask.rawValue ?? 0)) editorMini=\(ed?.isMiniaturized ?? true) editorVisible=\(ed?.isVisible ?? false)")
+                    AppModel.shared.presenterWindow?.close()
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.4) {
+                MainActor.assumeIsolated {
+                    let ed = AppModel.shared.editorWindow?.window
+                    print("CLOSE_PRESENTER: presenting=\(AppModel.shared.isPresenting) audienceVisible=\(AppModel.shared.audienceWindow?.window?.isVisible ?? false) editorVisible=\(ed?.isVisible ?? false) editorMini=\(ed?.isMiniaturized ?? true)")
+                    AppModel.shared.audienceWindow?.close()
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4.4) {
+                MainActor.assumeIsolated {
+                    let ed = AppModel.shared.editorWindow?.window
+                    print("ALL_CLOSED: presenting=\(AppModel.shared.isPresenting) editorVisible=\(ed?.isVisible ?? false) editorMini=\(ed?.isMiniaturized ?? true)")
+                    fflush(stdout)
+                    exit(0)
+                }
+            }
+        }
+
         if ProcessInfo.processInfo.environment["SD_SMOKE_BUTTONS"] == "1" {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) {
                 MainActor.assumeIsolated { AppModel.shared.startPresentation() }
@@ -180,7 +211,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 MainActor.assumeIsolated {
                     let titles = NSApp.windows.filter { $0.isVisible }.map(\.title)
                     let aud = AppModel.shared.audienceWindow?.window
-                    let style = aud?.styleMask.contains(.borderless) == true ? "borderless" : "native"
+                    let style = Int(aud?.styleMask.rawValue ?? 0) == 0 ? "borderless(mask=0)" : "titled(mask=\(Int(aud?.styleMask.rawValue ?? 0)))"
                     print("PRESENT_ON: presenting=\(AppModel.shared.isPresenting) windows=\(titles) page=\(AppModel.shared.presenterWindow?.debugInfo() ?? "nil")")
                     print("AUDIENCE_STYLE: \(style) ignoresMouse=\(aud?.ignoresMouseEvents ?? false) level=\(aud?.level.rawValue ?? -1) key=\(NSApp.keyWindow?.title ?? "nil")")
                 }
@@ -706,6 +737,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         endItem.target = self
         let audienceItem = viewMenu.addItem(withTitle: L10n.t("观众窗（全屏放映）", "Audience Window (Fullscreen)"), action: #selector(openAudienceWindow), keyEquivalent: "f")
         audienceItem.target = self
+        let editorItem = viewMenu.addItem(withTitle: L10n.t("编辑器窗口", "Editor Window"), action: #selector(showEditorAction), keyEquivalent: "0")
+        editorItem.target = self
         let closePresenterItem = viewMenu.addItem(withTitle: L10n.t("关闭演讲者窗", "Close Presenter Window"), action: #selector(closePresenterAction), keyEquivalent: "")
         closePresenterItem.target = self
         let toggleAudienceItem = viewMenu.addItem(withTitle: L10n.t("打开 / 关闭观众窗", "Toggle Audience Window"), action: #selector(toggleAudienceAction), keyEquivalent: "")
@@ -897,6 +930,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func startPresentationAction() { AppModel.shared.startPresentation() }
     @objc func endPresentationAction() { AppModel.shared.endPresentation() }
     @objc func openAudienceWindow() { AppModel.shared.ensureAudienceWindow().showWindow(nil) }
+    @objc func showEditorAction() { AppModel.shared.showEditorWindow() }
     @objc func closePresenterAction() { AppModel.shared.presenterWindow?.close() }
     @objc func toggleAudienceAction() { AppModel.shared.toggleAudienceWindow() }
     @objc func openPresenterWindow() {

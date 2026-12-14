@@ -86,7 +86,7 @@ graph TD
 16. **演示模式**：`startPresentation()` 统一编排（屏幕分配/单屏降级/Esc 监听）；`endPresentation()` 关窗回编辑器，窗口关闭回调兜底；结束时 `jumpToSlide(讲者当前页)`
 17. **下一页缩略图**：演讲者窗内第二个 PreviewWebView 载同一 deck，`nextTargetIndex()` 随翻页 goTo（末页钳制）
 18. **观众窗放映形态**：borderless + 铺满副屏 + level mainMenu+1 + 忽略鼠标（不进原生全屏 Space，避免另一屏被压黑）；仅在该 displayID 隐藏光标
-19. **演讲者铺满**：同样 borderless 伪全屏（原生全屏会把副屏压黑，实测亮度 0），`presenterFill` 默认开；开讲最小化编辑器
+19. **演讲者形态**：默认普通可调窗口（titled|closable|resizable，最小 900×600）；可选「铺满本机屏」= borderless 伪全屏（原生全屏会把副屏压黑）。仅铺满时收起编辑器
 20. **关窗语义（独立）**：三个窗口各关各的；`windowWillClose` 只检查另一个演示窗是否还开着，最后一个关掉才 `finishPresentation()` 恢复编辑器
 21. **可见关闭入口**：演示窗是无边框（无标题栏），必须在讲者面板放「关闭本窗 / 观众窗开关」并在菜单提供同名项，否则用户找不到关闭
 

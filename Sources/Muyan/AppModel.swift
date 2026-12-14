@@ -194,17 +194,17 @@ final class AppModel {
             presenterScreen = editorScreen
             if SettingsStore.presenterFill {
                 pres.applyFill(true, screen: editorScreen)
+                editorWindow?.window?.miniaturize(nil)
             }
-            editorWindow?.window?.miniaturize(nil)
         } else {
             if let s = NSScreen.main {
                 if SettingsStore.presenterFill {
                     pres.applyFill(true, screen: s)
+                    editorWindow?.window?.miniaturize(nil)
                 } else if let p = pres.window {
                     p.setFrame(s.visibleFrame.insetBy(dx: 24, dy: 24), display: true)
                 }
             }
-            editorWindow?.window?.miniaturize(nil)
             if ProcessInfo.processInfo.environment["SD_FORCE_SINGLE"] != "1",
                !UserDefaults.standard.bool(forKey: "muyan.singleScreenTip") {
                 UserDefaults.standard.set(true, forKey: "muyan.singleScreenTip")
@@ -261,6 +261,7 @@ final class AppModel {
     func presenterWindowWillClose() {
         lastPresentedIndex = presenterWindow?.currentIndex ?? lastPresentedIndex
         presenterWindow?.applyFill(false, screen: nil)
+        restoreEditorWindow()
         // The closing window still reports isVisible here — only the OTHER
         // presentation window decides whether the talk lives on.
         guard isPresenting else { return }
@@ -269,6 +270,7 @@ final class AppModel {
 
     func audienceWindowWillClose() {
         audienceWindow?.leavePresentationStyle()
+        restoreEditorWindow()
         guard isPresenting else { return }
         if presenterWindow?.window?.isVisible != true { finishPresentation() }
     }
@@ -286,6 +288,22 @@ final class AppModel {
             if ed.isMiniaturized { ed.deminiaturize(nil) }
             ed.makeKeyAndOrderFront(nil)
         }
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    /// Bring the editor back without ending the talk (closing one window
+    /// should never leave the user with no editor).
+    func restoreEditorWindow() {
+        editorWindow?.showWindow(nil)
+        if let ed = editorWindow?.window {
+            if ed.isMiniaturized { ed.deminiaturize(nil) }
+            ed.orderFront(nil)
+        }
+    }
+
+    func showEditorWindow() {
+        restoreEditorWindow()
+        editorWindow?.window?.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
     }
 
