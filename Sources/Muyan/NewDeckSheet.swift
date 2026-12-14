@@ -14,6 +14,8 @@ final class NewDeckSheet: NSObject {
     private var transitionID = SettingsStore.defaultTransition
     private var themeButtons: [ThemeSwatchView] = []
     private var templateButtons: [NSButton] = []
+    private var templateStack: NSStackView?
+    private var templateSearch: NSSearchField?
     private let transitionPopup = NSPopUpButton()
     private let nameField = NSTextField()
     private var onCreated: ((URL) -> Void)?
@@ -42,17 +44,36 @@ final class NewDeckSheet: NSObject {
         templateLabel.frame = NSRect(x: 24, y: 462, width: 220, height: 16)
         content.addSubview(templateLabel)
 
-        var y: CGFloat = 428
-        for (i, t) in DeckTemplates.all.enumerated() {
-            let b = NSButton(radioButtonWithTitle: t.title, target: self, action: #selector(templatePicked(_:)))
-            b.tag = i
-            b.toolTip = t.subtitle
-            b.state = (i == templateIndex) ? .on : .off
-            b.frame = NSRect(x: 24, y: y, width: 220, height: 22)
-            content.addSubview(b)
-            templateButtons.append(b)
-            y -= 30
-        }
+        // Searchable, scrollable template list so a growing template folder
+        // (built-ins + user templates) stays usable.
+        let search = NSSearchField(frame: NSRect(x: 24, y: 432, width: 220, height: 24))
+        search.placeholderString = L10n.t("搜索模板", "Search templates")
+        search.target = self
+        search.action = #selector(templateSearchChanged(_:))
+        content.addSubview(search)
+        templateSearch = search
+
+        let templateScroll = NSScrollView(frame: NSRect(x: 20, y: 126, width: 228, height: 298))
+        templateScroll.hasVerticalScroller = true
+        templateScroll.drawsBackground = false
+        templateScroll.borderType = .noBorder
+        let doc = FlippedView(frame: NSRect(x: 0, y: 0, width: 208, height: 10))
+        let stack = NSStackView()
+        stack.orientation = .vertical
+        stack.alignment = .leading
+        stack.spacing = 2
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        doc.addSubview(stack)
+        NSLayoutConstraint.activate([
+            stack.topAnchor.constraint(equalTo: doc.topAnchor),
+            stack.leadingAnchor.constraint(equalTo: doc.leadingAnchor),
+            stack.trailingAnchor.constraint(equalTo: doc.trailingAnchor),
+            doc.widthAnchor.constraint(equalToConstant: 208),
+        ])
+        templateScroll.documentView = doc
+        content.addSubview(templateScroll)
+        templateStack = stack
+        rebuildTemplateList(filter: "")
 
         // Middle: themes + transition
         let themeLabel = NSTextField(labelWithString: L10n.t("主题", "Theme"))
@@ -123,6 +144,36 @@ final class NewDeckSheet: NSObject {
     }
 
     // MARK: - actions
+
+    @objc private func templateSearchChanged(_ sender: NSSearchField) {
+        rebuildTemplateList(filter: sender.stringValue)
+    }
+
+    private func rebuildTemplateList(filter: String) {
+        guard let stack = templateStack else { return }
+        for v in stack.arrangedSubviews { stack.removeArrangedSubview(v); v.removeFromSuperview() }
+        templateButtons = []
+        let needle = filter.trimmingCharacters(in: .whitespaces).lowercased()
+        let all = DeckTemplates.all
+        for (i, t) in all.enumerated() {
+            if !needle.isEmpty {
+                let hay = (t.title + " " + t.subtitle).lowercased()
+                if !hay.contains(needle) { continue }
+            }
+            let b = NSButton(radioButtonWithTitle: t.title, target: self, action: #selector(templatePicked(_:)))
+            b.tag = i
+            b.toolTip = t.subtitle
+            b.state = (i == templateIndex) ? .on : .off
+            b.font = .systemFont(ofSize: 12)
+            stack.addArrangedSubview(b)
+        }
+        if templateButtons.isEmpty {
+            let empty = NSTextField(labelWithString: L10n.t("没有匹配的模板", "No matching templates"))
+            empty.font = .systemFont(ofSize: 11)
+            empty.textColor = .tertiaryLabelColor
+            stack.addArrangedSubview(empty)
+        }
+    }
 
     @objc private func templatePicked(_ sender: NSButton) {
         templateIndex = sender.tag
@@ -262,4 +313,9 @@ final class ThemeSwatchView: NSView {
                        green: CGFloat((v >> 8) & 0xFF) / 255,
                        blue: CGFloat(v & 0xFF) / 255, alpha: 1)
     }
+}
+
+/// Top-left origin so a template stack grows downward inside the scroll view.
+private final class FlippedView: NSView {
+    override var isFlipped: Bool { true }
 }
