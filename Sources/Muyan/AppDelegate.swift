@@ -286,6 +286,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
                 MainActor.assumeIsolated {
                     AppModel.shared.editorWindow?.applyEditorSettings()
+        // Belt and braces: if a previous run left the pointer hidden, make
+        // sure every display shows it again on launch.
+        for screen in NSScreen.screens {
+            if let id = (screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value {
+                CGDisplayShowCursor(id)
+            }
+        }
                 }
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
@@ -340,6 +347,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
 
         AppModel.shared.editorWindow?.applyEditorSettings()
+        // Belt and braces: if a previous run left the pointer hidden, make
+        // sure every display shows it again on launch.
+        for screen in NSScreen.screens {
+            if let id = (screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value {
+                CGDisplayShowCursor(id)
+            }
+        }
         AppModel.shared.showWelcomeIfNeeded()
 
         if ProcessInfo.processInfo.environment["SD_SMOKE_LOOP"] == "1" {
@@ -833,6 +847,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func toggleSpellAction() {
         SettingsStore.spellCheck.toggle()
         AppModel.shared.editorWindow?.applyEditorSettings()
+        // Belt and braces: if a previous run left the pointer hidden, make
+        // sure every display shows it again on launch.
+        for screen in NSScreen.screens {
+            if let id = (screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value {
+                CGDisplayShowCursor(id)
+            }
+        }
     }
     @objc func boldAction() { AppModel.shared.editorWindow?.boldSelection() }
     @objc func italicAction() { AppModel.shared.editorWindow?.italicSelection() }

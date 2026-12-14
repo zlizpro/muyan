@@ -50,8 +50,6 @@ final class AudienceWindowController: NSWindowController, NSWindowDelegate {
         window.ignoresMouseEvents = true
         window.setFrame(screen.frame, display: true)
         window.orderFrontRegardless()
-        presentationScreen = screen
-        hideCursor(on: screen)
     }
 
     /// Restore a normal window so the controller can be reused later.
@@ -61,26 +59,11 @@ final class AudienceWindowController: NSWindowController, NSWindowDelegate {
         window.level = .normal
         window.ignoresMouseEvents = false
         window.collectionBehavior = [.managed]
-        showCursor()
     }
 
-    private var presentationScreen: NSScreen?
-
-    private func displayID(_ screen: NSScreen) -> CGDirectDisplayID? {
-        (screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value
-    }
-
-    /// Only the projector display hides the pointer; the laptop keeps it.
-    private func hideCursor(on screen: NSScreen) {
-        if let id = displayID(screen) { CGDisplayHideCursor(id) }
-    }
-
-    private func showCursor() {
-        if let screen = presentationScreen, let id = displayID(screen) {
-            CGDisplayShowCursor(id)
-        }
-        presentationScreen = nil
-    }
+    // Note: do NOT hide the cursor. CGDisplayHideCursor's display argument is
+    // not honoured consistently — it hides the pointer on every screen, which
+    // leaves the presenter stranded without a mouse.
 
     func windowWillClose(_ notification: Notification) {
         AppModel.shared.audienceWindowWillClose()
