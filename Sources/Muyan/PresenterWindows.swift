@@ -83,7 +83,7 @@ final class AudienceWindowController: NSWindowController, NSWindowDelegate {
     }
 
     func windowWillClose(_ notification: Notification) {
-        if AppModel.shared.isPresenting { AppModel.shared.endPresentation() }
+        AppModel.shared.audienceWindowWillClose()
     }
 
     func reload(document: Document) {
@@ -127,6 +127,7 @@ final class PresenterWindowController: NSWindowController, NSTextViewDelegate, N
     private var totalSlides = 1
     private var noteTask: Task<Void, Never>?
     var currentIndex: Int { currentSlideIndex }
+    private var savedFrame: NSRect?
     private var quickTask: Task<Void, Never>?
     private var quickContainer: NSView?
     private let quickEditor = NSTextView()
@@ -358,7 +359,29 @@ final class PresenterWindowController: NSWindowController, NSTextViewDelegate, N
     }
 
     func windowWillClose(_ notification: Notification) {
-        if AppModel.shared.isPresenting { AppModel.shared.endPresentation() }
+        AppModel.shared.presenterWindowWillClose()
+    }
+
+    /// Borderless fill of one screen — looks fullscreen but is a normal
+    /// window, so the other display keeps its desktop (no Space switch).
+    func applyFill(_ fill: Bool, screen: NSScreen?) {
+        guard let window else { return }
+        if fill {
+            if savedFrame == nil { savedFrame = window.frame }
+            window.styleMask = [.borderless]
+            window.level = .mainMenu + 1
+            window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+            if let screen { window.setFrame(screen.frame, display: true) }
+            window.makeKeyAndOrderFront(nil)
+        } else {
+            window.styleMask = [.titled, .closable, .resizable]
+            window.level = .normal
+            window.collectionBehavior = [.managed]
+            if let frame = savedFrame {
+                window.setFrame(frame, display: true)
+                savedFrame = nil
+            }
+        }
     }
 
     // MARK: - quick-edit panel (⌘E)

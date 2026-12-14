@@ -162,6 +162,7 @@ final class AppModel {
 
     private(set) var isPresenting = false
     private var escMonitor: Any?
+    private var presenterScreen: NSScreen?
 
     /// One click: presenter window on this screen + fullscreen audience on
     /// another screen. Single-display machines get the presenter window only.
@@ -189,10 +190,20 @@ final class AppModel {
             ensureAudienceWindow().present(on: audienceScreen)
             // Keep the presenter window key so arrow keys keep driving the talk.
             pres.window?.makeKeyAndOrderFront(nil)
-        } else {
-            if let p = pres.window, let s = NSScreen.main {
-                p.setFrame(s.visibleFrame.insetBy(dx: 24, dy: 24), display: true)
+            presenterScreen = editorScreen
+            if SettingsStore.presenterFill {
+                pres.applyFill(true, screen: editorScreen)
             }
+            editorWindow?.window?.miniaturize(nil)
+        } else {
+            if let s = NSScreen.main {
+                if SettingsStore.presenterFill {
+                    pres.applyFill(true, screen: s)
+                } else if let p = pres.window {
+                    p.setFrame(s.visibleFrame.insetBy(dx: 24, dy: 24), display: true)
+                }
+            }
+            editorWindow?.window?.miniaturize(nil)
             if ProcessInfo.processInfo.environment["SD_FORCE_SINGLE"] != "1",
                !UserDefaults.standard.bool(forKey: "muyan.singleScreenTip") {
                 UserDefaults.standard.set(true, forKey: "muyan.singleScreenTip")
@@ -217,10 +228,14 @@ final class AppModel {
         }
         audienceWindow?.leavePresentationStyle()
         audienceWindow?.close()
+        presenterWindow?.applyFill(false, screen: nil)
         presenterWindow?.close()
         // Resume editing exactly where the talk ended.
         editorWindow?.jumpToSlide(lastSlide)
-        editorWindow?.window?.makeKeyAndOrderFront(nil)
+        if let ed = editorWindow?.window {
+            if ed.isMiniaturized { ed.deminiaturize(nil) }
+            ed.makeKeyAndOrderFront(nil)
+        }
         NSApp.activate(ignoringOtherApps: true)
     }
 
@@ -234,6 +249,23 @@ final class AppModel {
             }
             return event
         }
+    }
+
+    /// Closing the presenter ends the talk (the audience would be orphaned).
+    func presenterWindowWillClose() {
+        if isPresenting { endPresentation() }
+    }
+
+    /// Closing the audience (projector unplugged, window closed by hand)
+    /// keeps the talk alive on the laptop; ⇧⌘A reopens the projector window.
+    func audienceWindowWillClose() {
+        // Intentionally empty while presenting: presenter stays in control.
+    }
+
+    /// Menu toggle: switch the presenter between fill and windowed mid-talk.
+    func applyPresenterFillNow() {
+        guard isPresenting else { return }
+        presenterWindow?.applyFill(SettingsStore.presenterFill, screen: presenterScreen)
     }
 
     private static func centeredFrame(for window: NSWindow, on screen: NSScreen) -> NSRect {

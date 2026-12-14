@@ -15,6 +15,7 @@ enum SettingsStore {
         static let editorDark = "muyan.editorDark"
         static let cleanOnSave = "muyan.cleanOnSave"
         static let spellCheck = "muyan.spellCheck"
+        static let presenterFill = "muyan.presenterFill"
     }
 
     static var defaultTheme: String {
@@ -55,6 +56,13 @@ enum SettingsStore {
     static var cleanOnSave: Bool {
         get { defaults.object(forKey: Key.cleanOnSave) as? Bool ?? false }
         set { defaults.set(newValue, forKey: Key.cleanOnSave) }
+    }
+
+    /// Fill the laptop screen with the presenter view (borderless, NOT a
+    /// native fullscreen Space — that would black out the projector).
+    static var presenterFill: Bool {
+        get { defaults.object(forKey: Key.presenterFill) as? Bool ?? true }
+        set { defaults.set(newValue, forKey: Key.presenterFill) }
     }
 
     /// Continuous spell checking in the editor.

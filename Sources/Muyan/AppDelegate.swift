@@ -5,6 +5,7 @@ import Foundation
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var recentMenu: NSMenu?
+    private var presenterFillItem: NSMenuItem?
     func applicationDidFinishLaunching(_ notification: Notification) {
         buildMenus()
         if AppModel.shared.editorWindow == nil {
@@ -32,6 +33,60 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.9) {
                 MainActor.assumeIsolated {
                     print("WELCOME_WINDOWS: \(NSApp.windows.map { $0.title })")
+                    fflush(stdout)
+                    exit(0)
+                }
+            }
+        }
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_PRESENT2"] == "1" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) {
+                MainActor.assumeIsolated { AppModel.shared.startPresentation() }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.8) {
+                MainActor.assumeIsolated {
+                    let pw = AppModel.shared.presenterWindow?.window
+                    let fill = pw?.styleMask.contains(.borderless) ?? false
+                    let frame = pw?.frame ?? .zero
+                    let screen = pw?.screen?.frame ?? .zero
+                    let mini = AppModel.shared.editorWindow?.window?.isMiniaturized ?? false
+                    print("FILL_ON: borderless=\(fill) frame=\(frame) screen=\(screen) editorMini=\(mini)")
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.2) {
+                MainActor.assumeIsolated { AppModel.shared.audienceWindow?.close() }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4.0) {
+                MainActor.assumeIsolated {
+                    print("AFTER_CLOSE_AUDIENCE: presenting=\(AppModel.shared.isPresenting) presenterVisible=\(AppModel.shared.presenterWindow?.window?.isVisible ?? false)")
+                    AppModel.shared.endPresentation()
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5.2) {
+                MainActor.assumeIsolated {
+                    let mini = AppModel.shared.editorWindow?.window?.isMiniaturized ?? true
+                    let titles = NSApp.windows.filter { $0.isVisible }.map(\.title)
+                    print("AFTER_END: presenting=\(AppModel.shared.isPresenting) editorMini=\(mini) windows=\(titles)")
+                    fflush(stdout)
+                    exit(0)
+                }
+            }
+        }
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_FS"] == "1" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) {
+                MainActor.assumeIsolated { AppModel.shared.startPresentation() }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.6) {
+                MainActor.assumeIsolated {
+                    AppModel.shared.presenterWindow?.window?.toggleFullScreen(nil)
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5.0) {
+                MainActor.assumeIsolated {
+                    let pw = AppModel.shared.presenterWindow?.window
+                    let aw = AppModel.shared.audienceWindow?.window
+                    print("FS_TEST: presenterFS=\(pw?.styleMask.contains(.fullScreen) ?? false) presenterVisible=\(pw?.isVisible ?? false) audienceVisible=\(aw?.isVisible ?? false) audienceFrame=\(aw?.frame ?? .zero)")
                     fflush(stdout)
                     exit(0)
                 }
@@ -591,6 +646,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         audienceItem.target = self
         let presenterItem = viewMenu.addItem(withTitle: L10n.t("演讲者窗", "Presenter Window"), action: #selector(openPresenterWindow), keyEquivalent: "p")
         presenterItem.target = self
+        let fillItem = viewMenu.addItem(withTitle: L10n.t("演讲者窗铺满本机屏", "Fill Screen with Presenter"), action: #selector(togglePresenterFillAction), keyEquivalent: "")
+        fillItem.target = self
+        fillItem.state = SettingsStore.presenterFill ? .on : .off
+        presenterFillItem = fillItem
+        presenterItem.target = self
         let quickItem = viewMenu.addItem(withTitle: L10n.t("演讲者快编面板（⌘E）", "Presenter Quick Edit (⌘E)"), action: #selector(quickEditAction), keyEquivalent: "e")
         quickItem.target = self
         let themeItem = viewMenu.addItem(withTitle: L10n.t("主题与动画…", "Theme & Transition…"), action: #selector(themeSheetAction), keyEquivalent: "T")
@@ -755,6 +815,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func reload() { AppModel.shared.reloadAll() }
     @objc func toggleSplit() { AppModel.shared.editorWindow?.toggleSplit() }
     @objc func focusPreview() { AppModel.shared.editorWindow?.focusPreview() }
+    @objc func togglePresenterFillAction(_ sender: NSMenuItem) {
+        SettingsStore.presenterFill.toggle()
+        sender.state = SettingsStore.presenterFill ? .on : .off
+        AppModel.shared.applyPresenterFillNow()
+    }
+
     @objc func startPresentationAction() { AppModel.shared.startPresentation() }
     @objc func endPresentationAction() { AppModel.shared.endPresentation() }
     @objc func openAudienceWindow() { AppModel.shared.ensureAudienceWindow().showWindow(nil) }
