@@ -115,6 +115,35 @@ final class PipelineTests: XCTestCase {
         XCTAssertTrue(deck.slides[0].html.contains("<h1"))
     }
 
+    func testUpdateFrontmatter() {
+        // patch existing key, keep the rest
+        let a = """
+        ---
+        theme: black
+        transition: slide
+        slideNumber: c/t
+        ---
+
+        # A
+        """
+        let b = MarkdownPipeline.updateFrontmatter(in: a, updates: ["theme": "moon"])
+        XCTAssertTrue(b.contains("theme: moon"))
+        XCTAssertTrue(b.contains("transition: slide"))
+        XCTAssertTrue(b.contains("slideNumber: c/t"))
+        XCTAssertTrue(b.contains("# A"))
+        // add a missing key inside the block
+        let c = MarkdownPipeline.updateFrontmatter(in: a, updates: ["autoSlide": "3000"])
+        XCTAssertTrue(c.contains("autoSlide: 3000"))
+        XCTAssertTrue(c.contains("theme: black"))
+        // no frontmatter → one is created, body untouched
+        let d = MarkdownPipeline.updateFrontmatter(in: "# Only body", updates: ["theme": "night"])
+        XCTAssertTrue(d.hasPrefix("---"))
+        XCTAssertEqual(MarkdownPipeline.render(text: d).slides.count, 1)
+        // slide count unchanged after theme swap
+        XCTAssertEqual(MarkdownPipeline.render(text: a).slides.count,
+                       MarkdownPipeline.render(text: b).slides.count)
+    }
+
     func testEmptySlidesSkipped() {
         let md = "页一\n\n---\n\n---\n\n页二\n"
         let deck = MarkdownPipeline.render(text: md)

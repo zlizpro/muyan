@@ -14,6 +14,7 @@ final class EditorWindowController: NSWindowController {
     private var renderTask: Task<Void, Never>?
     private var selectionTask: Task<Void, Never>?
     private var previewSlideIndex = 0
+    private var jumpOverride: Int?
     private var autosaveTask: Task<Void, Never>?
     private var banner: ConflictBanner?
 
@@ -120,6 +121,9 @@ final class EditorWindowController: NSWindowController {
             return
         }
         textView.string = doc.text
+        // Setting .string parks the caret at EOF — start at the top so the
+        // preview opens on slide 1 and cursor-follow begins from there.
+        textView.setSelectedRange(NSRange(location: 0, length: 0))
         renderToPreview()
         updateWindowTitle()
         startWatching()
@@ -136,7 +140,9 @@ final class EditorWindowController: NSWindowController {
         let deck = MarkdownPipeline.render(text: textView.string)
         doc.text = textView.string
         // Cursor-follows-preview: render, then land on the slide being edited.
-        let idx = currentCursorSlideIndex()
+        // jumpOverride wins once (theme switch keeps the current page).
+        let idx = jumpOverride ?? currentCursorSlideIndex()
+        jumpOverride = nil
         previewSlideIndex = idx
         preview.push(deck: deck, jumpTo: idx)
     }
@@ -154,10 +160,49 @@ final class EditorWindowController: NSWindowController {
         selectionTask = Task { [weak self] in
             try? await Task.sleep(nanoseconds: 120_000_000)
             guard !Task.isCancelled, let self else { return }
+            // A pending render with its own jump target owns the preview.
+            guard self.jumpOverride == nil else { return }
             let idx = self.currentCursorSlideIndex()
             guard idx != self.previewSlideIndex else { return }
             self.previewSlideIndex = idx
             self.preview.goToSlide(idx)
+        }
+    }
+
+    func currentText() -> String { textView.string }
+
+    /// Apply theme/transition to the open document — frontmatter only,
+    /// body untouched. Reuses the normal edit pipeline (undo, autosave).
+    func applyTheme(theme: String, transition: String) {
+        let newText = MarkdownPipeline.updateFrontmatter(
+            in: textView.string,
+            updates: ["theme": theme, "transition": transition])
+        guard newText != textView.string else { return }
+        // The whole-buffer replace resets the caret; keep the page the user
+        // was looking at and shift the caret by the frontmatter length delta
+        // so the *next* selection change doesn't yank the preview elsewhere.
+        jumpOverride = previewSlideIndex
+        let oldNS = textView.string as NSString
+        let newNS = newText as NSString
+        let caret = textView.selectedRange().location
+        var prefix = 0
+        let shared = min(oldNS.length, newNS.length)
+        while prefix < shared && oldNS.character(at: prefix) == newNS.character(at: prefix) { prefix += 1 }
+        let delta = newNS.length - oldNS.length
+        applyTextReplacement(newText)
+        let restored = min(max(0, caret + delta), newNS.length)
+        textView.setSelectedRange(NSRange(location: restored, length: 0))
+        save()
+    }
+
+    /// Replace the whole buffer through NSTextView's change/undo machinery
+    /// so highlighting, preview sync and autosave all fire normally.
+    func applyTextReplacement(_ newText: String) {
+        guard let storage = textView.textStorage else { return }
+        let whole = NSRange(location: 0, length: storage.length)
+        if textView.shouldChangeText(in: whole, replacementString: newText) {
+            storage.replaceCharacters(in: whole, with: newText)
+            textView.didChangeText()
         }
     }
 

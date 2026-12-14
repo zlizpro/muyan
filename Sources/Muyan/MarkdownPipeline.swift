@@ -125,6 +125,40 @@ public enum MarkdownPipeline {
         return MarkdownDeck(config: Self.toEncodable(config), slides: slidesOut)
     }
 
+    /// Rewrite selected keys of the leading YAML frontmatter, preserving
+    /// everything else (keys, comments, body). Creates the block when the
+    /// file has none. Used by the "theme & transition" switcher.
+    public static func updateFrontmatter(in text: String, updates: [String: String]) -> String {
+        guard !updates.isEmpty else { return text }
+        let normalized = text.replacingOccurrences(of: "\r\n", with: "\n")
+        var lines = normalized.components(separatedBy: "\n")
+        var remaining = updates
+
+        if lines.first == "---", let close = lines.indices.dropFirst().first(where: { lines[$0] == "---" }) {
+            // Existing block: patch matching "key:" lines, append the rest.
+            var i = 1
+            while i < close {
+                let line = lines[i]
+                let key = line.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false).first.map(String.init)?
+                    .trimmingCharacters(in: .whitespaces) ?? ""
+                if let newValue = remaining[key] {
+                    lines[i] = "\(key): \(newValue)"
+                    remaining.removeValue(forKey: key)
+                }
+                i += 1
+            }
+            if !remaining.isEmpty {
+                // keep insertion order stable for readability
+                let adds = remaining.keys.sorted().map { "\($0): \(remaining[$0]!)" }
+                lines.insert(contentsOf: adds, at: close)
+            }
+        } else {
+            let adds = updates.keys.sorted().map { "\($0): \(updates[$0]!)" }
+            lines.insert(contentsOf: ["---"] + adds + ["---", ""], at: 0)
+        }
+        return lines.joined(separator: "\n")
+    }
+
     /// 0-based slide index containing a UTF-16 offset — mirrors render()'s
     /// split rules exactly: YAML frontmatter ignored, `---` lines split,
     /// empty groups produce no slide. Used by the editor's cursor-follows-

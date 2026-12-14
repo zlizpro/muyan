@@ -37,6 +37,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
 
+        if let theme = ProcessInfo.processInfo.environment["SD_SMOKE_THEME"] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+                MainActor.assumeIsolated {
+                    AppModel.shared.editorWindow?.applyTheme(theme: theme, transition: "fade")
+                    let t = AppModel.shared.editorWindow?.currentText() ?? ""
+                    let head = t.components(separatedBy: "\n").prefix(6).joined(separator: " ⏎ ")
+                    print("THEME_APPLIED: \(head)")
+                    fflush(stdout)
+                }
+            }
+        }
+
         if ProcessInfo.processInfo.environment["SD_SMOKE_NEWDECK"] == "1" {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
                 MainActor.assumeIsolated {
@@ -126,6 +138,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         audienceItem.target = self
         let presenterItem = viewMenu.addItem(withTitle: "演讲者窗", action: #selector(openPresenterWindow), keyEquivalent: "p")
         presenterItem.target = self
+        let themeItem = viewMenu.addItem(withTitle: "主题与动画…", action: #selector(themeSheetAction), keyEquivalent: "T")
+        themeItem.target = self
+        viewMenu.addItem(.separator())
         let reloadItem = viewMenu.addItem(withTitle: "重新渲染", action: #selector(reload), keyEquivalent: "r")
         reloadItem.target = self
 
@@ -148,6 +163,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // MARK: - actions
 
     @objc func newDeck() { AppModel.shared.presentNewDeck() }
+    @objc func themeSheetAction() { AppModel.shared.presentThemeSheet() }
     @objc func openFolder() { AppModel.shared.openFolder() }
     @objc func save() { AppModel.shared.save() }
     @objc func reload() { AppModel.shared.reloadAll() }

@@ -46,6 +46,7 @@ final class AppModel {
     var document: Document?
     var editorWindow: EditorWindowController?
     private var newDeckSheet: NewDeckSheet?
+    private var themeSheet: ThemeSheet?
     var audienceWindow: AudienceWindowController?
     var presenterWindow: PresenterWindowController?
 
@@ -127,6 +128,16 @@ final class AppModel {
         sheet.present(from: host) { [weak self] url in
             self?.newDeckSheet = nil
             self?.openPath(url.path)
+        }
+    }
+
+    func presentThemeSheet() {
+        guard let host = editorWindow?.window, let text = editorWindow?.currentText() else { return }
+        let sheet = ThemeSheet(currentText: text)
+        themeSheet = sheet
+        sheet.present(from: host) { [weak self] theme, transition in
+            self?.themeSheet = nil
+            self?.editorWindow?.applyTheme(theme: theme, transition: transition)
         }
     }
 

@@ -114,6 +114,15 @@ enum RevealJSBridge {
               try { Reveal.destroy(); } catch (e) {}
               this.reveal = null;
             }
+            // Plugins (KaTeX etc.) append <script>/<link> to the document on
+            // every initialize; drop the previous round so hot reloads don't
+            // pile up hundreds of tags.
+            if (this._pluginNodes) {
+              this._pluginNodes.forEach((n) => n.remove());
+              this._pluginNodes = null;
+            }
+            const beforeScripts = new Set(Array.from(document.scripts));
+            const beforeLinks = new Set(Array.from(document.head.querySelectorAll('link')));
             Reveal.initialize(cfg).then(() => {
               this.reveal = Reveal;
               // Listener first: the initial Reveal.slide below must be seen.
@@ -133,6 +142,10 @@ enum RevealJSBridge {
               }
               const ind = Reveal.getIndices();
               this.current = [ind.h || 0, ind.v || 0];
+              this._pluginNodes = Array.from(document.scripts)
+                .filter((n) => !beforeScripts.has(n))
+                .concat(Array.from(document.head.querySelectorAll('link'))
+                  .filter((n) => !beforeLinks.has(n)));
             });
           }
         };
