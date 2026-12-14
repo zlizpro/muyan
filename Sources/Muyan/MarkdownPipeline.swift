@@ -125,6 +125,65 @@ public enum MarkdownPipeline {
         return MarkdownDeck(config: Self.toEncodable(config), slides: slidesOut)
     }
 
+    /// 0-based slide index containing a UTF-16 offset — mirrors render()'s
+    /// split rules exactly: YAML frontmatter ignored, `---` lines split,
+    /// empty groups produce no slide. Used by the editor's cursor-follows-
+    /// preview sync. Returns at least 0 and never past the last slide.
+    public static func slideIndex(forUTF16Offset offset: Int, in text: String) -> Int {
+        let normalized = text.replacingOccurrences(of: "\r\n", with: "\n")
+        let lines = normalized.components(separatedBy: "\n")
+
+        // UTF-16 offset of each line start (matches NSTextView selections).
+        var starts: [Int] = []
+        starts.reserveCapacity(lines.count)
+        var pos = 0
+        for line in lines {
+            starts.append(pos)
+            pos += (line as NSString).length + 1
+        }
+        func lineIndex(at off: Int) -> Int {
+            var i = 0
+            while i + 1 < starts.count && starts[i + 1] <= off { i += 1 }
+            return i
+        }
+        let cursorLine = lineIndex(at: max(0, offset))
+
+        func isSeparatorLine(_ line: String) -> Bool {
+            let t = line.trimmingCharacters(in: .whitespaces)
+            return t.first == "-" && t.count >= 3 && t.allSatisfy { $0 == "-" }
+        }
+
+        // Skip a leading YAML block the same way render() does.
+        var bodyStart = 0
+        if lines.first == "---", let close = lines.indices.dropFirst().first(where: { lines[$0] == "---" }) {
+            bodyStart = close + 1
+        }
+
+        var slide = 0
+        var groupHasContent = false
+        var cursorSlide = 0
+        if cursorLine < bodyStart {
+            cursorSlide = 0
+        } else {
+            var found = false
+            for li in bodyStart..<lines.count {
+                let line = lines[li]
+                if isSeparatorLine(line) {
+                    if groupHasContent { slide += 1 }
+                    groupHasContent = false
+                    if !found && li >= cursorLine { cursorSlide = slide; found = true }
+                    continue
+                }
+                if !line.trimmingCharacters(in: .whitespaces).isEmpty { groupHasContent = true }
+                if !found && li == cursorLine { cursorSlide = slide; found = true }
+            }
+            if groupHasContent { slide += 1 }
+            if !found { cursorSlide = slide }
+        }
+        let total = max(1, slide)
+        return min(cursorSlide, total - 1)
+    }
+
     /// Render one markdown block to HTML via cmark-gfm (GFM extensions).
     public static func cmarkToHTML(_ markdown: String) -> String {
         cmark_gfm_core_extensions_ensure_registered()

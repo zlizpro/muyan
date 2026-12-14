@@ -62,6 +62,42 @@ final class PipelineTests: XCTestCase {
         XCTAssertFalse(deck.slides[0].html.contains(".slide:"))
     }
 
+    func testSlideIndexForCursor() {
+        let md = """
+        ---
+        theme: black
+        ---
+
+        # A
+        text a
+
+        ---
+        ## B
+        text b
+
+        ---
+
+        ---
+        ## C
+        """
+        let ns = md as NSString
+        // inside frontmatter → first slide
+        XCTAssertEqual(MarkdownPipeline.slideIndex(forUTF16Offset: 5, in: md), 0)
+        // "text a" → slide 0
+        XCTAssertEqual(MarkdownPipeline.slideIndex(forUTF16Offset: ns.range(of: "text a").location, in: md), 0)
+        // "text b" → slide 1
+        XCTAssertEqual(MarkdownPipeline.slideIndex(forUTF16Offset: ns.range(of: "text b").location, in: md), 1)
+        // "## C" → slide 2 (the empty group in between renders nothing)
+        XCTAssertEqual(MarkdownPipeline.slideIndex(forUTF16Offset: ns.range(of: "## C").location, in: md), 2)
+        // cursor sitting on a separator line belongs to the next slide
+        let afterA = ns.range(of: "text a").location
+        let sep2 = ns.range(of: "---", options: [],
+                            range: NSRange(location: afterA, length: ns.length - afterA))
+        XCTAssertEqual(MarkdownPipeline.slideIndex(forUTF16Offset: sep2.location, in: md), 1)
+        // end of file → last slide
+        XCTAssertEqual(MarkdownPipeline.slideIndex(forUTF16Offset: ns.length, in: md), 2)
+    }
+
     func testEmptySlidesSkipped() {
         let md = "页一\n\n---\n\n---\n\n页二\n"
         let deck = MarkdownPipeline.render(text: md)

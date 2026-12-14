@@ -12,6 +12,8 @@ final class EditorWindowController: NSWindowController {
     private var splitView: NSSplitView!
     private var watcher: FileWatcher!
     private var renderTask: Task<Void, Never>?
+    private var selectionTask: Task<Void, Never>?
+    private var previewSlideIndex = 0
     private var autosaveTask: Task<Void, Never>?
     private var banner: ConflictBanner?
 
@@ -50,6 +52,9 @@ final class EditorWindowController: NSWindowController {
         textView.delegate = textView
         textView.onChange = { [weak self] in
             self?.onTextChanged()
+        }
+        textView.onSelectionChange = { [weak self] in
+            self?.selectionMoved()
         }
 
         scroll.documentView = textView
@@ -130,7 +135,39 @@ final class EditorWindowController: NSWindowController {
         guard let doc = AppModel.shared.document else { return }
         let deck = MarkdownPipeline.render(text: textView.string)
         doc.text = textView.string
-        preview.push(deck: deck)
+        // Cursor-follows-preview: render, then land on the slide being edited.
+        let idx = currentCursorSlideIndex()
+        previewSlideIndex = idx
+        preview.push(deck: deck, jumpTo: idx)
+    }
+
+    /// Slide index under the caret, clamped to the rendered deck.
+    private func currentCursorSlideIndex() -> Int {
+        MarkdownPipeline.slideIndex(forUTF16Offset: textView.selectedRange().location,
+                                    in: textView.string)
+    }
+
+    /// Caret moved: jump the preview after a short debounce (arrow-key bursts
+    /// shouldn't re-render anything, just Reveal.slide).
+    private func selectionMoved() {
+        selectionTask?.cancel()
+        selectionTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 120_000_000)
+            guard !Task.isCancelled, let self else { return }
+            let idx = self.currentCursorSlideIndex()
+            guard idx != self.previewSlideIndex else { return }
+            self.previewSlideIndex = idx
+            self.preview.goToSlide(idx)
+        }
+    }
+
+    /// Smoke-test helper: place the caret at the first match of `needle`.
+    func smokePlaceCursor(matching needle: String) {
+        let ns = textView.string as NSString
+        let r = ns.range(of: needle)
+        guard r.location != NSNotFound else { return }
+        textView.setSelectedRange(NSRange(location: r.location, length: 0))
+        textView.scrollRangeToVisible(r)
     }
 
     func isBufferClean() -> Bool {
@@ -286,6 +323,8 @@ extension EditorWindowController {
               ready: !!(window.Reveal && Reveal.isReady && Reveal.isReady()),
               total: (window.Reveal && Reveal.getTotalSlides) ? Reveal.getTotalSlides() : -1,
               sdTotal: (window.Muyan ? window.Muyan.total : -1),
+              cur: (window.Muyan && window.Muyan.current) ? window.Muyan.current[0] : -1,
+              idx: (window.Reveal && Reveal.getIndices) ? Reveal.getIndices().h : -2,
               h1: (document.querySelector('section h1, section h2, h1, h2')||{}).textContent || '',
               bodyLen: document.body ? document.body.innerHTML.length : -1,
               scripts: Array.from(document.scripts).map(function(s){return s.src || 'inline';}),

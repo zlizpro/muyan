@@ -49,6 +49,7 @@ enum RevealJSBridge {
           reveal: null,
           current: [0, 0],
           total: 0,
+          jumpTo: null,
 
           // Offline defaults: KaTeX from the vendored copy (the math
           // plugin otherwise pulls MathJax from jsDelivr — violates the
@@ -57,7 +58,20 @@ enum RevealJSBridge {
             return { katex: { local: 'katex' } };
           },
 
-          load(slides, config) {
+          // Jump to a slide; safe before Reveal is ready (queued as jumpTo).
+          goto(i) {
+            this.jumpTo = i;
+            if (this.reveal) {
+              try {
+                Reveal.slide(i);
+                const ind = Reveal.getIndices();
+                this.current = [ind.h || 0, ind.v || 0];
+              } catch (e) {}
+            }
+          },
+
+          load(slides, config, jumpTo) {
+            if (jumpTo != null) this.jumpTo = jumpTo;
             const deck = document.getElementById('slides');
             deck.innerHTML = '';
             const theme = document.getElementById('sd-theme');
@@ -102,9 +116,7 @@ enum RevealJSBridge {
             }
             Reveal.initialize(cfg).then(() => {
               this.reveal = Reveal;
-              if (this.current[0] < slides.length) {
-                Reveal.slide(this.current[0], this.current[1]);
-              }
+              // Listener first: the initial Reveal.slide below must be seen.
               Reveal.on('slidechanged', (event) => {
                 this.current = [event.indexh, event.indexv || 0];
                 if (window.webkit && window.webkit.messageHandlers &&
@@ -114,6 +126,13 @@ enum RevealJSBridge {
                   });
                 }
               });
+              const target = (this.jumpTo != null) ? this.jumpTo : this.current[0];
+              this.jumpTo = null;
+              if (target != null && target < slides.length) {
+                Reveal.slide(target, 0);
+              }
+              const ind = Reveal.getIndices();
+              this.current = [ind.h || 0, ind.v || 0];
             });
           }
         };
@@ -125,20 +144,26 @@ enum RevealJSBridge {
 
     /// `window.Muyan.load(slides, config)` — JSON payloads are escaped
     /// for embedding in a single-quoted JS string literal.
-    static func loadCall(deck: MarkdownDeck) -> String {
+    static func loadCall(deck: MarkdownDeck, jumpTo: Int? = nil) -> String {
         guard let slidesJSON = try? JSONEncoder().encode(deck.slides),
               let configJSON = try? JSONEncoder().encode(deck.config) else {
             return ""
         }
         let s = String(decoding: slidesJSON, as: UTF8.self)
         let c = String(decoding: configJSON, as: UTF8.self)
+        let target = jumpTo.map(String.init) ?? "null"
         return """
         (function(){
           const s = '\(escapeJS(s))';
           const c = '\(escapeJS(c))';
-          window.Muyan.load(JSON.parse(s), JSON.parse(c));
+          window.Muyan.load(JSON.parse(s), JSON.parse(c), \(target));
         })();
         """
+    }
+
+    /// Jump the deck to a slide without re-rendering (cursor-follow sync).
+    static func gotoCall(_ index: Int) -> String {
+        "window.Muyan && window.Muyan.goto(\(index));"
     }
 
     /// Restore the current slide index after a hot reload.

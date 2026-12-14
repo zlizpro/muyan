@@ -37,6 +37,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
 
+        if let needle = ProcessInfo.processInfo.environment["SD_SMOKE_CURSOR"] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                MainActor.assumeIsolated {
+                    AppModel.shared.editorWindow?.smokePlaceCursor(matching: needle)
+                }
+            }
+        }
+
         if ProcessInfo.processInfo.environment["SD_SMOKE"] == "1" {
             DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
                 AppModel.shared.editorWindow?.smokeProbe { report in

@@ -6,8 +6,14 @@ import AppKit
 @MainActor
 final class MarkdownTextView: NSTextView, NSTextViewDelegate {
     var onChange: (() -> Void)?
+    /// Fired when the caret/selection moves (cursor-follows-preview sync).
+    var onSelectionChange: (() -> Void)?
 
     func textDidChange(_ notification: Notification) {
         onChange?()
+    }
+
+    func textViewDidChangeSelection(_ notification: Notification) {
+        onSelectionChange?()
     }
 }
