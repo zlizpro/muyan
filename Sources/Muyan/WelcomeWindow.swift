@@ -57,9 +57,14 @@ final class WelcomeWindowController: NSWindowController, NSWindowDelegate {
         newButton.bezelColor = .controlAccentColor
         let openButton = makeButton(L10n.t("打开文件夹…", "Open Folder…"), action: #selector(openTapped))
         let exampleButton = makeButton(L10n.t("先看看内置示例", "Open the built-in example"), action: #selector(exampleTapped))
+        let libraryButton = NSButton(title: L10n.t("浏览演示库…", "Browse deck library…"),
+                                     target: self, action: #selector(libraryTapped))
+        libraryButton.bezelStyle = .inline
+        libraryButton.font = .systemFont(ofSize: 12)
+        libraryButton.contentTintColor = .secondaryLabelColor
 
         // Recent decks: the visible answer to "where are my other files?"
-        var views: [NSView] = [icon, title, subtitle, newButton, openButton, exampleButton]
+        var views: [NSView] = [icon, title, subtitle, newButton, openButton, exampleButton, libraryButton]
         let recents = RecentFiles.paths().filter { FileManager.default.fileExists(atPath: $0) }
         recentCount = min(recents.count, 5)
         if !recents.isEmpty {
@@ -119,6 +124,11 @@ final class WelcomeWindowController: NSWindowController, NSWindowDelegate {
     @objc private func newTapped() { finish(then: onNew) }
     @objc private func openTapped() { finish(then: onOpen) }
     @objc private func exampleTapped() { finish(then: onExample) }
+
+    @objc private func libraryTapped() {
+        close()
+        AppModel.shared.showLibrary()
+    }
 
     @objc private func recentTapped(_ sender: NSButton) {
         guard recentPaths.indices.contains(sender.tag) else { return }

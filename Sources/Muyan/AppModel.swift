@@ -51,6 +51,7 @@ final class AppModel {
     var audienceWindow: AudienceWindowController?
     var welcomeWindow: WelcomeWindowController?
     var presenterWindow: PresenterWindowController?
+    var libraryWindow: LibraryWindowController?
 
     // MARK: - open / save
 
@@ -415,6 +416,13 @@ final class AppModel {
     func showWelcomeIfNeeded() {
         guard document == nil else { return }
         showWelcome()
+    }
+
+    func showLibrary() {
+        if libraryWindow == nil { libraryWindow = LibraryWindowController() }
+        libraryWindow?.showWindow(nil)
+        libraryWindow?.window?.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
     }
 
     func showWelcome() {
