@@ -5,7 +5,11 @@ import WebKit
 /// Fullscreen audience window: passive follower, no notes/controls.
 @MainActor
 final class AudienceWindowController: NSWindowController, NSWindowDelegate {
-    private let web = PreviewWebView()
+    private let web: PreviewWebView = {
+        let v = PreviewWebView()
+        v.probeTag = "audience"
+        return v
+    }()
     private var currentIndex = 0
     var currentPageIndex: Int { currentIndex }
 

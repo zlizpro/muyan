@@ -8,6 +8,8 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
     private var pageReady = false
     private var pendingDeck: (deck: MarkdownDeck, jumpTo: Int?, demo: Bool, clean: Bool)?
     private var configured = false
+    /// Debug label so probe output can be attributed to a window.
+    var probeTag = "preview"
     /// Fired on Reveal `slidechanged` (h, v) — three-window sync source.
     var onSlideChanged: ((Int, Int) -> Void)?
     /// Fired when a preview element with `data-sourcepos` is clicked
@@ -23,6 +25,7 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
         // `add(self)` would form a retain cycle through the configuration.
         controller.add(WeakScriptMessageHandler(self), name: "slidechanged")
         controller.add(WeakScriptMessageHandler(self), name: "sourceclick")
+        controller.add(WeakScriptMessageHandler(self), name: "probe")
     }
 
     override init(frame frameRect: NSRect, configuration wkWebViewConfiguration: WKWebViewConfiguration) {
@@ -89,6 +92,10 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
             let h = (body["h"] as? NSNumber)?.intValue ?? 0
             let v = (body["v"] as? NSNumber)?.intValue ?? 0
             onSlideChanged?(h, v)
+        case "probe":
+            if ProcessInfo.processInfo.environment["SD_DEBUG_PROBE"] == "1" {
+                print("PROBE[\(probeTag)]: \(body)")
+            }
         case "sourceclick":
             let line = (body["line"] as? NSNumber)?.intValue ?? 0
             let col = (body["col"] as? NSNumber)?.intValue ?? 1

@@ -194,6 +194,11 @@ final class AppModel {
         if integrated {
             if screens.count >= 2, let audienceScreen = screens.first(where: { $0 !== editorScreen }) {
                 ensureAudienceWindow().present(on: audienceScreen)
+                // The projector must open on the page being shown, not page 1.
+                if let index = editorWindow?.presentationIndex {
+                    lastPresentedIndex = index
+                    ensureAudienceWindow().goTo(index)
+                }
             }
             NSApp.activate(ignoringOtherApps: true)
             editorWindow?.showWindow(nil)

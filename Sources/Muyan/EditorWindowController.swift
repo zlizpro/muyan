@@ -172,6 +172,7 @@ final class EditorWindowController: NSWindowController {
             preview.leadingAnchor.constraint(equalTo: right.leadingAnchor),
             trailing,
         ])
+        preview.probeTag = "editor"
         preview.configure()
         preview.onSourceClick = { [weak self] line, _, slide in
             self?.jumpToSourceLine(line, slide: slide)
@@ -651,6 +652,8 @@ final class EditorWindowController: NSWindowController {
     }
 
     func debugHUDButtonPoint() -> NSPoint? { hud?.debugEditButtonScreenPoint() }
+
+    var presentationIndex: Int { hud?.index ?? currentCursorSlideIndex() }
 
     var isPageEditorOpen: Bool { slidePanel?.window?.isVisible == true }
 

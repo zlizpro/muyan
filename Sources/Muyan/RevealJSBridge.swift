@@ -97,6 +97,9 @@ enum RevealJSBridge {
             // until we have jumped to the target page, otherwise reopening
             // the deck flashes slide 1 before landing on the real page.
             deck.style.visibility = 'hidden';
+            if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.probe) {
+              window.webkit.messageHandlers.probe.postMessage({ ev: 'hide', jumpTo: jumpTo });
+            }
             deck.innerHTML = '';
             const theme = document.getElementById('sd-theme');
             if (theme) theme.remove();
@@ -157,6 +160,11 @@ enum RevealJSBridge {
               cfg.keyboard = Object.assign({}, cfg.keyboard, { 83: null });
             }
 
+            // Rebuild without transitions: otherwise Reveal animates from
+            // slide 1 to the target and the jump is visible as a flash.
+            this._restoreTransition = cfg.transition || 'slide';
+            cfg.transition = 'none';
+
             if (this.reveal) {
               try { Reveal.destroy(); } catch (e) {}
               this.reveal = null;
@@ -180,6 +188,9 @@ enum RevealJSBridge {
                   window.webkit.messageHandlers.slidechanged.postMessage({
                     h: event.indexh, v: event.indexv || 0, total: slides.length
                   });
+                  if (window.webkit.messageHandlers.probe) {
+                    window.webkit.messageHandlers.probe.postMessage({ ev: 'slide', h: event.indexh });
+                  }
                 }
               });
               const target = (this.jumpTo != null) ? this.jumpTo : this.current[0];
@@ -189,7 +200,13 @@ enum RevealJSBridge {
               }
               const ind = Reveal.getIndices();
               this.current = [ind.h || 0, ind.v || 0];
-              requestAnimationFrame(() => { deck.style.visibility = 'visible'; });
+              try { Reveal.configure({ transition: this._restoreTransition || 'slide' }); } catch (e) {}
+              requestAnimationFrame(() => {
+                deck.style.visibility = 'visible';
+                if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.probe) {
+                  window.webkit.messageHandlers.probe.postMessage({ ev: 'show', h: (Reveal.getIndices().h || 0) });
+                }
+              });
               // Transition picker feedback: flip to a neighbour and back so
               // the new animation is actually seen (transitions only play
               // on slide changes).

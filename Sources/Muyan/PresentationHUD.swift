@@ -16,7 +16,11 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
     var onEditAll: (() -> Void)?
 
     private let notes = NSTextField()
-    private let nextView = PreviewWebView()
+    private let nextView: PreviewWebView = {
+        let v = PreviewWebView()
+        v.probeTag = "hud-thumb"
+        return v
+    }()
     private var editSlideButton: NSButton?
     private let pageLabel = NSTextField(labelWithString: "1/1")
     private let timerLabel = NSTextField(labelWithString: "00:00")
