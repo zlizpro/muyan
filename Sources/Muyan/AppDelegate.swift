@@ -45,6 +45,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                         MainActor.assumeIsolated {
                             let titles = NSApplication.shared.windows.compactMap(\.title).filter { !$0.isEmpty }
                             print("SETTINGS_WINDOWS: \(titles)")
+                            if let win = NSApplication.shared.windows.first(where: { $0.title == "设置" }),
+                               let tv = win.contentView as? NSTabView {
+                                print("SETTINGS_TABS: " + tv.tabViewItems.map(\.label).joined(separator: ","))
+                            }
                             fflush(stdout)
                             exit(0)
                         }
@@ -129,6 +133,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     print("EDITOR_FONTS: \(fonts) default=\(tv.font?.fontName ?? "nil")@\(Int(tv.font?.pointSize ?? 0))")
                         if let bg = tv.backgroundColor.usingColorSpace(.deviceRGB) {
                             print("EDITOR_BG: \(String(format: "%.2f", bg.redComponent)),\(String(format: "%.2f", bg.greenComponent)),\(String(format: "%.2f", bg.blueComponent))")
+                        }
+                        if ts.length > 40, let ps = ts.attribute(.paragraphStyle, at: 40, effectiveRange: nil) as? NSParagraphStyle {
+                            print("EDITOR_LINEHEIGHT: \(String(format: "%.2f", ps.lineHeightMultiple))")
                         }
                         if ts.length > 40, let c = ts.attribute(.foregroundColor, at: 40, effectiveRange: nil) as? NSColor,
                            let rgb = c.usingColorSpace(.deviceRGB) {

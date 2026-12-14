@@ -10,6 +10,9 @@ enum SettingsStore {
         static let defaultSlideNumber = "muyan.defaultSlideNumber"
         static let editorFontSize = "muyan.editorFontSize"
         static let autosave = "muyan.autosave"
+        static let editorFontFamily = "muyan.editorFontFamily"
+        static let editorLineHeight = "muyan.editorLineHeight"
+        static let editorDark = "muyan.editorDark"
     }
 
     static var defaultTheme: String {
@@ -39,9 +42,29 @@ enum SettingsStore {
         get { defaults.object(forKey: Key.autosave) as? Bool ?? true }
         set { defaults.set(newValue, forKey: Key.autosave) }
     }
+
+    /// "" = system monospaced font.
+    static var editorFontFamily: String {
+        get { defaults.string(forKey: Key.editorFontFamily) ?? "" }
+        set { defaults.set(newValue, forKey: Key.editorFontFamily) }
+    }
+
+    /// Multiplier for line height (1.0 – 1.8).
+    static var editorLineHeight: Double {
+        get {
+            let v = defaults.double(forKey: Key.editorLineHeight)
+            return v >= 0.8 && v <= 2.0 ? v : 1.3
+        }
+        set { defaults.set(newValue, forKey: Key.editorLineHeight) }
+    }
+
+    static var editorDark: Bool {
+        get { defaults.object(forKey: Key.editorDark) as? Bool ?? false }
+        set { defaults.set(newValue, forKey: Key.editorDark) }
+    }
 }
 
 extension Notification.Name {
-    /// Posted when the editor font size changes (live re-highlight).
-    static let muyanEditorFontChanged = Notification.Name("muyan.editorFontChanged")
+    /// Posted when editor font/size/line-height/appearance changes.
+    static let muyanEditorStyleChanged = Notification.Name("muyan.editorStyleChanged")
 }

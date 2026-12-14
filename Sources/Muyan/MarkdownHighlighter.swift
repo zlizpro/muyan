@@ -19,21 +19,16 @@ enum MarkdownHighlighter {
     private static let inlineCode = regex("`[^`]+`")
     private static let listMarker = regex("^\\s*(\\d+\\.|[-*+]) \\S.*$")
 
-    // Tuned for the light "paper" editor background.
-    private static let colors: [NSColor] = [
-        NSColor(calibratedRed: 0.12, green: 0.35, blue: 0.67, alpha: 1),  // heading (deep blue)
-        NSColor(calibratedRed: 0.04, green: 0.45, blue: 0.52, alpha: 1),  // frontmatter (teal)
-        NSColor(calibratedRed: 0.54, green: 0.56, blue: 0.6, alpha: 1),   // comment (gray)
-        NSColor(calibratedRed: 0.76, green: 0.22, blue: 0.18, alpha: 1),  // separator (red)
-        NSColor(calibratedRed: 0.18, green: 0.49, blue: 0.2, alpha: 1),   // fence (green)
-        NSColor(calibratedRed: 0.6, green: 0.4, blue: 0.0, alpha: 1),     // inline code (amber)
-    ]
+    // Palette comes from EditorStyle (light paper / dark), never the deck
+    // theme — the editor is a writing surface.
 
     static func apply(to textView: MarkdownTextView) {
         guard let storage = textView.textStorage else { return }
         let fullRange = NSRange(location: 0, length: storage.string.utf16.count)
-        let baseFont = textView.font ?? NSFont.monospacedSystemFont(ofSize: 13, weight: .regular)
-        let headingFont = baseFont.withWeight(.bold)
+        let p = EditorStyle.currentPalette
+        let baseFont = EditorStyle.font()
+        let headingFont = EditorStyle.font(bold: true)
+        let para = EditorStyle.paragraphStyle()
 
         let baseColor = textView.textColor ?? NSColor.textColor
 
@@ -43,6 +38,7 @@ enum MarkdownHighlighter {
         // on a whole-buffer replace that turns body text invisible.
         storage.addAttribute(.font, value: baseFont, range: fullRange)
         storage.addAttribute(.foregroundColor, value: baseColor, range: fullRange)
+        storage.addAttribute(.paragraphStyle, value: para, range: fullRange)
 
         let plain = storage.string as NSString
         let fullText = plain.substring(with: fullRange)
@@ -63,20 +59,20 @@ enum MarkdownHighlighter {
                     let fmStart = (fullText as NSString).range(of: fm, options: []).location
                     if fmStart != NSNotFound {
                         let fmRange = NSRange(location: fmStart, length: fm.utf16.count)
-                        storage.addAttribute(.foregroundColor, value: colors[1], range: fmRange)
+                        storage.addAttribute(.foregroundColor, value: p.frontmatter, range: fmRange)
                     }
                 }
             }
         }
 
         applyPattern(heading, storage: storage, range: fullRange,
-                     color: colors[0], font: headingFont)
-        applyPattern(separator, storage: storage, range: fullRange, color: colors[3])
-        applyPattern(comment, storage: storage, range: fullRange, color: colors[2])
+                     color: p.heading, font: headingFont)
+        applyPattern(separator, storage: storage, range: fullRange, color: p.separator)
+        applyPattern(comment, storage: storage, range: fullRange, color: p.comment)
         if fullText.utf8.count < 500_000 {
-            applyPattern(codeFence, storage: storage, range: fullRange, color: colors[4])
-            applyPattern(inlineCode, storage: storage, range: fullRange, color: colors[5])
-            applyPattern(listMarker, storage: storage, range: fullRange, color: colors[5])
+            applyPattern(codeFence, storage: storage, range: fullRange, color: p.fence)
+            applyPattern(inlineCode, storage: storage, range: fullRange, color: p.inline)
+            applyPattern(listMarker, storage: storage, range: fullRange, color: p.inline)
         }
         storage.endEditing()
     }

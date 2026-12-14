@@ -51,22 +51,19 @@ final class EditorWindowController: NSWindowController {
         textView.isHorizontallyResizable = false
         textView.textContainer?.widthTracksTextView = true
         textView.autoresizingMask = [.width]
-        textView.font = NSFont.monospacedSystemFont(ofSize: SettingsStore.editorFontSize, weight: .regular)
         textView.textContainerInset = NSSize(width: 12, height: 14)
         NotificationCenter.default.addObserver(
-            forName: .muyanEditorFontChanged, object: nil, queue: .main
+            forName: .muyanEditorStyleChanged, object: nil, queue: .main
         ) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self else { return }
-                self.textView.font = NSFont.monospacedSystemFont(ofSize: SettingsStore.editorFontSize, weight: .regular)
+                EditorStyle.applySurface(to: self.textView)
                 MarkdownHighlighter.apply(to: self.textView)
             }
         }
-        // Editor is its own "paper" surface: warm off-white, ink black,
+        // Editor is its own surface (paper / dark), driven by EditorStyle —
         // independent of the deck theme (themes only style the preview).
-        textView.backgroundColor = NSColor(calibratedRed: 0.98, green: 0.976, blue: 0.965, alpha: 1)
-        textView.textColor = NSColor(calibratedRed: 0.11, green: 0.12, blue: 0.13, alpha: 1)
-        textView.insertionPointColor = NSColor(calibratedRed: 0.11, green: 0.12, blue: 0.13, alpha: 1)
+        EditorStyle.applySurface(to: textView)
         textView.allowsUndo = true
         textView.delegate = textView
         textView.onChange = { [weak self] in
