@@ -101,6 +101,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                         }
                         print("EDITOR_LAYOUT: " + (AppModel.shared.editorWindow?.debugLayoutInfo() ?? "nil"))
                     print("EDITOR_FONTS: \(fonts) default=\(tv.font?.fontName ?? "nil")@\(Int(tv.font?.pointSize ?? 0))")
+                        if let bg = tv.backgroundColor.usingColorSpace(.deviceRGB) {
+                            print("EDITOR_BG: \(String(format: "%.2f", bg.redComponent)),\(String(format: "%.2f", bg.greenComponent)),\(String(format: "%.2f", bg.blueComponent))")
+                        }
+                        if ts.length > 40, let c = ts.attribute(.foregroundColor, at: 40, effectiveRange: nil) as? NSColor,
+                           let rgb = c.usingColorSpace(.deviceRGB) {
+                            print("EDITOR_TEXT_COLOR@40: \(String(format: "%.2f", rgb.redComponent)),\(String(format: "%.2f", rgb.greenComponent)),\(String(format: "%.2f", rgb.blueComponent))")
+                        }
                     }
                     let items = AppModel.shared.editorWindow?.window?.toolbar?.items.map(\.itemIdentifier.rawValue) ?? []
                     print("TOOLBAR: \(items)")

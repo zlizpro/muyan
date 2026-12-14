@@ -1,5 +1,5 @@
 ---
-theme: solarized
+theme: black
 transition: slide
 slideNumber: c/t
 ---

@@ -19,13 +19,14 @@ enum MarkdownHighlighter {
     private static let inlineCode = regex("`[^`]+`")
     private static let listMarker = regex("^\\s*(\\d+\\.|[-*+]) \\S.*$")
 
+    // Tuned for the light "paper" editor background.
     private static let colors: [NSColor] = [
-        NSColor(red: 0.35, green: 0.65, blue: 1.0, alpha: 1),    // heading
-        NSColor(red: 0.45, green: 0.7, blue: 0.85, alpha: 1),    // frontmatter
-        NSColor(red: 0.55, green: 0.6, blue: 0.7, alpha: 0.8),   // comment
-        NSColor(red: 1.0, green: 0.45, blue: 0.45, alpha: 1),    // separator
-        NSColor(red: 0.6, green: 0.85, blue: 0.6, alpha: 1),     // fence
-        NSColor(red: 0.95, green: 0.8, blue: 0.5, alpha: 1),     // bold/inline
+        NSColor(calibratedRed: 0.12, green: 0.35, blue: 0.67, alpha: 1),  // heading (deep blue)
+        NSColor(calibratedRed: 0.04, green: 0.45, blue: 0.52, alpha: 1),  // frontmatter (teal)
+        NSColor(calibratedRed: 0.54, green: 0.56, blue: 0.6, alpha: 1),   // comment (gray)
+        NSColor(calibratedRed: 0.76, green: 0.22, blue: 0.18, alpha: 1),  // separator (red)
+        NSColor(calibratedRed: 0.18, green: 0.49, blue: 0.2, alpha: 1),   // fence (green)
+        NSColor(calibratedRed: 0.6, green: 0.4, blue: 0.0, alpha: 1),     // inline code (amber)
     ]
 
     static func apply(to textView: MarkdownTextView) {
@@ -34,12 +35,14 @@ enum MarkdownHighlighter {
         let baseFont = textView.font ?? NSFont.monospacedSystemFont(ofSize: 13, weight: .regular)
         let headingFont = baseFont.withWeight(.bold)
 
+        let baseColor = textView.textColor ?? NSColor.textColor
+
         storage.beginEditing()
-        storage.removeAttribute(.foregroundColor, range: fullRange)
-        // NEVER remove the font attribute: with none set, NSTextView falls
-        // back to the system proportional font and the editor loses its
-        // monospace look (looked like the editor "took on the theme").
+        // NEVER strip font/color attributes: with none set NSTextView falls
+        // back to system defaults (proportional font / system text color) —
+        // on a whole-buffer replace that turns body text invisible.
         storage.addAttribute(.font, value: baseFont, range: fullRange)
+        storage.addAttribute(.foregroundColor, value: baseColor, range: fullRange)
 
         let plain = storage.string as NSString
         let fullText = plain.substring(with: fullRange)

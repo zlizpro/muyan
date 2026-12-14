@@ -51,9 +51,11 @@ final class EditorWindowController: NSWindowController {
         textView.autoresizingMask = [.width]
         textView.font = NSFont.monospacedSystemFont(ofSize: 13, weight: .regular)
         textView.textContainerInset = NSSize(width: 12, height: 14)
-        textView.backgroundColor = NSColor(red: 0.07, green: 0.08, blue: 0.1, alpha: 1)
-        textView.textColor = NSColor(white: 0.85, alpha: 1)
-        textView.insertionPointColor = .white
+        // Editor is its own "paper" surface: warm off-white, ink black,
+        // independent of the deck theme (themes only style the preview).
+        textView.backgroundColor = NSColor(calibratedRed: 0.98, green: 0.976, blue: 0.965, alpha: 1)
+        textView.textColor = NSColor(calibratedRed: 0.11, green: 0.12, blue: 0.13, alpha: 1)
+        textView.insertionPointColor = NSColor(calibratedRed: 0.11, green: 0.12, blue: 0.13, alpha: 1)
         textView.allowsUndo = true
         textView.delegate = textView
         textView.onChange = { [weak self] in
