@@ -38,6 +38,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
 
+        if ProcessInfo.processInfo.environment["SD_SMOKE_PRESENT"] == "1" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) {
+                MainActor.assumeIsolated { AppModel.shared.startPresentation() }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.8) {
+                MainActor.assumeIsolated {
+                    let titles = NSApp.windows.filter { $0.isVisible }.map(\.title)
+                    print("PRESENT_ON: presenting=\(AppModel.shared.isPresenting) windows=\(titles) page=\(AppModel.shared.presenterWindow?.debugInfo() ?? "nil")")
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.6) {
+                MainActor.assumeIsolated {
+                    AppModel.shared.endPresentation()
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                        MainActor.assumeIsolated {
+                            let titles = NSApp.windows.filter { $0.isVisible }.map(\.title)
+                            print("PRESENT_OFF: presenting=\(AppModel.shared.isPresenting) windows=\(titles)")
+                            fflush(stdout)
+                            exit(0)
+                        }
+                    }
+                }
+            }
+        }
+
         if ProcessInfo.processInfo.environment["SD_SMOKE_BACKLOG"] == "1" {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
                 MainActor.assumeIsolated {
@@ -519,6 +544,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         zenItem.target = self
         focusItem.target = self
         viewMenu.addItem(.separator())
+        let startItem = viewMenu.addItem(withTitle: L10n.t("开始演讲（⌘⏎）", "Start Presenting (⌘⏎)"), action: #selector(startPresentationAction), keyEquivalent: "\r")
+        startItem.keyEquivalentModifierMask = [.command]
+        startItem.target = self
+        let endItem = viewMenu.addItem(withTitle: L10n.t("结束演讲（Esc）", "End Talk (Esc)"), action: #selector(endPresentationAction), keyEquivalent: "")
+        endItem.target = self
         let audienceItem = viewMenu.addItem(withTitle: L10n.t("观众窗（全屏放映）", "Audience Window (Fullscreen)"), action: #selector(openAudienceWindow), keyEquivalent: "f")
         audienceItem.target = self
         let presenterItem = viewMenu.addItem(withTitle: L10n.t("演讲者窗", "Presenter Window"), action: #selector(openPresenterWindow), keyEquivalent: "p")
@@ -687,6 +717,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func reload() { AppModel.shared.reloadAll() }
     @objc func toggleSplit() { AppModel.shared.editorWindow?.toggleSplit() }
     @objc func focusPreview() { AppModel.shared.editorWindow?.focusPreview() }
+    @objc func startPresentationAction() { AppModel.shared.startPresentation() }
+    @objc func endPresentationAction() { AppModel.shared.endPresentation() }
     @objc func openAudienceWindow() { AppModel.shared.ensureAudienceWindow().showWindow(nil) }
     @objc func openPresenterWindow() { AppModel.shared.ensurePresenterWindow().showWindow(nil) }
 }

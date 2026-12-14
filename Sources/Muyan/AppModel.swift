@@ -158,6 +158,85 @@ final class AppModel {
         NSApplication.shared.activate(ignoringOtherApps: true)
     }
 
+    // MARK: - presentation mode (one action)
+
+    private(set) var isPresenting = false
+    private var escMonitor: Any?
+
+    /// One click: presenter window on this screen + fullscreen audience on
+    /// another screen. Single-display machines get the presenter window only.
+    func startPresentation() {
+        guard document != nil else { return }
+        guard !isPresenting else {
+            presenterWindow?.showWindow(nil)
+            return
+        }
+        isPresenting = true
+
+        var screens = NSScreen.screens
+        // Test hook: force the single-display path on a multi-monitor Mac.
+        if ProcessInfo.processInfo.environment["SD_FORCE_SINGLE"] == "1", let first = screens.first {
+            screens = [first]
+        }
+        let editorScreen = editorWindow?.window?.screen ?? screens.first
+        let pres = ensurePresenterWindow()
+        pres.showWindow(nil)
+
+        if screens.count >= 2, let audienceScreen = screens.first(where: { $0 !== editorScreen }) {
+            if let p = pres.window, let s = editorScreen {
+                p.setFrame(Self.centeredFrame(for: p, on: s), display: true)
+            }
+            ensureAudienceWindow().present(on: audienceScreen)
+        } else {
+            if let p = pres.window, let s = NSScreen.main {
+                p.setFrame(s.visibleFrame.insetBy(dx: 24, dy: 24), display: true)
+            }
+            if ProcessInfo.processInfo.environment["SD_FORCE_SINGLE"] != "1",
+               !UserDefaults.standard.bool(forKey: "muyan.singleScreenTip") {
+                UserDefaults.standard.set(true, forKey: "muyan.singleScreenTip")
+                let alert = NSAlert()
+                alert.messageText = L10n.t("单屏模式：演讲者视图", "Single display: presenter view")
+                alert.informativeText = L10n.t(
+                    "已打开演讲者窗（幻灯片 + 备注 + 计时）。接上投影仪后按 ⇧⌘A 打开全屏观众窗；按 Esc 结束演讲。",
+                    "Presenter view opened (slides + notes + timer). With a projector attached press ⇧⌘A for the fullscreen audience window; Esc ends the talk.")
+                alert.runModal()
+            }
+        }
+        installEscMonitor()
+    }
+
+    func endPresentation() {
+        guard isPresenting else { return }
+        isPresenting = false
+        if let monitor = escMonitor {
+            NSEvent.removeMonitor(monitor)
+            escMonitor = nil
+        }
+        audienceWindow?.close()
+        presenterWindow?.close()
+        editorWindow?.window?.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    private func installEscMonitor() {
+        guard escMonitor == nil else { return }
+        escMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard let self else { return event }
+            if event.keyCode == 53 { // Esc
+                self.endPresentation()
+                return nil
+            }
+            return event
+        }
+    }
+
+    private static func centeredFrame(for window: NSWindow, on screen: NSScreen) -> NSRect {
+        let size = window.frame.size
+        let vf = screen.visibleFrame
+        return NSRect(x: vf.midX - size.width / 2, y: vf.midY - size.height / 2,
+                      width: size.width, height: size.height)
+    }
+
     // MARK: - welcome / onboarding
 
     func showWelcomeIfNeeded() {

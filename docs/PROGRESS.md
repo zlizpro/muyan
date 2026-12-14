@@ -57,6 +57,10 @@
 | 平台 | 用户模板目录（templates/*.md） | ✅ | TEMPLATES count=5 hasUser=true |
 | 平台 | 多文档标签页 | ⬜ 未做 | 需窗口级 Document 重构，已记录 backlog |
 | 打磨 | 探针诚实化（hljsBlocks / mathEngine） | ✅ | hljsBlocks=2、katex(local) |
+| 演示 | 一键开始演讲（⌘⏎ / 工具栏） | ✅ | PRESENT_ON 双窗启动，presenting=true |
+| 演示 | 双屏分配：观众窗→副屏 1920×1080 | ✅ | CGWindow bounds 落在 X=1512 |
+| 演示 | 单屏降级（仅演讲者窗） | ✅ | SD_FORCE_SINGLE 验证 |
+| 演示 | 统一退出（Esc/按钮/关窗） | ✅ | PRESENT_OFF 回到编辑器 |
 | 预览 | Reveal 4.3.1 内嵌渲染，零 CDN | ✅ | SMOKE scripts 列表 |
 | 预览 | 光标跟随（编辑哪页显示哪页） | ✅ | cur 探针 3 场景 |
 | 预览 | 公式（KaTeX 本地）/ 代码高亮 / 表格 / 删除线 | ✅ | katexCount/hljsClasses/tableCount |

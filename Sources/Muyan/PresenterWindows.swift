@@ -4,7 +4,7 @@ import WebKit
 
 /// Fullscreen audience window: passive follower, no notes/controls.
 @MainActor
-final class AudienceWindowController: NSWindowController {
+final class AudienceWindowController: NSWindowController, NSWindowDelegate {
     private let web = PreviewWebView()
     private var currentIndex = 0
 
@@ -21,6 +21,7 @@ final class AudienceWindowController: NSWindowController {
         web.autoresizingMask = [.width, .height]
         web.frame = window.contentView!.bounds
         window.contentView!.addSubview(web)
+        window.delegate = self
         if let doc = AppModel.shared.document {
             web.push(deck: doc.deck)
         }
@@ -32,6 +33,19 @@ final class AudienceWindowController: NSWindowController {
     override func showWindow(_ sender: Any?) {
         super.showWindow(sender)
         window?.toggleFullScreen(nil)
+    }
+
+    /// Start on a specific display (called by startPresentation so the deck
+    /// lands on the projector, not the built-in screen).
+    func present(on screen: NSScreen) {
+        if let window {
+            window.setFrame(screen.frame, display: false)
+        }
+        showWindow(nil)
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        if AppModel.shared.isPresenting { AppModel.shared.endPresentation() }
     }
 
     func reload(document: Document) {
@@ -61,7 +75,7 @@ final class AudienceWindowController: NSWindowController {
 /// Presenter window: master control. Left = the running deck (keyboard
 /// focus), right = editable notes + next-slide notes + timer + controls.
 @MainActor
-final class PresenterWindowController: NSWindowController, NSTextViewDelegate {
+final class PresenterWindowController: NSWindowController, NSTextViewDelegate, NSWindowDelegate {
     private let deckView = PreviewWebView()
     private let notesLabel = NSTextView()
     private let nextNotesLabel = NSTextField(wrappingLabelWithString: "")
@@ -86,6 +100,7 @@ final class PresenterWindowController: NSWindowController, NSTextViewDelegate {
         window.title = L10n.t("幕演 — 演讲者窗", "Muyan — Presenter")
         window.center()
         super.init(window: window)
+        window.delegate = self
 
         let split = NSSplitView()
         split.isVertical = true
@@ -140,6 +155,7 @@ final class PresenterWindowController: NSWindowController, NSTextViewDelegate {
             NSButton(title: L10n.t("上一页 ←", "← Prev"), target: self, action: #selector(prevSlide)),
             NSButton(title: L10n.t("下一页 →", "Next →"), target: self, action: #selector(nextSlide)),
             NSButton(title: L10n.t("重置计时", "Reset Timer"), target: self, action: #selector(resetTimer)),
+            NSButton(title: L10n.t("结束演讲", "End Talk"), target: self, action: #selector(endTalk)),
         ])
         buttons.orientation = .horizontal
         buttons.spacing = 8
@@ -186,6 +202,8 @@ final class PresenterWindowController: NSWindowController, NSTextViewDelegate {
     @objc private func prevSlide() {
         deckView.evaluateJavaScript("Reveal.prev()", completionHandler: nil)
     }
+
+    @objc private func endTalk() { AppModel.shared.endPresentation() }
 
     @objc private func resetTimer() {
         timerStart = Date()
@@ -266,6 +284,10 @@ final class PresenterWindowController: NSWindowController, NSTextViewDelegate {
             guard !Task.isCancelled, self != nil else { return }
             AppModel.shared.applyNote(slideIndex: index, note: text)
         }
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        if AppModel.shared.isPresenting { AppModel.shared.endPresentation() }
     }
 
     // MARK: - quick-edit panel (⌘E)

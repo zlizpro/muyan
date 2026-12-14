@@ -31,7 +31,7 @@ extension EditorWindowController: NSToolbarDelegate {
     }
 
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        [.muyanNew, .muyanOpen, .space, .muyanTheme, .muyanTransition, .flexibleSpace, .muyanAudience, .muyanPresenter]
+        [.muyanNew, .muyanOpen, .space, .muyanTheme, .muyanTransition, .flexibleSpace, .muyanPresent]
     }
 
     func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
@@ -74,6 +74,15 @@ extension EditorWindowController: NSToolbarDelegate {
             item.view = Self.toolbarTransitionPopup
             return item
 
+        case .muyanPresent:
+            let item = NSToolbarItem(itemIdentifier: itemIdentifier)
+            item.label = L10n.t("开始演讲", "Present")
+            item.toolTip = L10n.t("一键开始演讲：观众窗全屏 + 演讲者窗（⌘⏎）", "Start presenting: fullscreen audience + presenter window (⌘⏎)")
+            item.image = NSImage(systemSymbolName: "play.rectangle.fill", accessibilityDescription: L10n.t("开始演讲", "Present"))
+            item.action = #selector(toolbarPresent)
+            item.target = self
+            return item
+
         case .muyanAudience:
             let item = NSToolbarItem(itemIdentifier: itemIdentifier)
             item.label = L10n.t("观众窗", "Audience Window")
@@ -101,6 +110,7 @@ extension EditorWindowController: NSToolbarDelegate {
 
     @objc func toolbarNewDeck() { AppModel.shared.presentNewDeck() }
     @objc func toolbarOpen() { AppModel.shared.openFolder() }
+    @objc func toolbarPresent() { AppModel.shared.startPresentation() }
     @objc func toolbarAudience() { AppModel.shared.ensureAudienceWindow().showWindow(nil) }
     @objc func toolbarPresenter() { AppModel.shared.ensurePresenterWindow().showWindow(nil) }
 
@@ -158,6 +168,7 @@ extension NSToolbarItem.Identifier {
     static let muyanOpen = NSToolbarItem.Identifier("muyan.open")
     static let muyanTheme = NSToolbarItem.Identifier("muyan.theme")
     static let muyanTransition = NSToolbarItem.Identifier("muyan.transition")
+    static let muyanPresent = NSToolbarItem.Identifier("muyan.present")
     static let muyanAudience = NSToolbarItem.Identifier("muyan.audience")
     static let muyanPresenter = NSToolbarItem.Identifier("muyan.presenter")
 }
