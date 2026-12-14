@@ -83,11 +83,15 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     init() {
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 1280, height: 800),
-            styleMask: [.titled, .closable, .miniaturizable, .resizable],
+            styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
             backing: .buffered, defer: false)
         window.title = L10n.t("幕演 — 未打开文档", "Muyan — No document")
         window.center()
         window.toolbarStyle = .unified
+        window.titlebarAppearsTransparent = true
+        window.titleVisibility = .hidden
+        window.titlebarSeparatorStyle = .none
+        window.isMovableByWindowBackground = true
         window.appearance = NSAppearance(named: .darkAqua)
         if UserDefaults.standard.object(forKey: "muyan.editorDark") == nil {
             SettingsStore.editorDark = true
@@ -242,6 +246,10 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         savedPill.layer?.cornerRadius = 9
         savedPill.layer?.backgroundColor = NSColor(calibratedWhite: 0.24, alpha: 1).cgColor
         savedPill.translatesAutoresizingMaskIntoConstraints = false
+        let sidebarDivider = NSBox()
+        sidebarDivider.boxType = .separator
+        sidebarDivider.translatesAutoresizingMaskIntoConstraints = false
+        front.addSubview(sidebarDivider)
         front.addSubview(chips)
         front.addSubview(savedPill)
         savedPillLabel = savedPill
@@ -252,8 +260,12 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             front.topAnchor.constraint(equalTo: left.topAnchor),
             front.leadingAnchor.constraint(equalTo: side.trailingAnchor, constant: 8),
             front.trailingAnchor.constraint(equalTo: left.trailingAnchor, constant: -8),
-            front.heightAnchor.constraint(equalToConstant: 26),
-            chips.leadingAnchor.constraint(equalTo: front.leadingAnchor),
+            front.heightAnchor.constraint(equalToConstant: 40),
+            sidebarDivider.leadingAnchor.constraint(equalTo: front.leadingAnchor),
+            sidebarDivider.topAnchor.constraint(equalTo: front.topAnchor),
+            sidebarDivider.bottomAnchor.constraint(equalTo: front.bottomAnchor),
+            sidebarDivider.widthAnchor.constraint(equalToConstant: 1),
+            chips.leadingAnchor.constraint(equalTo: front.leadingAnchor, constant: 12),
             chips.centerYAnchor.constraint(equalTo: front.centerYAnchor),
             chips.trailingAnchor.constraint(lessThanOrEqualTo: savedPill.leadingAnchor, constant: -8),
             savedPill.trailingAnchor.constraint(equalTo: front.trailingAnchor),
@@ -274,7 +286,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             side.bottomAnchor.constraint(equalTo: left.bottomAnchor),
             side.leadingAnchor.constraint(equalTo: left.leadingAnchor),
             ow,
-            seg.topAnchor.constraint(equalTo: side.topAnchor, constant: 6),
+            seg.topAnchor.constraint(equalTo: side.topAnchor, constant: 9),
             seg.leadingAnchor.constraint(equalTo: side.leadingAnchor, constant: 8),
             seg.trailingAnchor.constraint(equalTo: collapse.leadingAnchor, constant: -6),
             plus.centerYAnchor.constraint(equalTo: seg.centerYAnchor),
@@ -366,7 +378,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             header.topAnchor.constraint(equalTo: root.topAnchor),
             header.leadingAnchor.constraint(equalTo: root.leadingAnchor),
             header.trailingAnchor.constraint(equalTo: root.trailingAnchor),
-            header.heightAnchor.constraint(equalToConstant: 36),
+            header.heightAnchor.constraint(equalToConstant: 60),
             splitView.topAnchor.constraint(equalTo: header.bottomAnchor),
             splitView.leadingAnchor.constraint(equalTo: root.leadingAnchor),
             splitView.trailingAnchor.constraint(equalTo: root.trailingAnchor),
@@ -451,7 +463,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         bar.addSubview(line)
 
         NSLayoutConstraint.activate([
-            title.leadingAnchor.constraint(equalTo: bar.leadingAnchor, constant: 12),
+            title.leadingAnchor.constraint(equalTo: bar.leadingAnchor, constant: 86),
             title.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
             path.leadingAnchor.constraint(equalTo: title.trailingAnchor, constant: 8),
             path.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
