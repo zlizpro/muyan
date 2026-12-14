@@ -625,7 +625,6 @@ final class EditorWindowController: NSWindowController {
             // stays on the page that was being edited.
             self.jumpOverride = pin
             self.renderToPreview()
-            self.preview.evaluateJavaScript("Reveal.slide(\(pin))", completionHandler: nil)
             AppModel.shared.presenterMoved(to: pin)
             self.window?.makeFirstResponder(self.preview)
         }
@@ -1273,6 +1272,7 @@ extension EditorWindowController {
               hljsClasses: (function(){var c=document.querySelector('pre code');return c?c.className:'none';})(),
               tableCount: document.querySelectorAll('table').length,
               ready: !!(window.Reveal && Reveal.isReady && Reveal.isReady()),
+              slidesVis: (function(){var el=document.getElementById('slides');return el?getComputedStyle(el).visibility:'none';})(),
               total: (window.Reveal && Reveal.getTotalSlides) ? Reveal.getTotalSlides() : -1,
               sdTotal: (window.Muyan ? window.Muyan.total : -1),
               cur: (window.Muyan && window.Muyan.current) ? window.Muyan.current[0] : -1,

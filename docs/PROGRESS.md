@@ -87,6 +87,7 @@
 | 演示 | 编辑期间冻结画面（预览/观众/HUD） | ✅ | freeze=true 时 page·hud·audience 全恒定 |
 | 演示 | Esc 先关面板再结束演讲 | ✅ | 关闭后 presenting=true，方向键恢复翻页 |
 | 演示 | 编辑期间不重渲染 | ✅ | typing renders 恒 1，关闭后 +1 |
+| 演示 | 关闭编辑不再闪第 1 页 | ✅ | 重建期隐藏 slides，落页后显示；slidesVis=visible |
 | 演示 | 重渲染后不跳回第 1 页 | ✅ | 0.8s 事件抑制窗，hudPage=2 |
 | 演示 | 工具栏图标+文字（可见性） | ✅ | displayMode=.iconAndLabel，AX 读出「结束演讲」 |
 | 预览 | Reveal 4.3.1 内嵌渲染，零 CDN | ✅ | SMOKE scripts 列表 |

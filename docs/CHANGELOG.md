@@ -4,6 +4,11 @@
 
 ## 2026-12-14
 
+### 修复：关闭编辑时闪一下第 1 页
+- 根因：Reveal 初始化总在第 1 页完成，之后才 `Reveal.slide(目标页)`；重渲染时肉眼看到一帧第 1 页
+- 修法：模板在重建期间给 `#slides` 设 `visibility:hidden`，落到目标页后 `requestAnimationFrame` 再显示；关闭面板时去掉多余的二次 `Reveal.slide`
+- 验证：加载完成后 `slidesVis=visible`、`ready=true`；页编辑后 page=2、其他页不动
+
 ### 编辑期间不再重渲染（消除「自动播放」观感）
 - 之前每次输入都会整页重渲染（Reveal destroy/initialize），视觉上像在不停重播
 - 现在冻结期只做**静默缓冲更新**（文本框 + doc.text + 防抖自动保存），不触发 render；HUD 页码/缩略图保持

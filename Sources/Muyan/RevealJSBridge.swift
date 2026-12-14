@@ -93,6 +93,10 @@ enum RevealJSBridge {
             if (jumpTo != null) this.jumpTo = jumpTo;
             this.demoNext = (demo === true);
             const deck = document.getElementById('slides');
+            // Reveal always initializes on slide 1; hide the slide layer
+            // until we have jumped to the target page, otherwise reopening
+            // the deck flashes slide 1 before landing on the real page.
+            deck.style.visibility = 'hidden';
             deck.innerHTML = '';
             const theme = document.getElementById('sd-theme');
             if (theme) theme.remove();
@@ -185,6 +189,7 @@ enum RevealJSBridge {
               }
               const ind = Reveal.getIndices();
               this.current = [ind.h || 0, ind.v || 0];
+              requestAnimationFrame(() => { deck.style.visibility = 'visible'; });
               // Transition picker feedback: flip to a neighbour and back so
               // the new animation is actually seen (transitions only play
               // on slide changes).
