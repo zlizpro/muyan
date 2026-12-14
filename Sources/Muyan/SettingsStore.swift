@@ -17,6 +17,13 @@ enum SettingsStore {
         static let spellCheck = "muyan.spellCheck"
         static let presenterFill = "muyan.presenterFill"
         static let presentationIntegrated = "muyan.presentationIntegrated"
+        static let appearance = "muyan.appearance"
+    }
+
+    /// "system" | "light" | "dark" — app-wide day/night mode.
+    static var appearance: String {
+        get { defaults.string(forKey: Key.appearance) ?? "dark" }
+        set { defaults.set(newValue, forKey: Key.appearance) }
     }
 
     static var defaultTheme: String {

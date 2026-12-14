@@ -20,8 +20,9 @@ final class LineNumberRulerView: NSRulerView {
               let textContainer = textView.textContainer,
               let scroll = scrollView else { return }
 
-        // Gutter background, slightly darker than the paper.
-        NSColor(calibratedWhite: 0.0, alpha: 0.18).setFill()
+        // Gutter follows the editor paper (day / night).
+        let dark = EditorStyle.currentPalette.bg.brightnessComponent < 0.5
+        (dark ? NSColor(calibratedWhite: 1, alpha: 0.045) : NSColor(calibratedWhite: 0, alpha: 0.045)).setFill()
         bounds.fill()
 
         let text = textView.string as NSString
@@ -56,7 +57,8 @@ final class LineNumberRulerView: NSRulerView {
             style.alignment = .right
             let attrs: [NSAttributedString.Key: Any] = [
                 .font: NSFont.monospacedDigitSystemFont(ofSize: 10.5, weight: .regular),
-                .foregroundColor: NSColor(calibratedWhite: 1.0, alpha: 0.38),
+                .foregroundColor: dark ? NSColor(calibratedWhite: 1.0, alpha: 0.38)
+                                        : NSColor(calibratedWhite: 0.0, alpha: 0.35),
                 .paragraphStyle: style,
             ]
             let str = String(lineNumber) as NSString

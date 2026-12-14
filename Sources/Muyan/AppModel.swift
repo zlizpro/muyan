@@ -492,6 +492,28 @@ final class AppModel {
         }
     }
 
+    // MARK: - appearance (day / night)
+
+    var appearanceMode: String { SettingsStore.appearance }
+
+    func applyAppearance(_ mode: String, save: Bool = true) {
+        if save { SettingsStore.appearance = mode }
+        let name: NSAppearance.Name? = mode == "light" ? .aqua : (mode == "dark" ? .darkAqua : nil)
+        if let name { NSApp.appearance = NSAppearance(named: name) } else { NSApp.appearance = nil }
+        if mode == "system" {
+            let dark = NSApp.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+            SettingsStore.editorDark = dark
+        } else {
+            SettingsStore.editorDark = (mode == "dark")
+        }
+        NotificationCenter.default.post(name: .muyanEditorStyleChanged, object: nil)
+        NotificationCenter.default.post(name: Notification.Name("MuyanAppearanceChanged"), object: nil)
+    }
+
+    func toggleAppearance() {
+        applyAppearance(SettingsStore.appearance == "light" ? "dark" : "light")
+    }
+
     func showWelcome() {
         if let existing = welcomeWindow {
             existing.showWindow(nil)

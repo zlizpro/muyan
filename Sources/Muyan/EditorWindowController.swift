@@ -50,6 +50,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     private var headerBar: NSView?
     var presentButton: NSButton?
     var quickButton: NSButton?
+    var appearanceButton: NSButton?
     private var quickPopover: NSPopover?
     private var modeControl: NSSegmentedControl?
     var headerThemePopup = NSPopUpButton()
@@ -97,10 +98,6 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         window.titleVisibility = .hidden
         window.titlebarSeparatorStyle = .none
         window.isMovableByWindowBackground = true
-        window.appearance = NSAppearance(named: .darkAqua)
-        if UserDefaults.standard.object(forKey: "muyan.editorDark") == nil {
-            SettingsStore.editorDark = true
-        }
         super.init(window: window)
         window.toolbar = makeToolbar()
         window.toolbar?.isVisible = false
@@ -417,6 +414,9 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         window?.delegate = self
         NotificationCenter.default.addObserver(self, selector: #selector(libraryChanged),
                                                name: Notification.Name("MuyanLibraryChanged"), object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(appearanceChanged),
+                                               name: Notification.Name("MuyanAppearanceChanged"), object: nil)
+        refreshAppearanceIcon()
     }
 
 
@@ -460,6 +460,14 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         headerTransitionPopup.action = #selector(headerTransitionChanged)
         headerTransitionPopup.translatesAutoresizingMaskIntoConstraints = false
 
+        let appearanceBtn = NSButton(title: "☾", target: self, action: #selector(toggleAppearanceMode))
+        appearanceBtn.bezelStyle = .inline
+        appearanceBtn.font = .systemFont(ofSize: 15)
+        appearanceBtn.contentTintColor = .secondaryLabelColor
+        appearanceBtn.toolTip = L10n.t("切换白天 / 黑夜模式", "Toggle light / dark mode")
+        appearanceBtn.translatesAutoresizingMaskIntoConstraints = false
+        appearanceButton = appearanceBtn
+
         let quick = NSButton(title: "✦", target: self, action: #selector(toggleQuickSettings(_:)))
         quick.bezelStyle = .inline
         quick.font = .systemFont(ofSize: 15)
@@ -481,6 +489,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         bar.addSubview(title)
         bar.addSubview(path)
         bar.addSubview(mode)
+        bar.addSubview(appearanceBtn)
         bar.addSubview(quick)
         bar.addSubview(present)
 
@@ -500,6 +509,9 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             quick.trailingAnchor.constraint(equalTo: present.leadingAnchor, constant: -10),
             quick.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
             quick.widthAnchor.constraint(equalToConstant: 26),
+            appearanceBtn.trailingAnchor.constraint(equalTo: quick.leadingAnchor, constant: -4),
+            appearanceBtn.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
+            appearanceBtn.widthAnchor.constraint(equalToConstant: 26),
             present.trailingAnchor.constraint(equalTo: bar.trailingAnchor, constant: -10),
             present.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
             line.leadingAnchor.constraint(equalTo: bar.leadingAnchor),
@@ -510,6 +522,15 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     }
 
     @objc private func sidebarNewDeck() { AppModel.shared.presentNewDeck() }
+
+    @objc private func toggleAppearanceMode() { AppModel.shared.toggleAppearance() }
+
+    @objc private func appearanceChanged() { refreshAppearanceIcon() }
+
+    private func refreshAppearanceIcon() {
+        let dark = EditorStyle.currentPalette.bg.brightnessComponent < 0.5
+        appearanceButton?.title = dark ? "☀" : "☾"
+    }
 
     @objc private func toggleQuickSettings(_ sender: NSButton) {
         if let pop = quickPopover, pop.isShown { pop.close(); return }
@@ -534,7 +555,6 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         let pop = NSPopover()
         pop.contentViewController = vc
         pop.behavior = .transient
-        pop.appearance = NSAppearance(named: .darkAqua)
         pop.show(relativeTo: sender.bounds, of: sender, preferredEdge: .maxY)
         quickPopover = pop
     }

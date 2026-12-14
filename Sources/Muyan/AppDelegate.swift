@@ -22,6 +22,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        AppModel.shared.applyAppearance(SettingsStore.appearance, save: false)
         buildMenus()
         if AppModel.shared.editorWindow == nil {
             AppModel.shared.editorWindow = EditorWindowController()
@@ -135,6 +136,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
                 MainActor.assumeIsolated {
                     print("NEWDECK_SELECT: \(AppModel.shared.newDeckDebugSelected())")
+                    fflush(stdout)
+                    exit(0)
+                }
+            }
+        }
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_APPEARANCE"] == "1" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                MainActor.assumeIsolated { AppModel.shared.openPath(URL(fileURLWithPath: "sample/slides.md").path) }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
+                MainActor.assumeIsolated {
+                    print("APPEARANCE_INIT: mode=\(SettingsStore.appearance) darkPaper=\(EditorStyle.currentPalette.bg.brightnessComponent < 0.5)")
+                    AppModel.shared.applyAppearance("light")
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.8) {
+                MainActor.assumeIsolated {
+                    print("APPEARANCE_LIGHT: mode=\(SettingsStore.appearance) darkPaper=\(EditorStyle.currentPalette.bg.brightnessComponent < 0.5) app=\(NSApp.appearance?.name.rawValue ?? "system")")
+                    AppModel.shared.applyAppearance("dark")
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.6) {
+                MainActor.assumeIsolated {
+                    print("APPEARANCE_DARK: mode=\(SettingsStore.appearance) darkPaper=\(EditorStyle.currentPalette.bg.brightnessComponent < 0.5) app=\(NSApp.appearance?.name.rawValue ?? "system")")
                     fflush(stdout)
                     exit(0)
                 }

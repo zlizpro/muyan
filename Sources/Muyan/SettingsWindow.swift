@@ -109,6 +109,15 @@ final class SettingsWindowController: NSWindowController {
         langPopup.action = #selector(languageChanged(_:))
         row(L10n.t("语言", "Language"), langPopup)
 
+        let appearancePopup = NSPopUpButton()
+        for m in Self.appearanceOptions { appearancePopup.addItem(withTitle: m.label) }
+        if let i = Self.appearanceOptions.firstIndex(where: { $0.id == SettingsStore.appearance }) {
+            appearancePopup.selectItem(at: i)
+        }
+        appearancePopup.target = self
+        appearancePopup.action = #selector(appearanceChanged(_:))
+        row(L10n.t("外观", "Appearance"), appearancePopup)
+
         let hint = NSTextField(labelWithString: L10n.t("新建幻灯片时生效；已有文件仍以各自的 frontmatter 为准。", "Applies to new decks; existing files keep their own frontmatter."))
         hint.font = .systemFont(ofSize: 11)
         hint.textColor = .secondaryLabelColor
@@ -389,6 +398,17 @@ final class SettingsWindowController: NSWindowController {
         if DeckTemplates.transitions.indices.contains(i) {
             SettingsStore.defaultTransition = DeckTemplates.transitions[i].id
         }
+    }
+
+    static let appearanceOptions: [(id: String, label: String)] = [
+        ("system", L10n.t("跟随系统", "System")),
+        ("light", L10n.t("白天（浅色）", "Light")),
+        ("dark", L10n.t("黑夜（深色）", "Dark")),
+    ]
+
+    @objc private func appearanceChanged(_ sender: NSPopUpButton) {
+        guard Self.appearanceOptions.indices.contains(sender.indexOfSelectedItem) else { return }
+        AppModel.shared.applyAppearance(Self.appearanceOptions[sender.indexOfSelectedItem].id)
     }
 
     @objc private func languageChanged(_ sender: NSPopUpButton) {
