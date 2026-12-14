@@ -1,4 +1,0 @@
-module SlideDeck {
-header "SlideDeck-Swift.h"
-export *
-}
