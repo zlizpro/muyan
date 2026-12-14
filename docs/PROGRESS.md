@@ -68,7 +68,7 @@
 | 演示 | 开讲最小化编辑器、结束还原 | ✅ | editorMini true→false |
 | 演示 | 三个窗口独立关闭（编辑器/观众/讲者） | ✅ | CLOSE_PRESENTER/CLOSE_AUDIENCE 均 presenting=true |
 | 演示 | 开讲不再隐藏鼠标 | ✅ | 移除 CGDisplayHideCursor，启动兜底 show |
-| 演示 | 铺满后仍有可见关闭入口 | ✅ | 讲者窗「关闭本窗/观众窗开关」+ 显示菜单两项 |
+| 演示 | 演讲者面板只留演讲控制 | ✅ | 按钮=上一页/下一页/重置/结束；关闭走标题栏红叉 |
 | 演示 | 关闭任一演示窗都会带回编辑器 | ✅ | CLOSE_PRESENTER editorVisible=true |
 | 演示 | 编辑器内可直接结束演讲（工具栏双向开关） | ✅ | TOOLBAR_START label=结束演讲 → TOOLBAR_END label=开始演讲 |
 | 演示 | 工具栏图标+文字（可见性） | ✅ | displayMode=.iconAndLabel，AX 读出「结束演讲」 |

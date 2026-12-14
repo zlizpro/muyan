@@ -149,16 +149,6 @@ final class PresenterWindowController: NSWindowController, NSTextViewDelegate, N
         panel.spacing = 10
         panel.translatesAutoresizingMaskIntoConstraints = false
 
-        let closeSelfButton = NSButton(title: L10n.t("关闭本窗", "Close Window"), target: self, action: #selector(closeSelf))
-        closeSelfButton.bezelStyle = .rounded
-        closeSelfButton.controlSize = .small
-        let toggleAudienceButton = NSButton(title: L10n.t("观众窗 开/关", "Audience On/Off"), target: self, action: #selector(toggleAudience))
-        toggleAudienceButton.bezelStyle = .rounded
-        toggleAudienceButton.controlSize = .small
-        let header = NSStackView(views: [closeSelfButton, toggleAudienceButton])
-        header.orientation = .horizontal
-        header.spacing = 8
-
         let title = NSTextField(labelWithString: L10n.t("NOTES · 当前页（可直接编辑）", "NOTES · Current slide (editable)"))
         title.font = .systemFont(ofSize: 11, weight: .semibold)
         title.textColor = .secondaryLabelColor
@@ -217,7 +207,6 @@ final class PresenterWindowController: NSWindowController, NSTextViewDelegate, N
         buttons.orientation = .horizontal
         buttons.spacing = 8
 
-        panel.addArrangedSubview(header)
         panel.addArrangedSubview(title)
         panel.addArrangedSubview(notesScroll)
         panel.addArrangedSubview(nextTitle)
@@ -264,10 +253,6 @@ final class PresenterWindowController: NSWindowController, NSTextViewDelegate, N
     }
 
     @objc private func endTalk() { AppModel.shared.endPresentation() }
-
-    @objc private func closeSelf() { window?.close() }
-
-    @objc private func toggleAudience() { AppModel.shared.toggleAudienceWindow() }
 
     @objc private func resetTimer() {
         timerStart = Date()
