@@ -21,7 +21,7 @@ enum SlideViewAssets {
 
     static var workingDir: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        return base.appendingPathComponent("SlideDeck/reveal", isDirectory: true)
+        return base.appendingPathComponent("Muyan/reveal", isDirectory: true)
     }
 
     /// Staged template + readable directory, or nil when assets are missing.
@@ -44,7 +44,7 @@ enum SlideViewAssets {
             }
             return (templateURL, dest)
         } catch {
-            NSLog("SlideDeck: staging reveal assets failed: \(error)")
+            NSLog("Muyan: staging reveal assets failed: \(error)")
             return nil
         }
     }

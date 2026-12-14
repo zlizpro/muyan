@@ -1,15 +1,15 @@
-# SlideDeck
+# 幕演（Muyan）
 
 纯 Swift 的桌面 Markdown 幻灯片 App：内置编辑器、实时 Reveal.js 预览、观众窗、演讲者模式（备注/计时器/快编面板规划中）。零 Node、零浏览器、首启即离线。
 
-方案与决策记录：`~/wiki-tech/concepts/SlideDeck方案.md`。构建技能：`slidedeck-build`。
+方案与决策记录：`~/wiki-tech/concepts/Muyan方案.md`。构建技能：`slidedeck-build`。
 
 ## 布局
 
 ```
 Sources/
 ├── FSEventsShim/   C 封装（SDK 27 新回调签名：eventPaths 为 void*）
-└── SlideDeck/
+└── Muyan/
     ├── main.swift / AppDelegate.swift      入口 + 菜单
     ├── AppModel.swift                      Document + 三窗协调 + 冲突策略
     ├── MarkdownPipeline.swift                YAML(Yams) + --- 分页 + cmark-gfm→HTML + 备注/页级注释

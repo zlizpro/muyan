@@ -2,7 +2,7 @@
 #include <CoreServices/CoreServices.h>
 #include <dispatch/dispatch.h>
 
-// SlideDeck's model is one active watcher per app process, so the user
+// Muyan's model is one active watcher per app process, so the user
 // callback is delivered through a static dispatch slot: FSEvents' C
 // callback cannot capture context.
 //

@@ -45,7 +45,7 @@ enum RevealJSBridge {
         <script src="plugin/zoom/zoom.js"></script>
         <script src="plugin/math/math.js"></script>
         <script>
-        window.SlideDeck = {
+        window.Muyan = {
           reveal: null,
           current: [0, 0],
           total: 0,
@@ -89,7 +89,7 @@ enum RevealJSBridge {
             const cfg = Object.assign({
               embedded: false,
               plugins: [ RevealHighlight, RevealNotes, RevealZoom, RevealMath.KaTeX ]
-            }, { controls: false, hash: false, progress: true }, SlideDeck.defaults(), config || {});
+            }, { controls: false, hash: false, progress: true }, Muyan.defaults(), config || {});
             // Gate 1: the notes plugin's S key pops a BROWSER window; the
             // presenter UI is native, so S is stripped here.
             if (cfg.keyboard !== false) {
@@ -123,7 +123,7 @@ enum RevealJSBridge {
         """
     }
 
-    /// `window.SlideDeck.load(slides, config)` — JSON payloads are escaped
+    /// `window.Muyan.load(slides, config)` — JSON payloads are escaped
     /// for embedding in a single-quoted JS string literal.
     static func loadCall(deck: MarkdownDeck) -> String {
         guard let slidesJSON = try? JSONEncoder().encode(deck.slides),
@@ -136,18 +136,18 @@ enum RevealJSBridge {
         (function(){
           const s = '\(escapeJS(s))';
           const c = '\(escapeJS(c))';
-          window.SlideDeck.load(JSON.parse(s), JSON.parse(c));
+          window.Muyan.load(JSON.parse(s), JSON.parse(c));
         })();
         """
     }
 
     /// Restore the current slide index after a hot reload.
     static func restoreSlide(index: Int) -> String {
-        "window.SlideDeck.current = [\(index), 0];"
+        "window.Muyan.current = [\(index), 0];"
     }
 
     static func currentSlideIndexJS() -> String {
-        "JSON.stringify({h: window.SlideDeck.current[0], total: window.SlideDeck.total})"
+        "JSON.stringify({h: window.Muyan.current[0], total: window.Muyan.total})"
     }
 
     private static func escapeJS(_ json: String) -> String {

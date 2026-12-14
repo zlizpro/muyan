@@ -3,7 +3,7 @@ import Foundation
 import WebKit
 
 /// WKWebView hosting the Reveal.js deck. Loads the template once, then
-/// pushes re-renders through `SlideDeck.load` (current index preserved).
+/// pushes re-renders through `Muyan.load` (current index preserved).
 final class PreviewWebView: WKWebView, WKNavigationDelegate {
     private var pageReady = false
     private var pendingDeck: MarkdownDeck?

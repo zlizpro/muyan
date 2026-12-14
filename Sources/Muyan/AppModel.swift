@@ -30,7 +30,7 @@ final class Document {
             try text.write(to: fileURL, atomically: true, encoding: .utf8)
             return true
         } catch {
-            print("SlideDeck: save failed: \(error)")
+            print("Muyan: save failed: \(error)")
             return false
         }
     }
@@ -95,7 +95,7 @@ final class AppModel {
         NSApplication.shared.activate(ignoringOtherApps: true)
     }
 
-    /// Open by filesystem path (CLI arg / `open -a SlideDeck`).
+    /// Open by filesystem path (CLI arg / `open -a Muyan`).
     func openPath(_ path: String) {
         let url = URL(fileURLWithPath: path)
         var isDir: ObjCBool = false

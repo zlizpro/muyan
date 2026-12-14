@@ -1,5 +1,5 @@
 import XCTest
-@testable import SlideDeck
+@testable import Muyan
 
 final class PipelineTests: XCTestCase {
     func testSlideSplitAndConfig() throws {

@@ -20,7 +20,7 @@ final class EditorWindowController: NSWindowController {
             contentRect: NSRect(x: 0, y: 0, width: 1280, height: 800),
             styleMask: [.titled, .closable, .miniaturizable, .resizable],
             backing: .buffered, defer: false)
-        window.title = "SlideDeck — 未打开文档"
+        window.title = "幕演 — 未打开文档"
         window.center()
         super.init(window: window)
         watcher = FileWatcher(onEvent: {
@@ -172,10 +172,10 @@ final class EditorWindowController: NSWindowController {
 
     private func updateWindowTitle() {
         guard let doc = AppModel.shared.document else {
-            window?.title = "SlideDeck — 未打开文档"
+            window?.title = "幕演 — 未打开文档"
             return
         }
-        window?.title = "SlideDeck — \(doc.fileURL.lastPathComponent)"
+        window?.title = "幕演 — \(doc.fileURL.lastPathComponent)"
     }
 
     // MARK: - conflict banner
@@ -274,7 +274,7 @@ extension EditorWindowController {
             var r = {
               url: location.href.substring(0, 120),
               hasReveal: typeof window.Reveal,
-              hasSlideDeck: typeof window.SlideDeck,
+              hasMuyan: typeof window.Muyan,
               hasHLJS: typeof window.hljs,
               mathId: (window.RevealMath && window.RevealMath.id) || 'none',
               hasKatex: typeof window.katex,
@@ -285,7 +285,7 @@ extension EditorWindowController {
               tableCount: document.querySelectorAll('table').length,
               ready: !!(window.Reveal && Reveal.isReady && Reveal.isReady()),
               total: (window.Reveal && Reveal.getTotalSlides) ? Reveal.getTotalSlides() : -1,
-              sdTotal: (window.SlideDeck ? window.SlideDeck.total : -1),
+              sdTotal: (window.Muyan ? window.Muyan.total : -1),
               h1: (document.querySelector('section h1, section h2, h1, h2')||{}).textContent || '',
               bodyLen: document.body ? document.body.innerHTML.length : -1,
               scripts: Array.from(document.scripts).map(function(s){return s.src || 'inline';}),

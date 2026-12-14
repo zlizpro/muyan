@@ -4,7 +4,7 @@ transition: zoom
 slideNumber: c/t
 ---
 
-# SlideDeck
+# 幕演
 
 纯 Swift + Reveal.js，边写边播。
 
@@ -27,7 +27,7 @@ slideNumber: c/t
 ## 代码高亮
 
 ```swift
-print("hello SlideDeck")
+print("hello Muyan")
 ```
 
 ```python

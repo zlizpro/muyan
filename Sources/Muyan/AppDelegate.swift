@@ -11,7 +11,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         AppModel.shared.editorWindow?.showWindow(nil)
         NSApplication.shared.activate(ignoringOtherApps: true)
 
-        // `SlideDeck path/to/file.md` or `open -a SlideDeck file.md`
+        // The file may have arrived via an open-document AppleEvent before
+        // this window existed — reload so the UI reflects it.
+        if AppModel.shared.document != nil {
+            AppModel.shared.editorWindow?.reloadDocument()
+        }
+
+        // `Muyan path/to/file.md` or `open -a Muyan file.md`
         if let path = CommandLine.arguments.dropFirst().first, FileManager.default.fileExists(atPath: path) {
             AppModel.shared.openPath(path)
         }
@@ -45,6 +51,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func application(_ application: NSApplication, open urls: [URL]) {
         guard let url = urls.first else { return }
         AppModel.shared.openPath(url.path)
+        // If the window already exists, refresh it (openPath may run before
+        // didFinishLaunching on cold start).
+        if AppModel.shared.editorWindow != nil, AppModel.shared.document != nil {
+            AppModel.shared.editorWindow?.reloadDocument()
+        }
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
@@ -59,9 +70,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         mainMenu.addItem(appItem)
         let appMenu = NSMenu()
         appItem.submenu = appMenu
-        appMenu.addItem(withTitle: "关于 SlideDeck", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        appMenu.addItem(withTitle: "关于幕演", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
         appMenu.addItem(.separator())
-        appMenu.addItem(withTitle: "退出 SlideDeck", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appMenu.addItem(withTitle: "退出幕演", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
 
         // File
         let fileItem = NSMenuItem()

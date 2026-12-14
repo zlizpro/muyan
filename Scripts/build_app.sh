@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SlideDeck: release build + .app bundle (arm64).
+# Muyan: release build + .app bundle (arm64).
 # Usage: bash Scripts/build_app.sh [dest_dir]
 set -euo pipefail
 
@@ -10,13 +10,13 @@ PROJ="$(pwd)"
 echo "==> swift build -c release"
 swift build -c release
 
-BIN=".build/release/SlideDeck"
-APP="$PROJ/build/SlideDeck.app"
+BIN=".build/release/Muyan"
+APP="$PROJ/build/Muyan.app"
 
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
-cp "$BIN" "$APP/Contents/MacOS/SlideDeck"
+cp "$BIN" "$APP/Contents/MacOS/Muyan"
 cp -R "$PROJ/Assets/SlideView" "$APP/Contents/Resources/SlideView"
 
 cat > "$APP/Contents/Info.plist" <<'PLIST'
@@ -24,15 +24,28 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>CFBundleName</key><string>SlideDeck</string>
-	<key>CFBundleDisplayName</key><string>SlideDeck</string>
-	<key>CFBundleIdentifier</key><string>dev.slidedeck.app</string>
+	<key>CFBundleName</key><string>幕演</string>
+	<key>CFBundleDisplayName</key><string>幕演</string>
+	<key>CFBundleIdentifier</key><string>dev.muyan.app</string>
 	<key>CFBundleVersion</key><string>0.1.0</string>
 	<key>CFBundleShortVersionString</key><string>0.1.0</string>
-	<key>CFBundleExecutable</key><string>SlideDeck</string>
+	<key>CFBundleExecutable</key><string>Muyan</string>
 	<key>CFBundlePackageType</key><string>APPL</string>
 	<key>LSMinimumSystemVersion</key><string>14.0</string>
 	<key>NSHighResolutionCapable</key><true/>
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key><string>Markdown 幻灯片</string>
+			<key>CFBundleTypeRole</key><string>Viewer</string>
+			<key>LSHandlerRank</key><string>Alternate</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>net.daringfireball.markdown</string>
+				<string>public.plain-text</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>
 PLIST
@@ -47,7 +60,7 @@ fi
 
 echo "==> copy to $DEST"
 mkdir -p "$DEST"
-rm -rf "$DEST/SlideDeck.app"
-cp -R "$APP" "$DEST/SlideDeck.app"
-codesign --force --sign - "$DEST/SlideDeck.app"
-echo "OK: $DEST/SlideDeck.app"
+rm -rf "$DEST/Muyan.app"
+cp -R "$APP" "$DEST/Muyan.app"
+codesign --force --sign - "$DEST/Muyan.app"
+echo "OK: $DEST/Muyan.app"

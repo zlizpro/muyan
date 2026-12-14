@@ -12,7 +12,7 @@ final class AudienceWindowController: NSWindowController {
             contentRect: NSRect(x: 0, y: 0, width: 1280, height: 720),
             styleMask: [.titled, .closable, .resizable, .fullSizeContentView],
             backing: .buffered, defer: false)
-        window.title = "SlideDeck — 观众窗"
+        window.title = "幕演 — 观众窗"
         window.titleVisibility = .hidden
         window.center()
         super.init(window: window)
@@ -35,7 +35,7 @@ final class AudienceWindowController: NSWindowController {
 
     func reload(document: Document) {
         web.push(deck: document.deck)
-        window?.title = "SlideDeck — 观众窗 — \(document.fileURL.lastPathComponent)"
+        window?.title = "幕演 — 观众窗 — \(document.fileURL.lastPathComponent)"
     }
 }
 
@@ -55,7 +55,7 @@ final class PresenterWindowController: NSWindowController, WKScriptMessageHandle
             contentRect: NSRect(x: 0, y: 0, width: 1200, height: 760),
             styleMask: [.titled, .closable, .resizable],
             backing: .buffered, defer: false)
-        window.title = "SlideDeck — 演讲者窗"
+        window.title = "幕演 — 演讲者窗"
         window.center()
         super.init(window: window)
 
@@ -144,7 +144,7 @@ final class PresenterWindowController: NSWindowController, WKScriptMessageHandle
 
     func reload(document: Document) {
         deckView.push(deck: document.deck)
-        window?.title = "SlideDeck — 演讲者窗 — \(document.fileURL.lastPathComponent)"
+        window?.title = "幕演 — 演讲者窗 — \(document.fileURL.lastPathComponent)"
         updateNotes(for: document)
     }
 
