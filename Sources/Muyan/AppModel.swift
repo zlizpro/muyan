@@ -298,6 +298,17 @@ final class AppModel {
         }
     }
 
+    /// Presenter-side control: close the projector window, or bring it back
+    /// on the other screen. Audience itself is click-through on purpose.
+    func toggleAudienceWindow() {
+        if audienceWindow?.window?.isVisible == true {
+            audienceWindow?.close()
+            return
+        }
+        let target = NSScreen.screens.first(where: { $0 !== presenterScreen }) ?? NSScreen.main
+        ensureAudienceWindow().present(on: target ?? NSScreen.screens[0])
+    }
+
     func applyPresenterFillNow() {
         guard isPresenting else { return }
         presenterWindow?.applyFill(SettingsStore.presenterFill, screen: presenterScreen)

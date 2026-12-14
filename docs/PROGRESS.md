@@ -68,6 +68,7 @@
 | 演示 | 开讲最小化编辑器、结束还原 | ✅ | editorMini true→false |
 | 演示 | 三个窗口独立关闭（编辑器/观众/讲者） | ✅ | CLOSE_PRESENTER/CLOSE_AUDIENCE 均 presenting=true |
 | 演示 | 开讲不再隐藏鼠标 | ✅ | 移除 CGDisplayHideCursor，启动兜底 show |
+| 演示 | 铺满后仍有可见关闭入口 | ✅ | 讲者窗「关闭本窗/观众窗开关」+ 显示菜单两项 |
 | 预览 | Reveal 4.3.1 内嵌渲染，零 CDN | ✅ | SMOKE scripts 列表 |
 | 预览 | 光标跟随（编辑哪页显示哪页） | ✅ | cur 探针 3 场景 |
 | 预览 | 公式（KaTeX 本地）/ 代码高亮 / 表格 / 删除线 | ✅ | katexCount/hljsClasses/tableCount |

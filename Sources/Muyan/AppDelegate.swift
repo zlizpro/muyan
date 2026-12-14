@@ -39,6 +39,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
 
+        if ProcessInfo.processInfo.environment["SD_SMOKE_BUTTONS"] == "1" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) {
+                MainActor.assumeIsolated { AppModel.shared.startPresentation() }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.6) {
+                MainActor.assumeIsolated {
+                    print("PRESENTER_BUTTONS: \(AppModel.shared.presenterWindow?.debugButtonTitles() ?? [])")
+                    fflush(stdout)
+                    exit(0)
+                }
+            }
+        }
+
         if ProcessInfo.processInfo.environment["SD_SMOKE_PRESENT3"] == "1" {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) {
                 MainActor.assumeIsolated { AppModel.shared.startPresentation() }
@@ -693,6 +706,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         endItem.target = self
         let audienceItem = viewMenu.addItem(withTitle: L10n.t("观众窗（全屏放映）", "Audience Window (Fullscreen)"), action: #selector(openAudienceWindow), keyEquivalent: "f")
         audienceItem.target = self
+        let closePresenterItem = viewMenu.addItem(withTitle: L10n.t("关闭演讲者窗", "Close Presenter Window"), action: #selector(closePresenterAction), keyEquivalent: "")
+        closePresenterItem.target = self
+        let toggleAudienceItem = viewMenu.addItem(withTitle: L10n.t("打开 / 关闭观众窗", "Toggle Audience Window"), action: #selector(toggleAudienceAction), keyEquivalent: "")
+        toggleAudienceItem.target = self
         let presenterItem = viewMenu.addItem(withTitle: L10n.t("演讲者窗", "Presenter Window"), action: #selector(openPresenterWindow), keyEquivalent: "p")
         presenterItem.target = self
         let fillItem = viewMenu.addItem(withTitle: L10n.t("演讲者窗铺满本机屏", "Fill Screen with Presenter"), action: #selector(togglePresenterFillAction), keyEquivalent: "")
@@ -880,6 +897,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func startPresentationAction() { AppModel.shared.startPresentation() }
     @objc func endPresentationAction() { AppModel.shared.endPresentation() }
     @objc func openAudienceWindow() { AppModel.shared.ensureAudienceWindow().showWindow(nil) }
+    @objc func closePresenterAction() { AppModel.shared.presenterWindow?.close() }
+    @objc func toggleAudienceAction() { AppModel.shared.toggleAudienceWindow() }
     @objc func openPresenterWindow() {
         if AppModel.shared.isPresenting { AppModel.shared.presentAgain() }
         else { AppModel.shared.ensurePresenterWindow().showWindow(nil) }
