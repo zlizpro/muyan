@@ -9,6 +9,7 @@ import UniformTypeIdentifiers
 final class SettingsWindowController: NSWindowController {
     private let tabView = NSTabView()
     private var themeTable: NSTableView!
+    private var libraryPathLabel: NSTextField?
     private var themes: [(id: String, title: String, builtin: Bool)] = []
 
     init() {
@@ -27,6 +28,11 @@ final class SettingsWindowController: NSWindowController {
         general.label = L10n.t("通用", "General")
         general.view = makeGeneralView()
         tabView.addTabViewItem(general)
+
+        let libraryItem = NSTabViewItem(identifier: "library")
+        libraryItem.label = L10n.t("演示库", "Library")
+        libraryItem.view = makeLibraryView()
+        tabView.addTabViewItem(libraryItem)
 
         let editor = NSTabViewItem(identifier: "editor")
         editor.label = L10n.t("编辑器", "Editor")
@@ -110,6 +116,90 @@ final class SettingsWindowController: NSWindowController {
         v.addSubview(hint)
         return v
     }
+
+    private func makeLibraryView() -> NSView {
+        let v = NSView(frame: NSRect(x: 0, y: 0, width: 700, height: 500))
+
+        let title = NSTextField(labelWithString: L10n.t("演示库位置", "Deck Library"))
+        title.font = .systemFont(ofSize: 15, weight: .semibold)
+        title.frame = NSRect(x: 28, y: 448, width: 300, height: 20)
+        v.addSubview(title)
+
+        let desc = NSTextField(wrappingLabelWithString: L10n.t(
+            "新建的演示默认保存到这个文件夹；编辑器侧边栏与「演示库」窗口都显示这里的 .md。",
+            "New decks are saved here by default, and both the editor sidebar and the library window list the .md files in this folder."))
+        desc.font = .systemFont(ofSize: 11)
+        desc.textColor = .secondaryLabelColor
+        desc.frame = NSRect(x: 28, y: 408, width: 640, height: 32)
+        v.addSubview(desc)
+
+        let label = NSTextField(labelWithString: L10n.t("文件夹", "Folder"))
+        label.alignment = .right
+        label.frame = NSRect(x: 28, y: 371, width: 70, height: 18)
+        v.addSubview(label)
+
+        let path = NSTextField(labelWithString: "")
+        path.font = .monospacedSystemFont(ofSize: 11.5, weight: .regular)
+        path.lineBreakMode = .byTruncatingMiddle
+        path.frame = NSRect(x: 104, y: 371, width: 430, height: 18)
+        path.toolTip = AppModel.shared.libraryRootURL().path
+        libraryPathLabel = path
+        v.addSubview(path)
+        updateLibraryPath()
+
+        let choose = NSButton(title: L10n.t("选择…", "Choose…"), target: self, action: #selector(chooseLibraryFolderSetting))
+        choose.bezelStyle = .rounded
+        choose.frame = NSRect(x: 544, y: 363, width: 120, height: 28)
+        v.addSubview(choose)
+
+        let reveal = NSButton(title: L10n.t("在 Finder 中显示", "Show in Finder"), target: self, action: #selector(revealLibraryFolder))
+        reveal.bezelStyle = .rounded
+        reveal.frame = NSRect(x: 104, y: 320, width: 150, height: 28)
+        v.addSubview(reveal)
+
+        let reset = NSButton(title: L10n.t("使用默认位置", "Use Default Location"), target: self, action: #selector(resetLibraryRootSetting))
+        reset.bezelStyle = .rounded
+        reset.frame = NSRect(x: 262, y: 320, width: 160, height: 28)
+        v.addSubview(reset)
+
+        let hint = NSTextField(wrappingLabelWithString: L10n.t(
+            "默认：当前文档所在文件夹；没有打开文档时为 ~/Documents/幕演。更改会立即同步到侧边栏和演示库窗口。",
+            "Default: the open deck's folder, or ~/Documents/幕演 when no deck is open. Changes apply to the sidebar and library window immediately."))
+        hint.font = .systemFont(ofSize: 11)
+        hint.textColor = .tertiaryLabelColor
+        hint.frame = NSRect(x: 28, y: 264, width: 640, height: 34)
+        v.addSubview(hint)
+        return v
+    }
+
+    private func updateLibraryPath() {
+        let path = AppModel.shared.libraryRootURL().path
+        libraryPathLabel?.stringValue = (path as NSString).abbreviatingWithTildeInPath
+        libraryPathLabel?.toolTip = path
+    }
+
+    @objc private func chooseLibraryFolderSetting() {
+        AppModel.shared.chooseLibraryRoot()
+        updateLibraryPath()
+    }
+
+    @objc private func resetLibraryRootSetting() {
+        AppModel.shared.resetLibraryRoot()
+        updateLibraryPath()
+    }
+
+    @objc private func revealLibraryFolder() {
+        NSWorkspace.shared.activateFileViewerSelecting([AppModel.shared.libraryRootURL()])
+    }
+
+    func debugSelectLibraryTab() {
+        for item in tabView.tabViewItems where item.identifier as? String == "library" {
+            tabView.selectTabViewItem(item)
+        }
+        updateLibraryPath()
+    }
+
+    func debugLibraryPath() -> String { libraryPathLabel?.stringValue ?? "nil" }
 
     private func makeEditorView() -> NSView {
         let v = NSView(frame: NSRect(x: 0, y: 0, width: 700, height: 500))

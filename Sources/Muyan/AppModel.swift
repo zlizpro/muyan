@@ -442,6 +442,11 @@ final class AppModel {
         return url
     }
 
+    func resetLibraryRoot() {
+        UserDefaults.standard.removeObject(forKey: "muyan.libraryRoot")
+        NotificationCenter.default.post(name: Notification.Name("MuyanLibraryChanged"), object: nil)
+    }
+
     func setLibraryRoot(_ url: URL) {
         UserDefaults.standard.set(url.path, forKey: "muyan.libraryRoot")
         NotificationCenter.default.post(name: Notification.Name("MuyanLibraryChanged"), object: nil)
@@ -453,7 +458,10 @@ final class AppModel {
         return path == root || path.hasPrefix(root + "/")
     }
 
-    func chooseLibraryRoot() {
+    func settingsDebugSelectLibraryTab() { settingsWindow?.debugSelectLibraryTab() }
+    func settingsDebugLibraryPath() -> String { settingsWindow?.debugLibraryPath() ?? "nil" }
+
+    func chooseLibraryRoot(reveal: Bool = false) {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
@@ -463,7 +471,7 @@ final class AppModel {
         guard panel.runModal() == .OK, let url = panel.url else { return }
         setLibraryRoot(url)
         libraryWindow?.reloadRoot()
-        showLibrary()
+        if reveal { showLibrary() }
     }
 
     /// Where a newly created deck should be saved by default.

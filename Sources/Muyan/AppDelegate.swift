@@ -131,6 +131,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
 
+        if ProcessInfo.processInfo.environment["SD_SMOKE_SETTINGS_LIB"] == "1" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                MainActor.assumeIsolated { AppModel.shared.showSettings() }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
+                MainActor.assumeIsolated {
+                    AppModel.shared.settingsDebugSelectLibraryTab()
+                    print("SETTINGS_LIB: path=\(AppModel.shared.settingsDebugLibraryPath())")
+                    fflush(stdout)
+                    exit(0)
+                }
+            }
+        }
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_SETTINGS_LIB_PAUSE"] == "1" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+                MainActor.assumeIsolated { AppModel.shared.showSettings() }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) {
+                MainActor.assumeIsolated { AppModel.shared.settingsDebugSelectLibraryTab() }
+            }
+        }
+
         if ProcessInfo.processInfo.environment["SD_SMOKE_NEWDECKDIR"] == "1" {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
                 MainActor.assumeIsolated {
