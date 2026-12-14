@@ -4,6 +4,12 @@
 
 ## 2026-12-14
 
+### M3 · 渲染全覆盖与合规
+- Mermaid 10.9.1 vendor 到 `reveal/mermaid/`（3.3MB），```mermaid 围栏自动转 `.mermaid` div 并本地渲染；按主题明暗自动选 mermaid theme（验证 MERMAID_SVG=2）
+- 资产 staging 刷新改**清单对比**（相对路径+大小），修掉「新增目录不同步」：此前只看 reveal.js mtime（如 mermaid/ 永远进不了 App Support）
+- 主题/公式/高亮抽查矩阵：black/white/league/dracula 各自 themeCss 命中、KaTeX 2 处、hljs、表格，scripts 全 file://
+- `THIRD_PARTY_NOTICES.md`（Reveal/KaTeX/Mermaid/highlight/cmark-gfm/Yams/Source Sans 许可）打进 App Resources；「关于幕演」显示组件与版本
+
 ### 编辑器增强 · 第二梯队
 - 点击预览跳源码：模板向 Swift 回传 `{line,col,h}`（页内局部行号），编辑器用「页基址行 + 行号-1」换算全文位置并聚焦（验证：SOURCE_CLICK_LINE=9，与段落行一致）
 - 页面大纲侧栏：每页首行标题（`MarkdownPipeline.slideTitles`），点击直达、光标移动时自动高亮当前页；⇧⌘O 开关（验证：outline=6）

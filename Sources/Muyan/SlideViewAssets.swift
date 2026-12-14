@@ -38,10 +38,14 @@ enum SlideViewAssets {
         let dest = workingDir
 
         do {
-            if needsRefresh(source: source, dest: dest) {
+            let manifestFile = dest.appendingPathComponent("__manifest.txt")
+            let srcManifest = manifest(for: source)
+            let destManifest = (try? String(contentsOf: manifestFile, encoding: .utf8)) ?? ""
+            if srcManifest != destManifest {
                 // Overlay-copy: overwrite bundled files but NEVER delete
                 // extras — that's where user-imported themes live.
                 try copyTree(from: source, to: dest)
+                try srcManifest.write(to: manifestFile, atomically: true, encoding: .utf8)
             }
             let templateURL = dest.appendingPathComponent("__deck.html")
             if (try? String(contentsOf: templateURL, encoding: .utf8)) != templateHTML {
@@ -70,14 +74,20 @@ enum SlideViewAssets {
         }
     }
 
-    /// Refresh when the staged copy is missing or older than the source.
-    private static func needsRefresh(source: URL, dest: URL) -> Bool {
+    /// Deterministic signature of a tree: sorted "relative/path|size" lines.
+    /// Catches added/removed/changed files, not just reveal.js's mtime.
+    private static func manifest(for dir: URL) -> String {
         let fm = FileManager.default
-        let destFile = dest.appendingPathComponent("reveal.js")
-        guard let destAttrs = try? fm.attributesOfItem(atPath: destFile.path),
-              let destDate = destAttrs[.modificationDate] as? Date else { return true }
-        guard let srcAttrs = try? fm.attributesOfItem(atPath: source.appendingPathComponent("reveal.js").path),
-              let srcDate = srcAttrs[.modificationDate] as? Date else { return false }
-        return srcDate > destDate
+        guard let e = fm.enumerator(at: dir, includingPropertiesForKeys: [.fileSizeKey, .isDirectoryKey]) else {
+            return ""
+        }
+        var rows: [String] = []
+        for case let url as URL in e {
+            let attrs = (try? url.resourceValues(forKeys: [.fileSizeKey, .isDirectoryKey]))
+            if attrs?.isDirectory == true { continue }
+            let rel = url.path.replacingOccurrences(of: dir.path + "/", with: "")
+            rows.append("\(rel)|\(attrs?.fileSize ?? 0)")
+        }
+        return rows.sorted().joined(separator: "\n")
     }
 }

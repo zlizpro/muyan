@@ -429,6 +429,12 @@ final class EditorWindowController: NSWindowController {
         }
     }
 
+    func debugMermaidCount(_ completion: @escaping (Int) -> Void) {
+        preview.evaluateJavaScript("document.querySelectorAll('.mermaid svg').length") { result, _ in
+            completion((result as? NSNumber)?.intValue ?? 0)
+        }
+    }
+
     func debugOutlineInfo() -> String {
         "outline=\(outlineItems.count) first=\(outlineItems.first?.title ?? "—")"
     }

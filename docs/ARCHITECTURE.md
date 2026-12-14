@@ -78,6 +78,8 @@ graph TD
 8. **快编面板**：⌘E 浮层全文档编辑 → 350ms 防抖 → `updateTextFromPresenter` → 编辑器整替 → 三窗跟随
 9. **点击跳源码**：预览 click → `sourceclick{line,col,h}` → 页基址（`slideStartOffset`）+ 行号映射 → 光标定位（注意：sourcepos 是页内行号）
 10. **大纲**：`slideTitles` → 侧栏表 → 选中即移动光标（光标反向同步高亮，有防循环标志）
+11. **Mermaid**：`pre > code.language-mermaid` → `.mermaid` div → 本地 `mermaid.run`（主题明暗映射）
+12. **资产 staging**：`__manifest.txt`（路径+大小）对比 → 变化才覆盖式同步（保留用户主题）
 
 ## 固定决策（不要回退）
 

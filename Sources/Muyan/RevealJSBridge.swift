@@ -44,6 +44,7 @@ enum RevealJSBridge {
         <script src="plugin/notes/notes.js"></script>
         <script src="plugin/zoom/zoom.js"></script>
         <script src="plugin/math/math.js"></script>
+        <script src="mermaid/mermaid.min.js"></script>
         <script>
         document.addEventListener('click', function (ev) {
           // Click-to-source: post the markdown line under the clicked element.
@@ -118,6 +119,29 @@ enum RevealJSBridge {
               deck.appendChild(sec);
             }
             this.total = slides.length;
+
+            // Mermaid: fenced ```mermaid blocks become .mermaid divs, then
+            // rendered locally (no CDN). Pick a mermaid theme close to the
+            // deck's Reveal theme.
+            const darkThemes = ['black', 'league', 'night', 'blood', 'moon',
+                                'dracula', 'simple', 'beige'];
+            const fence = Array.from(deck.querySelectorAll('pre > code.language-mermaid'));
+            for (const code of fence) {
+              const div = document.createElement('div');
+              div.className = 'mermaid';
+              div.textContent = code.textContent;
+              code.parentElement.replaceWith(div);
+            }
+            if (window.mermaid && deck.querySelector('.mermaid')) {
+              try {
+                mermaid.initialize({
+                  startOnLoad: false,
+                  securityLevel: 'loose',
+                  theme: darkThemes.indexOf(t) >= 0 ? 'dark' : 'default'
+                });
+                mermaid.run({ nodes: deck.querySelectorAll('.mermaid') }).catch(function (e) {});
+              } catch (e) {}
+            }
 
             const cfg = Object.assign({
               embedded: false,

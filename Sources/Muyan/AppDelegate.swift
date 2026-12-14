@@ -66,6 +66,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
 
+        if ProcessInfo.processInfo.environment["SD_SMOKE_MERMAID"] == "1" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
+                MainActor.assumeIsolated {
+                    AppModel.shared.editorWindow?.debugMermaidCount { n in
+                        print("MERMAID_SVG: \(n)")
+                        fflush(stdout)
+                        exit(0)
+                    }
+                }
+            }
+        }
+
         if ProcessInfo.processInfo.environment["SD_SMOKE_OUTLINE"] == "1" {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) {
                 MainActor.assumeIsolated {
@@ -288,7 +300,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         mainMenu.addItem(appItem)
         let appMenu = NSMenu()
         appItem.submenu = appMenu
-        appMenu.addItem(withTitle: L10n.t("关于幕演", "About Muyan"), action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        let aboutItem = appMenu.addItem(withTitle: L10n.t("关于幕演", "About Muyan"), action: #selector(aboutAction), keyEquivalent: "")
+        aboutItem.target = self
         appMenu.addItem(.separator())
         let settingsItem = appMenu.addItem(withTitle: L10n.t("设置…", "Settings…"), action: #selector(openSettings), keyEquivalent: ",")
         settingsItem.target = self
@@ -398,6 +411,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc func newDeck() { AppModel.shared.presentNewDeck() }
     @objc func themeSheetAction() { AppModel.shared.presentThemeSheet() }
+    @objc func aboutAction() {
+        let credits = NSMutableAttributedString(string: L10n.t(
+            "纯本地 Markdown 演示工具。\n\n内置：Reveal.js 4.3.1 · KaTeX 0.16 · Mermaid 10.9 · cmark-gfm · Yams\n第三方许可见应用内 THIRD_PARTY_NOTICES.md",
+            "Local-first Markdown presentations.\n\nBundled: Reveal.js 4.3.1 · KaTeX 0.16 · Mermaid 10.9 · cmark-gfm · Yams\nSee THIRD_PARTY_NOTICES.md for licenses"))
+        credits.addAttributes([
+            .font: NSFont.systemFont(ofSize: 11),
+            .foregroundColor: NSColor.secondaryLabelColor,
+            .paragraphStyle: { let p = NSMutableParagraphStyle(); p.alignment = .center; return p }(),
+        ], range: NSRange(location: 0, length: credits.length))
+        NSApp.orderFrontStandardAboutPanel(options: [.credits: credits])
+    }
+
     @objc func toggleOutlineAction() { AppModel.shared.editorWindow?.toggleOutline() }
     @objc func toggleFocusAction() { AppModel.shared.editorWindow?.toggleFocusMode() }
     @objc func quickEditAction() {
