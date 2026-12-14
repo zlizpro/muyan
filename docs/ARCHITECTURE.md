@@ -88,6 +88,7 @@ graph TD
 18. **观众窗放映形态**：borderless + 铺满副屏 + level mainMenu+1 + 忽略鼠标（不进原生全屏 Space，避免另一屏被压黑）；仅在该 displayID 隐藏光标
 19. **演讲者形态**：默认普通可调窗口（titled|closable|resizable，最小 900×600）；可选「铺满本机屏」= borderless 伪全屏（原生全屏会把副屏压黑）。仅铺满时收起编辑器
 20. **关窗语义（独立）**：三个窗口各关各的；`windowWillClose` 只检查另一个演示窗是否还开着，最后一个关掉才 `finishPresentation()` 恢复编辑器
+25. **演讲期渲染目标**：presentationMode 下 renderToPreview 的 jumpTo 永远取 HUD 当前页（隐藏编辑器光标不参与），避免任何重渲染把 deck 推回光标所在页
 24. **页编辑面板**：`SlideEditPanelController`（NSPanel utility）只装当前页源码，300ms 防抖 → replaceSlide → preservingCaret 重渲染；关闭不影响演讲
 23. **演讲分栏**：预览 trailing 约束在演讲时改指 HUD.leading（不再 overlay），HUD 高度 hug 内容；缩略图用 clean deck；预览关 slideNumber
 22. **内建演讲模式**：`presentationIntegrated`（默认开）→ 编辑窗收/展（隐藏大纲、split=0）使预览全宽，`PresentationHUD` 浮层负责备注/缩略图/计时/翻页，`previewSlideChanged` 驱动观众窗；备注回写用 preservingCaret + suppressPreviewSync 防跳页

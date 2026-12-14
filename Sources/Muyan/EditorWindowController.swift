@@ -238,8 +238,12 @@ final class EditorWindowController: NSWindowController {
         let deck = MarkdownPipeline.render(text: textView.string)
         doc.text = textView.string
         // Cursor-follows-preview: render, then land on the slide being edited.
-        // jumpOverride wins once (theme switch keeps the current page).
-        let idx = jumpOverride ?? currentCursorSlideIndex()
+        // While presenting, every re-render must land on the slide that is
+        // actually on screen — the hidden markdown caret is irrelevant and
+        // would otherwise drag the deck back to its own slide.
+        let idx = presentationMode
+            ? (hud?.index ?? jumpOverride ?? currentCursorSlideIndex())
+            : (jumpOverride ?? currentCursorSlideIndex())
         jumpOverride = nil
         let demo = demoNextRender
         demoNextRender = false
@@ -605,6 +609,8 @@ final class EditorWindowController: NSWindowController {
         applyTextReplacementPreservingCaret(updated)
         updateHUD(index: hud?.index ?? index, forceNotes: false)
     }
+
+    func debugHUDButtonPoint() -> NSPoint? { hud?.debugEditButtonScreenPoint() }
 
     func debugSlidePanelInfo() -> String {
         slidePanel?.debugInfo() ?? "no-panel"

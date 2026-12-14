@@ -39,6 +39,67 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
 
+        if ProcessInfo.processInfo.environment["SD_SMOKE_POINT"] == "1" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) {
+                MainActor.assumeIsolated { AppModel.shared.startPresentation() }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.4) {
+                MainActor.assumeIsolated { AppModel.shared.editorWindow?.debugMovePreview(to: 4) }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.2) {
+                MainActor.assumeIsolated {
+                    let p = AppModel.shared.editorWindow?.debugHUDButtonPoint() ?? .zero
+                    print("HUD_BUTTON_POINT: \(p.x),\(p.y)")
+                    fflush(stdout)
+                    exit(0)
+                }
+            }
+        }
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_WATCH"] == "1" {
+            UserDefaults.standard.removeObject(forKey: "muyan.presentationIntegrated")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) {
+                MainActor.assumeIsolated { AppModel.shared.startPresentation() }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.4) {
+                MainActor.assumeIsolated { AppModel.shared.editorWindow?.debugMovePreview(to: 4) }
+            }
+            Timer.scheduledTimer(withTimeInterval: 0.7, repeats: true) { t in
+                MainActor.assumeIsolated {
+                    print("WATCH: \(AppModel.shared.editorWindow?.debugHUDInfo() ?? "nil") panel=\(AppModel.shared.editorWindow?.debugSlidePanelInfo() ?? "-")")
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 10.0) {
+                MainActor.assumeIsolated { exit(0) }
+            }
+        }
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_PANELJUMP"] == "1" {
+            UserDefaults.standard.removeObject(forKey: "muyan.presentationIntegrated")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) {
+                MainActor.assumeIsolated { AppModel.shared.startPresentation() }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.4) {
+                MainActor.assumeIsolated { AppModel.shared.editorWindow?.debugMovePreview(to: 4) }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.2) {
+                MainActor.assumeIsolated {
+                    print("BEFORE_OPEN: \(AppModel.shared.editorWindow?.debugHUDInfo() ?? "nil")")
+                    AppModel.shared.editorWindow?.debugOpenSlidePanel()
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4.4) {
+                MainActor.assumeIsolated {
+                    print("AFTER_OPEN: \(AppModel.shared.editorWindow?.debugHUDInfo() ?? "nil") panel=\(AppModel.shared.editorWindow?.debugSlidePanelInfo() ?? "-")")
+                    AppModel.shared.audienceWindow?.debugIndex { idx in
+                        print("AUDIENCE_AFTER_OPEN: \(idx)")
+                        fflush(stdout)
+                        exit(0)
+                    }
+                }
+            }
+        }
+
         if ProcessInfo.processInfo.environment["SD_SMOKE_EDITSLIDE"] == "1" {
             UserDefaults.standard.removeObject(forKey: "muyan.presentationIntegrated")
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) {

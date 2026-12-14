@@ -56,8 +56,11 @@ final class SlideEditPanelController: NSWindowController, NSTextViewDelegate, NS
         editor.isVerticallyResizable = true
         editor.isHorizontallyResizable = false
         editor.textContainer?.widthTracksTextView = true
-        editor.delegate = self
+        // Set the content BEFORE becoming the delegate: assigning .string on a
+        // delegate would schedule a phantom "edit" that normalizes the page
+        // and re-renders the deck.
         editor.string = source
+        editor.delegate = self
         let scroll = NSScrollView()
         scroll.documentView = editor
         scroll.hasVerticalScroller = true

@@ -17,6 +17,7 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
 
     private let notes = NSTextField()
     private let nextView = PreviewWebView()
+    private var editSlideButton: NSButton?
     private let pageLabel = NSTextField(labelWithString: "1/1")
     private let timerLabel = NSTextField(labelWithString: "00:00")
     private var timerStart = Date()
@@ -45,6 +46,7 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         let titleSpacer = NSView()
         titleSpacer.setContentHuggingPriority(.init(1), for: .horizontal)
         let editSlide = NSButton(title: L10n.t("编辑本页", "Edit Slide"), target: self, action: #selector(editSlideTapped))
+        editSlideButton = editSlide
         editSlide.controlSize = .small
         editSlide.bezelStyle = .rounded
         let editAll = NSButton(title: L10n.t("全文", "All"), target: self, action: #selector(editAllTapped))
@@ -182,6 +184,13 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
     }
 
     func focusNotes() { window?.makeFirstResponder(notes) }
+
+    func debugEditButtonScreenPoint() -> NSPoint? {
+        guard let button = editSlideButton, let window, button.window != nil else { return nil }
+        let rectInWindow = button.convert(button.bounds, to: nil)
+        let rectOnScreen = window.convertToScreen(rectInWindow)
+        return NSPoint(x: rectOnScreen.midX, y: rectOnScreen.midY)
+    }
 
     func debugNotesInfo() -> String {
         return "notesLen=\(notes.stringValue.count) notesFrame=\(notes.frame) inWindow=\(notes.convert(notes.bounds, to: nil)) hiddenAncestor=\(notes.isHiddenOrHasHiddenAncestor)"

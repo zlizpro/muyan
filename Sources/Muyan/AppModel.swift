@@ -195,6 +195,7 @@ final class AppModel {
             if screens.count >= 2, let audienceScreen = screens.first(where: { $0 !== editorScreen }) {
                 ensureAudienceWindow().present(on: audienceScreen)
             }
+            NSApp.activate(ignoringOtherApps: true)
             editorWindow?.showWindow(nil)
             editorWindow?.window?.makeKeyAndOrderFront(nil)
             editorWindow?.enterPresentationMode()
