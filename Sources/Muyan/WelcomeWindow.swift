@@ -6,6 +6,9 @@ import Foundation
 /// document and the flag has not been set.
 @MainActor
 final class WelcomeWindowController: NSWindowController, NSWindowDelegate {
+    private(set) var recentCount = 0
+    private var recentPaths: [String] = []
+
     var onNew: (() -> Void)?
     var onOpen: (() -> Void)?
     var onExample: (() -> Void)?
@@ -55,7 +58,35 @@ final class WelcomeWindowController: NSWindowController, NSWindowDelegate {
         let openButton = makeButton(L10n.t("打开文件夹…", "Open Folder…"), action: #selector(openTapped))
         let exampleButton = makeButton(L10n.t("先看看内置示例", "Open the built-in example"), action: #selector(exampleTapped))
 
-        let stack = NSStackView(views: [icon, title, subtitle, newButton, openButton, exampleButton])
+        // Recent decks: the visible answer to "where are my other files?"
+        var views: [NSView] = [icon, title, subtitle, newButton, openButton, exampleButton]
+        let recents = RecentFiles.paths().filter { FileManager.default.fileExists(atPath: $0) }
+        recentCount = min(recents.count, 5)
+        if !recents.isEmpty {
+            let recentTitle = NSTextField(labelWithString: L10n.t("最近演示", "Recent decks"))
+            recentTitle.font = .systemFont(ofSize: 11, weight: .semibold)
+            recentTitle.textColor = .secondaryLabelColor
+            views.append(recentTitle)
+            recentPaths = Array(recents.prefix(5))
+            for (index, path) in recentPaths.enumerated() {
+                let name = (path as NSString).lastPathComponent
+                let folder = ((path as NSString).deletingLastPathComponent as NSString).abbreviatingWithTildeInPath
+                let row = NSButton(title: "", target: self, action: #selector(recentTapped(_:)))
+                row.isBordered = false
+                row.alignment = .left
+                row.attributedTitle = NSAttributedString(
+                    string: "\(name)    \(folder)",
+                    attributes: [.font: NSFont.systemFont(ofSize: 12),
+                                 .foregroundColor: NSColor.labelColor])
+                row.toolTip = path
+                row.tag = index
+                row.widthAnchor.constraint(equalToConstant: 420).isActive = true
+                views.append(row)
+            }
+            window?.setContentSize(NSSize(width: 560, height: 448 + CGFloat(recentCount) * 26 + 34))
+        }
+
+        let stack = NSStackView(views: views)
         stack.orientation = .vertical
         stack.alignment = .centerX
         stack.spacing = 12
@@ -88,6 +119,15 @@ final class WelcomeWindowController: NSWindowController, NSWindowDelegate {
     @objc private func newTapped() { finish(then: onNew) }
     @objc private func openTapped() { finish(then: onOpen) }
     @objc private func exampleTapped() { finish(then: onExample) }
+
+    @objc private func recentTapped(_ sender: NSButton) {
+        guard recentPaths.indices.contains(sender.tag) else { return }
+        let path = recentPaths[sender.tag]
+        close()
+        AppModel.shared.openPath(path)
+    }
+
+    func debugRecentCount() -> Int { recentCount }
 
     private func finish(then action: (() -> Void)?) {
         close()
