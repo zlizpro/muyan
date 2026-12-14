@@ -135,6 +135,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
                 MainActor.assumeIsolated {
                     print("TEMPLATES: all=\(DeckTemplates.all.count) themes=\(DeckTemplates.themes().count) userDir=\(DeckTemplates.userTemplatesDir().path)")
+                    for t in DeckTemplates.all {
+                        let md = t.build("black", "slide")
+                        let deck = MarkdownPipeline.render(text: md)
+                        print("TPL \(t.id) slides=\(deck.slides.count) chars=\(md.count)")
+                    }
                     fflush(stdout)
                     exit(0)
                 }
