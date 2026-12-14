@@ -53,6 +53,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     private var docPathLabel: NSTextField?
     private var frontBar: NSView?
     private var frontChips: NSTextField?
+    private var lastSlideNotes: [Bool] = []
+    private var previewInfo: NSTextField?
     private var lastThemeLabel = ""
     private var lastTransitionLabel = ""
     private var suppressedMode: EditorMode?
@@ -140,7 +142,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         col.width = 168
         outline.addTableColumn(col)
         outline.headerView = nil
-        outline.rowHeight = 22
+        outline.rowHeight = 34
         outline.backgroundColor = .clear
         outline.dataSource = self
         outline.delegate = self
@@ -265,13 +267,22 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         let right = NSView()
         previewPane = right
         // Dark stage so the deck reads as a projected canvas, not more editor.
+        let info = NSTextField(labelWithString: L10n.t("16:9 · 第 1 页 · 实时", "16:9 · Slide 1 · Live"))
+        info.font = .systemFont(ofSize: 10.5)
+        info.textColor = .secondaryLabelColor
+        info.translatesAutoresizingMaskIntoConstraints = false
+        right.addSubview(info)
+        previewInfo = info
+
         let stage = NSView()
         stage.wantsLayer = true
         stage.layer?.backgroundColor = NSColor(calibratedWhite: 0.12, alpha: 1).cgColor
         stage.translatesAutoresizingMaskIntoConstraints = false
         right.addSubview(stage)
         NSLayoutConstraint.activate([
-            stage.topAnchor.constraint(equalTo: right.topAnchor, constant: 10),
+            info.topAnchor.constraint(equalTo: right.topAnchor, constant: 6),
+            info.trailingAnchor.constraint(equalTo: right.trailingAnchor, constant: -14),
+            stage.topAnchor.constraint(equalTo: info.bottomAnchor, constant: 6),
             stage.bottomAnchor.constraint(equalTo: right.bottomAnchor, constant: -10),
             stage.leadingAnchor.constraint(equalTo: right.leadingAnchor, constant: 10),
             stage.trailingAnchor.constraint(equalTo: right.trailingAnchor, constant: -10),
@@ -409,6 +420,12 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             previewPane?.isHidden = false
         }
         if persist { UserDefaults.standard.set(mode.rawValue, forKey: "muyan.editorMode") }
+    }
+
+    private func updatePreviewInfo(page: Int) {
+        let total = max(1, lastSlideCount)
+        previewInfo?.stringValue = L10n.t("16:9 · 第 \(min(page, total))/\(total) 页 · ● 实时",
+                                           "16:9 · Slide \(min(page, total))/\(total) · ● Live")
     }
 
     private func updateHeader() {
@@ -550,6 +567,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         preview.push(deck: deck, jumpTo: idx, demo: demo)
         AppModel.shared.publish(deck: deck)
         lastSlideCount = max(1, deck.slides.count)
+        lastSlideNotes = deck.slides.map { !$0.notes.isEmpty }
+        updatePreviewInfo(page: previewSlideIndex + 1)
         cachedWordCount = MarkdownEditing.wordCount(textView.string)
         rebuildOutline()
         updateFrontBar()
@@ -643,6 +662,10 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
 
     /// Smoke diagnostics: editor geometry (font/layout sanity).
     func debugStatus() -> String { statusLabel.stringValue }
+
+    func debugP1Info() -> String {
+        "info=[\(previewInfo?.stringValue ?? "")] rowH=\(outlineTable?.rowHeight ?? -1) notes=\(lastSlideNotes.map { $0 ? 1 : 0 })"
+    }
 
     func debugModeInfo() -> String {
         "mode=\(editorMode.rawValue) leftHidden=\(leftPane?.isHidden ?? true) previewHidden=\(previewPane?.isHidden ?? true) chips=[\(frontChips?.stringValue ?? "")] header=\(headerBar?.isHidden == false) status=[\(statusLabel.stringValue)]"
@@ -905,6 +928,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         guard presentationMode, !slideEditFreeze,
               !suppressPreviewSync, Date() >= ignoreSlideEventsUntil else { return }
         updateHUD(index: index, forceNotes: false)
+        updatePreviewInfo(page: index + 1)
         AppModel.shared.presenterMoved(to: index)
     }
 
@@ -1784,10 +1808,42 @@ extension EditorWindowController: NSTableViewDataSource, NSTableViewDelegate {
 
     func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
         guard outlineItems.indices.contains(row) else { return nil }
-        let label = NSTextField(labelWithString: "\(row + 1)  \(outlineItems[row].title)")
-        label.font = .systemFont(ofSize: 11)
-        label.lineBreakMode = .byTruncatingTail
-        return label
+        let id = NSUserInterfaceItemIdentifier("slideCell")
+        let cell: NSTableCellView
+        if let reused = tableView.makeView(withIdentifier: id, owner: nil) as? NSTableCellView {
+            cell = reused
+        } else {
+            cell = NSTableCellView()
+            cell.identifier = id
+            let title = NSTextField(labelWithString: "")
+            title.font = .systemFont(ofSize: 11)
+            title.lineBreakMode = .byTruncatingTail
+            let sub = NSTextField(labelWithString: "")
+            sub.identifier = NSUserInterfaceItemIdentifier("sub")
+            sub.font = .systemFont(ofSize: 9.5)
+            sub.textColor = .secondaryLabelColor
+            for v in [title, sub] {
+                v.translatesAutoresizingMaskIntoConstraints = false
+                cell.addSubview(v)
+            }
+            NSLayoutConstraint.activate([
+                title.leadingAnchor.constraint(equalTo: cell.leadingAnchor, constant: 2),
+                title.trailingAnchor.constraint(equalTo: cell.trailingAnchor, constant: -2),
+                title.topAnchor.constraint(equalTo: cell.topAnchor, constant: 3),
+                sub.leadingAnchor.constraint(equalTo: title.leadingAnchor),
+                sub.trailingAnchor.constraint(equalTo: title.trailingAnchor),
+                sub.topAnchor.constraint(equalTo: title.bottomAnchor, constant: 1),
+            ])
+            cell.textField = title
+            sub.identifier = NSUserInterfaceItemIdentifier("sub")
+        }
+        cell.textField?.stringValue = "\(row + 1)  \(outlineItems[row].title)"
+        if let sub = cell.subviews.compactMap({ $0 as? NSTextField }).first(where: { $0.identifier?.rawValue == "sub" }) {
+            let hasNote = lastSlideNotes.indices.contains(row) && lastSlideNotes[row]
+            sub.stringValue = hasNote ? L10n.t("● 有备注", "● Has notes") : L10n.t("无备注", "No notes")
+            sub.textColor = hasNote ? .systemTeal : .tertiaryLabelColor
+        }
+        return cell
     }
 
     func tableView(_ tableView: NSTableView, pasteboardWriterForRow row: Int) -> NSPasteboardWriting? {
