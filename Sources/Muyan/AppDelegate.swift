@@ -9,7 +9,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// Dock click / app reopen: bring the editor back even if every window
     /// was closed while a talk was ending.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        AppModel.shared.showEditorWindow()
+        if AppModel.shared.document == nil {
+            AppModel.shared.showWelcomeIfNeeded()
+        } else {
+            AppModel.shared.showEditorWindow()
+        }
         return true
     }
 
@@ -22,7 +26,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if AppModel.shared.editorWindow == nil {
             AppModel.shared.editorWindow = EditorWindowController()
         }
-        AppModel.shared.editorWindow?.showWindow(nil)
         NSApplication.shared.activate(ignoringOtherApps: true)
 
         // The file may have arrived via an open-document AppleEvent before
@@ -43,7 +46,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.9) {
                 MainActor.assumeIsolated {
-                    print("WELCOME_WINDOWS: \(NSApp.windows.map { $0.title })")
+                    print("WELCOME_WINDOWS: \(NSApp.windows.filter { $0.isVisible }.map { $0.title }) editorVisible=\(AppModel.shared.editorWindow?.window?.isVisible ?? false)")
                     fflush(stdout)
                     exit(0)
                 }
@@ -716,7 +719,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 CGDisplayShowCursor(id)
             }
         }
-        AppModel.shared.showWelcomeIfNeeded()
+        if AppModel.shared.document == nil {
+            AppModel.shared.showWelcomeIfNeeded()
+        } else {
+            AppModel.shared.editorWindow?.showWindow(nil)
+        }
 
         if ProcessInfo.processInfo.environment["SD_SMOKE_LOOP"] == "1" {
             let box = TickBox()

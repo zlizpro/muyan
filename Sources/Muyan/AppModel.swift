@@ -92,6 +92,9 @@ final class AppModel {
 
     func open(fileURL: URL, folderURL: URL, text: String, bookmark: Data?) {
         RecentFiles.add(folderURL.path)
+        welcomeWindow?.close()
+        welcomeWindow = nil
+        editorWindow?.showWindow(nil)
         document = Document(folderURL: folderURL, fileURL: fileURL, text: text, bookmark: bookmark)
         editorWindow?.reloadDocument()
         audienceWindow?.reload(document: document!)
@@ -131,7 +134,9 @@ final class AppModel {
     // MARK: - new deck
 
     func presentNewDeck() {
-        guard let host = editorWindow?.window else { return }
+        // With the welcome screen up there is no visible editor yet; attach
+        // the sheet to whichever window the user is actually looking at.
+        guard let host = welcomeWindow?.window ?? editorWindow?.window else { return }
         let sheet = NewDeckSheet()
         newDeckSheet = sheet
         sheet.present(from: host) { [weak self] url in
@@ -405,9 +410,10 @@ final class AppModel {
 
     // MARK: - welcome / onboarding
 
+    /// Cold start with no document always offers a choice instead of an
+    /// empty editor.
     func showWelcomeIfNeeded() {
         guard document == nil else { return }
-        guard UserDefaults.standard.bool(forKey: "muyan.didOnboard") == false else { return }
         showWelcome()
     }
 

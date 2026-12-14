@@ -10,9 +10,6 @@ final class WelcomeWindowController: NSWindowController, NSWindowDelegate {
     var onOpen: (() -> Void)?
     var onExample: (() -> Void)?
 
-    private let suppressCheck = NSButton(
-        checkboxWithTitle: L10n.t("下次启动直接进入编辑", "Skip this screen next time"),
-        target: nil, action: nil)
 
     init() {
         let window = NSWindow(
@@ -58,17 +55,12 @@ final class WelcomeWindowController: NSWindowController, NSWindowDelegate {
         let openButton = makeButton(L10n.t("打开文件夹…", "Open Folder…"), action: #selector(openTapped))
         let exampleButton = makeButton(L10n.t("先看看内置示例", "Open the built-in example"), action: #selector(exampleTapped))
 
-        suppressCheck.state = .on
-        suppressCheck.font = .systemFont(ofSize: 11)
-        suppressCheck.contentTintColor = .secondaryLabelColor
-
-        let stack = NSStackView(views: [icon, title, subtitle, newButton, openButton, exampleButton, suppressCheck])
+        let stack = NSStackView(views: [icon, title, subtitle, newButton, openButton, exampleButton])
         stack.orientation = .vertical
         stack.alignment = .centerX
         stack.spacing = 12
         stack.setCustomSpacing(16, after: subtitle)
         stack.setCustomSpacing(6, after: newButton)
-        stack.setCustomSpacing(20, after: exampleButton)
         stack.translatesAutoresizingMaskIntoConstraints = false
         content.addSubview(stack)
 
@@ -98,17 +90,11 @@ final class WelcomeWindowController: NSWindowController, NSWindowDelegate {
     @objc private func exampleTapped() { finish(then: onExample) }
 
     private func finish(then action: (() -> Void)?) {
-        if suppressCheck.state == .on {
-            UserDefaults.standard.set(true, forKey: "muyan.didOnboard")
-        }
         close()
         action?()
     }
 
     func windowWillClose(_ notification: Notification) {
-        if suppressCheck.state == .on {
-            UserDefaults.standard.set(true, forKey: "muyan.didOnboard")
-        }
         AppModel.shared.welcomeClosed()
     }
 }

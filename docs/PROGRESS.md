@@ -94,6 +94,7 @@
 | 演示 | 演讲中关讲者窗 → 结束演讲并回编辑器 | ✅ | EDITOR_CLOSE presenting=false |
 | 应用 | Dock 点击可重新打开编辑器 | ✅ | applicationShouldHandleReopen + 不随最后窗口退出 |
 | 演示 | 关讲者窗可恢复、不结束演讲 | ✅ | close→presenting=true；⌘⏎ 恢复并保页；按钮「继续演讲」 |
+| 应用 | 冷启动先显示欢迎页（不弹空白编辑器） | ✅ | 仅欢迎窗可见；选完才进编辑器 |
 | 演示 | 重渲染后不跳回第 1 页 | ✅ | 0.8s 事件抑制窗，hudPage=2 |
 | 演示 | 工具栏图标+文字（可见性） | ✅ | displayMode=.iconAndLabel，AX 读出「结束演讲」 |
 | 预览 | Reveal 4.3.1 内嵌渲染，零 CDN | ✅ | SMOKE scripts 列表 |
