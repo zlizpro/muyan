@@ -4,6 +4,12 @@
 
 ## 2026-12-14
 
+### 编辑本页改为独立小面板
+- 点 HUD「编辑本页」不再用覆盖式浮层，而是弹出 560×439 的**浮动小窗口**（可移动、置顶、不影响放映）：只装当前页源码，标题显示「第 N / M 页」，底部「完成（⌘⏎）/ 关闭（Esc）」
+- 边打字边同步：300ms 防抖 → `replaceSlide` 只替换本页 → 预览/HUD 实时刷新，页码不变
+- 新增菜单「编辑当前页（⇧⌘E）」；演讲中点击预览元素也打开该面板并定位到对应行
+- 验证：panelVisible=true slide=2 len=139；page2 改 / page1·3 不动；关闭后 presenting=true
+
 ### 演讲中编辑：可见入口 + 只改当前页
 - HUD 顶部新增可见按钮 **编辑本页** / **全文**（不再只靠 ⌘E 记忆快捷键）；菜单项文案同步
 - 页级编辑：`MarkdownPipeline.slideSource` 取出当前页源码 → 编辑 → `replaceSlide` 只替换该页块。frontmatter、分隔符、其他页**逐字节不动**（单测 18/18；冒烟：page2HasEdit=true / page1Untouched=true / page3Untouched=true）

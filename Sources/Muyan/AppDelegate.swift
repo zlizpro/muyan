@@ -52,8 +52,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 3.8) {
                 MainActor.assumeIsolated {
-                    print("SLIDE_EDIT_OPEN: \(AppModel.shared.editorWindow?.debugQuickEditInfo() ?? "nil")")
-                    AppModel.shared.editorWindow?.debugQuickEditAppend("\n\nPAGE-EDIT-ONLY")
+                    print("SLIDE_EDIT_OPEN: \(AppModel.shared.editorWindow?.debugSlidePanelInfo() ?? "nil")")
+                    AppModel.shared.editorWindow?.debugSlidePanelAppend("\n\nPAGE-EDIT-ONLY")
                 }
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 5.0) {
@@ -63,7 +63,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                     let s2 = MarkdownPipeline.slideSource(1, in: text) ?? ""
                     let s3 = MarkdownPipeline.slideSource(2, in: text) ?? ""
                     print("SLIDE_EDIT_COMMIT: page2HasEdit=\(s2.contains("PAGE-EDIT-ONLY")) page1Untouched=\(!s1.contains("PAGE-EDIT-ONLY")) page3Untouched=\(!s3.contains("PAGE-EDIT-ONLY")) hudPage=\(AppModel.shared.editorWindow?.debugHUDInfo() ?? "nil")")
-                    AppModel.shared.endPresentation()
+                    AppModel.shared.editorWindow?.debugCloseSlidePanel()
                 }
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 6.0) {
@@ -874,6 +874,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         fillItem.state = SettingsStore.presenterFill ? .on : .off
         presenterFillItem = fillItem
         presenterItem.target = self
+        let slideEditItem = viewMenu.addItem(withTitle: L10n.t("编辑当前页（⇧⌘E）", "Edit Current Slide (⇧⌘E)"), action: #selector(editSlideAction), keyEquivalent: "E")
+        slideEditItem.target = self
         let quickItem = viewMenu.addItem(withTitle: L10n.t("演讲中编辑内容（⌘E）", "Edit Content While Presenting (⌘E)"), action: #selector(quickEditAction), keyEquivalent: "e")
         quickItem.target = self
         let themeItem = viewMenu.addItem(withTitle: L10n.t("主题与动画…", "Theme & Transition…"), action: #selector(themeSheetAction), keyEquivalent: "T")
@@ -973,6 +975,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc func toggleOutlineAction() { AppModel.shared.editorWindow?.toggleOutline() }
     @objc func toggleFocusAction() { AppModel.shared.editorWindow?.toggleFocusMode() }
+    @objc func editSlideAction() { AppModel.shared.editCurrentSlide() }
+
     @objc func quickEditAction() {
         AppModel.shared.quickEdit()
     }

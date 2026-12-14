@@ -81,7 +81,8 @@
 | 演示 | 演讲中 ⌘E 编辑内容（不丢当前页） | ✅ | QE_OPEN → QE_COMMIT contains=true，page 不变 |
 | 演示 | 演讲中点击预览定位源码 | ✅ | 打开快编并选中对应行 |
 | 演示 | HUD 可见「编辑本页 / 全文」按钮 | ✅ | 免记快捷键 |
-| 演示 | 页级编辑只替换当前页 | ✅ | page2 改 / page1·page3 不动；页码保持 |
+| 演示 | 页级编辑小面板（浮动窗口，实时同步） | ✅ | panelVisible=true、page2 改/1·3 不动 |
+| 演示 | 菜单「编辑当前页 ⇧⌘E」 | ✅ | 免记快捷键，面板可移动 |
 | 演示 | 重渲染后不跳回第 1 页 | ✅ | 0.8s 事件抑制窗，hudPage=2 |
 | 演示 | 工具栏图标+文字（可见性） | ✅ | displayMode=.iconAndLabel，AX 读出「结束演讲」 |
 | 预览 | Reveal 4.3.1 内嵌渲染，零 CDN | ✅ | SMOKE scripts 列表 |

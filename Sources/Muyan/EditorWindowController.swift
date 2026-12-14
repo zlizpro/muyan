@@ -46,6 +46,7 @@ final class EditorWindowController: NSWindowController {
     private var quickEscMonitor: Any?
     private enum QuickScope { case full, slide(Int) }
     private var quickScope: QuickScope = .full
+    private var slidePanel: SlideEditPanelController?
     /// Guards the toolbar popups while we programmatically sync them.
     var isSyncingToolbar = false
     private var autosaveTask: Task<Void, Never>?
@@ -297,12 +298,10 @@ final class EditorWindowController: NSWindowController {
         let baseLine = MarkdownEditing.lineNumber(at: base, in: text)
         let offset = MarkdownEditing.utf16Offset(ofLine: baseLine + max(0, line - 1), in: text)
         if presentationMode {
-            // Clicking the slide while presenting should open the editor
-            // right at that source line, not silently move a hidden caret.
-            showQuickEdit()
-            quickTextView.setSelectedRange(NSRange(location: offset, length: 0))
-            quickTextView.scrollRangeToVisible(NSRange(location: offset, length: 1))
-            window?.makeFirstResponder(quickTextView)
+            // Clicking the slide while presenting opens the small page panel
+            // focused on that source line.
+            let slideOffset = offset - base
+            openSlideEditPanel(scrollToLine: max(0, slideOffset))
             return
         }
         textView.setSelectedRange(NSRange(location: offset, length: 0))
@@ -499,8 +498,7 @@ final class EditorWindowController: NSWindowController {
                 AppModel.shared.applyNote(slideIndex: index, note: note)
             }
             panel.onEditSlide = { [weak self] in
-                guard let self, let index = self.hud?.index else { return }
-                self.showQuickEdit(scope: .slide(index))
+                self?.openSlideEditPanel()
             }
             panel.onEditAll = { [weak self] in self?.showQuickEdit(scope: .full) }
             hud = panel
@@ -577,6 +575,48 @@ final class EditorWindowController: NSWindowController {
     func debugMovePreview(to index: Int) {
         preview.evaluateJavaScript("Reveal.slide(\(index))", completionHandler: nil)
     }
+
+    // MARK: - page edit panel (small floating window)
+
+    func openSlideEditPanel(scrollToLine offset: Int? = nil) {
+        let index = hud?.index ?? currentCursorSlideIndex()
+        let total = max(1, AppModel.shared.document?.deck.slides.count ?? 1)
+        let source = MarkdownPipeline.slideSource(index, in: textView.string) ?? ""
+        if let existing = slidePanel, existing.window?.isVisible == true {
+            existing.focus(lineOffset: offset)
+            return
+        }
+        let panel = SlideEditPanelController(slideIndex: index, totalSlides: total, source: source)
+        panel.onLiveEdit = { [weak self] newSource in
+            self?.commitSlideSource(newSource, index: index)
+        }
+        panel.onClose = { [weak self] in
+            self?.slidePanel = nil
+            self?.window?.makeFirstResponder(self?.preview)
+        }
+        slidePanel = panel
+        panel.showWindow(nil)
+        panel.focus(lineOffset: offset)
+    }
+
+    private func commitSlideSource(_ source: String, index: Int) {
+        let updated = MarkdownPipeline.replaceSlide(index, with: source, in: textView.string)
+        guard updated != textView.string else { return }
+        applyTextReplacementPreservingCaret(updated)
+        updateHUD(index: hud?.index ?? index, forceNotes: false)
+    }
+
+    func debugSlidePanelInfo() -> String {
+        slidePanel?.debugInfo() ?? "no-panel"
+    }
+
+    func debugOpenSlidePanel() { openSlideEditPanel() }
+
+    func debugSlidePanelAppend(_ extra: String) {
+        slidePanel?.debugAppend(extra)
+    }
+
+    func debugCloseSlidePanel() { slidePanel?.dismiss() }
 
     // MARK: - quick edit while presenting (⌘E)
 
@@ -690,7 +730,7 @@ final class EditorWindowController: NSWindowController {
     }
 
     func debugEditSlide() {
-        showQuickEdit(scope: .slide(hud?.index ?? 0))
+        openSlideEditPanel()
     }
 
     private func commitQuickText(_ text: String) {

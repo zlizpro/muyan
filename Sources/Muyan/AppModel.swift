@@ -336,6 +336,15 @@ final class AppModel {
         NSApp.activate(ignoringOtherApps: true)
     }
 
+    /// Edit just the slide that is on screen (small floating panel).
+    func editCurrentSlide() {
+        if isPresenting, SettingsStore.presentationIntegrated {
+            editorWindow?.openSlideEditPanel()
+            return
+        }
+        editorWindow?.showWindow(nil)
+    }
+
     /// ⌘E: edit the deck from inside the talk.
     func quickEdit() {
         if isPresenting, SettingsStore.presentationIntegrated {
