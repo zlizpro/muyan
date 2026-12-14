@@ -22,6 +22,7 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         return v
     }()
     private var editSlideButton: NSButton?
+    private weak var nextBoxView: NSView?
     private let pageLabel = NSTextField(labelWithString: "1/1")
     private let timerLabel = NSTextField(labelWithString: "00:00")
     private var timerStart = Date()
@@ -34,7 +35,7 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
     init() {
         super.init(frame: NSRect(x: 0, y: 0, width: 320, height: 700))
         wantsLayer = true
-        layer?.backgroundColor = NSColor.windowBackgroundColor.cgColor
+        refreshColors()
         layer?.cornerRadius = 10
         layer?.masksToBounds = true
         build()
@@ -96,9 +97,10 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         nextView.configure()
         nextView.translatesAutoresizingMaskIntoConstraints = false
         let nextBox = NSView()
+        nextBoxView = nextBox
         nextBox.wantsLayer = true
         nextBox.layer?.borderWidth = 1
-        nextBox.layer?.borderColor = NSColor.separatorColor.cgColor
+
         nextBox.layer?.cornerRadius = 6
         nextBox.layer?.masksToBounds = true
         nextBox.translatesAutoresizingMaskIntoConstraints = false
@@ -149,6 +151,20 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
     }
 
     // MARK: - state
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        refreshColors()
+    }
+
+    /// Layer colors snapshot the current appearance when assigned — recompute
+    /// them so the console follows day / night like the rest of the chrome.
+    private func refreshColors() {
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            layer?.backgroundColor = NSColor.windowBackgroundColor.cgColor
+            nextBoxView?.layer?.borderColor = NSColor.separatorColor.cgColor
+        }
+    }
 
     func update(deck: MarkdownDeck, index: Int, forceNotes: Bool) {
         self.index = index

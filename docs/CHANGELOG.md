@@ -4,6 +4,11 @@
 
 ## 2026-12-14
 
+### 修复：黑夜模式下演讲者 HUD 面板发白、备注看不清
+- 根因：HUD 用 `NSColor.windowBackgroundColor.cgColor` 给 layer 设背景，**cgColor 在赋值时快照当前外观**，深色模式下仍是浅色底，白字不可读
+- 修法：`viewDidChangeEffectiveAppearance` 里用 `performAsCurrentDrawingAppearance` 重算 layer 背景与下一页边框；备注文字改 `.labelColor`
+- 验证：`SD_SMOKE_PRESENT` 集成模式截图 hud_dark（深色面板、备注/下一页可读）
+
 ### 修复：白天模式仍有黑色块
 - 根因：顶栏(0.145)/面包屑条(0.165)/已保存胶囊(0.24)/预览舞台(0.12) 背景色写死深色
 - 修法：统一由 `refreshChromeColors(dark:)` 按明暗取色（白天 0.965/0.925/0.86/0.90），外观切换时实时刷新
