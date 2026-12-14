@@ -131,6 +131,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
 
+        if ProcessInfo.processInfo.environment["SD_SMOKE_NEWDECK_SELECT"] == "1" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                MainActor.assumeIsolated { AppModel.shared.presentNewDeck() }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) {
+                MainActor.assumeIsolated { AppModel.shared.newDeckDebugSelectTemplate(4) }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
+                MainActor.assumeIsolated {
+                    print("NEWDECK_SELECT: \(AppModel.shared.newDeckDebugSelected())")
+                    fflush(stdout)
+                    exit(0)
+                }
+            }
+        }
+
         if ProcessInfo.processInfo.environment["SD_SMOKE_TEMPLATES"] == "1" {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
                 MainActor.assumeIsolated {

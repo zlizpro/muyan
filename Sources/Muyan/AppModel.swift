@@ -458,6 +458,9 @@ final class AppModel {
         return path == root || path.hasPrefix(root + "/")
     }
 
+    func newDeckDebugSelectTemplate(_ index: Int) { newDeckSheet?.debugSelectTemplate(index) }
+    func newDeckDebugSelected() -> String { newDeckSheet?.debugSelectedTemplate() ?? "nil" }
+
     func settingsDebugSelectLibraryTab() { settingsWindow?.debugSelectLibraryTab() }
     func settingsDebugLibraryPath() -> String { settingsWindow?.debugLibraryPath() ?? "nil" }
 
