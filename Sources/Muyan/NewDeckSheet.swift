@@ -62,7 +62,7 @@ final class NewDeckSheet: NSObject {
         content.addSubview(themeLabel)
 
         let sw = 94.0, sh = 60.0, gap = 8.0
-        for (i, t) in DeckTemplates.themes.enumerated() {
+        for (i, t) in DeckTemplates.themes().enumerated() {
             let col = i % 3, row = i / 3
             let frame = NSRect(x: 264 + Double(col) * (sw + gap),
                                y: 460 - 18 - Double(row + 1) * (sh + gap),

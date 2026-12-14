@@ -11,7 +11,8 @@ enum DeckTemplates {
         let fg: String      // swatch foreground (hex)
     }
 
-    static let themes: [Theme] = [
+    /// Built-in metadata for the 11 official Reveal themes (swatch colors).
+    static let knownThemes: [Theme] = [
         .init(id: "black",     title: "Black",     bg: "191919", fg: "FFFFFF"),
         .init(id: "white",     title: "White",     bg: "FFFFFF", fg: "222222"),
         .init(id: "beige",     title: "Beige",     bg: "F7F3DE", fg: "333333"),
@@ -24,6 +25,24 @@ enum DeckTemplates {
         .init(id: "blood",     title: "Blood",     bg: "222222", fg: "EEEEEE"),
         .init(id: "solarized", title: "Solarized", bg: "FDF6E3", fg: "657B83"),
     ]
+
+    /// All themes found in the theme directory — official 11 plus any CSS
+    /// the user drops in (~/Library/Application Support/Muyan/reveal/theme).
+    static func themes() -> [Theme] {
+        guard let dir = SlideViewAssets.themeDir(),
+              let files = try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil) else {
+            return knownThemes
+        }
+        let ids = files.filter { $0.pathExtension.lowercased() == "css" }
+            .map { $0.deletingPathExtension().lastPathComponent }
+            .sorted()
+        guard !ids.isEmpty else { return knownThemes }
+        return ids.map { id in
+            if let known = knownThemes.first(where: { $0.id == id }) { return known }
+            let title = id.prefix(1).uppercased() + id.dropFirst()
+            return Theme(id: id, title: title, bg: "3A3A3A", fg: "EEEEEE")
+        }
+    }
 
     static let transitions: [(id: String, title: String)] = [
         ("slide", "平移 Slide"),

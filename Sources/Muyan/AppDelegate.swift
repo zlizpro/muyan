@@ -119,6 +119,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                             print("EDITOR_TEXT_COLOR@40: \(String(format: "%.2f", rgb.redComponent)),\(String(format: "%.2f", rgb.greenComponent)),\(String(format: "%.2f", rgb.blueComponent))")
                         }
                     }
+                    print("THEMES: " + DeckTemplates.themes().map(\.id).joined(separator: ","))
                     let items = AppModel.shared.editorWindow?.window?.toolbar?.items.map(\.itemIdentifier.rawValue) ?? []
                     print("TOOLBAR: \(items)")
                     print("SMOKE_RESULT: \(report)")

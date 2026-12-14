@@ -40,6 +40,20 @@ bash Scripts/build_app.sh   # 打 .app 到 ~/Applications
 窗口顶部工具栏从左到右：**新建 · 打开 ｜ 主题 ▾ · 动画 ▾｜ 观众窗 · 演讲者窗**。
 主题/动画下拉对当前文档**即时生效**（只改 frontmatter，可撤销）；⌘⇧T 打开带实时预览的大面板。
 
+## 主题与动画
+
+**内置**：Reveal.js 4.3.1 官方全集 —— 11 套主题（beige/black/blood/league/moon/night/serif/simple/sky/solarized/white）+ 6 种换页动画（none/fade/slide/convex/concave/zoom），工具栏直接切换。
+
+**导入第三方主题**：把任意 Reveal 主题 CSS 放进
+
+```
+~/Library/Application Support/Muyan/reveal/theme/你的主题.css
+```
+
+重新打开「新建幻灯片」或「主题与动画」面板即出现在列表里（工具栏下拉在下次同步时刷新），选择后写入 frontmatter `theme: 你的主题`。导入的主题不会被应用更新覆盖（覆盖式同步，不删多余文件）。
+
+**动画类**：除 6 种换页动画外，内容级动画开箱即用 —— fragments（`class="fragment fade-up"` 等逐个出现）、`data-auto-animate`（跨页元素自动补间）、`data-background-*` 背景过渡；`transitionSpeed: fast|slow` 可调换页速度。
+
 ## 快捷键
 
 | 键 | 作用 |

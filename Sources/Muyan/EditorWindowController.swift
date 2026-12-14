@@ -395,6 +395,7 @@ extension EditorWindowController {
               idx: (window.Reveal && Reveal.getIndices) ? Reveal.getIndices().h : -2,
               tr: (window.Reveal && Reveal.getConfig) ? Reveal.getConfig().transition : 'none2',
               demo: (window.Muyan && window.Muyan.demoRan) ? true : false,
+              themeCss: (function(){var l=document.getElementById('sd-theme');return l?l.href.split('/').pop():'none';})(),
               h1: (document.querySelector('section h1, section h2, h1, h2')||{}).textContent || '',
               bodyLen: document.body ? document.body.innerHTML.length : -1,
               scripts: Array.from(document.scripts).map(function(s){return s.src || 'inline';}),

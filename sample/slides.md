@@ -1,6 +1,6 @@
 ---
 theme: white
-transition: zoom
+transition: slide
 slideNumber: c/t
 ---
 

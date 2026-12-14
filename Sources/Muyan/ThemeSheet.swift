@@ -51,7 +51,7 @@ final class ThemeSheet: NSObject {
 
         // Theme grid (3 columns)
         let sw = 94.0, sh = 60.0, gap = 8.0
-        for (i, t) in DeckTemplates.themes.enumerated() {
+        for (i, t) in DeckTemplates.themes().enumerated() {
             let col = i % 3, row = i / 3
             let frame = NSRect(x: 24 + Double(col) * (sw + gap),
                                y: 396 - Double(row + 1) * (sh + gap),

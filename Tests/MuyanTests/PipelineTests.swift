@@ -144,6 +144,17 @@ final class PipelineTests: XCTestCase {
                        MarkdownPipeline.render(text: b).slides.count)
     }
 
+    func testThemeDiscovery() {
+        let list = DeckTemplates.themes()
+        XCTAssertGreaterThanOrEqual(list.count, 11)
+        for id in ["beige","black","blood","league","moon","night","serif","simple","sky","solarized","white"] {
+            XCTAssertTrue(list.contains { $0.id == id }, id)
+        }
+        // transitions: the full official set
+        let trs = DeckTemplates.transitions.map(\.id)
+        XCTAssertEqual(Set(trs), ["none","fade","slide","convex","concave","zoom"])
+    }
+
     func testEmptySlidesSkipped() {
         let md = "页一\n\n---\n\n---\n\n页二\n"
         let deck = MarkdownPipeline.render(text: md)

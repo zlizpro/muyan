@@ -18,7 +18,7 @@ extension EditorWindowController: NSToolbarDelegate {
 
         let theme = Self.toolbarThemePopup
         theme.removeAllItems()
-        for t in DeckTemplates.themes { theme.addItem(withTitle: t.title) }
+        for t in DeckTemplates.themes() { theme.addItem(withTitle: t.title) }
         theme.target = self
         theme.action = #selector(toolbarThemeChanged)
 
@@ -107,8 +107,9 @@ extension EditorWindowController: NSToolbarDelegate {
     @objc func toolbarThemeChanged() {
         guard !isSyncingToolbar else { return }
         let i = Self.toolbarThemePopup.indexOfSelectedItem
-        guard DeckTemplates.themes.indices.contains(i) else { return }
-        applyTheme(theme: DeckTemplates.themes[i].id, transition: currentTransitionID())
+        let list = DeckTemplates.themes()
+        guard list.indices.contains(i) else { return }
+        applyTheme(theme: list[i].id, transition: currentTransitionID())
     }
 
     @objc func toolbarTransitionChanged() {
@@ -124,9 +125,16 @@ extension EditorWindowController: NSToolbarDelegate {
     func syncToolbarToDocument() {
         isSyncingToolbar = true
         defer { isSyncingToolbar = false }
+        let list = DeckTemplates.themes()
+        // Users may drop new theme CSS in while the app runs — refresh the
+        // popup contents when the discovered set changes.
+        if Self.toolbarThemePopup.numberOfItems != list.count {
+            Self.toolbarThemePopup.removeAllItems()
+            for t in list { Self.toolbarThemePopup.addItem(withTitle: t.title) }
+        }
         let theme = currentThemeID()
         let tr = currentTransitionID()
-        if let i = DeckTemplates.themes.firstIndex(where: { $0.id == theme }) {
+        if let i = list.firstIndex(where: { $0.id == theme }) {
             Self.toolbarThemePopup.selectItem(at: i)
         }
         if let i = DeckTemplates.transitions.firstIndex(where: { $0.id == tr }) {
