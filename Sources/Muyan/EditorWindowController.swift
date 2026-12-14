@@ -45,6 +45,10 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     private var renderCount = 0
     private var savedSplitX: CGFloat = 576
     private var savedOutlineVisible = true
+    private var outlineTopRegular: NSLayoutConstraint?
+    private var outlineTopCompact: NSLayoutConstraint?
+    private var sidebarPlus: NSButton?
+    private var sidebarCollapse: NSButton?
     private var previewPane: NSView?
     private var leftPane: NSView?
     private var headerBar: NSView?
@@ -190,11 +194,13 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         seg.translatesAutoresizingMaskIntoConstraints = false
         side.addSubview(seg)
         let plus = NSButton(title: "＋", target: self, action: #selector(sidebarNewDeck))
+        sidebarPlus = plus
         plus.bezelStyle = .inline
         plus.font = .systemFont(ofSize: 16, weight: .medium)
         plus.contentTintColor = .secondaryLabelColor
         plus.translatesAutoresizingMaskIntoConstraints = false
         let collapse = NSButton(title: "‹", target: self, action: #selector(toggleOutline))
+        sidebarCollapse = collapse
         collapse.bezelStyle = .inline
         collapse.font = .systemFont(ofSize: 17, weight: .medium)
         collapse.contentTintColor = .secondaryLabelColor
@@ -287,6 +293,9 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         scroll.translatesAutoresizingMaskIntoConstraints = false
         let ow = side.widthAnchor.constraint(equalToConstant: 236)
         outlineWidth = ow
+        let topRegular = outlineScrollView.topAnchor.constraint(equalTo: seg.bottomAnchor, constant: 6)
+        outlineTopRegular = topRegular
+        outlineTopCompact = outlineScrollView.topAnchor.constraint(equalTo: side.topAnchor, constant: 4)
         side.translatesAutoresizingMaskIntoConstraints = false
         NSLayoutConstraint.activate([
             side.topAnchor.constraint(equalTo: left.topAnchor),
@@ -303,7 +312,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             collapse.centerYAnchor.constraint(equalTo: seg.centerYAnchor),
             collapse.trailingAnchor.constraint(equalTo: side.trailingAnchor, constant: -8),
             collapse.widthAnchor.constraint(equalToConstant: 18),
-            outlineScrollView.topAnchor.constraint(equalTo: seg.bottomAnchor, constant: 6),
+            topRegular,
             outlineScrollView.bottomAnchor.constraint(equalTo: side.bottomAnchor),
             outlineScrollView.leadingAnchor.constraint(equalTo: side.leadingAnchor),
             outlineScrollView.trailingAnchor.constraint(equalTo: side.trailingAnchor),
@@ -1034,9 +1043,16 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         // collapse it so the preview can truly fill the window.
         savedOutlineVisible = outlineVisible
         if outlineVisible {
-            outlineVisible = false
-            sideView?.isHidden = true
-            outlineWidth?.constant = 0
+            // Keep a narrow outline as a live table of contents while talking.
+            sideView?.isHidden = false
+            outlineWidth?.constant = 168
+            sidebarSegment?.isHidden = true
+            sidebarPlus?.isHidden = true
+            sidebarCollapse?.isHidden = true
+            outlineTopRegular?.isActive = false
+            outlineTopCompact?.isActive = true
+            outlineScroll?.isHidden = false
+            deckScroll?.isHidden = true
         }
 
         if hud == nil, let host = previewPane {
@@ -1109,11 +1125,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         previewTrailing?.isActive = false
         useCanvasLayout(true)
         splitView.setPosition(savedSplitX, ofDividerAt: 0)
-        if savedOutlineVisible {
-            outlineVisible = true
-            sideView?.isHidden = false
-            outlineWidth?.constant = 236
-        }
+        restoreSidebarAfterPresentation()
         // Keep the deck on the last presented page.
         AppModel.shared.presenterMoved(to: AppModel.shared.presentedIndex)
         updatePresentItem(presenting: true)
@@ -1132,11 +1144,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         previewTrailing?.isActive = false
         useCanvasLayout(true)
         splitView.setPosition(savedSplitX, ofDividerAt: 0)
-        if savedOutlineVisible {
-            outlineVisible = true
-            sideView?.isHidden = false
-            outlineWidth?.constant = 236
-        }
+        restoreSidebarAfterPresentation()
         jumpToSlide(lastSlide)
         if let m = suppressedMode { suppressedMode = nil; setEditorMode(m, persist: false) }
     }
@@ -1549,6 +1557,25 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     }
 
     @objc private func libraryChanged() { reloadDeckTree() }
+
+    private func restoreSidebarAfterPresentation() {
+        sidebarSegment?.isHidden = false
+        sidebarPlus?.isHidden = false
+        sidebarCollapse?.isHidden = false
+        outlineTopCompact?.isActive = false
+        outlineTopRegular?.isActive = true
+        if savedOutlineVisible {
+            outlineVisible = true
+            sideView?.isHidden = false
+            outlineWidth?.constant = 236
+            outlineScroll?.isHidden = sidebarSegment?.selectedSegment == 1
+            deckScroll?.isHidden = sidebarSegment?.selectedSegment != 1
+        } else {
+            outlineVisible = false
+            sideView?.isHidden = true
+            outlineWidth?.constant = 0
+        }
+    }
 
     @objc func toggleOutline() {
         outlineVisible.toggle()
