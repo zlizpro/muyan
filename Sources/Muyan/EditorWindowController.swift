@@ -184,17 +184,19 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
                                      trackingMode: .selectOne, target: self, action: #selector(sidebarSegmentChanged(_:)))
         seg.selectedSegment = 0
         seg.segmentStyle = .texturedRounded
-        seg.controlSize = .small
+        seg.controlSize = .regular
+        seg.font = .systemFont(ofSize: 12, weight: .medium)
+        for i in 0..<2 { seg.setWidth(66, forSegment: i) }
         seg.translatesAutoresizingMaskIntoConstraints = false
         side.addSubview(seg)
         let plus = NSButton(title: "＋", target: self, action: #selector(sidebarNewDeck))
         plus.bezelStyle = .inline
-        plus.font = .systemFont(ofSize: 13)
+        plus.font = .systemFont(ofSize: 16, weight: .medium)
         plus.contentTintColor = .secondaryLabelColor
         plus.translatesAutoresizingMaskIntoConstraints = false
         let collapse = NSButton(title: "‹", target: self, action: #selector(toggleOutline))
         collapse.bezelStyle = .inline
-        collapse.font = .systemFont(ofSize: 14)
+        collapse.font = .systemFont(ofSize: 17, weight: .medium)
         collapse.contentTintColor = .secondaryLabelColor
         collapse.translatesAutoresizingMaskIntoConstraints = false
         side.addSubview(plus)
@@ -291,15 +293,16 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             side.bottomAnchor.constraint(equalTo: left.bottomAnchor),
             side.leadingAnchor.constraint(equalTo: left.leadingAnchor),
             ow,
-            seg.topAnchor.constraint(equalTo: side.topAnchor, constant: 9),
+            seg.topAnchor.constraint(equalTo: side.topAnchor, constant: 6),
+            seg.heightAnchor.constraint(equalToConstant: 28),
             seg.leadingAnchor.constraint(equalTo: side.leadingAnchor, constant: 8),
             seg.trailingAnchor.constraint(equalTo: collapse.leadingAnchor, constant: -6),
             plus.centerYAnchor.constraint(equalTo: seg.centerYAnchor),
             plus.trailingAnchor.constraint(equalTo: collapse.leadingAnchor, constant: -2),
-            plus.widthAnchor.constraint(equalToConstant: 18),
+            plus.widthAnchor.constraint(equalToConstant: 22),
             collapse.centerYAnchor.constraint(equalTo: seg.centerYAnchor),
             collapse.trailingAnchor.constraint(equalTo: side.trailingAnchor, constant: -8),
-            collapse.widthAnchor.constraint(equalToConstant: 16),
+            collapse.widthAnchor.constraint(equalToConstant: 18),
             outlineScrollView.topAnchor.constraint(equalTo: seg.bottomAnchor, constant: 6),
             outlineScrollView.bottomAnchor.constraint(equalTo: side.bottomAnchor),
             outlineScrollView.leadingAnchor.constraint(equalTo: side.leadingAnchor),
@@ -444,7 +447,9 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
                                       trackingMode: .selectOne,
                                       target: self, action: #selector(modeChanged(_:)))
         mode.segmentStyle = .texturedRounded
-        mode.controlSize = .small
+        mode.controlSize = .large
+        mode.font = .systemFont(ofSize: 13, weight: .medium)
+        for i in 0..<3 { mode.setWidth(58, forSegment: i) }
         mode.selectedSegment = editorMode.rawValue
         mode.translatesAutoresizingMaskIntoConstraints = false
         modeControl = mode
@@ -459,16 +464,16 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         headerTransitionPopup.translatesAutoresizingMaskIntoConstraints = false
 
         let appearanceBtn = NSButton(title: "☾", target: self, action: #selector(toggleAppearanceMode))
-        appearanceBtn.bezelStyle = .inline
-        appearanceBtn.font = .systemFont(ofSize: 15)
+        appearanceBtn.bezelStyle = .circular
+        appearanceBtn.font = .systemFont(ofSize: 17)
         appearanceBtn.contentTintColor = .secondaryLabelColor
         appearanceBtn.toolTip = L10n.t("切换白天 / 黑夜模式", "Toggle light / dark mode")
         appearanceBtn.translatesAutoresizingMaskIntoConstraints = false
         appearanceButton = appearanceBtn
 
         let quick = NSButton(title: "✦", target: self, action: #selector(toggleQuickSettings(_:)))
-        quick.bezelStyle = .inline
-        quick.font = .systemFont(ofSize: 15)
+        quick.bezelStyle = .circular
+        quick.font = .systemFont(ofSize: 17)
         quick.contentTintColor = .secondaryLabelColor
         quick.toolTip = L10n.t("主题与换页动画", "Theme & transition")
         quick.translatesAutoresizingMaskIntoConstraints = false
@@ -478,7 +483,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         present.bezelStyle = .rounded
         present.bezelColor = .controlAccentColor
         present.contentTintColor = .white
-        present.controlSize = .small
+        present.controlSize = .large
+        present.font = .systemFont(ofSize: 14, weight: .semibold)
         present.keyEquivalent = "\r"
         present.keyEquivalentModifierMask = [.command]
         present.translatesAutoresizingMaskIntoConstraints = false
@@ -504,12 +510,17 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             path.trailingAnchor.constraint(lessThanOrEqualTo: mode.leadingAnchor, constant: -12),
             mode.centerXAnchor.constraint(equalTo: bar.centerXAnchor),
             mode.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
-            quick.trailingAnchor.constraint(equalTo: present.leadingAnchor, constant: -10),
+            mode.heightAnchor.constraint(equalToConstant: 30),
+            quick.trailingAnchor.constraint(equalTo: present.leadingAnchor, constant: -12),
             quick.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
-            quick.widthAnchor.constraint(equalToConstant: 26),
-            appearanceBtn.trailingAnchor.constraint(equalTo: quick.leadingAnchor, constant: -4),
+            quick.widthAnchor.constraint(equalToConstant: 32),
+            quick.heightAnchor.constraint(equalToConstant: 32),
+            appearanceBtn.trailingAnchor.constraint(equalTo: quick.leadingAnchor, constant: -6),
             appearanceBtn.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
-            appearanceBtn.widthAnchor.constraint(equalToConstant: 26),
+            appearanceBtn.widthAnchor.constraint(equalToConstant: 32),
+            appearanceBtn.heightAnchor.constraint(equalToConstant: 32),
+            present.heightAnchor.constraint(equalToConstant: 32),
+            present.widthAnchor.constraint(greaterThanOrEqualToConstant: 120),
             present.trailingAnchor.constraint(equalTo: bar.trailingAnchor, constant: -10),
             present.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
             line.leadingAnchor.constraint(equalTo: bar.leadingAnchor),
