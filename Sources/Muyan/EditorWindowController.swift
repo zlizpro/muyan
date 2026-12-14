@@ -51,8 +51,17 @@ final class EditorWindowController: NSWindowController {
         textView.isHorizontallyResizable = false
         textView.textContainer?.widthTracksTextView = true
         textView.autoresizingMask = [.width]
-        textView.font = NSFont.monospacedSystemFont(ofSize: 13, weight: .regular)
+        textView.font = NSFont.monospacedSystemFont(ofSize: SettingsStore.editorFontSize, weight: .regular)
         textView.textContainerInset = NSSize(width: 12, height: 14)
+        NotificationCenter.default.addObserver(
+            forName: .muyanEditorFontChanged, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.textView.font = NSFont.monospacedSystemFont(ofSize: SettingsStore.editorFontSize, weight: .regular)
+                MarkdownHighlighter.apply(to: self.textView)
+            }
+        }
         // Editor is its own "paper" surface: warm off-white, ink black,
         // independent of the deck theme (themes only style the preview).
         textView.backgroundColor = NSColor(calibratedRed: 0.98, green: 0.976, blue: 0.965, alpha: 1)
@@ -260,10 +269,12 @@ final class EditorWindowController: NSWindowController {
             self?.renderToPreview()
         }
         autosaveTask?.cancel()
-        autosaveTask = Task { [weak self] in
-            try? await Task.sleep(nanoseconds: 2_000_000_000)
-            guard !Task.isCancelled else { return }
-            self?.save()
+        if SettingsStore.autosave {
+            autosaveTask = Task { [weak self] in
+                try? await Task.sleep(nanoseconds: 2_000_000_000)
+                guard !Task.isCancelled else { return }
+                self?.save()
+            }
         }
         updateWindowTitle()
     }

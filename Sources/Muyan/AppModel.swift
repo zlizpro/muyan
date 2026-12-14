@@ -47,6 +47,7 @@ final class AppModel {
     var editorWindow: EditorWindowController?
     private var newDeckSheet: NewDeckSheet?
     private var themeSheet: ThemeSheet?
+    private var settingsWindow: SettingsWindowController?
     var audienceWindow: AudienceWindowController?
     var presenterWindow: PresenterWindowController?
 
@@ -139,6 +140,14 @@ final class AppModel {
             self?.themeSheet = nil
             self?.editorWindow?.applyTheme(theme: theme, transition: transition)
         }
+    }
+
+    func showSettings() {
+        if settingsWindow == nil {
+            settingsWindow = SettingsWindowController()
+        }
+        settingsWindow?.showWindow(nil)
+        NSApplication.shared.activate(ignoringOtherApps: true)
     }
 
     // MARK: - external changes (FSEvents)

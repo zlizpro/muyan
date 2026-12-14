@@ -37,6 +37,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
 
+        if ProcessInfo.processInfo.environment["SD_SMOKE_SETTINGS"] == "1" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                MainActor.assumeIsolated {
+                    AppModel.shared.showSettings()
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+                        MainActor.assumeIsolated {
+                            let titles = NSApplication.shared.windows.compactMap(\.title).filter { !$0.isEmpty }
+                            print("SETTINGS_WINDOWS: \(titles)")
+                            fflush(stdout)
+                            exit(0)
+                        }
+                    }
+                }
+            }
+        }
+
         if let idxStr = ProcessInfo.processInfo.environment["SD_SMOKE_TRANSITION"], let idx = Int(idxStr) {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
                 MainActor.assumeIsolated {
@@ -154,6 +170,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         appItem.submenu = appMenu
         appMenu.addItem(withTitle: "关于幕演", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
         appMenu.addItem(.separator())
+        let settingsItem = appMenu.addItem(withTitle: "设置…", action: #selector(openSettings), keyEquivalent: ",")
+        settingsItem.target = self
+        appMenu.addItem(.separator())
         appMenu.addItem(withTitle: "退出幕演", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
 
         // File
@@ -210,6 +229,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc func newDeck() { AppModel.shared.presentNewDeck() }
     @objc func themeSheetAction() { AppModel.shared.presentThemeSheet() }
+    @objc func openSettings() { AppModel.shared.showSettings() }
     @objc func openFolder() { AppModel.shared.openFolder() }
     @objc func save() { AppModel.shared.save() }
     @objc func reload() { AppModel.shared.reloadAll() }

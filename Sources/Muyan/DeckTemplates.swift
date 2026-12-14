@@ -67,7 +67,7 @@ enum DeckTemplates {
         ---
         theme: \(theme)
         transition: \(transition)
-        slideNumber: c/t
+        slideNumber: \(SettingsStore.defaultSlideNumber)
         ---
         """
     }

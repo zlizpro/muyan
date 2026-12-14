@@ -10,8 +10,8 @@ final class NewDeckSheet: NSObject {
     private var sheet: NSWindow?
     private let preview = PreviewWebView()
     private var templateIndex = 1                 // 经典结构
-    private var themeID = "black"
-    private var transitionID = "slide"
+    private var themeID = SettingsStore.defaultTheme
+    private var transitionID = SettingsStore.defaultTransition
     private var themeButtons: [ThemeSwatchView] = []
     private var templateButtons: [NSButton] = []
     private let transitionPopup = NSPopUpButton()
@@ -82,6 +82,9 @@ final class NewDeckSheet: NSObject {
 
         transitionPopup.frame = NSRect(x: 264, y: 84, width: 300, height: 26)
         for t in DeckTemplates.transitions { transitionPopup.addItem(withTitle: t.title) }
+        if let i = DeckTemplates.transitions.firstIndex(where: { $0.id == transitionID }) {
+            transitionPopup.selectItem(at: i)
+        }
         transitionPopup.target = self
         transitionPopup.action = #selector(transitionChanged)
         content.addSubview(transitionPopup)

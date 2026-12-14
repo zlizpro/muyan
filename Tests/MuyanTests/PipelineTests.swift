@@ -155,6 +155,14 @@ final class PipelineTests: XCTestCase {
         XCTAssertEqual(Set(trs), ["none","fade","slide","convex","concave","zoom"])
     }
 
+    func testTemplateUsesSettingsDefaults() {
+        let original = SettingsStore.defaultSlideNumber
+        SettingsStore.defaultSlideNumber = "c"
+        let md = DeckTemplates.all[0].build("moon", "fade")
+        XCTAssertTrue(md.contains("slideNumber: c"))
+        SettingsStore.defaultSlideNumber = original
+    }
+
     func testEmptySlidesSkipped() {
         let md = "页一\n\n---\n\n---\n\n页二\n"
         let deck = MarkdownPipeline.render(text: md)
