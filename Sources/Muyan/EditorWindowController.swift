@@ -37,6 +37,7 @@ final class EditorWindowController: NSWindowController {
     private var ignoreSlideEventsUntil = Date.distantPast
     /// While the page-edit panel is open the deck must not move at all.
     private var slideEditFreeze = false
+    private var renderCount = 0
     private var savedSplitX: CGFloat = 576
     private var savedOutlineVisible = true
     private var previewPane: NSView?
@@ -243,6 +244,7 @@ final class EditorWindowController: NSWindowController {
         // While presenting, every re-render must land on the slide that is
         // actually on screen — the hidden markdown caret is irrelevant and
         // would otherwise drag the deck back to its own slide.
+        renderCount += 1
         let idx = presentationMode
             ? (hud?.index ?? jumpOverride ?? currentCursorSlideIndex())
             : (jumpOverride ?? currentCursorSlideIndex())
@@ -415,6 +417,21 @@ final class EditorWindowController: NSWindowController {
 
     private func onTextChanged() {
         isDirty = true
+        // Editing a page must not repaint the deck per keystroke: keep the
+        // buffer in sync, but render once when the panel closes.
+        if slideEditFreeze {
+            AppModel.shared.document?.text = textView.string
+            updateStatusBar()
+            autosaveTask?.cancel()
+            if SettingsStore.autosave {
+                autosaveTask = Task { [weak self] in
+                    try? await Task.sleep(nanoseconds: 2_000_000_000)
+                    guard !Task.isCancelled else { return }
+                    self?.save()
+                }
+            }
+            return
+        }
         MarkdownHighlighter.apply(to: textView)
         renderTask?.cancel()
         renderTask = Task { [weak self] in
@@ -604,6 +621,10 @@ final class EditorWindowController: NSWindowController {
             self.slideEditFreeze = false
             self.slidePanel = nil
             let pin = self.hud?.index ?? index
+            // One render on close: the deck finally reflects the edits and
+            // stays on the page that was being edited.
+            self.jumpOverride = pin
+            self.renderToPreview()
             self.preview.evaluateJavaScript("Reveal.slide(\(pin))", completionHandler: nil)
             AppModel.shared.presenterMoved(to: pin)
             self.window?.makeFirstResponder(self.preview)
@@ -617,12 +638,17 @@ final class EditorWindowController: NSWindowController {
     private func commitSlideSource(_ source: String, index: Int) {
         let updated = MarkdownPipeline.replaceSlide(index, with: source, in: textView.string)
         guard updated != textView.string else { return }
+        if slideEditFreeze {
+            // Silent buffer update: no re-render, no scroll jump; the deck is
+            // refreshed once when the editor closes.
+            textView.string = updated
+            AppModel.shared.document?.text = updated
+            isDirty = true
+            updateHUD(index: index, forceNotes: false)
+            return
+        }
         applyTextReplacementPreservingCaret(updated)
         updateHUD(index: index, forceNotes: false)
-        // Pin every surface to the slide being edited.
-        ignoreSlideEventsUntil = Date().addingTimeInterval(1.2)
-        preview.evaluateJavaScript("Reveal.slide(\(index))", completionHandler: nil)
-        AppModel.shared.presenterMoved(to: index)
     }
 
     func debugHUDButtonPoint() -> NSPoint? { hud?.debugEditButtonScreenPoint() }
@@ -634,7 +660,7 @@ final class EditorWindowController: NSWindowController {
     }
 
     func debugFreezeState() -> String {
-        "freeze=\(slideEditFreeze) hud=\(hud?.index ?? -1) audience=\(AppModel.shared.audienceIndex)"
+        "freeze=\(slideEditFreeze) hud=\(hud?.index ?? -1) audience=\(AppModel.shared.audienceIndex) renders=\(renderCount)"
     }
 
     func debugSlidePanelInfo() -> String {
