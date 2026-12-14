@@ -12,11 +12,32 @@ final class MarkdownTextView: NSTextView, NSTextViewDelegate {
     var onDropImages: (([URL]) -> Void)?
 
     func textDidChange(_ notification: Notification) {
+        needsDisplay = true
         onChange?()
     }
 
     func textViewDidChangeSelection(_ notification: Notification) {
+        needsDisplay = true
         onSelectionChange?()
+    }
+
+    /// Soft highlight of the caret's line so the writing position is obvious.
+    override func drawBackground(in rect: NSRect) {
+        super.drawBackground(in: rect)
+        guard let layoutManager, let textContainer else { return }
+        let ns = string as NSString
+        guard ns.length > 0 else { return }
+        let caret = min(selectedRange().location, ns.length - 1)
+        let lineRange = ns.lineRange(for: NSRange(location: caret, length: 0))
+        let glyphRange = layoutManager.glyphRange(forCharacterRange: lineRange, actualCharacterRange: nil)
+        var r = layoutManager.boundingRect(forGlyphRange: glyphRange, in: textContainer)
+        r.origin.x += textContainerOrigin.x
+        r.origin.y += textContainerOrigin.y
+        r.size.width = max(r.size.width, bounds.width - 2 * textContainerOrigin.x)
+        r = r.insetBy(dx: -6, dy: 0)
+        let dark = EditorStyle.currentPalette.bg.brightnessComponent < 0.5
+        (dark ? NSColor(calibratedWhite: 1, alpha: 0.055) : NSColor(calibratedWhite: 0, alpha: 0.045)).setFill()
+        r.fill()
     }
 
     // MARK: - list-aware editing

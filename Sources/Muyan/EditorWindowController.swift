@@ -61,6 +61,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     private var savedPillLabel: NSTextField?
     private var lastSaveAt: Date?
     private var lastSlideNotes: [Bool] = []
+    private var thumbIsLight = true
     private var previewInfo: NSTextField?
     private var lastThemeLabel = ""
     private var lastTransitionLabel = ""
@@ -70,6 +71,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     private var previewTrailing: NSLayoutConstraint?
     private var hudPaneConstraints: [NSLayoutConstraint] = []
     private var previewToHUDRight: NSLayoutConstraint?
+    private var fillConstraints: [NSLayoutConstraint] = []
+    private var canvasConstraints: [NSLayoutConstraint] = []
     private var quickContainer: NSView?
     private let quickTextView = NSTextView()
     private var quickTask: Task<Void, Never>?
@@ -151,6 +154,10 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         scroll.hasVerticalScroller = true
         scroll.borderType = .noBorder
         scroll.drawsBackground = false
+        let ruler = LineNumberRulerView(textView: textView, scrollView: scroll)
+        scroll.verticalRulerView = ruler
+        scroll.hasVerticalRuler = true
+        scroll.rulersVisible = true
 
         // Outline sidebar (page list, click to jump)
         let outline = NSTableView()
@@ -158,7 +165,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         col.width = 168
         outline.addTableColumn(col)
         outline.headerView = nil
-        outline.rowHeight = 34
+        outline.rowHeight = 56
         outline.backgroundColor = .clear
         outline.dataSource = self
         outline.delegate = self
@@ -343,12 +350,26 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         stage.addSubview(preview)
         let trailing = preview.trailingAnchor.constraint(equalTo: stage.trailingAnchor)
         previewTrailing = trailing
-        NSLayoutConstraint.activate([
+        fillConstraints = [
             preview.topAnchor.constraint(equalTo: stage.topAnchor),
             preview.bottomAnchor.constraint(equalTo: stage.bottomAnchor),
             preview.leadingAnchor.constraint(equalTo: stage.leadingAnchor),
             trailing,
-        ])
+        ]
+        // Floating 16:9 canvas: centred on the dark stage with breathing room.
+        let widthTarget = preview.widthAnchor.constraint(equalTo: stage.widthAnchor, constant: -56)
+        widthTarget.priority = .init(rawValue: 250)
+        let heightTarget = preview.heightAnchor.constraint(equalTo: stage.heightAnchor, constant: -56)
+        heightTarget.priority = .init(rawValue: 250)
+        canvasConstraints = [
+            preview.centerXAnchor.constraint(equalTo: stage.centerXAnchor),
+            preview.centerYAnchor.constraint(equalTo: stage.centerYAnchor),
+            preview.widthAnchor.constraint(equalTo: preview.heightAnchor, multiplier: 16.0 / 9.0),
+            preview.widthAnchor.constraint(lessThanOrEqualTo: stage.widthAnchor, constant: -40),
+            preview.heightAnchor.constraint(lessThanOrEqualTo: stage.heightAnchor, constant: -40),
+            widthTarget, heightTarget,
+        ]
+        NSLayoutConstraint.activate(canvasConstraints)
         preview.probeTag = "editor"
         preview.configure()
         preview.onSourceClick = { [weak self] line, _, slide in
@@ -386,6 +407,10 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             splitView.trailingAnchor.constraint(equalTo: root.trailingAnchor),
             splitView.bottomAnchor.constraint(equalTo: root.bottomAnchor),
         ])
+        // Autolayout content views let AppKit pick a fitting height; pin a real
+        // editing size (and a sane minimum) once the hierarchy exists.
+        window?.contentMinSize = NSSize(width: 960, height: 620)
+        window?.setContentSize(NSSize(width: 1280, height: 780))
         let savedRaw = UserDefaults.standard.object(forKey: "muyan.editorMode") as? Int
         let saved = savedRaw.flatMap(EditorMode.init(rawValue:)) ?? .split
         setEditorMode(saved, persist: false)
@@ -798,12 +823,22 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     /// Smoke diagnostics: editor geometry (font/layout sanity).
     func debugStatus() -> String { statusLabel.stringValue }
 
+    private func useCanvasLayout(_ canvas: Bool) {
+        if canvas {
+            NSLayoutConstraint.deactivate(fillConstraints)
+            NSLayoutConstraint.activate(canvasConstraints)
+        } else {
+            NSLayoutConstraint.deactivate(canvasConstraints)
+            NSLayoutConstraint.activate(fillConstraints)
+        }
+    }
+
     func debugFrame() -> String {
         "win=\(window?.frame ?? .zero) content=\(window?.contentView?.frame ?? .zero) visible=\(window?.isVisible ?? false)"
     }
 
     func debugP1Info() -> String {
-        "info=[\(previewInfo?.stringValue ?? "")] rowH=\(outlineTable?.rowHeight ?? -1) notes=\(lastSlideNotes.map { $0 ? 1 : 0 })"
+        "preview=\(Int(preview.frame.width))x\(Int(preview.frame.height)) stage=\(Int(preview.superview?.frame.width ?? -1))x\(Int(preview.superview?.frame.height ?? -1)) info=[\(previewInfo?.stringValue ?? "")] rowH=\(outlineTable?.rowHeight ?? -1) notes=\(lastSlideNotes.map { $0 ? 1 : 0 })"
     }
 
     func debugModeInfo() -> String {
@@ -945,6 +980,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     func enterPresentationMode() {
         guard !presentationMode, let sv = splitView else { return }
         presentationMode = true
+        useCanvasLayout(false)
         suppressedMode = editorMode
         editorMode = .split
         leftPane?.isHidden = false
@@ -1027,7 +1063,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         hud?.stopTimer()
         NSLayoutConstraint.deactivate(hudPaneConstraints)
         previewToHUDRight?.isActive = false
-        previewTrailing?.isActive = true
+        previewTrailing?.isActive = false
+        useCanvasLayout(true)
         splitView.setPosition(savedSplitX, ofDividerAt: 0)
         if savedOutlineVisible {
             outlineVisible = true
@@ -1049,7 +1086,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         hud?.stopTimer()
         NSLayoutConstraint.deactivate(hudPaneConstraints)
         previewToHUDRight?.isActive = false
-        previewTrailing?.isActive = true
+        previewTrailing?.isActive = false
+        useCanvasLayout(true)
         splitView.setPosition(savedSplitX, ofDividerAt: 0)
         if savedOutlineVisible {
             outlineVisible = true
@@ -1328,6 +1366,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     // MARK: - outline
 
     private func rebuildOutline() {
+        let themeID = frontmatterParts(textView.string).theme.lowercased()
+        thumbIsLight = ["white", "beige", "sky", "serif", "simple", "solarized"].contains(themeID)
         outlineItems = MarkdownPipeline.slideTitles(in: textView.string)
         outlineTable?.reloadData()
         selectOutlineRow(currentCursorSlideIndex())
@@ -1952,41 +1992,16 @@ extension EditorWindowController: NSTableViewDataSource, NSTableViewDelegate {
 
     func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
         guard outlineItems.indices.contains(row) else { return nil }
-        let id = NSUserInterfaceItemIdentifier("slideCell")
-        let cell: NSTableCellView
-        if let reused = tableView.makeView(withIdentifier: id, owner: nil) as? NSTableCellView {
+        let id = NSUserInterfaceItemIdentifier("slideThumbCell")
+        let cell: SlideThumbCell
+        if let reused = tableView.makeView(withIdentifier: id, owner: nil) as? SlideThumbCell {
             cell = reused
         } else {
-            cell = NSTableCellView()
+            cell = SlideThumbCell()
             cell.identifier = id
-            let title = NSTextField(labelWithString: "")
-            title.font = .systemFont(ofSize: 11)
-            title.lineBreakMode = .byTruncatingTail
-            let sub = NSTextField(labelWithString: "")
-            sub.identifier = NSUserInterfaceItemIdentifier("sub")
-            sub.font = .systemFont(ofSize: 9.5)
-            sub.textColor = .secondaryLabelColor
-            for v in [title, sub] {
-                v.translatesAutoresizingMaskIntoConstraints = false
-                cell.addSubview(v)
-            }
-            NSLayoutConstraint.activate([
-                title.leadingAnchor.constraint(equalTo: cell.leadingAnchor, constant: 2),
-                title.trailingAnchor.constraint(equalTo: cell.trailingAnchor, constant: -2),
-                title.topAnchor.constraint(equalTo: cell.topAnchor, constant: 3),
-                sub.leadingAnchor.constraint(equalTo: title.leadingAnchor),
-                sub.trailingAnchor.constraint(equalTo: title.trailingAnchor),
-                sub.topAnchor.constraint(equalTo: title.bottomAnchor, constant: 1),
-            ])
-            cell.textField = title
-            sub.identifier = NSUserInterfaceItemIdentifier("sub")
         }
-        cell.textField?.stringValue = "\(row + 1)  \(outlineItems[row].title)"
-        if let sub = cell.subviews.compactMap({ $0 as? NSTextField }).first(where: { $0.identifier?.rawValue == "sub" }) {
-            let hasNote = lastSlideNotes.indices.contains(row) && lastSlideNotes[row]
-            sub.stringValue = hasNote ? L10n.t("● 有备注", "● Has notes") : L10n.t("无备注", "No notes")
-            sub.textColor = hasNote ? .systemTeal : .tertiaryLabelColor
-        }
+        let hasNote = lastSlideNotes.indices.contains(row) && lastSlideNotes[row]
+        cell.configure(index: row, title: outlineItems[row].title, hasNote: hasNote, light: thumbIsLight)
         return cell
     }
 
@@ -2026,5 +2041,63 @@ extension EditorWindowController: NSTableViewDataSource, NSTableViewDelegate {
         textView.setSelectedRange(NSRange(location: item.offset, length: 0))
         textView.scrollRangeToVisible(NSRange(location: item.offset, length: 1))
         window?.makeFirstResponder(textView)
+    }
+}
+
+
+/// Sidebar row: a small slide card (theme-tinted) plus its title and note flag.
+final class SlideThumbCell: NSTableCellView {
+    private let thumb = NSView()
+    private let thumbLabel = NSTextField(labelWithString: "")
+    private let titleLabel = NSTextField(labelWithString: "")
+    private let subLabel = NSTextField(labelWithString: "")
+
+    override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+        thumb.wantsLayer = true
+        thumb.layer?.cornerRadius = 3
+        thumb.layer?.borderWidth = 0.5
+        thumb.layer?.borderColor = NSColor(calibratedWhite: 1, alpha: 0.18).cgColor
+        thumb.translatesAutoresizingMaskIntoConstraints = false
+        thumbLabel.font = .systemFont(ofSize: 5.5)
+        thumbLabel.maximumNumberOfLines = 3
+        thumbLabel.lineBreakMode = .byTruncatingTail
+        thumbLabel.translatesAutoresizingMaskIntoConstraints = false
+        thumb.addSubview(thumbLabel)
+
+        titleLabel.font = .systemFont(ofSize: 11.5)
+        titleLabel.lineBreakMode = .byTruncatingTail
+        titleLabel.translatesAutoresizingMaskIntoConstraints = false
+        subLabel.font = .systemFont(ofSize: 9.5)
+        subLabel.translatesAutoresizingMaskIntoConstraints = false
+
+        for v in [thumb, titleLabel, subLabel] { addSubview(v) }
+        NSLayoutConstraint.activate([
+            thumb.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 4),
+            thumb.centerYAnchor.constraint(equalTo: centerYAnchor),
+            thumb.widthAnchor.constraint(equalToConstant: 84),
+            thumb.heightAnchor.constraint(equalToConstant: 47),
+            thumbLabel.topAnchor.constraint(equalTo: thumb.topAnchor, constant: 6),
+            thumbLabel.leadingAnchor.constraint(equalTo: thumb.leadingAnchor, constant: 6),
+            thumbLabel.trailingAnchor.constraint(equalTo: thumb.trailingAnchor, constant: -5),
+            titleLabel.leadingAnchor.constraint(equalTo: thumb.trailingAnchor, constant: 8),
+            titleLabel.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -4),
+            titleLabel.topAnchor.constraint(equalTo: topAnchor, constant: 9),
+            subLabel.leadingAnchor.constraint(equalTo: titleLabel.leadingAnchor),
+            subLabel.topAnchor.constraint(equalTo: titleLabel.bottomAnchor, constant: 2),
+            subLabel.trailingAnchor.constraint(equalTo: titleLabel.trailingAnchor),
+        ])
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    func configure(index: Int, title: String, hasNote: Bool, light: Bool) {
+        thumb.layer?.backgroundColor = (light ? NSColor(calibratedWhite: 0.97, alpha: 1) : NSColor(calibratedWhite: 0.10, alpha: 1)).cgColor
+        thumbLabel.textColor = light ? NSColor(calibratedWhite: 0.15, alpha: 1) : NSColor(calibratedWhite: 0.92, alpha: 1)
+        thumbLabel.stringValue = title.isEmpty ? "\(index + 1)" : title
+        titleLabel.stringValue = "\(index + 1)  \(title)"
+        titleLabel.textColor = .labelColor
+        subLabel.stringValue = hasNote ? "● " + L10n.t("有备注", "Has notes") : L10n.t("无备注", "No notes")
+        subLabel.textColor = hasNote ? .systemTeal : .tertiaryLabelColor
     }
 }
