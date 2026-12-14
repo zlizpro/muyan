@@ -1,0 +1,140 @@
+import AppKit
+import Foundation
+
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        buildMenus()
+        if AppModel.shared.editorWindow == nil {
+            AppModel.shared.editorWindow = EditorWindowController()
+        }
+        AppModel.shared.editorWindow?.showWindow(nil)
+        NSApplication.shared.activate(ignoringOtherApps: true)
+
+        // `SlideDeck path/to/file.md` or `open -a SlideDeck file.md`
+        if let path = CommandLine.arguments.dropFirst().first, FileManager.default.fileExists(atPath: path) {
+            AppModel.shared.openPath(path)
+        }
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_LOOP"] == "1" {
+            let box = TickBox()
+            Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { _ in
+                box.tick += 1
+                let n = box.tick
+                MainActor.assumeIsolated {
+                    AppModel.shared.editorWindow?.smokeProbe { report in
+                        print("SMOKE_LOOP \(n): \(report)")
+                        fflush(stdout)
+                        if n >= 8 { exit(0) }
+                    }
+                }
+            }
+        }
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE"] == "1" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
+                AppModel.shared.editorWindow?.smokeProbe { report in
+                    print("SMOKE_RESULT: \(report)")
+                    fflush(stdout)
+                    exit(0)
+                }
+            }
+        }
+    }
+
+    func application(_ application: NSApplication, open urls: [URL]) {
+        guard let url = urls.first else { return }
+        AppModel.shared.openPath(url.path)
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+
+    // MARK: - menus
+
+    private func buildMenus() {
+        let mainMenu = NSMenu()
+
+        // App menu
+        let appItem = NSMenuItem()
+        mainMenu.addItem(appItem)
+        let appMenu = NSMenu()
+        appItem.submenu = appMenu
+        appMenu.addItem(withTitle: "关于 SlideDeck", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        appMenu.addItem(.separator())
+        appMenu.addItem(withTitle: "退出 SlideDeck", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+
+        // File
+        let fileItem = NSMenuItem()
+        mainMenu.addItem(fileItem)
+        let fileMenu = NSMenu(title: "文件")
+        fileItem.submenu = fileMenu
+        let openItem = fileMenu.addItem(withTitle: "打开目录…", action: #selector(openFolder), keyEquivalent: "o")
+        openItem.target = self
+        fileMenu.addItem(.separator())
+        let saveItem = fileMenu.addItem(withTitle: "保存", action: #selector(save), keyEquivalent: "s")
+        saveItem.target = self
+
+        // View
+        let viewItem = NSMenuItem()
+        mainMenu.addItem(viewItem)
+        let viewMenu = NSMenu(title: "显示")
+        viewItem.submenu = viewMenu
+        let splitItem = viewMenu.addItem(withTitle: "切换分栏 (编辑 | 预览)", action: #selector(toggleSplit), keyEquivalent: "\\")
+        splitItem.target = self
+        let focusItem = viewMenu.addItem(withTitle: "焦点到预览（翻页键）", action: #selector(focusPreview), keyEquivalent: ".")
+        focusItem.target = self
+        viewMenu.addItem(.separator())
+        let audienceItem = viewMenu.addItem(withTitle: "观众窗（全屏放映）", action: #selector(openAudienceWindow), keyEquivalent: "f")
+        audienceItem.target = self
+        let presenterItem = viewMenu.addItem(withTitle: "演讲者窗", action: #selector(openPresenterWindow), keyEquivalent: "p")
+        presenterItem.target = self
+        let reloadItem = viewMenu.addItem(withTitle: "重新渲染", action: #selector(reload), keyEquivalent: "r")
+        reloadItem.target = self
+
+        // Edit
+        let editItem = NSMenuItem()
+        mainMenu.addItem(editItem)
+        let editMenu = NSMenu(title: "编辑")
+        editItem.submenu = editMenu
+        editMenu.addItem(withTitle: "撤销", action: Selector("undo:"), keyEquivalent: "z")
+        editMenu.addItem(withTitle: "重做", action: Selector("redo:"), keyEquivalent: "Z")
+        editMenu.addItem(.separator())
+        editMenu.addItem(withTitle: "剪切", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        editMenu.addItem(withTitle: "拷贝", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        editMenu.addItem(withTitle: "粘贴", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        editMenu.addItem(withTitle: "全选", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+
+        NSApplication.shared.mainMenu = mainMenu
+    }
+
+    // MARK: - actions
+
+    @objc func openFolder() { AppModel.shared.openFolder() }
+    @objc func save() { AppModel.shared.save() }
+    @objc func reload() { AppModel.shared.reloadAll() }
+    @objc func toggleSplit() { AppModel.shared.editorWindow?.toggleSplit() }
+    @objc func focusPreview() { AppModel.shared.editorWindow?.focusPreview() }
+    @objc func openAudienceWindow() { AppModel.shared.ensureAudienceWindow().showWindow(nil) }
+    @objc func openPresenterWindow() { AppModel.shared.ensurePresenterWindow().showWindow(nil) }
+}
+
+extension AppModel {
+    func ensureAudienceWindow() -> AudienceWindowController {
+        if audienceWindow == nil {
+            audienceWindow = AudienceWindowController()
+        }
+        return audienceWindow!
+    }
+
+    func ensurePresenterWindow() -> PresenterWindowController {
+        if presenterWindow == nil {
+            presenterWindow = PresenterWindowController()
+        }
+        return presenterWindow!
+    }
+}
+
+
+final class TickBox: @unchecked Sendable {
+    var tick = 0
+}

@@ -1,0 +1,166 @@
+import AppKit
+import Foundation
+import WebKit
+
+/// Current project: folder + slide file.
+@MainActor
+final class Document {
+    let folderURL: URL
+    let fileURL: URL
+    var text: String
+    private(set) var bookmark: Data?
+    var externalModified = 0   // epoch ms of last external change
+
+    init(folderURL: URL, fileURL: URL, text: String, bookmark: Data? = nil) {
+        self.folderURL = folderURL
+        self.fileURL = fileURL
+        self.text = text
+        self.bookmark = bookmark
+    }
+
+    var deck: MarkdownDeck {
+        MarkdownPipeline.render(text: text)
+    }
+
+    /// Persist the editor buffer. Returns false when nothing to write.
+    @discardableResult
+    func save() -> Bool {
+        guard fileURL.lastPathComponent != ".DS_Store" else { return false }
+        do {
+            try text.write(to: fileURL, atomically: true, encoding: .utf8)
+            return true
+        } catch {
+            print("SlideDeck: save failed: \(error)")
+            return false
+        }
+    }
+
+}
+
+/// App-wide state: current document + window controllers.
+@MainActor
+final class AppModel {
+    static let shared = AppModel()
+    private init() {}
+
+    var document: Document?
+    var editorWindow: EditorWindowController?
+    var audienceWindow: AudienceWindowController?
+    var presenterWindow: PresenterWindowController?
+
+    // MARK: - open / save
+
+    func openFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = true
+        panel.allowsMultipleSelection = false
+        panel.title = "打开幻灯片目录（含 .md 幻灯片文件）"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+
+        let fileURL = url.pathExtension == "md"
+            ? url
+            : slideFile(in: url)
+        guard let fileURL else {
+            NSAlert(error: "该目录下没有找到 .md 幻灯片文件").runModal()
+            return
+        }
+        guard let data = try? Data(contentsOf: fileURL) else {
+            NSAlert(error: "无法读取 \(fileURL.path)").runModal()
+            return
+        }
+        let text = String(decoding: data, as: UTF8.self)
+        let bookmark = try? url.bookmarkData(options: .withSecurityScope, includingResourceValuesForKeys: nil, relativeTo: nil)
+        open(fileURL: fileURL, folderURL: url, text: text, bookmark: bookmark)
+    }
+
+    private func slideFile(in folder: URL) -> URL? {
+        let fm = FileManager.default
+        guard let entries = try? fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil) else {
+            return nil
+        }
+        let mdFiles = entries.filter { $0.pathExtension == "md" }
+        if let slides = mdFiles.first(where: { $0.lastPathComponent == "slides.md" }) {
+            return slides
+        }
+        return mdFiles.sorted { $0.path < $1.path }.first
+    }
+
+    func open(fileURL: URL, folderURL: URL, text: String, bookmark: Data?) {
+        document = Document(folderURL: folderURL, fileURL: fileURL, text: text, bookmark: bookmark)
+        editorWindow?.reloadDocument()
+        audienceWindow?.reload(document: document!)
+        presenterWindow?.reload(document: document!)
+        editorWindow?.startWatching()
+        NSApplication.shared.activate(ignoringOtherApps: true)
+    }
+
+    /// Open by filesystem path (CLI arg / `open -a SlideDeck`).
+    func openPath(_ path: String) {
+        let url = URL(fileURLWithPath: path)
+        var isDir: ObjCBool = false
+        FileManager.default.fileExists(atPath: path, isDirectory: &isDir)
+
+        let folder = isDir.boolValue ? url : url.deletingLastPathComponent()
+        let file: URL?
+        if isDir.boolValue {
+            file = slideFile(in: folder)
+        } else {
+            file = url
+        }
+        guard let file, let data = try? Data(contentsOf: file) else { return }
+        open(fileURL: file, folderURL: folder,
+             text: String(decoding: data, as: UTF8.self), bookmark: nil)
+    }
+
+    func save() {
+        document?.save()
+    }
+
+    // MARK: - external changes (FSEvents)
+
+    func externalFileChanged() {
+        guard let doc = document else { return }
+        guard let data = try? Data(contentsOf: doc.fileURL) else { return }
+        let diskText = String(decoding: data, as: UTF8.self)
+        guard diskText != doc.text else { return }  // our own save
+
+        doc.externalModified = Int(Date().timeIntervalSince1970 * 1000)
+        if editorWindow?.isBufferClean() ?? true {
+            // clean buffer: silent reload of both text and decks
+            editorWindow?.loadText(diskText)
+            reloadAll()
+        } else {
+            // unsaved edits: ask the user
+            editorWindow?.showConflictBanner(diskText: diskText)
+        }
+    }
+
+    func resolveConflict(overwriteMe: Bool, diskText: String) {
+        guard let doc = document else { return }
+        if overwriteMe {
+            editorWindow?.loadText(diskText)
+        } else {
+            doc.save()   // keep mine: write buffer to disk
+            doc.externalModified = 0
+        }
+        editorWindow?.hideConflictBanner()
+        reloadAll()
+    }
+
+    func reloadAll() {
+        guard let doc = document else { return }
+        audienceWindow?.reload(document: doc)
+        presenterWindow?.reload(document: doc)
+        editorWindow?.renderToPreview()
+    }
+}
+
+extension NSAlert {
+    convenience init(error message: String) {
+        self.init()
+        messageText = message
+        addButton(withTitle: "好")
+        addButton(withTitle: "取消")
+    }
+}

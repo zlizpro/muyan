@@ -1,0 +1,18 @@
+Target dependency graph (8 targets)
+Target 'AllExcludingTests' in project 'Aggregate'
+➜ Explicit dependency on target 'SlideDeck-product' in project 'SlideDeck'
+➜ Explicit dependency on target 'FSEventsShim' in project 'SlideDeck'
+Target 'SlideDeck-product' in project 'SlideDeck'
+➜ Explicit dependency on target 'FSEventsShim' in project 'SlideDeck'
+➜ Explicit dependency on target 'CMarkGFM-product' in project 'swift-cmark-gfm'
+➜ Explicit dependency on target 'Yams-product' in project 'Yams'
+Target 'Yams-product' in project 'Yams'
+➜ Explicit dependency on target 'Yams' in project 'Yams'
+➜ Explicit dependency on target 'CYaml' in project 'Yams'
+Target 'Yams' in project 'Yams'
+➜ Explicit dependency on target 'CYaml' in project 'Yams'
+Target 'CYaml' in project 'Yams' (no dependencies)
+Target 'CMarkGFM-product' in project 'swift-cmark-gfm'
+➜ Explicit dependency on target 'CMarkGFM' in project 'swift-cmark-gfm'
+Target 'CMarkGFM' in project 'swift-cmark-gfm' (no dependencies)
+Target 'FSEventsShim' in project 'SlideDeck' (no dependencies)

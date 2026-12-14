@@ -1,0 +1,46 @@
+# SlideDeck
+
+纯 Swift 的桌面 Markdown 幻灯片 App：内置编辑器、实时 Reveal.js 预览、观众窗、演讲者模式（备注/计时器/快编面板规划中）。零 Node、零浏览器、首启即离线。
+
+方案与决策记录：`~/wiki-tech/concepts/SlideDeck方案.md`。构建技能：`slidedeck-build`。
+
+## 布局
+
+```
+Sources/
+├── FSEventsShim/   C 封装（SDK 27 新回调签名：eventPaths 为 void*）
+└── SlideDeck/
+    ├── main.swift / AppDelegate.swift      入口 + 菜单
+    ├── AppModel.swift                      Document + 三窗协调 + 冲突策略
+    ├── MarkdownPipeline.swift                YAML(Yams) + --- 分页 + cmark-gfm→HTML + 备注/页级注释
+    ├── RevealJSBridge.swift                 WKWebView 模板（Reveal 4.3.1）+ 热更新 JS 载荷
+    ├── PreviewWebView.swift                 内嵌 Reveal 的 WKWebView + 资产定位
+    ├── EditorWindowController.swift          分栏编辑窗（NSTextView + 预览 + 冲突提示条）
+    ├── PresenterWindows.swift               观众窗（全屏）+ 演讲者窗（备注/计时器/导航）
+    ├── MarkdownTextView.swift               编辑器控件
+    ├── MarkdownHighlighter.swift            md 语法高亮（MiaoYan 性能分级思路）
+    └── FileWatcher.swift                    FSEvents 目录级监听（300ms 防抖）
+Assets/SlideView/reveal/   vendored Reveal.js 4.3.1 + 10 主题 + 插件 + KaTeX（~2.4MB）
+sample/slides.md           示例幻灯片
+Scripts/build_app.sh       release 构建 + .app 打包 + ad-hoc 签名
+```
+
+## 开发
+
+```bash
+swift run          # 开发运行（从工程目录，Assets 相对路径生效）
+swift test         # 管线单测
+bash Scripts/build_app.sh   # 打 .app 到 ~/Applications
+```
+
+## 快捷键
+
+| 键 | 作用 |
+|---|---|
+| ⌘O / ⌘S | 打开目录 / 保存 |
+| ⌘\ | 切换分栏 |
+| ⌘. | 焦点到预览（翻页） |
+| F / P | 观众窗（全屏）/ 演讲者窗 |
+| ← → Space | 翻页（预览聚焦时，Reveal 原生） |
+| O / G / F / L / E | 总览 / 网格 / 全屏 / 黑屏 / 白屏（Reveal 原生） |
+| H 或 ? | Reveal 命令速查浮层 |

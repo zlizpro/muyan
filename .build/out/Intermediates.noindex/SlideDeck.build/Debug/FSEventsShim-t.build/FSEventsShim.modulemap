@@ -1,0 +1,4 @@
+module FSEventsShim {
+umbrella header "/Users/zliz/dev/SlideDeck/Sources/FSEventsShim/include/FSEventsShim.h"
+export *
+}

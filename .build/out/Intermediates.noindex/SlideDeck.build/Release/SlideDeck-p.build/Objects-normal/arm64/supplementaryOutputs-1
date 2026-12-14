@@ -1,0 +1,11 @@
+{
+  "/Users/zliz/dev/SlideDeck/Sources/SlideDeck/AppDelegate.swift" : {
+    "abi-baseline-json" : "/Users/zliz/dev/SlideDeck/.build/out/Intermediates.noindex/SlideDeck.build/Release/SlideDeck-p.build/Objects-normal/arm64/SlideDeck.abi.json",
+    "const-values" : "/Users/zliz/dev/SlideDeck/.build/out/Intermediates.noindex/SlideDeck.build/Release/SlideDeck-p.build/Objects-normal/arm64/SlideDeck-primary.swiftconstvalues",
+    "dependencies" : "/Users/zliz/dev/SlideDeck/.build/out/Intermediates.noindex/SlideDeck.build/Release/SlideDeck-p.build/Objects-normal/arm64/SlideDeck-primary.d",
+    "diagnostics" : "/Users/zliz/dev/SlideDeck/.build/out/Intermediates.noindex/SlideDeck.build/Release/SlideDeck-p.build/Objects-normal/arm64/SlideDeck-primary.dia",
+    "swiftdoc" : "/Users/zliz/dev/SlideDeck/.build/out/Intermediates.noindex/SlideDeck.build/Release/SlideDeck-p.build/Objects-normal/arm64/SlideDeck.swiftdoc",
+    "swiftmodule" : "/Users/zliz/dev/SlideDeck/.build/out/Intermediates.noindex/SlideDeck.build/Release/SlideDeck-p.build/Objects-normal/arm64/SlideDeck.swiftmodule",
+    "swiftsourceinfo" : "/Users/zliz/dev/SlideDeck/.build/out/Intermediates.noindex/SlideDeck.build/Release/SlideDeck-p.build/Objects-normal/arm64/SlideDeck.swiftsourceinfo"
+  }
+}

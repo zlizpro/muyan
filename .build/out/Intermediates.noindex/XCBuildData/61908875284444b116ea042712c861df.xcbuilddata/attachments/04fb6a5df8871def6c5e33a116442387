@@ -1,0 +1,12 @@
+/Users/zliz/dev/SlideDeck/Sources/SlideDeck/AppDelegate.swift
+/Users/zliz/dev/SlideDeck/Sources/SlideDeck/AppModel.swift
+/Users/zliz/dev/SlideDeck/Sources/SlideDeck/EditorWindowController.swift
+/Users/zliz/dev/SlideDeck/Sources/SlideDeck/FileWatcher.swift
+/Users/zliz/dev/SlideDeck/Sources/SlideDeck/MarkdownHighlighter.swift
+/Users/zliz/dev/SlideDeck/Sources/SlideDeck/MarkdownPipeline.swift
+/Users/zliz/dev/SlideDeck/Sources/SlideDeck/MarkdownTextView.swift
+/Users/zliz/dev/SlideDeck/Sources/SlideDeck/PresenterWindows.swift
+/Users/zliz/dev/SlideDeck/Sources/SlideDeck/PreviewWebView.swift
+/Users/zliz/dev/SlideDeck/Sources/SlideDeck/RevealJSBridge.swift
+/Users/zliz/dev/SlideDeck/Sources/SlideDeck/SlideViewAssets.swift
+/Users/zliz/dev/SlideDeck/Sources/SlideDeck/main.swift

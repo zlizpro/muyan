@@ -1,0 +1,32 @@
+dependencies: \
+  /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk/SDKSettings.json \
+  /Users/zliz/dev/SlideDeck/.build/checkouts/swift-cmark-gfm/Sources/CMarkGFM/table.c \
+  /Users/zliz/dev/SlideDeck/.build/checkouts/swift-cmark-gfm/Sources/CMarkGFM/cmark-gfm-extension_api.h \
+  /Users/zliz/dev/SlideDeck/.build/checkouts/swift-cmark-gfm/Sources/CMarkGFM/cmark-gfm.h \
+  /Users/zliz/dev/SlideDeck/.build/out/Intermediates.noindex/ExplicitPrecompiledModules/_DarwinFoundation2-CJZZZNTADXHE6E2BKYX8PNO8A.pcm \
+  /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include/DarwinFoundation1.modulemap \
+  /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/clang/21/include/module.modulemap \
+  /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include/DarwinFoundation2.modulemap \
+  /Users/zliz/dev/SlideDeck/.build/out/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_stdint-34LG8199FNBLRF1YWFREG6W3G.pcm \
+  /Users/zliz/dev/SlideDeck/.build/checkouts/swift-cmark-gfm/Sources/CMarkGFM/cmark-gfm_export.h \
+  /Users/zliz/dev/SlideDeck/.build/checkouts/swift-cmark-gfm/Sources/CMarkGFM/cmark-gfm_version.h \
+  /Users/zliz/dev/SlideDeck/.build/checkouts/swift-cmark-gfm/Sources/CMarkGFM/html.h \
+  /Users/zliz/dev/SlideDeck/.build/checkouts/swift-cmark-gfm/Sources/CMarkGFM/buffer.h \
+  /Users/zliz/dev/SlideDeck/.build/out/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_limits-8IP746R4A1UO1KV5BMI1LAVPO.pcm \
+  /Users/zliz/dev/SlideDeck/.build/checkouts/swift-cmark-gfm/Sources/CMarkGFM/config.h \
+  /Users/zliz/dev/SlideDeck/.build/out/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_stdbool-AN15E3BMPCW47DFLCJN3XODIE.pcm \
+  /Users/zliz/dev/SlideDeck/.build/checkouts/swift-cmark-gfm/Sources/CMarkGFM/node.h \
+  /Users/zliz/dev/SlideDeck/.build/checkouts/swift-cmark-gfm/Sources/CMarkGFM/chunk.h \
+  /Users/zliz/dev/SlideDeck/.build/out/Intermediates.noindex/ExplicitPrecompiledModules/_DarwinFoundation3-C4FJXBVMQNVNQOEUSFU58VIYB.pcm \
+  /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include/DarwinFoundation3.modulemap \
+  /Users/zliz/dev/SlideDeck/.build/checkouts/swift-cmark-gfm/Sources/CMarkGFM/cmark_ctype.h \
+  /Users/zliz/dev/SlideDeck/.build/checkouts/swift-cmark-gfm/Sources/CMarkGFM/inlines.h \
+  /Users/zliz/dev/SlideDeck/.build/checkouts/swift-cmark-gfm/Sources/CMarkGFM/references.h \
+  /Users/zliz/dev/SlideDeck/.build/checkouts/swift-cmark-gfm/Sources/CMarkGFM/map.h \
+  /Users/zliz/dev/SlideDeck/.build/checkouts/swift-cmark-gfm/Sources/CMarkGFM/parser.h \
+  /Users/zliz/dev/SlideDeck/.build/checkouts/swift-cmark-gfm/Sources/CMarkGFM/render.h \
+  /Users/zliz/dev/SlideDeck/.build/checkouts/swift-cmark-gfm/Sources/CMarkGFM/ext_scanners.h \
+  /Users/zliz/dev/SlideDeck/.build/checkouts/swift-cmark-gfm/Sources/CMarkGFM/strikethrough.h \
+  /Users/zliz/dev/SlideDeck/.build/checkouts/swift-cmark-gfm/Sources/CMarkGFM/cmark-gfm-core-extensions.h \
+  /Users/zliz/dev/SlideDeck/.build/checkouts/swift-cmark-gfm/Sources/CMarkGFM/cmark-gfm-extensions_export.h \
+  /Users/zliz/dev/SlideDeck/.build/checkouts/swift-cmark-gfm/Sources/CMarkGFM/table.h

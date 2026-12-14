@@ -1,0 +1,4 @@
+module CMarkGFM {
+umbrella "/Users/zliz/dev/SlideDeck/.build/checkouts/swift-cmark-gfm/Sources/CMarkGFM"
+export *
+}

@@ -1,0 +1,306 @@
+import AppKit
+import Foundation
+import WebKit
+
+/// Split editor window: left = markdown source (NSTextView), right = live
+/// Reveal.js preview (WKWebView). `⌘\` toggles the split.
+@MainActor
+final class EditorWindowController: NSWindowController {
+    private let textView = MarkdownTextView()
+    private let scrollView = NSScrollView()
+    private let preview = PreviewWebView()
+    private var splitView: NSSplitView!
+    private var watcher: FileWatcher!
+    private var renderTask: Task<Void, Never>?
+    private var autosaveTask: Task<Void, Never>?
+    private var banner: ConflictBanner?
+
+    init() {
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 1280, height: 800),
+            styleMask: [.titled, .closable, .miniaturizable, .resizable],
+            backing: .buffered, defer: false)
+        window.title = "SlideDeck — 未打开文档"
+        window.center()
+        super.init(window: window)
+        watcher = FileWatcher(onEvent: {
+            AppModel.shared.externalFileChanged()
+        })
+        AppModel.shared.editorWindow = self
+        layoutSplit()
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
+
+    // MARK: - layout
+
+    private func layoutSplit() {
+        let scroll = scrollView
+        textView.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
+        textView.isVerticallyResizable = true
+        textView.isHorizontallyResizable = false
+        textView.textContainer?.widthTracksTextView = true
+        textView.autoresizingMask = [.width]
+        textView.font = NSFont.monospacedSystemFont(ofSize: 13, weight: .regular)
+        textView.backgroundColor = NSColor(red: 0.07, green: 0.08, blue: 0.1, alpha: 1)
+        textView.textColor = NSColor(white: 0.85, alpha: 1)
+        textView.insertionPointColor = .white
+        textView.allowsUndo = true
+        textView.delegate = textView
+        textView.onChange = { [weak self] in
+            self?.onTextChanged()
+        }
+
+        scroll.documentView = textView
+        scroll.hasVerticalScroller = true
+        scroll.borderType = .noBorder
+        scroll.drawsBackground = false
+
+        let left = NSView()
+        left.addSubview(scroll)
+        scroll.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            scroll.topAnchor.constraint(equalTo: left.topAnchor),
+            scroll.bottomAnchor.constraint(equalTo: left.bottomAnchor),
+            scroll.leadingAnchor.constraint(equalTo: left.leadingAnchor),
+            scroll.trailingAnchor.constraint(equalTo: left.trailingAnchor),
+        ])
+
+        let right = NSView()
+        preview.translatesAutoresizingMaskIntoConstraints = false
+        right.addSubview(preview)
+        NSLayoutConstraint.activate([
+            preview.topAnchor.constraint(equalTo: right.topAnchor),
+            preview.bottomAnchor.constraint(equalTo: right.bottomAnchor),
+            preview.leadingAnchor.constraint(equalTo: right.leadingAnchor),
+            preview.trailingAnchor.constraint(equalTo: right.trailingAnchor),
+        ])
+        preview.configure()
+
+        splitView = NSSplitView()
+        splitView.isVertical = true
+        splitView.dividerStyle = .thin
+        splitView.addSubview(left)
+        splitView.addSubview(right)
+
+        window?.contentView = splitView
+    }
+
+    override func showWindow(_ sender: Any?) {
+        super.showWindow(sender)
+        if splitView.subviews.count == 2 {
+            splitView.setPosition(window!.frame.width * 0.45, ofDividerAt: 0)
+        }
+    }
+
+    func toggleSplit() {
+        guard let sv = splitView else { return }
+        if sv.subviews.count == 2 {
+            sv.setPosition(0, ofDividerAt: 0)
+        } else {
+            sv.setPosition(sv.bounds.width, ofDividerAt: 0)
+        }
+    }
+
+    func focusPreview() {
+        window?.makeFirstResponder(preview)
+    }
+
+    // MARK: - document
+
+    func reloadDocument() {
+        guard let doc = AppModel.shared.document else {
+            textView.string = ""
+            return
+        }
+        textView.string = doc.text
+        renderToPreview()
+        updateWindowTitle()
+        startWatching()
+    }
+
+    func loadText(_ text: String) {
+        textView.string = text
+        AppModel.shared.document?.text = text
+        AppModel.shared.document?.externalModified = 0
+    }
+
+    func renderToPreview() {
+        guard let doc = AppModel.shared.document else { return }
+        let deck = MarkdownPipeline.render(text: textView.string)
+        doc.text = textView.string
+        preview.push(deck: deck)
+    }
+
+    func isBufferClean() -> Bool {
+        textView.string == (AppModel.shared.document?.text ?? "")
+    }
+
+    // MARK: - watching
+
+    func startWatching() {
+        guard let doc = AppModel.shared.document else { return }
+        watcher.watch(dir: doc.folderURL.path)
+    }
+
+    // MARK: - text editing pipeline
+
+    private func onTextChanged() {
+        MarkdownHighlighter.apply(to: textView)
+        renderTask?.cancel()
+        renderTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 300_000_000)
+            guard !Task.isCancelled else { return }
+            self?.renderToPreview()
+        }
+        autosaveTask?.cancel()
+        autosaveTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            guard !Task.isCancelled else { return }
+            self?.save()
+        }
+        updateWindowTitle()
+    }
+
+    func save() {
+        guard let doc = AppModel.shared.document else { return }
+        doc.text = textView.string
+        doc.save()
+        updateWindowTitle()
+    }
+
+    private func updateWindowTitle() {
+        guard let doc = AppModel.shared.document else {
+            window?.title = "SlideDeck — 未打开文档"
+            return
+        }
+        window?.title = "SlideDeck — \(doc.fileURL.lastPathComponent)"
+    }
+
+    // MARK: - conflict banner
+
+    func showConflictBanner(diskText: String) {
+        hideConflictBanner()
+        guard let doc = AppModel.shared.document else { return }
+        let banner = ConflictBanner(text: "外部已更新 \(doc.fileURL.lastPathComponent)", onApply: { [weak self] in
+            self?.loadText(diskText)
+            AppModel.shared.reloadAll()
+            self?.hideConflictBanner()
+        }, onKeep: { [weak self] in
+            self?.save()
+            AppModel.shared.document?.externalModified = 0
+            self?.hideConflictBanner()
+        })
+        self.banner = banner
+        if let host = window?.contentView {
+            banner.frame = NSRect(x: host.bounds.minX, y: host.bounds.maxY - banner.fittingSize.height,
+                                  width: host.bounds.width, height: banner.fittingSize.height)
+            banner.autoresizingMask = [.width, .minYMargin]
+            host.addSubview(banner, positioned: .above, relativeTo: nil)
+        }
+    }
+
+    func hideConflictBanner() {
+        banner?.removeFromSuperview()
+        banner = nil
+    }
+
+    func webView(_ webView: WKWebView, didReceive message: WKScriptMessage) {
+        // reserved for future slidechanged sync
+    }
+}
+
+/// Conflict prompt: external file changed while the buffer has unsaved edits.
+@MainActor
+final class ConflictBanner: NSView {
+    private let onApply: () -> Void
+    private let onKeep: () -> Void
+
+    init(text: String, onApply: @escaping () -> Void, onKeep: @escaping () -> Void) {
+        self.onApply = onApply
+        self.onKeep = onKeep
+        super.init(frame: .zero)
+        wantsLayer = true
+        layer?.backgroundColor = NSColor.systemYellow.cgColor
+
+        let label = NSTextField(labelWithString: text)
+        label.font = .systemFont(ofSize: 12, weight: .semibold)
+        label.translatesAutoresizingMaskIntoConstraints = false
+
+        let apply = NSButton(title: "覆盖我的", target: nil, action: nil)
+        apply.font = .systemFont(ofSize: 12)
+        apply.bezelStyle = .rounded
+        let keep = NSButton(title: "保持我的", target: nil, action: nil)
+        keep.font = .systemFont(ofSize: 12)
+        keep.bezelStyle = .rounded
+
+        [label, apply, keep].forEach {
+            $0.translatesAutoresizingMaskIntoConstraints = false
+            addSubview($0)
+        }
+        apply.target = self
+        apply.action = #selector(applyTapped)
+        keep.target = self
+        keep.action = #selector(keepTapped)
+
+        NSLayoutConstraint.activate([
+            heightAnchor.constraint(equalToConstant: 32),
+            label.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 14),
+            label.centerYAnchor.constraint(equalTo: centerYAnchor),
+            keep.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
+            keep.centerYAnchor.constraint(equalTo: centerYAnchor),
+            apply.trailingAnchor.constraint(equalTo: keep.leadingAnchor, constant: -8),
+            apply.centerYAnchor.constraint(equalTo: centerYAnchor),
+            apply.leadingAnchor.constraint(greaterThanOrEqualTo: label.trailingAnchor, constant: 12),
+        ])
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    @objc private func applyTapped() { onApply() }
+    @objc private func keepTapped() { onKeep() }
+}
+
+
+// MARK: - smoke test hooks (SD_SMOKE=1)
+
+extension EditorWindowController {
+    /// Runs a scripted check inside the preview WebView and reports back.
+    func smokeProbe(_ completion: @escaping (String) -> Void) {
+        let js = """
+        (function(){
+          try {
+            var r = {
+              url: location.href.substring(0, 120),
+              hasReveal: typeof window.Reveal,
+              hasSlideDeck: typeof window.SlideDeck,
+              hasHLJS: typeof window.hljs,
+              mathId: (window.RevealMath && window.RevealMath.id) || 'none',
+              hasKatex: typeof window.katex,
+              hasRenderMath: typeof window.renderMathInElement,
+              headLinks: document.head.querySelectorAll('link').length,
+              katexCount: document.querySelectorAll('.katex').length,
+              hljsClasses: (function(){var c=document.querySelector('pre code');return c?c.className:'none';})(),
+              tableCount: document.querySelectorAll('table').length,
+              ready: !!(window.Reveal && Reveal.isReady && Reveal.isReady()),
+              total: (window.Reveal && Reveal.getTotalSlides) ? Reveal.getTotalSlides() : -1,
+              sdTotal: (window.SlideDeck ? window.SlideDeck.total : -1),
+              h1: (document.querySelector('section h1, section h2, h1, h2')||{}).textContent || '',
+              bodyLen: document.body ? document.body.innerHTML.length : -1,
+              scripts: Array.from(document.scripts).map(function(s){return s.src || 'inline';}),
+              err: ''
+            };
+            return JSON.stringify(r);
+          } catch(e) { return JSON.stringify({err: String(e)}); }
+        })()
+        """
+        preview.evaluateJavaScript(js) { result, error in
+            if let error {
+                completion("JS ERROR: \(error.localizedDescription)")
+            } else {
+                completion(String(describing: result))
+            }
+        }
+    }
+}

@@ -1,0 +1,269 @@
+import CMarkGFM
+import Foundation
+import Yams
+
+/// One slide as rendered by the pipeline: per-slide HTML plus
+/// presenter notes extracted from HTML comments.
+public struct Slide: Encodable, Sendable, Equatable {
+    public let html: String
+    public let notes: [String]
+    /// Slide-level attributes from `<!-- .slide: key="value" -->` comments.
+    public let meta: [String: String]
+
+    public init(html: String, notes: [String] = [], meta: [String: String] = [:]) {
+        self.html = html
+        self.notes = notes
+        self.meta = meta
+    }
+}
+
+/// A parsed deck: Reveal configuration (from YAML frontmatter) + slides.
+public struct MarkdownDeck: Encodable, Sendable, Equatable {
+    public var config: [String: EncodableAny]
+    public var slides: [Slide]
+
+    public init(config: [String: EncodableAny], slides: [Slide]) {
+        self.config = config
+        self.slides = slides
+    }
+}
+
+public enum MarkdownPipeline {
+    /// Options: CMARK_OPT_UNSAFE keeps raw HTML (notes asides pass through),
+    /// CMARK_OPT_HARDBREAKS makes single newlines into <br> (GFM behaviour,
+    /// what slide copy expects), CMARK_OPT_SOURCEPOS emits data-sourcepos
+    /// attributes for later editor↔preview scroll sync.
+    private static let cmarkOptions: Int32 = CMARK_OPT_UNSAFE
+        | CMARK_OPT_HARDBREAKS
+        | CMARK_OPT_SOURCEPOS
+
+    private static let gfmExtensionNames = ["strikethrough", "table", "tagfilter", "autolink"]
+
+    /// Parse a markdown deck: YAML frontmatter (Yams) + `---` separators
+    /// (3+ dashes on their own line) + HTML comments (`<!-- ... -->` →
+    /// presenter notes; `<!-- .slide: ... -->` → per-slide meta).
+    public static func render(text: String) -> MarkdownDeck {
+        let lines = text.replacingOccurrences(of: "\r\n", with: "\n").components(separatedBy: "\n")
+
+        var cursor = 0
+        var config: [String: Any] = [:]
+        if lines.first == "---" {
+            if let end = lines.enumerated().dropFirst().first(where: { $0.element == "---" })?.offset {
+                let yamlLines = Array(lines[1..<end])
+                do {
+                    let parsed = try Yams.load(yaml: yamlLines.joined(separator: "\n"))
+                    config = (parsed as? [String: Any]) ?? [:]
+                } catch {
+                    config = [:]
+                }
+                cursor = end + 1
+            }
+        }
+
+        // Split the body on separator lines (`-{3,}` on their own line).
+        var slides: [[String]] = []
+        var current: [String] = []
+        for line in Array(lines[cursor...]) {
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            let isSeparator = trimmed.first == "-" && trimmed.count >= 3 && trimmed.allSatisfy { $0 == "-" }
+            if isSeparator {
+                slides.append(current)
+                current = []
+            } else {
+                current.append(line)
+            }
+        }
+        slides.append(current)
+
+        var slidesOut: [Slide] = []
+        for raw in slides {
+            // Drop leading/trailing empty lines; a slide that is left empty
+            // (e.g. trailing separator) is skipped.
+            var slideLines = raw
+            while let first = slideLines.first, first.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    slideLines.removeFirst()
+                }
+            while let last = slideLines.last, last.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    slideLines.removeLast()
+                }
+            if slideLines.isEmpty { continue }
+
+            var notes: [String] = []
+            var meta: [String: String] = [:]
+            if slideLines.first?.hasPrefix("<!--") == true {
+                // MiaoYan pattern: the first line may hold config/meta comments.
+                let firstLine = slideLines.removeFirst()
+                var ms = firstLine
+                if let close = ms.range(of: "-->") {
+                    let comment = ms[ms.index(ms.startIndex, offsetBy: 4)..<close.lowerBound]
+                        .trimmingCharacters(in: .whitespaces)
+                    ms.removeSubrange(ms.startIndex..<close.upperBound)
+                    if comment.hasPrefix(".slide:") {
+                        meta = Self.parseSlideMeta(String(comment.dropFirst(8)))
+                    } else {
+                        notes = [comment]
+                    }
+                    if !ms.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        slideLines.insert(ms, at: 0)
+                    }
+                } else {
+                    slideLines.insert(firstLine, at: 0)
+                }
+            } else {
+                meta = [:]
+                notes = []
+            }
+
+            let markdown = slideLines.joined(separator: "\n")
+            let html = Self.cmarkToHTML(markdown)
+            if notes.isEmpty {
+                notes = Self.extractNoteComments(from: markdown)
+            }
+            slidesOut.append(Slide(html: Self.injectNotes(html: html, notes: notes), notes: notes, meta: meta))
+        }
+
+        return MarkdownDeck(config: Self.toEncodable(config), slides: slidesOut)
+    }
+
+    /// Render one markdown block to HTML via cmark-gfm (GFM extensions).
+    public static func cmarkToHTML(_ markdown: String) -> String {
+        cmark_gfm_core_extensions_ensure_registered()
+        guard let parser = cmark_parser_new(CMARK_OPT_FOOTNOTES) else { return "<p>(cmark init failed)</p>" }
+        defer { cmark_parser_free(parser) }
+        for name in gfmExtensionNames {
+            if let ext = cmark_find_syntax_extension(name) {
+                cmark_parser_attach_syntax_extension(parser, ext)
+            }
+        }
+        let bytes = Array(markdown.utf8)
+        cmark_parser_feed(parser, bytes, bytes.count)
+        guard let root = cmark_parser_finish(parser) else { return "" }
+        defer { cmark_node_free(root) }
+        // cmark_render_html allocates with the default cmark_mem (malloc);
+        // free it explicitly — hot reload renders on every 300ms tick.
+        guard let ptr = cmark_render_html(root, cmarkOptions, nil) else { return "" }
+        let html = String(cString: ptr)
+        free(ptr)
+        return html
+    }
+
+    // MARK: - helpers
+
+    /// `<!-- .slide: data-background="#000" -->` key/value pairs.
+    static func parseSlideMeta(_ text: String) -> [String: String] {
+        var out: [String: String] = [:]
+        for pair in text.components(separatedBy: ",") {
+            guard let eq = pair.firstIndex(of: "=") else { continue }
+            let key = pair[pair.startIndex..<eq].trimmingCharacters(in: .whitespaces)
+            var value = String(pair[pair.index(after: eq)...]).trimmingCharacters(in: .whitespaces)
+            if value.count >= 2, (value.first == "\"" || value.first == "'") {
+                value = String(value.dropFirst().dropLast())
+            }
+            if !key.isEmpty {
+                out[key] = value
+            }
+        }
+        return out
+    }
+
+    static func extractNoteComments(from markdown: String) -> [String] {
+        var notes: [String] = []
+        var scan = markdown.startIndex
+        while let open = markdown[scan...].firstRange(of: "<!--") {
+            guard let close = markdown[open.upperBound...].firstRange(of: "-->") else { break }
+            let inner = markdown[open.upperBound..<close.lowerBound]
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            if !inner.isEmpty && !inner.hasPrefix(".slide:") {
+                notes.append(inner)
+            }
+            scan = close.upperBound
+        }
+        return notes
+    }
+
+    /// Reveal's notes plugin reads `<aside class="notes">` inside the section.
+    static func injectNotes(html: String, notes: [String]) -> String {
+        guard !notes.isEmpty else { return html }
+        let text = notes.joined(separator: "<br/>")
+        return html + "<aside class=\"notes\">\(Self.htmlEscape(text))</aside>"
+    }
+
+    static func htmlEscape(_ s: String) -> String {
+        s.replacingOccurrences(of: "&", with: "&amp;")
+            .replacingOccurrences(of: "<", with: "&lt;")
+            .replacingOccurrences(of: ">", with: "&gt;")
+            .replacingOccurrences(of: "\"", with: "&quot;")
+    }
+
+    /// Yams produces nested `[String: Any]`/`Any` graphs; wrap every value
+    /// into `AnyValue` so the whole config can hit JSONEncoder.
+    static func toEncodable(_ value: [String: Any]) -> [String: EncodableAny] {
+        value.mapValues { AnyValue($0) }
+    }
+}
+
+/// A `Codable` box around arbitrary JSON-compatible values (Yams parses
+/// scalars to String/Double/Int/Bool/arrays/dicts).
+public struct AnyValue: Codable, Equatable, @unchecked Sendable {
+    let value: Any
+    public init(_ value: Any) { self.value = value }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.singleValueContainer()
+        if c.decodeNil() { value = NSNull(); return }
+        if let b = try? c.decode(Bool.self) { value = b; return }
+        if let i = try? c.decode(Int.self) { value = i; return }
+        if let d = try? c.decode(Double.self) { value = d; return }
+        if let s = try? c.decode(String.self) { value = s; return }
+        if let a = try? c.decode([AnyValue].self) { value = a.map { $0.value }; return }
+        if let m = try? c.decode([String: AnyValue].self) {
+            value = m.mapValues { $0.value } as Any; return
+        }
+        value = NSNull()
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.singleValueContainer()
+        switch value {
+        case is NSNull:
+            try c.encodeNil()
+        case let b as Bool:
+            try c.encode(b)
+        case let i as Int:
+            try c.encode(i)
+        case let d as Double:
+            try c.encode(d)
+        case let s as String:
+            try c.encode(s)
+        case let a as [Any]:
+            try c.encode(a.map(AnyValue.init))
+        case let m as [String: Any]:
+            try c.encode(m.mapValues(AnyValue.init))
+        default:
+            try c.encode(String(describing: value))
+        }
+    }
+
+    public static func == (l: AnyValue, r: AnyValue) -> Bool {
+        switch (l.value, r.value) {
+        case (let a as NSNull, let b as NSNull) where a === b: return true
+        case (let a as Bool, let b as Bool): return a == b
+        case (let a as Int, let b as Int): return a == b
+        case (let a as Double, let b as Double): return a == b
+        case (let a as String, let b as String): return a == b
+        case (let a as [Any], let b as [Any]):
+            return a.count == b.count && zip(a, b).allSatisfy { l, r in
+                AnyValue(l) == AnyValue(r)
+            }
+        case (let a as [String: Any], let b as [String: Any]):
+            return a.count == b.count && a.allSatisfy { key, l in
+                AnyValue(l) == AnyValue(b[key] ?? NSNull())
+            }
+        default: return false
+        }
+    }
+}
+
+/// Marker wrapper so `MarkdownDeck` can declare its config dictionary in a
+/// type-stable way (`[String: EncodableAny]`).
+public typealias EncodableAny = AnyValue

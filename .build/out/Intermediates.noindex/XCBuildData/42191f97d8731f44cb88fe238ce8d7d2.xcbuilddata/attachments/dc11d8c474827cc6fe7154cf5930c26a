@@ -1,0 +1,39 @@
+{
+  "" : {
+    "diagnostics" : "/Users/zliz/dev/SlideDeck/.build/out/Intermediates.noindex/SlideDeck.build/Debug/SlideDeckTests-p.build/Objects-normal/arm64/SlideDeckTests-primary.dia",
+    "emit-module-dependencies" : "/Users/zliz/dev/SlideDeck/.build/out/Intermediates.noindex/SlideDeck.build/Debug/SlideDeckTests-p.build/Objects-normal/arm64/SlideDeckTests-primary-emit-module.d",
+    "emit-module-diagnostics" : "/Users/zliz/dev/SlideDeck/.build/out/Intermediates.noindex/SlideDeck.build/Debug/SlideDeckTests-p.build/Objects-normal/arm64/SlideDeckTests-primary-emit-module.dia",
+    "pch" : "/Users/zliz/dev/SlideDeck/.build/out/Intermediates.noindex/SlideDeck.build/Debug/SlideDeckTests-p.build/Objects-normal/arm64/SlideDeckTests-primary-Bridging-header.pch",
+    "swift-dependencies" : "/Users/zliz/dev/SlideDeck/.build/out/Intermediates.noindex/SlideDeck.build/Debug/SlideDeckTests-p.build/Objects-normal/arm64/SlideDeckTests-primary.swiftdeps"
+  },
+  "/Users/zliz/dev/SlideDeck/.build/out/Intermediates.noindex/SlideDeck.build/Debug/SlideDeckTests-p.build/DerivedSources/test_entry_point.swift" : {
+    "const-values" : "/Users/zliz/dev/SlideDeck/.build/out/Intermediates.noindex/SlideDeck.build/Debug/SlideDeckTests-p.build/Objects-normal/arm64/test_entry_point.swiftconstvalues",
+    "dependencies" : "/Users/zliz/dev/SlideDeck/.build/out/Intermediates.noindex/SlideDeck.build/Debug/SlideDeckTests-p.build/Objects-normal/arm64/test_entry_point.d",
+    "diagnostics" : "/Users/zliz/dev/SlideDeck/.build/out/Intermediates.noindex/SlideDeck.build/Debug/SlideDeckTests-p.build/Objects-normal/arm64/test_entry_point.dia",
+    "index-unit-output-path" : "/SlideDeck.build/Debug/SlideDeckTests-p.build/Objects-normal/arm64/test_entry_point.o",
+    "llvm-bc" : "/Users/zliz/dev/SlideDeck/.build/out/Intermediates.noindex/SlideDeck.build/Debug/SlideDeckTests-p.build/Objects-normal/arm64/test_entry_point.bc",
+    "object" : "/Users/zliz/dev/SlideDeck/.build/out/Intermediates.noindex/SlideDeck.build/Debug/SlideDeckTests-p.build/Objects-normal/arm64/test_entry_point.o",
+    "swift-dependencies" : "/Users/zliz/dev/SlideDeck/.build/out/Intermediates.noindex/SlideDeck.build/Debug/SlideDeckTests-p.build/Objects-normal/arm64/test_entry_point.swiftdeps",
+    "swiftmodule" : "/Users/zliz/dev/SlideDeck/.build/out/Intermediates.noindex/SlideDeck.build/Debug/SlideDeckTests-p.build/Objects-normal/arm64/test_entry_point~partial.swiftmodule"
+  },
+  "/Users/zliz/dev/SlideDeck/Tests/SlideDeckTests/DumpLoadCall.swift" : {
+    "const-values" : "/Users/zliz/dev/SlideDeck/.build/out/Intermediates.noindex/SlideDeck.build/Debug/SlideDeckTests-p.build/Objects-normal/arm64/DumpLoadCall.swiftconstvalues",
+    "dependencies" : "/Users/zliz/dev/SlideDeck/.build/out/Intermediates.noindex/SlideDeck.build/Debug/SlideDeckTests-p.build/Objects-normal/arm64/DumpLoadCall.d",
+    "diagnostics" : "/Users/zliz/dev/SlideDeck/.build/out/Intermediates.noindex/SlideDeck.build/Debug/SlideDeckTests-p.build/Objects-normal/arm64/DumpLoadCall.dia",
+    "index-unit-output-path" : "/SlideDeck.build/Debug/SlideDeckTests-p.build/Objects-normal/arm64/DumpLoadCall.o",
+    "llvm-bc" : "/Users/zliz/dev/SlideDeck/.build/out/Intermediates.noindex/SlideDeck.build/Debug/SlideDeckTests-p.build/Objects-normal/arm64/DumpLoadCall.bc",
+    "object" : "/Users/zliz/dev/SlideDeck/.build/out/Intermediates.noindex/SlideDeck.build/Debug/SlideDeckTests-p.build/Objects-normal/arm64/DumpLoadCall.o",
+    "swift-dependencies" : "/Users/zliz/dev/SlideDeck/.build/out/Intermediates.noindex/SlideDeck.build/Debug/SlideDeckTests-p.build/Objects-normal/arm64/DumpLoadCall.swiftdeps",
+    "swiftmodule" : "/Users/zliz/dev/SlideDeck/.build/out/Intermediates.noindex/SlideDeck.build/Debug/SlideDeckTests-p.build/Objects-normal/arm64/DumpLoadCall~partial.swiftmodule"
+  },
+  "/Users/zliz/dev/SlideDeck/Tests/SlideDeckTests/PipelineTests.swift" : {
+    "const-values" : "/Users/zliz/dev/SlideDeck/.build/out/Intermediates.noindex/SlideDeck.build/Debug/SlideDeckTests-p.build/Objects-normal/arm64/PipelineTests.swiftconstvalues",
+    "dependencies" : "/Users/zliz/dev/SlideDeck/.build/out/Intermediates.noindex/SlideDeck.build/Debug/SlideDeckTests-p.build/Objects-normal/arm64/PipelineTests.d",
+    "diagnostics" : "/Users/zliz/dev/SlideDeck/.build/out/Intermediates.noindex/SlideDeck.build/Debug/SlideDeckTests-p.build/Objects-normal/arm64/PipelineTests.dia",
+    "index-unit-output-path" : "/SlideDeck.build/Debug/SlideDeckTests-p.build/Objects-normal/arm64/PipelineTests.o",
+    "llvm-bc" : "/Users/zliz/dev/SlideDeck/.build/out/Intermediates.noindex/SlideDeck.build/Debug/SlideDeckTests-p.build/Objects-normal/arm64/PipelineTests.bc",
+    "object" : "/Users/zliz/dev/SlideDeck/.build/out/Intermediates.noindex/SlideDeck.build/Debug/SlideDeckTests-p.build/Objects-normal/arm64/PipelineTests.o",
+    "swift-dependencies" : "/Users/zliz/dev/SlideDeck/.build/out/Intermediates.noindex/SlideDeck.build/Debug/SlideDeckTests-p.build/Objects-normal/arm64/PipelineTests.swiftdeps",
+    "swiftmodule" : "/Users/zliz/dev/SlideDeck/.build/out/Intermediates.noindex/SlideDeck.build/Debug/SlideDeckTests-p.build/Objects-normal/arm64/PipelineTests~partial.swiftmodule"
+  }
+}
