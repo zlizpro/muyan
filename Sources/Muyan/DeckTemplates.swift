@@ -98,7 +98,48 @@ enum DeckTemplates {
         """
     }
 
-    static let all: [Template] = [
+    /// Directory users can drop their own .md templates into.
+    static func userTemplatesDir() -> URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("Muyan/templates", isDirectory: true)
+    }
+
+    /// Built-ins plus any user template files found in the templates folder.
+    static var all: [Template] { builtins + userTemplates() }
+
+    private static func userTemplates() -> [Template] {
+        let fm = FileManager.default
+        let dir = userTemplatesDir()
+        guard let files = try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil) else { return [] }
+        return files
+            .filter { $0.pathExtension.lowercased() == "md" }
+            .sorted { $0.lastPathComponent < $1.lastPathComponent }
+            .map { url in
+                let raw = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
+                let name = url.deletingPathExtension().lastPathComponent
+                let title = firstHeading(in: raw) ?? name
+                return Template(
+                    id: "user:" + name,
+                    title: title,
+                    subtitle: L10n.t("用户模板 · \(url.lastPathComponent)", "User template · \(url.lastPathComponent)")
+                ) { theme, tr in
+                    if raw.hasPrefix("---") { return raw }
+                    return frontmatter(theme, tr) + "\n" + raw
+                }
+            }
+    }
+
+    private static func firstHeading(in text: String) -> String? {
+        for line in text.components(separatedBy: "\n") {
+            let t = line.trimmingCharacters(in: .whitespaces)
+            if t.hasPrefix("#") {
+                return String(t.drop(while: { $0 == "#" })).trimmingCharacters(in: .whitespaces)
+            }
+        }
+        return nil
+    }
+
+    private static let builtins: [Template] = [
         Template(
             id: "blank",
             title: L10n.t("空白", "Blank"),

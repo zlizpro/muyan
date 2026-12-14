@@ -91,6 +91,7 @@ final class AppModel {
     }
 
     func open(fileURL: URL, folderURL: URL, text: String, bookmark: Data?) {
+        RecentFiles.add(folderURL.path)
         document = Document(folderURL: folderURL, fileURL: fileURL, text: text, bookmark: bookmark)
         editorWindow?.reloadDocument()
         audienceWindow?.reload(document: document!)

@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import WebKit
+import PDFKit
 
 /// Split editor window: left = markdown source (NSTextView), right = live
 /// Reveal.js preview (WKWebView). `⌘\` toggles the split.
@@ -469,10 +470,155 @@ final class EditorWindowController: NSWindowController {
         return words
     }
 
+    // MARK: - export (PDF / image sequence)
+
+    enum ExportError: LocalizedError {
+        case emptyDeck
+        case snapshotFailed
+        var errorDescription: String? { "export failed" }
+    }
+
+    func presentExport(asPDF: Bool) {
+        guard lastSlideCount > 0 else { return }
+        if asPDF {
+            let panel = NSSavePanel()
+            panel.nameFieldStringValue = (AppModel.shared.document?.fileURL.deletingPathExtension().lastPathComponent ?? "deck") + ".pdf"
+            panel.allowedContentTypes = [.pdf]
+            panel.beginSheetModal(for: window!) { [weak self] resp in
+                guard resp == .OK, let url = panel.url else { return }
+                self?.exportSlides(asPDF: true, to: url) { result in self?.reportExport(result, url: url) }
+            }
+        } else {
+            let panel = NSOpenPanel()
+            panel.canChooseFiles = false
+            panel.canChooseDirectories = true
+            panel.prompt = L10n.t("导出到此文件夹", "Export Here")
+            panel.beginSheetModal(for: window!) { [weak self] resp in
+                guard resp == .OK, let dir = panel.url else { return }
+                self?.exportSlides(asPDF: false, to: dir) { result in self?.reportExport(result, url: dir) }
+            }
+        }
+    }
+
+    private func reportExport(_ result: Result<Int, Error>, url: URL) {
+        let alert = NSAlert()
+        switch result {
+        case .success(let n):
+            alert.messageText = L10n.t("导出完成", "Export finished")
+            alert.informativeText = L10n.t("\(n) 页 → \(url.path)", "\(n) pages → \(url.path)")
+        case .failure(let error):
+            alert.messageText = L10n.t("导出失败", "Export failed")
+            alert.informativeText = error.localizedDescription
+        }
+        alert.beginSheetModal(for: window!)
+    }
+
+    /// Render every slide off-screen and write PNGs (or one PDF) locally.
+    /// Transitions are disabled during the run and restored afterwards.
+    func exportSlides(asPDF: Bool, to destination: URL, completion: @escaping (Result<Int, Error>) -> Void) {
+        preview.evaluateJavaScript("[Reveal.getTotalSlides(), Reveal.getConfig().transition]") { info, _ in
+            MainActor.assumeIsolated {
+                guard let arr = info as? [Any],
+                      let total = (arr.first as? NSNumber)?.intValue, total > 0 else {
+                    completion(.failure(ExportError.emptyDeck))
+                    return
+                }
+                let originalTransition = (arr.last as? String) ?? "slide"
+                self.preview.evaluateJavaScript("Reveal.configure({transition:'none'})") { _, _ in
+                    MainActor.assumeIsolated {
+                        self.exportStep(0, total: total, asPDF: asPDF, destination: destination,
+                                        originalTransition: originalTransition, images: [],
+                                        completion: completion)
+                    }
+                }
+            }
+        }
+    }
+
+    private func exportStep(_ index: Int, total: Int, asPDF: Bool, destination: URL,
+                            originalTransition: String, images: [NSImage],
+                            completion: @escaping (Result<Int, Error>) -> Void) {
+        if index >= total {
+            preview.evaluateJavaScript("Reveal.configure({transition:'\(originalTransition)'})", completionHandler: nil)
+            do {
+                let n = try writeExport(images: images, asPDF: asPDF, to: destination)
+                completion(.success(n))
+            } catch {
+                completion(.failure(error))
+            }
+            return
+        }
+        preview.evaluateJavaScript("Reveal.slide(\(index), 0)") { _, _ in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.28) {
+                MainActor.assumeIsolated {
+                    let cfg = WKSnapshotConfiguration()
+                    // The pane is taller than 16:9; Reveal fits the slide to
+                    // the width and letterboxes. Crop the central 16:9 band.
+                    let w = self.preview.bounds.width
+                    let h = w * 9.0 / 16.0
+                    let y = max(0, (self.preview.bounds.height - h) / 2)
+                    cfg.rect = NSRect(x: 0, y: y, width: w, height: h)
+                    cfg.snapshotWidth = NSNumber(value: 1280)
+                    self.preview.takeSnapshot(with: cfg) { image, _ in
+                        MainActor.assumeIsolated {
+                            var next = images
+                            if let image { next.append(image) }
+                            self.exportStep(index + 1, total: total, asPDF: asPDF, destination: destination,
+                                            originalTransition: originalTransition, images: next,
+                                            completion: completion)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func writeExport(images: [NSImage], asPDF: Bool, to destination: URL) throws -> Int {
+        guard !images.isEmpty else { throw ExportError.snapshotFailed }
+        let fm = FileManager.default
+        if asPDF {
+            let doc = PDFDocument()
+            for image in images {
+                if let page = PDFPage(image: image) { doc.insert(page, at: doc.pageCount) }
+            }
+            guard doc.write(to: destination) else { throw ExportError.snapshotFailed }
+            return doc.pageCount
+        }
+        try fm.createDirectory(at: destination, withIntermediateDirectories: true)
+        let base = (AppModel.shared.document?.fileURL.deletingPathExtension().lastPathComponent) ?? "slide"
+        for (i, image) in images.enumerated() {
+            guard let tiff = image.tiffRepresentation,
+                  let rep = NSBitmapImageRep(data: tiff),
+                  let png = rep.representation(using: .png, properties: [:]) else { continue }
+            let name = String(format: "%@-%02d.png", base, i + 1)
+            try png.write(to: destination.appendingPathComponent(name))
+        }
+        return images.count
+    }
+
     /// Smoke hook: run the outline drag path (reorder + apply).
     func debugDragMove(from: Int, to: Int) {
         let moved = MarkdownPipeline.moveSlide(from: from, to: to, in: textView.string)
         applyTextReplacement(moved)
+    }
+
+    func debugEval(_ js: String, completion: @escaping (String?) -> Void) {
+        preview.evaluateJavaScript(js) { result, error in
+            completion(error == nil ? (result as? String ?? String(describing: result)) : "ERR: \(error!)")
+        }
+    }
+
+    func debugSnapshot(_ to: URL, completion: @escaping (Bool) -> Void) {
+        preview.takeSnapshot(with: nil) { image, _ in
+            guard let image, let tiff = image.tiffRepresentation,
+                  let rep = NSBitmapImageRep(data: tiff),
+                  let png = rep.representation(using: .png, properties: [:]) else {
+                completion(false); return
+            }
+            try? png.write(to: to)
+            print("SHOT: bounds=\(self.preview.bounds) image=\(image.size)")
+            completion(true)
+        }
     }
 
     func debugSpellState() -> String {
@@ -720,8 +866,8 @@ extension EditorWindowController {
               url: location.href.substring(0, 120),
               hasReveal: typeof window.Reveal,
               hasMuyan: typeof window.Muyan,
-              hasHLJS: typeof window.hljs,
-              mathId: (window.RevealMath && window.RevealMath.id) || 'none',
+              hljsBlocks: document.querySelectorAll('pre code.hljs').length,
+              mathEngine: (window.Reveal && Reveal.getConfig().katex) ? 'katex(local)' : 'unknown',
               hasKatex: typeof window.katex,
               hasRenderMath: typeof window.renderMathInElement,
               headLinks: document.head.querySelectorAll('link').length,

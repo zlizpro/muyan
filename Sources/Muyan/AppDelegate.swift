@@ -1,8 +1,10 @@
 import AppKit
+import PDFKit
 import Foundation
 
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+    private var recentMenu: NSMenu?
     func applicationDidFinishLaunching(_ notification: Notification) {
         buildMenus()
         if AppModel.shared.editorWindow == nil {
@@ -32,6 +34,96 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     print("WELCOME_WINDOWS: \(NSApp.windows.map { $0.title })")
                     fflush(stdout)
                     exit(0)
+                }
+            }
+        }
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_BACKLOG"] == "1" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
+                MainActor.assumeIsolated {
+                    let dir = DeckTemplates.userTemplatesDir()
+                    try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+                    let demo = dir.appendingPathComponent("demo-smoke.md")
+                    try? "# 冒烟模板\n\n内容".write(to: demo, atomically: true, encoding: .utf8)
+                    let ids = DeckTemplates.all.map(\.id)
+                    print("TEMPLATES: count=\(ids.count) hasUser=\(ids.contains("user:demo-smoke"))")
+                    print("RECENT: \(RecentFiles.paths().first ?? "-")")
+                    try? FileManager.default.removeItem(at: demo)
+                    fflush(stdout)
+                    exit(0)
+                }
+            }
+        }
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_SHOT"] == "1" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.4) {
+                MainActor.assumeIsolated {
+                    AppModel.shared.editorWindow?.debugSnapshot(URL(fileURLWithPath: "/tmp/shot.png")) { ok in
+                        print("SHOT_OK: \(ok)")
+                        fflush(stdout)
+                        exit(0)
+                    }
+                }
+            }
+        }
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_COLOR"] == "1" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) {
+                MainActor.assumeIsolated {
+                    AppModel.shared.editorWindow?.debugEval("""
+                    (function(){
+                      var h1 = document.querySelector('.slides section h1');
+                      var cs = h1 ? getComputedStyle(h1) : null;
+                      var r = document.querySelector('.reveal');
+                      return JSON.stringify({
+                        h1: h1 ? h1.textContent : null,
+                        color: cs ? cs.color : null,
+                        fontSize: cs ? cs.fontSize : null,
+                        h1Rect: h1 ? (function(){var b=h1.getBoundingClientRect();return {x:b.x,y:b.y,w:b.width,h:b.height};})() : null,
+                        revealBg: r ? getComputedStyle(r).backgroundColor : null,
+                        theme: (document.getElementById('sd-theme')||{}).href || null,
+                        scale: (window.Reveal && Reveal.getScale) ? Reveal.getScale() : null,
+                        visible: cs ? {op: cs.opacity, vis: cs.visibility, disp: cs.display, overflow: cs.overflow} : null,
+                        secRect: (function(){var s=document.querySelector('section.present');if(!s)return null;var b=s.getBoundingClientRect();return {x:b.x,y:b.y,w:b.width,h:b.height};})(),
+                        slidesTf: getComputedStyle(document.querySelector('.slides')).transform,
+                        h1Parent: h1 ? h1.parentElement.className : null
+                      });
+                    })()
+                    """) { out in
+                        print("COLOR: \(out ?? "nil")")
+                        fflush(stdout)
+                        exit(0)
+                    }
+                }
+            }
+        }
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_EXPORT"] == "1" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.4) {
+                MainActor.assumeIsolated {
+                    let dir = URL(fileURLWithPath: "/tmp/muyan_export")
+                    try? FileManager.default.removeItem(at: dir)
+                    AppModel.shared.editorWindow?.exportSlides(asPDF: false, to: dir) { result in
+                        switch result {
+                        case .success(let n):
+                            let files = (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []
+                            print("EXPORT_IMAGES: \(n) files=\(files.count) sample=\(files.sorted().first ?? "-")")
+                        case .failure(let e):
+                            print("EXPORT_IMAGES_FAIL: \(e)")
+                        }
+                        let pdfURL = URL(fileURLWithPath: "/tmp/muyan_export.pdf")
+                        try? FileManager.default.removeItem(at: pdfURL)
+                        AppModel.shared.editorWindow?.exportSlides(asPDF: true, to: pdfURL) { result in
+                            if case .success(let n) = result, let doc = PDFDocument(url: pdfURL) {
+                                let size = (try? FileManager.default.attributesOfItem(atPath: pdfURL.path)[.size] as? NSNumber)?.intValue ?? 0
+                                print("EXPORT_PDF: pages=\(doc.pageCount) expected=\(n) bytes=\(size)")
+                            } else {
+                                print("EXPORT_PDF_FAIL")
+                            }
+                            fflush(stdout)
+                            exit(0)
+                        }
+                    }
                 }
             }
         }
@@ -397,8 +489,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         fileMenu.addItem(.separator())
         let openItem = fileMenu.addItem(withTitle: L10n.t("打开目录…", "Open Folder…"), action: #selector(openFolder), keyEquivalent: "o")
         openItem.target = self
+        let recentItem = fileMenu.addItem(withTitle: L10n.t("打开最近", "Open Recent"), action: nil, keyEquivalent: "")
+        let recent = NSMenu(title: L10n.t("打开最近", "Open Recent"))
+        recent.delegate = self
+        recentItem.submenu = recent
+        recentMenu = recent
+        let templatesItem = fileMenu.addItem(withTitle: L10n.t("用户模板目录…", "User Templates Folder…"), action: #selector(openTemplatesFolder), keyEquivalent: "")
+        templatesItem.target = self
         fileMenu.addItem(.separator())
         let saveItem = fileMenu.addItem(withTitle: L10n.t("保存", "Save"), action: #selector(save), keyEquivalent: "s")
+        saveItem.target = self
+        let exportPDFItem = fileMenu.addItem(withTitle: L10n.t("导出 PDF…", "Export PDF…"), action: #selector(exportPDFAction), keyEquivalent: "")
+        exportPDFItem.target = self
+        let exportImagesItem = fileMenu.addItem(withTitle: L10n.t("导出图片序列…", "Export Image Sequence…"), action: #selector(exportImagesAction), keyEquivalent: "")
+        exportImagesItem.target = self
         saveItem.target = self
 
         // View
@@ -525,6 +629,43 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     // Editing forwards (menu → editor window)
+    // MARK: - recent files menu
+
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        guard menu === recentMenu else { return }
+        menu.removeAllItems()
+        let paths = RecentFiles.paths().filter { FileManager.default.fileExists(atPath: $0) }
+        if paths.isEmpty {
+            let empty = menu.addItem(withTitle: L10n.t("（暂无记录）", "(No recent items)"), action: nil, keyEquivalent: "")
+            empty.isEnabled = false
+            return
+        }
+        for path in paths {
+            let item = menu.addItem(withTitle: (path as NSString).abbreviatingWithTildeInPath,
+                                    action: #selector(openRecent(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = path
+        }
+        menu.addItem(.separator())
+        let clear = menu.addItem(withTitle: L10n.t("清除菜单", "Clear Menu"), action: #selector(clearRecent), keyEquivalent: "")
+        clear.target = self
+    }
+
+    @objc private func openRecent(_ sender: NSMenuItem) {
+        guard let path = sender.representedObject as? String else { return }
+        AppModel.shared.openPath(path)
+    }
+
+    @objc private func clearRecent() { RecentFiles.clear() }
+
+    @objc func openTemplatesFolder() {
+        let dir = DeckTemplates.userTemplatesDir()
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        NSWorkspace.shared.open(dir)
+    }
+
+    @objc func exportPDFAction() { AppModel.shared.editorWindow?.presentExport(asPDF: true) }
+    @objc func exportImagesAction() { AppModel.shared.editorWindow?.presentExport(asPDF: false) }
     @objc func completeAction() { AppModel.shared.editorWindow?.startCompletion() }
     @objc func toggleSpellAction() {
         SettingsStore.spellCheck.toggle()

@@ -4,6 +4,13 @@
 
 ## 2026-12-14
 
+### 平台 backlog + 探针打磨
+- 导出 PDF / 图片序列：文件菜单两项；逐页切页 → WKWebView 快照（按 16:9 中心裁切，1280 宽）→ PNG 序列或 PDFKit 合成 PDF；导出时临时关闭转场并还原（验证 6 PNG + 6 页 PDF）
+- 最近文件：打开成功即记录（最多 8 条），文件 → 打开最近 动态生成，支持清除（验证 RECENT 命中）
+- 用户模板目录：`~/Library/Application Support/Muyan/templates/*.md` 自动并入新建面板，首标题作名称（验证 count=5）
+- 探针诚实化：`hasHLJS` → `hljsBlocks`（pre code.hljs 数量）；`mathId` → `mathEngine`（实际 katex(local)，此前显示插件默认 mathjax2 有误导）
+- 多文档标签页暂缓：需把 Document 提升为窗口级（当前 AppModel 单文档），已列 backlog
+
 ### 编辑器增强 · 第三梯队
 - frontmatter 补全：⌥Esc 在 YAML 内提示 theme/transition/slideNumber 键与值（theme→11 主题、transition→6 动画、slideNumber→c/c/t/h/v），块外不触发（单测覆盖）
 - 保存清理：设置新增开关（默认关），保存时去行尾空白、合并多余空行、补单个结尾换行（验证 CLEAN_SAVE 全 false + 文件已清洁）

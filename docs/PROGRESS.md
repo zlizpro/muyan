@@ -52,6 +52,11 @@
 | 第三梯队 | 保存时清理（可开关） | ✅ | CLEAN_SAVE trailingSpace=false blankRun=false |
 | 第三梯队 | 拼写检查开关（实时） | ✅ | SPELL spell=true correction=true |
 | 第三梯队 | 大纲拖动排序 | ✅ | REORDER 0→2 后标题顺序正确 |
+| 平台 | 导出 PDF / 图片序列（16:9 裁切） | ✅ | 6 PNG + 6 页 PDF（2560×1440） |
+| 平台 | 最近文件（菜单动态、8 条、可清） | ✅ | RECENT 命中 sample 目录 |
+| 平台 | 用户模板目录（templates/*.md） | ✅ | TEMPLATES count=5 hasUser=true |
+| 平台 | 多文档标签页 | ⬜ 未做 | 需窗口级 Document 重构，已记录 backlog |
+| 打磨 | 探针诚实化（hljsBlocks / mathEngine） | ✅ | hljsBlocks=2、katex(local) |
 | 预览 | Reveal 4.3.1 内嵌渲染，零 CDN | ✅ | SMOKE scripts 列表 |
 | 预览 | 光标跟随（编辑哪页显示哪页） | ✅ | cur 探针 3 场景 |
 | 预览 | 公式（KaTeX 本地）/ 代码高亮 / 表格 / 删除线 | ✅ | katexCount/hljsClasses/tableCount |

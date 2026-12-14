@@ -81,6 +81,8 @@ graph TD
 11. **Mermaid**：`pre > code.language-mermaid` → `.mermaid` div → 本地 `mermaid.run`（主题明暗映射）
 12. **资产 staging**：`__manifest.txt`（路径+大小）对比 → 变化才覆盖式同步（保留用户主题）
 13. **首启引导**：didFinishLaunching → 无文档且未标记 → 欢迎页；三个入口复用 ⌘N/打开目录/示例拷贝
+14. **导出**：逐页 `Reveal.slide(i)` → 0.28s → `takeSnapshot`（16:9 中心裁切）→ PNG 或 PDFKit 合成；导出期关转场、结束还原
+15. **最近/模板**：UserDefaults `muyan.recentFiles` + 菜单代理动态生成；模板扫描 App Support/Muyan/templates
 
 ## 固定决策（不要回退）
 
