@@ -38,6 +38,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
 
+        if ProcessInfo.processInfo.environment["SD_SMOKE_NEXTPREVIEW"] == "1" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+                MainActor.assumeIsolated { AppModel.shared.ensurePresenterWindow().showWindow(nil) }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) {
+                MainActor.assumeIsolated {
+                    AppModel.shared.presenterWindow?.debugNextInfo { print("NEXT@0: \($0)") }
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.6) {
+                MainActor.assumeIsolated { AppModel.shared.presenterWindow?.debugMove(to: 2) }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.6) {
+                MainActor.assumeIsolated {
+                    AppModel.shared.presenterWindow?.debugNextInfo { info in
+                        print("NEXT@2: \(info)")
+                        AppModel.shared.presenterWindow?.debugMove(to: 5)
+                    }
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4.6) {
+                MainActor.assumeIsolated {
+                    AppModel.shared.presenterWindow?.debugNextInfo { info in
+                        print("NEXT@last: \(info)")
+                        fflush(stdout)
+                        exit(0)
+                    }
+                }
+            }
+        }
+
         if ProcessInfo.processInfo.environment["SD_SMOKE_PRESENT"] == "1" {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) {
                 MainActor.assumeIsolated { AppModel.shared.startPresentation() }
@@ -48,13 +79,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                     print("PRESENT_ON: presenting=\(AppModel.shared.isPresenting) windows=\(titles) page=\(AppModel.shared.presenterWindow?.debugInfo() ?? "nil")")
                 }
             }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 3.6) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.2) {
+                MainActor.assumeIsolated { AppModel.shared.presenterWindow?.debugMove(to: 3) }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.8) {
                 MainActor.assumeIsolated {
                     AppModel.shared.endPresentation()
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) {
                         MainActor.assumeIsolated {
                             let titles = NSApp.windows.filter { $0.isVisible }.map(\.title)
-                            print("PRESENT_OFF: presenting=\(AppModel.shared.isPresenting) windows=\(titles)")
+                            let slide = AppModel.shared.editorWindow?.debugCaretSlide() ?? -1
+                            print("PRESENT_OFF: presenting=\(AppModel.shared.isPresenting) windows=\(titles) caretSlide=\(slide)")
                             fflush(stdout)
                             exit(0)
                         }

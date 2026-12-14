@@ -207,6 +207,7 @@ final class AppModel {
 
     func endPresentation() {
         guard isPresenting else { return }
+        let lastSlide = presenterWindow?.currentIndex ?? 0
         isPresenting = false
         if let monitor = escMonitor {
             NSEvent.removeMonitor(monitor)
@@ -214,6 +215,8 @@ final class AppModel {
         }
         audienceWindow?.close()
         presenterWindow?.close()
+        // Resume editing exactly where the talk ended.
+        editorWindow?.jumpToSlide(lastSlide)
         editorWindow?.window?.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
     }

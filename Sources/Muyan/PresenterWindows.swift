@@ -77,6 +77,8 @@ final class AudienceWindowController: NSWindowController, NSWindowDelegate {
 @MainActor
 final class PresenterWindowController: NSWindowController, NSTextViewDelegate, NSWindowDelegate {
     private let deckView = PreviewWebView()
+    /// Live thumbnail of the upcoming slide (second webview, same deck).
+    private let nextView = PreviewWebView()
     private let notesLabel = NSTextView()
     private let nextNotesLabel = NSTextField(wrappingLabelWithString: "")
     private let pageLabel = NSTextField(labelWithString: "1/1")
@@ -86,6 +88,7 @@ final class PresenterWindowController: NSWindowController, NSTextViewDelegate, N
     private var currentSlideIndex = 0
     private var totalSlides = 1
     private var noteTask: Task<Void, Never>?
+    var currentIndex: Int { currentSlideIndex }
     private var quickTask: Task<Void, Never>?
     private var quickContainer: NSView?
     private let quickEditor = NSTextView()
@@ -137,6 +140,27 @@ final class PresenterWindowController: NSWindowController, NSTextViewDelegate, N
         notesScroll.hasVerticalScroller = true
         notesScroll.borderType = .bezelBorder
 
+        let nextTitle = NSTextField(labelWithString: L10n.t("下一页预览", "Next slide"))
+        nextTitle.font = .systemFont(ofSize: 11, weight: .semibold)
+        nextTitle.textColor = .secondaryLabelColor
+
+        nextView.configure()
+        nextView.translatesAutoresizingMaskIntoConstraints = false
+        let nextBox = NSView()
+        nextBox.wantsLayer = true
+        nextBox.layer?.borderWidth = 1
+        nextBox.layer?.borderColor = NSColor.separatorColor.cgColor
+        nextBox.translatesAutoresizingMaskIntoConstraints = false
+        nextBox.addSubview(nextView)
+        NSLayoutConstraint.activate([
+            nextBox.widthAnchor.constraint(equalToConstant: 320),
+            nextBox.heightAnchor.constraint(equalToConstant: 180),
+            nextView.leadingAnchor.constraint(equalTo: nextBox.leadingAnchor),
+            nextView.trailingAnchor.constraint(equalTo: nextBox.trailingAnchor),
+            nextView.topAnchor.constraint(equalTo: nextBox.topAnchor),
+            nextView.bottomAnchor.constraint(equalTo: nextBox.bottomAnchor),
+        ])
+
         nextNotesLabel.font = .systemFont(ofSize: 11)
         nextNotesLabel.textColor = .secondaryLabelColor
         nextNotesLabel.preferredMaxLayoutWidth = 340
@@ -162,6 +186,8 @@ final class PresenterWindowController: NSWindowController, NSTextViewDelegate, N
 
         panel.addArrangedSubview(title)
         panel.addArrangedSubview(notesScroll)
+        panel.addArrangedSubview(nextTitle)
+        panel.addArrangedSubview(nextBox)
         panel.addArrangedSubview(nextNotesLabel)
         panel.addArrangedSubview(statusRow)
         panel.addArrangedSubview(buttons)
@@ -213,6 +239,7 @@ final class PresenterWindowController: NSWindowController, NSTextViewDelegate, N
     func reload(document: Document) {
         deckView.push(deck: document.deck)
         totalSlides = max(1, document.deck.slides.count)
+        nextView.push(deck: document.deck, jumpTo: nextTargetIndex())
         window?.title = L10n.t("幕演 — 演讲者窗 — \(document.fileURL.lastPathComponent)", "Muyan — Presenter — \(document.fileURL.lastPathComponent)")
         updatePageLabel()
         refreshNotesFromDocument()
@@ -222,6 +249,7 @@ final class PresenterWindowController: NSWindowController, NSTextViewDelegate, N
     func pushDeck(_ deck: MarkdownDeck) {
         totalSlides = max(1, deck.slides.count)
         deckView.push(deck: deck, jumpTo: currentSlideIndex)
+        nextView.push(deck: deck, jumpTo: nextTargetIndex())
         updatePageLabel()
         // Don't stomp the notes box while the presenter is typing into it.
         if window?.firstResponder !== notesLabel {
@@ -235,8 +263,13 @@ final class PresenterWindowController: NSWindowController, NSTextViewDelegate, N
         guard h != currentSlideIndex else { return }
         currentSlideIndex = h
         updatePageLabel()
+        nextView.goToSlide(nextTargetIndex())
         refreshNotesFromDocument()
         AppModel.shared.presenterMoved(to: h)
+    }
+
+    private func nextTargetIndex() -> Int {
+        min(currentSlideIndex + 1, max(0, totalSlides - 1))
     }
 
     private func updatePageLabel() {
@@ -376,6 +409,12 @@ final class PresenterWindowController: NSWindowController, NSTextViewDelegate, N
     func debugSetNotes(_ text: String) {
         notesLabel.string = text
         textDidChange(Notification(name: NSText.didChangeNotification, object: notesLabel))
+    }
+
+    func debugNextInfo(_ completion: @escaping (String) -> Void) {
+        nextView.evaluateJavaScript("JSON.stringify(window.Muyan ? Muyan.current : 'none')") { result, _ in
+            completion((result as? String) ?? "err")
+        }
     }
 
     func debugInfo() -> String {

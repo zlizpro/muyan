@@ -252,6 +252,17 @@ final class EditorWindowController: NSWindowController {
 
     func currentText() -> String { textView.string }
 
+    /// Land the editor on a slide (after a talk ends): caret + preview jump.
+    func jumpToSlide(_ index: Int) {
+        let text = textView.string
+        guard let offset = MarkdownPipeline.slideStartOffset(index, in: text) else { return }
+        textView.setSelectedRange(NSRange(location: offset, length: 0))
+        textView.scrollRangeToVisible(NSRange(location: offset, length: 1))
+        jumpOverride = index
+        renderToPreview()
+        window?.makeFirstResponder(textView)
+    }
+
     /// Click in the preview → put the caret on the matching source line.
     /// `line` is slide-local (data-sourcepos restarts per slide); `slide` is
     /// the current page index, so the document line = slide base + line - 1.
@@ -281,6 +292,8 @@ final class EditorWindowController: NSWindowController {
         })()
         """, completionHandler: nil)
     }
+
+    func debugCaretSlide() -> Int { currentCursorSlideIndex() }
 
     /// Smoke hook: 1-based line number of the caret.
     func debugCaretLine() -> Int {
