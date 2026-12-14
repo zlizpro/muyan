@@ -48,6 +48,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                             if let win = NSApplication.shared.windows.first(where: { $0.title == L10n.t("设置", "Settings") }),
                                let tv = win.contentView as? NSTabView {
                                 print("SETTINGS_TABS: " + tv.tabViewItems.map(\.label).joined(separator: ","))
+                                if let first = tv.tabViewItems.first?.view {
+                                    let labels = first.subviews.compactMap { v -> String? in
+                                        guard let t = v as? NSTextField else { return nil }
+                                        return "\(t.stringValue)@y\(Int(t.frame.origin.y))"
+                                    }
+                                    print("GENERAL_LABELS: " + labels.joined(separator: " | "))
+                                }
                             }
                             fflush(stdout)
                             exit(0)

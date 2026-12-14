@@ -93,6 +93,15 @@ final class SettingsWindowController: NSWindowController {
         snPopup.action = #selector(defaultSlideNumberChanged(_:))
         row(L10n.t("页码格式", "Slide number"), snPopup)
 
+        let langPopup = NSPopUpButton()
+        for l in L10n.Lang.allCases { langPopup.addItem(withTitle: l.label) }
+        if let i = L10n.Lang.allCases.firstIndex(of: L10n.override) {
+            langPopup.selectItem(at: i)
+        }
+        langPopup.target = self
+        langPopup.action = #selector(languageChanged(_:))
+        row(L10n.t("语言", "Language"), langPopup)
+
         let hint = NSTextField(labelWithString: L10n.t("新建幻灯片时生效；已有文件仍以各自的 frontmatter 为准。", "Applies to new decks; existing files keep their own frontmatter."))
         hint.font = .systemFont(ofSize: 11)
         hint.textColor = .secondaryLabelColor
