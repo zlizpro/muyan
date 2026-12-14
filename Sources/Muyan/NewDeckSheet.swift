@@ -206,7 +206,7 @@ final class ThemeSwatchView: NSView {
         self.theme = theme
         super.init(frame: frame)
         wantsLayer = true
-        toolTip = "theme: \(theme.id)"
+        toolTip = DeckTemplates.label(for: theme)
     }
 
     @available(*, unavailable)
@@ -233,8 +233,22 @@ final class ThemeSwatchView: NSView {
         ]
         let text = theme.title as NSString
         let size = text.size(withAttributes: attrs)
-        text.draw(at: NSPoint(x: bounds.midX - size.width / 2, y: bounds.midY - size.height / 2),
+        text.draw(at: NSPoint(x: bounds.midX - size.width / 2, y: bounds.midY - size.height / 2 + 7),
                   withAttributes: attrs)
+
+        // One-line style hint so the swatch explains itself.
+        let desc = DeckTemplates.description(for: theme.id)
+        if !desc.isEmpty {
+            let c = color(theme.fg).withAlphaComponent(0.7)
+            let dAttrs: [NSAttributedString.Key: Any] = [
+                .font: NSFont.systemFont(ofSize: 8.5, weight: .regular),
+                .foregroundColor: c,
+            ]
+            let dText = desc as NSString
+            let dSize = dText.size(withAttributes: dAttrs)
+            dText.draw(at: NSPoint(x: bounds.midX - dSize.width / 2, y: bounds.midY - dSize.height / 2 - 11),
+                       withAttributes: dAttrs)
+        }
     }
 
     override func mouseDown(with event: NSEvent) {

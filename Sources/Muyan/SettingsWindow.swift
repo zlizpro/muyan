@@ -67,7 +67,7 @@ final class SettingsWindowController: NSWindowController {
         }
 
         let themePopup = NSPopUpButton()
-        for t in DeckTemplates.themes() { themePopup.addItem(withTitle: t.title) }
+        for t in DeckTemplates.themes() { themePopup.addItem(withTitle: DeckTemplates.label(for: t)) }
         if let i = DeckTemplates.themes().firstIndex(where: { $0.id == SettingsStore.defaultTheme }) {
             themePopup.selectItem(at: i)
         }
@@ -459,7 +459,12 @@ extension SettingsWindowController: NSTableViewDataSource, NSTableViewDelegate {
         let t = themes[row]
         let text: String
         switch tableColumn?.identifier.rawValue {
-        case "name": text = t.title + (t.builtin ? "" : "  ★")
+        case "name":
+            if let theme = DeckTemplates.themes().first(where: { $0.id == t.id }) {
+                text = DeckTemplates.label(for: theme) + (t.builtin ? "" : "  ★")
+            } else {
+                text = t.title
+            }
         default: text = t.builtin ? L10n.t("内置", "Built-in") : L10n.t("导入", "Imported")
         }
         let cell = NSTextField(labelWithString: text)

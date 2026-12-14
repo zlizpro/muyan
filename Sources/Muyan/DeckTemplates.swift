@@ -26,6 +26,30 @@ enum DeckTemplates {
         .init(id: "solarized", title: "Solarized", bg: "FDF6E3", fg: "657B83"),
     ]
 
+    /// One-line human description of a theme's look (localized).
+    static func description(for id: String) -> String {
+        switch id {
+        case "black":     return L10n.t("深色 · 白字", "Dark · white text")
+        case "white":     return L10n.t("浅色 · 黑字", "Light · black text")
+        case "beige":     return L10n.t("米色 · 暖调纸张", "Beige · warm paper")
+        case "night":     return L10n.t("夜色 · 柔和深灰", "Night · soft dark gray")
+        case "moon":      return L10n.t("月光 · 青蓝深底", "Moon · teal on dark")
+        case "sky":       return L10n.t("天空 · 清透浅蓝", "Sky · airy light blue")
+        case "serif":     return L10n.t("衬线 · 书卷气质", "Serif · bookish")
+        case "simple":    return L10n.t("极简 · 黑白分明", "Simple · stark black & white")
+        case "league":    return L10n.t("暗灰 · 哥特标题", "League · gothic headlines")
+        case "blood":     return L10n.t("深红 · 戏剧张力", "Blood · dramatic red")
+        case "solarized": return L10n.t("日光 · 暖米黄", "Solarized · warm cream")
+        default:          return L10n.t("自定义主题", "Custom theme")
+        }
+    }
+
+    /// Display label used in dropdowns/lists: "Black · 深色 · 白字".
+    static func label(for theme: Theme) -> String {
+        let d = description(for: theme.id)
+        return d.isEmpty ? theme.title : "\(theme.title) · \(d)"
+    }
+
     /// All themes found in the theme directory — official 11 plus any CSS
     /// the user drops in (~/Library/Application Support/Muyan/reveal/theme).
     static func themes() -> [Theme] {

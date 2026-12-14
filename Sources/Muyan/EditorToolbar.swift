@@ -7,7 +7,7 @@ import Foundation
 /// one-click route.
 extension EditorWindowController: NSToolbarDelegate {
 
-    static let toolbarThemePopup = NSPopUpButton(frame: NSRect(x: 0, y: 0, width: 118, height: 24), pullsDown: false)
+    static let toolbarThemePopup = NSPopUpButton(frame: NSRect(x: 0, y: 0, width: 168, height: 24), pullsDown: false)
     static let toolbarTransitionPopup = NSPopUpButton(frame: NSRect(x: 0, y: 0, width: 108, height: 24), pullsDown: false)
 
     func makeToolbar() -> NSToolbar {
@@ -18,7 +18,7 @@ extension EditorWindowController: NSToolbarDelegate {
 
         let theme = Self.toolbarThemePopup
         theme.removeAllItems()
-        for t in DeckTemplates.themes() { theme.addItem(withTitle: t.title) }
+        for t in DeckTemplates.themes() { theme.addItem(withTitle: DeckTemplates.label(for: t)) }
         theme.target = self
         theme.action = #selector(toolbarThemeChanged)
 
@@ -130,7 +130,7 @@ extension EditorWindowController: NSToolbarDelegate {
         // popup contents when the discovered set changes.
         if Self.toolbarThemePopup.numberOfItems != list.count {
             Self.toolbarThemePopup.removeAllItems()
-            for t in list { Self.toolbarThemePopup.addItem(withTitle: t.title) }
+            for t in list { Self.toolbarThemePopup.addItem(withTitle: DeckTemplates.label(for: t)) }
         }
         let theme = currentThemeID()
         let tr = currentTransitionID()
