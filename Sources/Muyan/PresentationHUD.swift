@@ -98,7 +98,7 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         end.contentTintColor = .systemRed
         let buttonSpacer = NSView()
         buttonSpacer.setContentHuggingPriority(.init(1), for: .horizontal)
-        let buttons = NSStackView(views: [prev, buttonSpacer, end])
+        let buttons = NSStackView(views: [prev, next, buttonSpacer, end])
         buttons.orientation = .horizontal
 
         let stack = NSStackView(views: [title, statusRow, notes, nextTitle, nextBox, buttons])
@@ -116,8 +116,8 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
             statusRow.widthAnchor.constraint(equalTo: stack.widthAnchor),
             notes.widthAnchor.constraint(equalTo: stack.widthAnchor),
             notes.heightAnchor.constraint(equalToConstant: 150),
-            nextBox.widthAnchor.constraint(equalToConstant: 280),
-            nextBox.heightAnchor.constraint(equalToConstant: 158),
+            nextBox.widthAnchor.constraint(equalTo: stack.widthAnchor),
+            nextBox.heightAnchor.constraint(equalTo: nextBox.widthAnchor, multiplier: 9.0 / 16.0),
             nextView.leadingAnchor.constraint(equalTo: nextBox.leadingAnchor),
             nextView.trailingAnchor.constraint(equalTo: nextBox.trailingAnchor),
             nextView.topAnchor.constraint(equalTo: nextBox.topAnchor),

@@ -77,6 +77,7 @@
 | 演示 | 演讲布局：预览与控制台分栏不遮挡 | ✅ | previewW=931 + hudW=320 + 28 = paneW 1279 |
 | 演示 | 控制台高度 hug 内容 / 缩略图无页码 | ✅ | 备注 150pt、clean deck |
 | 演示 | 演讲中隐藏编辑工具栏 | ✅ | toolbar.isVisible=false → 恢复 |
+| 演示 | 控制台三按钮齐全 + 两框等宽 | ✅ | 上一页/下一页/结束；nextBox.width=stack.width |
 | 演示 | 工具栏图标+文字（可见性） | ✅ | displayMode=.iconAndLabel，AX 读出「结束演讲」 |
 | 预览 | Reveal 4.3.1 内嵌渲染，零 CDN | ✅ | SMOKE scripts 列表 |
 | 预览 | 光标跟随（编辑哪页显示哪页） | ✅ | cur 探针 3 场景 |
