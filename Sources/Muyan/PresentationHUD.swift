@@ -2,18 +2,18 @@ import AppKit
 import Foundation
 import WebKit
 
-/// Presentation console that lives INSIDE the editor window: a floating
-/// right-hand panel with editable notes, next-slide thumbnail, timer, page
-/// number and slide controls. The deck itself is the editor's own preview,
-/// so presenting needs no second window on the laptop.
+/// Presentation console that lives INSIDE the editor window as a real
+/// sidebar (not an overlay): the live preview keeps its own space, so what
+/// the presenter sees is exactly the slide. Contains a large status line,
+/// flexible notes editor, clean next-slide thumbnail and slide controls.
 @MainActor
-final class PresentationHUD: NSVisualEffectView, NSTextViewDelegate {
+final class PresentationHUD: NSView, NSTextFieldDelegate {
     var onPrev: (() -> Void)?
     var onNext: (() -> Void)?
     var onEnd: (() -> Void)?
     var onNoteChanged: ((_ note: String) -> Void)?
 
-    private let notes = NSTextView()
+    private let notes = NSTextField()
     private let nextView = PreviewWebView()
     private let pageLabel = NSTextField(labelWithString: "1/1")
     private let timerLabel = NSTextField(labelWithString: "00:00")
@@ -24,13 +24,11 @@ final class PresentationHUD: NSVisualEffectView, NSTextViewDelegate {
     private(set) var index = 0
     private var total = 1
 
-    init(width: CGFloat = 360) {
-        super.init(frame: NSRect(x: 0, y: 0, width: width, height: 600))
-        material = .hudWindow
-        blendingMode = .withinWindow
-        state = .active
+    init() {
+        super.init(frame: NSRect(x: 0, y: 0, width: 320, height: 700))
         wantsLayer = true
-        layer?.cornerRadius = 12
+        layer?.backgroundColor = NSColor.windowBackgroundColor.cgColor
+        layer?.cornerRadius = 10
         layer?.masksToBounds = true
         build()
     }
@@ -39,41 +37,39 @@ final class PresentationHUD: NSVisualEffectView, NSTextViewDelegate {
     required init?(coder: NSCoder) { fatalError() }
 
     private func build() {
-        let title = NSTextField(labelWithString: L10n.t("演讲控制 · 本机预览", "Presenter · on this screen"))
+        let title = NSTextField(labelWithString: L10n.t("演讲控制", "Presenter"))
         title.font = .systemFont(ofSize: 11, weight: .semibold)
         title.textColor = .secondaryLabelColor
 
-        notes.isRichText = false
-        notes.drawsBackground = false
+        pageLabel.font = .monospacedDigitSystemFont(ofSize: 22, weight: .semibold)
+        pageLabel.textColor = .labelColor
+        timerLabel.font = .monospacedDigitSystemFont(ofSize: 22, weight: .medium)
+        timerLabel.textColor = NSColor(red: 0.16, green: 0.68, blue: 0.45, alpha: 1)
+        let spacer = NSView()
+        spacer.setContentHuggingPriority(.init(1), for: .horizontal)
+        let statusRow = NSStackView(views: [pageLabel, spacer, timerLabel])
+        statusRow.orientation = .horizontal
+        statusRow.alignment = .firstBaseline
+
+        // Notes: the flexible region — it absorbs all leftover height.
+        // NSTextField (multiline, wrapping) is used instead of NSTextView:
+        // the text view never painted inside this panel on macOS 27.
+        notes.isEditable = true
+        notes.isSelectable = true
+        notes.isBezeled = true
+        notes.bezelStyle = .squareBezel
+        notes.drawsBackground = true
+        notes.backgroundColor = .textBackgroundColor
         notes.font = .systemFont(ofSize: 13)
-        notes.textContainerInset = NSSize(width: 4, height: 6)
-        notes.isVerticallyResizable = true
-        notes.isHorizontallyResizable = false
-        notes.textContainer?.widthTracksTextView = true
+        notes.textColor = .black
+        notes.usesSingleLineMode = false
+        notes.lineBreakMode = .byWordWrapping
+        notes.cell?.wraps = true
+        notes.cell?.isScrollable = false
+        notes.maximumNumberOfLines = 0
+        notes.placeholderString = L10n.t("本页无备注", "No notes on this slide")
         notes.delegate = self
-        notes.textColor = .labelColor
-        // Fixed-width writing column: the panel is 368 wide, 24 pt of
-        // padding, so the notes column is 344. Without pinning the width the
-        // text view's container grows past the scroll view and the text
-        // appears to be missing.
-        let notesWidth: CGFloat = 344
-        notes.minSize = NSSize(width: notesWidth, height: 190)
-        notes.maxSize = NSSize(width: notesWidth, height: CGFloat.greatestFiniteMagnitude)
-        notes.frame = NSRect(x: 0, y: 0, width: notesWidth, height: 190)
-        notes.isHorizontallyResizable = false
-        notes.textContainer?.containerSize = NSSize(width: notesWidth, height: CGFloat.greatestFiniteMagnitude)
-        notes.textContainer?.widthTracksTextView = true
-        let notesScroll = NSScrollView()
-        notesScroll.documentView = notes
-        notesScroll.hasVerticalScroller = true
-        notesScroll.drawsBackground = true
-        notesScroll.backgroundColor = .textBackgroundColor
-        notesScroll.borderType = .noBorder
-        notesScroll.wantsLayer = true
-        notesScroll.layer?.borderWidth = 1
-        notesScroll.layer?.borderColor = NSColor.separatorColor.cgColor
-        notesScroll.layer?.cornerRadius = 6
-        notesScroll.layer?.masksToBounds = true
+        notes.translatesAutoresizingMaskIntoConstraints = false
 
         let nextTitle = NSTextField(labelWithString: L10n.t("下一页", "Next slide"))
         nextTitle.font = .systemFont(ofSize: 11, weight: .semibold)
@@ -85,25 +81,27 @@ final class PresentationHUD: NSVisualEffectView, NSTextViewDelegate {
         nextBox.wantsLayer = true
         nextBox.layer?.borderWidth = 1
         nextBox.layer?.borderColor = NSColor.separatorColor.cgColor
+        nextBox.layer?.cornerRadius = 6
+        nextBox.layer?.masksToBounds = true
         nextBox.translatesAutoresizingMaskIntoConstraints = false
         nextBox.addSubview(nextView)
 
-        timerLabel.font = .monospacedDigitSystemFont(ofSize: 20, weight: .medium)
-        timerLabel.textColor = NSColor(red: 0.25, green: 0.8, blue: 0.55, alpha: 1)
-        pageLabel.font = .monospacedDigitSystemFont(ofSize: 12, weight: .regular)
-        pageLabel.textColor = .secondaryLabelColor
-        let status = NSStackView(views: [timerLabel, pageLabel])
-        status.orientation = .horizontal
-        status.spacing = 12
-
-        let prev = NSButton(title: L10n.t("上一页 ←", "← Prev"), target: self, action: #selector(prevTapped))
+        let prev = NSButton(title: L10n.t("← 上一页", "← Prev"), target: self, action: #selector(prevTapped))
+        prev.bezelStyle = .rounded
+        prev.controlSize = .large
         let next = NSButton(title: L10n.t("下一页 →", "Next →"), target: self, action: #selector(nextTapped))
+        next.bezelStyle = .rounded
+        next.controlSize = .large
         let end = NSButton(title: L10n.t("结束演讲", "End Talk"), target: self, action: #selector(endTapped))
-        let buttons = NSStackView(views: [prev, next, end])
+        end.bezelStyle = .rounded
+        end.controlSize = .large
+        end.contentTintColor = .systemRed
+        let buttonSpacer = NSView()
+        buttonSpacer.setContentHuggingPriority(.init(1), for: .horizontal)
+        let buttons = NSStackView(views: [prev, buttonSpacer, end])
         buttons.orientation = .horizontal
-        buttons.spacing = 8
 
-        let stack = NSStackView(views: [title, notesScroll, nextTitle, nextBox, status, buttons])
+        let stack = NSStackView(views: [title, statusRow, notes, nextTitle, nextBox, buttons])
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = 8
@@ -114,16 +112,21 @@ final class PresentationHUD: NSVisualEffectView, NSTextViewDelegate {
             stack.topAnchor.constraint(equalTo: topAnchor, constant: 12),
             stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 12),
             stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -12),
-            stack.bottomAnchor.constraint(lessThanOrEqualTo: bottomAnchor, constant: -12),
-            notesScroll.widthAnchor.constraint(equalTo: stack.widthAnchor),
-            notesScroll.heightAnchor.constraint(equalToConstant: 190),
-            nextBox.widthAnchor.constraint(equalToConstant: 320),
-            nextBox.heightAnchor.constraint(equalToConstant: 180),
+            stack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -12),
+            statusRow.widthAnchor.constraint(equalTo: stack.widthAnchor),
+            notes.widthAnchor.constraint(equalTo: stack.widthAnchor),
+            notes.heightAnchor.constraint(equalToConstant: 150),
+            nextBox.widthAnchor.constraint(equalToConstant: 280),
+            nextBox.heightAnchor.constraint(equalToConstant: 158),
             nextView.leadingAnchor.constraint(equalTo: nextBox.leadingAnchor),
             nextView.trailingAnchor.constraint(equalTo: nextBox.trailingAnchor),
             nextView.topAnchor.constraint(equalTo: nextBox.topAnchor),
             nextView.bottomAnchor.constraint(equalTo: nextBox.bottomAnchor),
+            buttons.widthAnchor.constraint(equalTo: stack.widthAnchor),
+
         ])
+        // Panel hugs its content; no dead space at the bottom.
+        heightAnchor.constraint(equalTo: stack.heightAnchor, constant: 24).isActive = true
     }
 
     // MARK: - state
@@ -133,14 +136,17 @@ final class PresentationHUD: NSVisualEffectView, NSTextViewDelegate {
         total = max(1, deck.slides.count)
         pageLabel.stringValue = "\(min(index + 1, total))/\(total)"
         if forceNotes || window?.firstResponder !== notes {
-            notes.string = deck.slides.indices.contains(index)
+            let text = deck.slides.indices.contains(index)
                 ? deck.slides[index].notes.joined(separator: "\n") : ""
+            let attributes: [NSAttributedString.Key: Any] = [:]
+            _ = attributes
+            notes.stringValue = text
         }
         let target = min(index + 1, total - 1)
         if deckLoaded {
             nextView.goToSlide(target)
         } else {
-            nextView.push(deck: deck, jumpTo: target)
+            nextView.push(deck: deck, jumpTo: target, clean: true)
             deckLoaded = true
         }
     }
@@ -165,13 +171,12 @@ final class PresentationHUD: NSVisualEffectView, NSTextViewDelegate {
     func focusNotes() { window?.makeFirstResponder(notes) }
 
     func debugNotesInfo() -> String {
-        let scroll = notes.enclosingScrollView
-        return "notesLen=\(notes.string.count) notesW=\(Int(notes.frame.width)) scrollW=\(Int(scroll?.frame.width ?? -1)) hudW=\(Int(frame.width)) hudH=\(Int(frame.height))"
+        return "notesLen=\(notes.stringValue.count) notesFrame=\(notes.frame) inWindow=\(notes.convert(notes.bounds, to: nil)) hiddenAncestor=\(notes.isHiddenOrHasHiddenAncestor)"
     }
 
     func debugSetNote(_ text: String) {
-        notes.string = text
-        textDidChange(Notification(name: NSText.didChangeNotification, object: notes))
+        notes.stringValue = text
+        controlTextDidChange(Notification(name: NSControl.textDidChangeNotification, object: notes))
     }
 
     // MARK: - actions
@@ -180,10 +185,10 @@ final class PresentationHUD: NSVisualEffectView, NSTextViewDelegate {
     @objc private func nextTapped() { onNext?() }
     @objc private func endTapped() { onEnd?() }
 
-    func textDidChange(_ notification: Notification) {
-        guard (notification.object as? NSTextView) === notes else { return }
+    func controlTextDidChange(_ notification: Notification) {
+        guard (notification.object as? NSTextField) === notes else { return }
         noteTask?.cancel()
-        let text = notes.string
+        let text = notes.stringValue
         noteTask = Task { [weak self] in
             try? await Task.sleep(nanoseconds: 400_000_000)
             guard !Task.isCancelled, self != nil else { return }

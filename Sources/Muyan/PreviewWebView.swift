@@ -6,7 +6,7 @@ import WebKit
 /// pushes re-renders through `Muyan.load` (current index preserved).
 final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHandler {
     private var pageReady = false
-    private var pendingDeck: (deck: MarkdownDeck, jumpTo: Int?, demo: Bool)?
+    private var pendingDeck: (deck: MarkdownDeck, jumpTo: Int?, demo: Bool, clean: Bool)?
     private var configured = false
     /// Fired on Reveal `slidechanged` (h, v) — three-window sync source.
     var onSlideChanged: ((Int, Int) -> Void)?
@@ -55,14 +55,14 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
     }
 
     /// Push a freshly parsed deck; keeps the current slide index.
-    func push(deck: MarkdownDeck, jumpTo: Int? = nil, demo: Bool = false) {
+    func push(deck: MarkdownDeck, jumpTo: Int? = nil, demo: Bool = false, clean: Bool = false) {
         if pageReady {
-            evaluateJavaScript(RevealJSBridge.loadCall(deck: deck, jumpTo: jumpTo, demo: demo)) { [weak self] _, err in
+            evaluateJavaScript(RevealJSBridge.loadCall(deck: deck, jumpTo: jumpTo, demo: demo, clean: clean)) { [weak self] _, err in
                 if let err { NSLog("Muyan: push JS error: \(err)") }
                 _ = self
             }
         } else {
-            pendingDeck = (deck, jumpTo, demo)
+            pendingDeck = (deck, jumpTo, demo, clean)
         }
     }
 
@@ -103,7 +103,7 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
         pageReady = true
         if let pending = pendingDeck {
             pendingDeck = nil
-            push(deck: pending.deck, jumpTo: pending.jumpTo, demo: pending.demo)
+            push(deck: pending.deck, jumpTo: pending.jumpTo, demo: pending.demo, clean: pending.clean)
         }
     }
 }

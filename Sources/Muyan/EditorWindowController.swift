@@ -36,6 +36,9 @@ final class EditorWindowController: NSWindowController {
     private var suppressPreviewSync = false
     private var savedSplitX: CGFloat = 576
     private var savedOutlineVisible = true
+    private var previewPane: NSView?
+    private var previewTrailing: NSLayoutConstraint?
+    private var hudPaneConstraints: [NSLayoutConstraint] = []
     /// Guards the toolbar popups while we programmatically sync them.
     var isSyncingToolbar = false
     private var autosaveTask: Task<Void, Never>?
@@ -147,13 +150,16 @@ final class EditorWindowController: NSWindowController {
         ])
 
         let right = NSView()
+        previewPane = right
         preview.translatesAutoresizingMaskIntoConstraints = false
         right.addSubview(preview)
+        let trailing = preview.trailingAnchor.constraint(equalTo: right.trailingAnchor)
+        previewTrailing = trailing
         NSLayoutConstraint.activate([
             preview.topAnchor.constraint(equalTo: right.topAnchor),
             preview.bottomAnchor.constraint(equalTo: right.bottomAnchor),
             preview.leadingAnchor.constraint(equalTo: right.leadingAnchor),
-            preview.trailingAnchor.constraint(equalTo: right.trailingAnchor),
+            trailing,
         ])
         preview.configure()
         preview.onSourceClick = { [weak self] line, _, slide in
@@ -448,18 +454,22 @@ final class EditorWindowController: NSWindowController {
             outlineWidth?.constant = 0
         }
 
-        if hud == nil, let host = preview.superview {
-            // Host the HUD inside the preview pane: NSSplitView lays out its
-            // own panes directly, so a subview added to the split view gets
-            // stretched and its constraints are ignored.
+        if hud == nil, let host = previewPane {
             let panel = PresentationHUD()
             panel.translatesAutoresizingMaskIntoConstraints = false
             host.addSubview(panel, positioned: .above, relativeTo: nil)
-            NSLayoutConstraint.activate([
+            let paneConstraints = [
                 panel.trailingAnchor.constraint(equalTo: host.trailingAnchor, constant: -16),
                 panel.topAnchor.constraint(equalTo: host.topAnchor, constant: 16),
-                panel.bottomAnchor.constraint(equalTo: host.bottomAnchor, constant: -16),
-                panel.widthAnchor.constraint(equalToConstant: 368),
+                panel.bottomAnchor.constraint(lessThanOrEqualTo: host.bottomAnchor, constant: -16),
+                panel.widthAnchor.constraint(equalToConstant: 320),
+            ]
+            NSLayoutConstraint.activate(paneConstraints)
+            hudPaneConstraints = paneConstraints
+            // Preview keeps its own space — the HUD must never cover it.
+            previewTrailing?.isActive = false
+            NSLayoutConstraint.activate([
+                preview.trailingAnchor.constraint(equalTo: panel.leadingAnchor, constant: -12),
             ])
             panel.onPrev = { [weak self] in
                 self?.preview.evaluateJavaScript("Reveal.prev()", completionHandler: nil)
@@ -476,6 +486,9 @@ final class EditorWindowController: NSWindowController {
         }
         hud?.isHidden = false
         sv.setPosition(0, ofDividerAt: 0)
+        window?.toolbar?.isVisible = false
+        // One page number only: the HUD owns it while presenting.
+        preview.evaluateJavaScript("Reveal.configure({slideNumber:false})", completionHandler: nil)
         let index = currentCursorSlideIndex()
         updateHUD(index: index, forceNotes: true)
         hud?.startTimer()
@@ -487,6 +500,10 @@ final class EditorWindowController: NSWindowController {
         presentationMode = false
         hud?.isHidden = true
         hud?.stopTimer()
+        NSLayoutConstraint.deactivate(hudPaneConstraints)
+        hudPaneConstraints = []
+        previewTrailing?.isActive = true
+        window?.toolbar?.isVisible = true
         splitView.setPosition(savedSplitX, ofDividerAt: 0)
         if savedOutlineVisible {
             outlineVisible = true
@@ -508,7 +525,7 @@ final class EditorWindowController: NSWindowController {
     }
 
     func debugHUDInfo() -> String {
-        "hud=\(hud != nil && hud?.isHidden == false) splitX=\(Int(splitView.subviews.first?.frame.width ?? -1)) page=\(hud.map { "\($0.index + 1)" } ?? "-") mode=\(presentationMode)"
+        "hud=\(hud != nil && hud?.isHidden == false) splitX=\(Int(splitView.subviews.first?.frame.width ?? -1)) page=\(hud.map { "\($0.index + 1)" } ?? "-") mode=\(presentationMode) previewW=\(Int(preview.frame.width)) hudW=\(Int(hud?.frame.width ?? -1)) paneW=\(Int(previewPane?.frame.width ?? -1))"
     }
 
     /// Replace the buffer without losing the caret or the running slide —

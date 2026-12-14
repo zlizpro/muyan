@@ -213,7 +213,7 @@ enum RevealJSBridge {
 
     /// `window.Muyan.load(slides, config)` — JSON payloads are escaped
     /// for embedding in a single-quoted JS string literal.
-    static func loadCall(deck: MarkdownDeck, jumpTo: Int? = nil, demo: Bool = false) -> String {
+    static func loadCall(deck: MarkdownDeck, jumpTo: Int? = nil, demo: Bool = false, clean: Bool = false) -> String {
         guard let slidesJSON = try? JSONEncoder().encode(deck.slides),
               let configJSON = try? JSONEncoder().encode(deck.config) else {
             return ""
@@ -226,7 +226,9 @@ enum RevealJSBridge {
         (function(){
           const s = '\(escapeJS(s))';
           const c = '\(escapeJS(c))';
-          window.Muyan.load(JSON.parse(s), JSON.parse(c), \(target), \(demoArg));
+          const cfg = \(clean ? "{controls:false,progress:false,slideNumber:false,keyboard:false}" : "null");
+          const base = JSON.parse(c);
+          window.Muyan.load(JSON.parse(s), cfg ? Object.assign({}, base, cfg) : base, \(target), \(demoArg));
         })();
         """
     }
