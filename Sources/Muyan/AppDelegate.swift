@@ -100,6 +100,41 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
 
+        if ProcessInfo.processInfo.environment["SD_SMOKE_SAVECHECK"] == "1" {
+            UserDefaults.standard.removeObject(forKey: "muyan.presentationIntegrated")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) {
+                MainActor.assumeIsolated { AppModel.shared.startPresentation() }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.6) {
+                MainActor.assumeIsolated { AppModel.shared.editorWindow?.debugMovePreview(to: 1) }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
+                MainActor.assumeIsolated { AppModel.shared.editorWindow?.debugOpenSlidePanel() }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.6) {
+                MainActor.assumeIsolated {
+                    AppModel.shared.editorWindow?.debugSlidePanelAppend("\n\nDISK-SAVE-CHECK")
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5.8) {
+                MainActor.assumeIsolated {
+                    let path = AppModel.shared.document?.fileURL.path ?? ""
+                    let disk = (try? String(contentsOfFile: path, encoding: .utf8)) ?? ""
+                    print("DISK_SAVE: inFile=\(disk.contains("DISK-SAVE-CHECK")) path=\(path)")
+                    AppModel.shared.editorWindow?.debugCloseSlidePanel()
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 7.0) {
+                MainActor.assumeIsolated {
+                    let path = AppModel.shared.document?.fileURL.path ?? ""
+                    let disk = (try? String(contentsOfFile: path, encoding: .utf8)) ?? ""
+                    print("DISK_SAVE_AFTER_CLOSE: inFile=\(disk.contains("DISK-SAVE-CHECK"))")
+                    fflush(stdout)
+                    exit(0)
+                }
+            }
+        }
+
         if ProcessInfo.processInfo.environment["SD_SMOKE_EDITSLIDE"] == "1" {
             UserDefaults.standard.removeObject(forKey: "muyan.presentationIntegrated")
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) {

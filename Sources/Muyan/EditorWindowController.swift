@@ -626,6 +626,9 @@ final class EditorWindowController: NSWindowController {
             // stays on the page that was being edited.
             self.jumpOverride = pin
             self.renderToPreview()
+            if SettingsStore.autosave, self.isDirty {
+                self.save()
+            }
             AppModel.shared.presenterMoved(to: pin)
             self.window?.makeFirstResponder(self.preview)
         }
@@ -640,10 +643,21 @@ final class EditorWindowController: NSWindowController {
         guard updated != textView.string else { return }
         if slideEditFreeze {
             // Silent buffer update: no re-render, no scroll jump; the deck is
-            // refreshed once when the editor closes.
+            // refreshed once when the editor closes. Programmatic .string
+            // assignment does not fire onChange, so autosave must be
+            // scheduled explicitly or the edit never reaches disk.
             textView.string = updated
             AppModel.shared.document?.text = updated
             isDirty = true
+            updateStatusBar()
+            autosaveTask?.cancel()
+            if SettingsStore.autosave {
+                autosaveTask = Task { [weak self] in
+                    try? await Task.sleep(nanoseconds: 1_500_000_000)
+                    guard !Task.isCancelled else { return }
+                    self?.save()
+                }
+            }
             updateHUD(index: index, forceNotes: false)
             return
         }
