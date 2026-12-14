@@ -50,6 +50,8 @@ enum RevealJSBridge {
           current: [0, 0],
           total: 0,
           jumpTo: null,
+          demoNext: false,
+          demoRan: false,
 
           // Offline defaults: KaTeX from the vendored copy (the math
           // plugin otherwise pulls MathJax from jsDelivr — violates the
@@ -70,8 +72,9 @@ enum RevealJSBridge {
             }
           },
 
-          load(slides, config, jumpTo) {
+          load(slides, config, jumpTo, demo) {
             if (jumpTo != null) this.jumpTo = jumpTo;
+            this.demoNext = (demo === true);
             const deck = document.getElementById('slides');
             deck.innerHTML = '';
             const theme = document.getElementById('sd-theme');
@@ -142,6 +145,19 @@ enum RevealJSBridge {
               }
               const ind = Reveal.getIndices();
               this.current = [ind.h || 0, ind.v || 0];
+              // Transition picker feedback: flip to a neighbour and back so
+              // the new animation is actually seen (transitions only play
+              // on slide changes).
+              if (this.demoNext) {
+                this.demoNext = false;
+                this.demoRan = true;
+                const base = (target != null && target < slides.length) ? target : 0;
+                const other = (base + 1 < slides.length) ? base + 1 : Math.max(0, base - 1);
+                if (other !== base) {
+                  setTimeout(() => { try { Reveal.slide(other, 0); } catch (e) {} }, 420);
+                  setTimeout(() => { try { Reveal.slide(base, 0); } catch (e) {} }, 1250);
+                }
+              }
               this._pluginNodes = Array.from(document.scripts)
                 .filter((n) => !beforeScripts.has(n))
                 .concat(Array.from(document.head.querySelectorAll('link'))
@@ -157,7 +173,7 @@ enum RevealJSBridge {
 
     /// `window.Muyan.load(slides, config)` — JSON payloads are escaped
     /// for embedding in a single-quoted JS string literal.
-    static func loadCall(deck: MarkdownDeck, jumpTo: Int? = nil) -> String {
+    static func loadCall(deck: MarkdownDeck, jumpTo: Int? = nil, demo: Bool = false) -> String {
         guard let slidesJSON = try? JSONEncoder().encode(deck.slides),
               let configJSON = try? JSONEncoder().encode(deck.config) else {
             return ""
@@ -165,11 +181,12 @@ enum RevealJSBridge {
         let s = String(decoding: slidesJSON, as: UTF8.self)
         let c = String(decoding: configJSON, as: UTF8.self)
         let target = jumpTo.map(String.init) ?? "null"
+        let demoArg = demo ? "true" : "false"
         return """
         (function(){
           const s = '\(escapeJS(s))';
           const c = '\(escapeJS(c))';
-          window.Muyan.load(JSON.parse(s), JSON.parse(c), \(target));
+          window.Muyan.load(JSON.parse(s), JSON.parse(c), \(target), \(demoArg));
         })();
         """
     }

@@ -15,6 +15,8 @@ final class EditorWindowController: NSWindowController {
     private var selectionTask: Task<Void, Never>?
     private var previewSlideIndex = 0
     private var jumpOverride: Int?
+    /// Set when a transition change should self-demonstrate on next render.
+    private var demoNextRender = false
     /// Guards the toolbar popups while we programmatically sync them.
     var isSyncingToolbar = false
     private var autosaveTask: Task<Void, Never>?
@@ -151,8 +153,10 @@ final class EditorWindowController: NSWindowController {
         // jumpOverride wins once (theme switch keeps the current page).
         let idx = jumpOverride ?? currentCursorSlideIndex()
         jumpOverride = nil
+        let demo = demoNextRender
+        demoNextRender = false
         previewSlideIndex = idx
-        preview.push(deck: deck, jumpTo: idx)
+        preview.push(deck: deck, jumpTo: idx, demo: demo)
     }
 
     /// Slide index under the caret, clamped to the rendered deck.
@@ -189,6 +193,9 @@ final class EditorWindowController: NSWindowController {
     /// Apply theme/transition to the open document — frontmatter only,
     /// body untouched. Reuses the normal edit pipeline (undo, autosave).
     func applyTheme(theme: String, transition: String) {
+        // Only a *changed* transition gets the flip demo; a theme swap is
+        // already visible and shouldn't animate away what you're looking at.
+        demoNextRender = (transition != currentTransitionID())
         let newText = MarkdownPipeline.updateFrontmatter(
             in: textView.string,
             updates: ["theme": theme, "transition": transition])
@@ -386,6 +393,8 @@ extension EditorWindowController {
               sdTotal: (window.Muyan ? window.Muyan.total : -1),
               cur: (window.Muyan && window.Muyan.current) ? window.Muyan.current[0] : -1,
               idx: (window.Reveal && Reveal.getIndices) ? Reveal.getIndices().h : -2,
+              tr: (window.Reveal && Reveal.getConfig) ? Reveal.getConfig().transition : 'none2',
+              demo: (window.Muyan && window.Muyan.demoRan) ? true : false,
               h1: (document.querySelector('section h1, section h2, h1, h2')||{}).textContent || '',
               bodyLen: document.body ? document.body.innerHTML.length : -1,
               scripts: Array.from(document.scripts).map(function(s){return s.src || 'inline';}),

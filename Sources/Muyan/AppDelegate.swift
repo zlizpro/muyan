@@ -37,6 +37,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
 
+        if let idxStr = ProcessInfo.processInfo.environment["SD_SMOKE_TRANSITION"], let idx = Int(idxStr) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+                MainActor.assumeIsolated {
+                    let popup = EditorWindowController.toolbarTransitionPopup
+                    popup.selectItem(at: idx)
+                    AppModel.shared.editorWindow?.toolbarTransitionChanged()
+                }
+            }
+        }
+
         if let idxStr = ProcessInfo.processInfo.environment["SD_SMOKE_TOOLBAR"], let idx = Int(idxStr) {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
                 MainActor.assumeIsolated {

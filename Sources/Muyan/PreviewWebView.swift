@@ -6,7 +6,7 @@ import WebKit
 /// pushes re-renders through `Muyan.load` (current index preserved).
 final class PreviewWebView: WKWebView, WKNavigationDelegate {
     private var pageReady = false
-    private var pendingDeck: (deck: MarkdownDeck, jumpTo: Int?)?
+    private var pendingDeck: (deck: MarkdownDeck, jumpTo: Int?, demo: Bool)?
     private var configured = false
 
     convenience init() {
@@ -43,14 +43,14 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate {
     }
 
     /// Push a freshly parsed deck; keeps the current slide index.
-    func push(deck: MarkdownDeck, jumpTo: Int? = nil) {
+    func push(deck: MarkdownDeck, jumpTo: Int? = nil, demo: Bool = false) {
         if pageReady {
-            evaluateJavaScript(RevealJSBridge.loadCall(deck: deck, jumpTo: jumpTo)) { [weak self] _, err in
+            evaluateJavaScript(RevealJSBridge.loadCall(deck: deck, jumpTo: jumpTo, demo: demo)) { [weak self] _, err in
                 if let err { NSLog("Muyan: push JS error: \(err)") }
                 _ = self
             }
         } else {
-            pendingDeck = (deck, jumpTo)
+            pendingDeck = (deck, jumpTo, demo)
         }
     }
 
@@ -73,7 +73,7 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate {
         pageReady = true
         if let pending = pendingDeck {
             pendingDeck = nil
-            push(deck: pending.deck, jumpTo: pending.jumpTo)
+            push(deck: pending.deck, jumpTo: pending.jumpTo, demo: pending.demo)
         }
     }
 }
