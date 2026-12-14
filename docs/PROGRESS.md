@@ -90,6 +90,7 @@
 | 演示 | 关闭编辑不再闪第 1 页 | ✅ | 重建期隐藏 + transition:none，落页后恢复并显示 |
 | 演示 | 非首页开讲时观众窗对齐 | ✅ | startPresentation 即 goTo(当前页) |
 | 演示 | 编辑本页内容写入磁盘 | ✅ | DISK_SAVE inFile=true（2s 内），关闭后仍 true |
+| 演示 | 反复开始/结束演讲布局稳定 | ✅ | 第二轮 CYCLE2_ON hud=true、931+320 |
 | 演示 | 重渲染后不跳回第 1 页 | ✅ | 0.8s 事件抑制窗，hudPage=2 |
 | 演示 | 工具栏图标+文字（可见性） | ✅ | displayMode=.iconAndLabel，AX 读出「结束演讲」 |
 | 预览 | Reveal 4.3.1 内嵌渲染，零 CDN | ✅ | SMOKE scripts 列表 |

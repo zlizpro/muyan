@@ -43,6 +43,7 @@ final class EditorWindowController: NSWindowController {
     private var previewPane: NSView?
     private var previewTrailing: NSLayoutConstraint?
     private var hudPaneConstraints: [NSLayoutConstraint] = []
+    private var previewToHUDRight: NSLayoutConstraint?
     private var quickContainer: NSView?
     private let quickTextView = NSTextView()
     private var quickTask: Task<Void, Never>?
@@ -497,19 +498,6 @@ final class EditorWindowController: NSWindowController {
             let panel = PresentationHUD()
             panel.translatesAutoresizingMaskIntoConstraints = false
             host.addSubview(panel, positioned: .above, relativeTo: nil)
-            let paneConstraints = [
-                panel.trailingAnchor.constraint(equalTo: host.trailingAnchor, constant: -16),
-                panel.topAnchor.constraint(equalTo: host.topAnchor, constant: 16),
-                panel.bottomAnchor.constraint(lessThanOrEqualTo: host.bottomAnchor, constant: -16),
-                panel.widthAnchor.constraint(equalToConstant: 320),
-            ]
-            NSLayoutConstraint.activate(paneConstraints)
-            hudPaneConstraints = paneConstraints
-            // Preview keeps its own space — the HUD must never cover it.
-            previewTrailing?.isActive = false
-            NSLayoutConstraint.activate([
-                preview.trailingAnchor.constraint(equalTo: panel.leadingAnchor, constant: -12),
-            ])
             panel.onPrev = { [weak self] in
                 self?.preview.evaluateJavaScript("Reveal.prev()", completionHandler: nil)
             }
@@ -526,6 +514,24 @@ final class EditorWindowController: NSWindowController {
             }
             panel.onEditAll = { [weak self] in self?.showQuickEdit(scope: .full) }
             hud = panel
+        }
+        // (Re)establish the split on EVERY entry: exit tears these down, so a
+        // second presentation would otherwise show a zero-sized HUD.
+        if let host = previewPane, let panel = hud {
+            if hudPaneConstraints.isEmpty {
+                hudPaneConstraints = [
+                    panel.trailingAnchor.constraint(equalTo: host.trailingAnchor, constant: -16),
+                    panel.topAnchor.constraint(equalTo: host.topAnchor, constant: 16),
+                    panel.bottomAnchor.constraint(lessThanOrEqualTo: host.bottomAnchor, constant: -16),
+                    panel.widthAnchor.constraint(equalToConstant: 320),
+                ]
+            }
+            NSLayoutConstraint.activate(hudPaneConstraints)
+            if previewToHUDRight == nil {
+                previewToHUDRight = preview.trailingAnchor.constraint(equalTo: panel.leadingAnchor, constant: -12)
+            }
+            previewTrailing?.isActive = false
+            previewToHUDRight?.isActive = true
         }
         hud?.isHidden = false
         sv.setPosition(0, ofDividerAt: 0)
@@ -544,7 +550,7 @@ final class EditorWindowController: NSWindowController {
         hud?.isHidden = true
         hud?.stopTimer()
         NSLayoutConstraint.deactivate(hudPaneConstraints)
-        hudPaneConstraints = []
+        previewToHUDRight?.isActive = false
         previewTrailing?.isActive = true
         window?.toolbar?.isVisible = true
         splitView.setPosition(savedSplitX, ofDividerAt: 0)

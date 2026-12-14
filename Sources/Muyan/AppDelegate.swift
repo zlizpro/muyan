@@ -100,6 +100,39 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
 
+        if ProcessInfo.processInfo.environment["SD_SMOKE_RESTART"] == "1" {
+            UserDefaults.standard.removeObject(forKey: "muyan.presentationIntegrated")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+                MainActor.assumeIsolated { AppModel.shared.startPresentation() }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.6) {
+                MainActor.assumeIsolated {
+                    print("CYCLE1_ON: \(AppModel.shared.editorWindow?.debugHUDInfo() ?? "-")")
+                    AppModel.shared.endPresentation()
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4.0) {
+                MainActor.assumeIsolated {
+                    print("CYCLE1_OFF: \(AppModel.shared.editorWindow?.debugHUDInfo() ?? "-")")
+                    AppModel.shared.startPresentation()
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5.6) {
+                MainActor.assumeIsolated {
+                    let toolbar = AppModel.shared.editorWindow?.window?.toolbar?.isVisible ?? true
+                    print("CYCLE2_ON: \(AppModel.shared.editorWindow?.debugHUDInfo() ?? "-") toolbarVisible=\(toolbar)")
+                    AppModel.shared.endPresentation()
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 7.0) {
+                MainActor.assumeIsolated {
+                    print("CYCLE2_OFF: \(AppModel.shared.editorWindow?.debugHUDInfo() ?? "-")")
+                    fflush(stdout)
+                    exit(0)
+                }
+            }
+        }
+
         if ProcessInfo.processInfo.environment["SD_SMOKE_SAVECHECK"] == "1" {
             UserDefaults.standard.removeObject(forKey: "muyan.presentationIntegrated")
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) {
