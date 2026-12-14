@@ -1141,6 +1141,26 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         if let m = suppressedMode { suppressedMode = nil; setEditorMode(m, persist: false) }
     }
 
+    /// Presenter follows the deck: put the editor caret (and scroll) on the
+    /// source of the slide now on screen. No preview sync, no focus steal.
+    private func moveEditorCaret(toSlide index: Int) {
+        guard let offset = MarkdownPipeline.slideStartOffset(index, in: textView.string) else { return }
+        let length = (textView.string as NSString).length
+        guard offset <= length else { return }
+        suppressPreviewSync = true
+        textView.setSelectedRange(NSRange(location: offset, length: 0))
+        textView.scrollRangeToVisible(NSRange(location: offset, length: 1))
+        suppressPreviewSync = false
+        updateStatusBar()
+    }
+
+    func debugCaretInfo() -> String {
+        let offset = textView.selectedRange().location
+        let line = MarkdownEditing.lineNumber(at: offset, in: textView.string)
+        let slide = MarkdownPipeline.slideIndex(forUTF16Offset: offset, in: textView.string)
+        return "caretLine=\(line) caretSlide=\(slide) outlineRow=\(outlineTable?.selectedRow ?? -1)"
+    }
+
     private func previewSlideChanged(_ index: Int) {
         // Frozen while the page editor is open: the deck waits on the edited
         // slide instead of following stray reload events.
@@ -1148,6 +1168,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
               !suppressPreviewSync, Date() >= ignoreSlideEventsUntil else { return }
         updateHUD(index: index, forceNotes: false)
         updatePreviewInfo(page: index + 1)
+        moveEditorCaret(toSlide: index)
+        selectOutlineRow(index)
         AppModel.shared.presenterMoved(to: index)
     }
 

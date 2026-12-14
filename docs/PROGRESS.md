@@ -112,6 +112,7 @@
 | UI | 白天 / 黑夜模式（跟随系统） | ✅ | APPEARANCE light→aqua / dark→darkAqua |
 | 设置 | 外观模式置顶于通用页 | ✅ | 跟随系统/白天/黑夜，持久化 |
 | UI | 顶栏按钮加大 | ✅ | Present 122×34、✦ 34×34、模式段 58×30 |
+| 演示 | 翻页联动编辑器光标 + 提纲选中 | ✅ | CARET_SYNC slide3→line39、slide1→line15 |
 | UI | 白天模式硬编码黑块 | ✅ 已修 | 顶栏/面包屑/胶囊/舞台自适应 |
 | UI | HUD 面板 cgColor 快照（深色发白） | ✅ 已修 | viewDidChangeEffectiveAppearance 重算 |
 | UI | P2 渲染缩略图/语法分色细化 | ⬜ 待定 | 需离屏渲染与视觉确认，按反馈决定 |
