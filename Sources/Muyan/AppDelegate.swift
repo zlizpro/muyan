@@ -114,12 +114,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
 
-        if ProcessInfo.processInfo.environment["SD_SMOKE_LIBRARY_PAUSE"] == "1" {
-            UserDefaults.standard.set(URL(fileURLWithPath: "sample").path, forKey: "muyan.libraryRoot")
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
-                MainActor.assumeIsolated { AppModel.shared.showLibrary() }
-            }
-        }
 
         if ProcessInfo.processInfo.environment["SD_SMOKE_SIDEBAR_PAUSE"] == "1" {
             UserDefaults.standard.set(URL(fileURLWithPath: "sample").path, forKey: "muyan.libraryRoot")
@@ -221,19 +215,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
 
-        if ProcessInfo.processInfo.environment["SD_SMOKE_LIBRARY"] == "1" {
-            UserDefaults.standard.set(URL(fileURLWithPath: "sample").path, forKey: "muyan.libraryRoot")
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
-                MainActor.assumeIsolated { AppModel.shared.showLibrary() }
-            }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) {
-                MainActor.assumeIsolated {
-                    print("LIBRARY: \(AppModel.shared.libraryWindow?.debugInfo() ?? "-") visible=\(AppModel.shared.libraryWindow?.window?.isVisible ?? false)")
-                    fflush(stdout)
-                    exit(0)
-                }
-            }
-        }
 
         if ProcessInfo.processInfo.environment["SD_SMOKE_RECENTS"] == "1" {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {

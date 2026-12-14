@@ -51,7 +51,6 @@ final class AppModel {
     var audienceWindow: AudienceWindowController?
     var welcomeWindow: WelcomeWindowController?
     var presenterWindow: PresenterWindowController?
-    var libraryWindow: LibraryWindowController?
 
     // MARK: - open / save
 
@@ -464,7 +463,7 @@ final class AppModel {
     func settingsDebugSelectLibraryTab() { settingsWindow?.debugSelectLibraryTab() }
     func settingsDebugLibraryPath() -> String { settingsWindow?.debugLibraryPath() ?? "nil" }
 
-    func chooseLibraryRoot(reveal: Bool = false) {
+    func chooseLibraryRoot() {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
@@ -473,8 +472,6 @@ final class AppModel {
         panel.directoryURL = libraryRootURL()
         guard panel.runModal() == .OK, let url = panel.url else { return }
         setLibraryRoot(url)
-        libraryWindow?.reloadRoot()
-        if reveal { showLibrary() }
     }
 
     /// Where a newly created deck should be saved by default.
@@ -493,13 +490,6 @@ final class AppModel {
         if alert.runModal() == .alertFirstButtonReturn {
             setLibraryRoot(url.deletingLastPathComponent())
         }
-    }
-
-    func showLibrary() {
-        if libraryWindow == nil { libraryWindow = LibraryWindowController() }
-        libraryWindow?.showWindow(nil)
-        libraryWindow?.window?.makeKeyAndOrderFront(nil)
-        NSApp.activate(ignoringOtherApps: true)
     }
 
     func showWelcome() {
