@@ -36,6 +36,48 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
 
+        if ProcessInfo.processInfo.environment["SD_SMOKE_EDITORPLUS"] == "1" {
+            SettingsStore.spellCheck = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+                MainActor.assumeIsolated {
+                    AppModel.shared.editorWindow?.applyEditorSettings()
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
+                MainActor.assumeIsolated {
+                    print("SPELL: " + (AppModel.shared.editorWindow?.debugSpellState() ?? "nil"))
+                    let before = AppModel.shared.editorWindow?.debugOutlineTitles() ?? ""
+                    AppModel.shared.editorWindow?.debugDragMove(from: 0, to: 2)
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                        MainActor.assumeIsolated {
+                            let after = AppModel.shared.editorWindow?.debugOutlineTitles() ?? ""
+                            print("REORDER before=[\(before)] after=[\(after)]")
+                            SettingsStore.spellCheck = false
+                            fflush(stdout)
+                            exit(0)
+                        }
+                    }
+                }
+            }
+        }
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_CLEAN"] == "1" {
+            SettingsStore.cleanOnSave = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) {
+                MainActor.assumeIsolated { AppModel.shared.save() }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.4) {
+                MainActor.assumeIsolated {
+                    let path = AppModel.shared.document?.fileURL.path ?? ""
+                    let body = (try? String(contentsOfFile: path, encoding: .utf8)) ?? ""
+                    print("CLEAN_SAVE: trailingSpace=\(body.contains("  \n")) blankRun=\(body.contains("\n\n\n")) endsNL=\(body.hasSuffix("\n")) path=\(path)")
+                    SettingsStore.cleanOnSave = false
+                    fflush(stdout)
+                    exit(0)
+                }
+            }
+        }
+
         if ProcessInfo.processInfo.environment["SD_SMOKE_EXAMPLE"] == "1" {
             UserDefaults.standard.set(true, forKey: "muyan.didOnboard")
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
@@ -52,6 +94,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
 
+        AppModel.shared.editorWindow?.applyEditorSettings()
         AppModel.shared.showWelcomeIfNeeded()
 
         if ProcessInfo.processInfo.environment["SD_SMOKE_LOOP"] == "1" {
@@ -398,6 +441,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         editMenu.addItem(withTitle: L10n.t("全选", "Select All"), action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
 
         editMenu.addItem(.separator())
+        let completeItem = editMenu.addItem(withTitle: L10n.t("补全 frontmatter（⌥Esc）", "Complete Frontmatter (⌥Esc)"), action: #selector(completeAction), keyEquivalent: "\u{1b}")
+        completeItem.keyEquivalentModifierMask = [.option]
+        completeItem.target = self
+        let spellItem = editMenu.addItem(withTitle: L10n.t("拼写检查", "Spell Checking"), action: #selector(toggleSpellAction), keyEquivalent: "")
+        spellItem.target = self
         let boldItem = editMenu.addItem(withTitle: L10n.t("加粗", "Bold"), action: #selector(boldAction), keyEquivalent: "b")
         boldItem.target = self
         let italicItem = editMenu.addItem(withTitle: L10n.t("斜体", "Italic"), action: #selector(italicAction), keyEquivalent: "i")
@@ -477,6 +525,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     // Editing forwards (menu → editor window)
+    @objc func completeAction() { AppModel.shared.editorWindow?.startCompletion() }
+    @objc func toggleSpellAction() {
+        SettingsStore.spellCheck.toggle()
+        AppModel.shared.editorWindow?.applyEditorSettings()
+    }
     @objc func boldAction() { AppModel.shared.editorWindow?.boldSelection() }
     @objc func italicAction() { AppModel.shared.editorWindow?.italicSelection() }
     @objc func codeAction() { AppModel.shared.editorWindow?.codeSelection() }

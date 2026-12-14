@@ -136,6 +136,72 @@ enum MarkdownEditing {
         return line
     }
 
+    /// Save-time tidy-up: strip trailing whitespace, collapse 3+ blank lines
+    /// to one, and end with exactly one newline. Frontmatter is untouched
+    /// apart from the same whitespace rules.
+    static func cleanup(_ text: String) -> String {
+        let normalized = text.replacingOccurrences(of: "\r\n", with: "\n")
+        var lines = normalized.components(separatedBy: "\n")
+        lines = lines.map { line in
+            var out = line
+            while let last = out.last, last == " " || last == "\t" { out.removeLast() }
+            return out
+        }
+        var collapsed: [String] = []
+        var blankRun = 0
+        for line in lines {
+            if line.isEmpty {
+                blankRun += 1
+                if blankRun > 1 { continue }
+            } else {
+                blankRun = 0
+            }
+            collapsed.append(line)
+        }
+        var out = collapsed.joined(separator: "\n")
+        while out.hasSuffix("\n\n") { out.removeLast() }
+        if !out.hasSuffix("\n") { out += "\n" }
+        return out
+    }
+
+    /// Frontmatter completion candidates for the caret position. Returns nil
+    /// when the caret is outside the YAML block (no completion UI then).
+    static func frontmatterCompletions(
+        in text: String, caretOffset: Int,
+        themeIDs: [String], transitionIDs: [String]
+    ) -> [String]? {
+        let ns = text as NSString
+        guard ns.length > 0 else { return nil }
+        let loc = min(max(0, caretOffset), ns.length)
+        // Frontmatter must start at the very beginning.
+        guard ns.hasPrefix("---") else { return nil }
+        let bodyStart = ns.range(of: "\n---", options: [], range: NSRange(location: 3, length: ns.length - 3))
+        guard bodyStart.location != NSNotFound, loc < bodyStart.location else { return nil }
+
+        let lineRange = ns.lineRange(for: NSRange(location: loc, length: 0))
+        let prefixLength = loc - lineRange.location
+        let lineUpToCaret = ns.substring(with: NSRange(location: lineRange.location, length: max(0, prefixLength)))
+        let line = lineUpToCaret.trimmingCharacters(in: .whitespaces)
+
+        if let colon = line.firstIndex(of: ":") {
+            let key = String(line[..<colon]).trimmingCharacters(in: .whitespaces).lowercased()
+            let valuePrefix = String(line[line.index(after: colon)...]).trimmingCharacters(in: .whitespaces).lowercased()
+            let pool: [String]
+            switch key {
+            case "theme": pool = themeIDs
+            case "transition": pool = transitionIDs
+            case "slidenumber": pool = ["c", "c/t", "h/v", "h/v c/t"]
+            default: pool = []
+            }
+            let filtered = pool.filter { $0.lowercased().hasPrefix(valuePrefix) }
+            return filtered.isEmpty ? nil : filtered
+        } else {
+            let keys = ["theme: ", "transition: ", "slideNumber: "]
+            let filtered = keys.filter { $0.lowercased().hasPrefix(line.lowercased()) }
+            return filtered.isEmpty ? nil : filtered
+        }
+    }
+
     // MARK: - status metrics
 
     /// Word count: CJK characters count individually, Latin runs count as words.

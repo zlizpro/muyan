@@ -159,6 +159,50 @@ public enum MarkdownPipeline {
         return lines.joined(separator: "\n")
     }
 
+    /// Reorder slides: move group `from` so it sits at index `to` in the new
+    /// order. Frontmatter is preserved; separators are normalized to `---`.
+    public static func moveSlide(from: Int, to: Int, in text: String) -> String {
+        let normalized = text.replacingOccurrences(of: "\r\n", with: "\n")
+        let lines = normalized.components(separatedBy: "\n")
+        func isSep(_ line: String) -> Bool {
+            let t = line.trimmingCharacters(in: .whitespaces)
+            return t.first == "-" && t.count >= 3 && t.allSatisfy { $0 == "-" }
+        }
+        var bodyStart = 0
+        if lines.first == "---", let close = lines.indices.dropFirst().first(where: { lines[$0] == "---" }) {
+            bodyStart = close + 1
+        }
+        var groups: [Range<Int>] = []
+        var start = bodyStart
+        var hasContent = false
+        for li in bodyStart..<lines.count {
+            if isSep(lines[li]) {
+                if hasContent { groups.append(start..<li) }
+                start = li + 1
+                hasContent = false
+            } else if !lines[li].trimmingCharacters(in: .whitespaces).isEmpty {
+                hasContent = true
+            }
+        }
+        if hasContent { groups.append(start..<lines.count) }
+        guard groups.indices.contains(from), from != to else { return text }
+
+        var blocks: [String] = groups.map { range in
+            var lo = range.lowerBound
+            var hi = range.upperBound
+            while lo < hi, lines[lo].trimmingCharacters(in: .whitespaces).isEmpty { lo += 1 }
+            while hi > lo, lines[hi - 1].trimmingCharacters(in: .whitespaces).isEmpty { hi -= 1 }
+            return lines[lo..<hi].joined(separator: "\n")
+        }
+        let moved = blocks.remove(at: from)
+        let target = max(0, min(blocks.count, to))
+        blocks.insert(moved, at: target)
+
+        let prefix = lines[0..<bodyStart].joined(separator: "\n")
+        let body = blocks.joined(separator: "\n\n---\n\n")
+        return prefix + "\n" + body + "\n"
+    }
+
     /// Per-slide outline: first heading (or first text line) + the UTF-16
     /// offset of that slide's first content line (for click-to-jump).
     public static func slideTitles(in text: String) -> [(title: String, offset: Int)] {

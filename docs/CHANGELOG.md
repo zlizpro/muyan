@@ -4,6 +4,13 @@
 
 ## 2026-12-14
 
+### 编辑器增强 · 第三梯队
+- frontmatter 补全：⌥Esc 在 YAML 内提示 theme/transition/slideNumber 键与值（theme→11 主题、transition→6 动画、slideNumber→c/c/t/h/v），块外不触发（单测覆盖）
+- 保存清理：设置新增开关（默认关），保存时去行尾空白、合并多余空行、补单个结尾换行（验证 CLEAN_SAVE 全 false + 文件已清洁）
+- 修保存路径：`AppModel.save()` 改为委托编辑器 `save()` —— 此前 ⌘S 直接写 `doc.text`，绕过编辑器缓冲与清理设置
+- 拼写检查开关：设置→编辑器，实时作用于 isContinuousSpellChecking/自动纠错/语法检查（验证 spell=true）
+- 大纲拖动排序：拖拽行重排页面（`MarkdownPipeline.moveSlide`，frontmatter 保留、分隔符归一 `---`）（验证 0→2 顺序正确）
+
 ### M4 · 分发（进行中）
 - 首启欢迎页：图标/标题/副标题 + 新建演示（↵）/打开文件夹/内置示例三入口 + 「下次启动直接进入编辑」；无文档且未标记时自动出现（验证 WELCOME_WINDOWS）
 - 内置示例打进 Resources（ExampleSlides.md），示例按钮拷贝到 Application Support 并打开（验证 EXAMPLE_OPEN）

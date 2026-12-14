@@ -111,6 +111,8 @@ final class EditorWindowController: NSWindowController {
         outlineScrollView.borderType = .noBorder
         outlineScrollView.drawsBackground = false
         outlineScrollView.translatesAutoresizingMaskIntoConstraints = false
+        outline.registerForDraggedTypes([.init("muyan.slide.row")])
+        outline.setDraggingSourceOperationMask(.move, forLocal: true)
         outlineTable = outline
         outlineScroll = outlineScrollView
 
@@ -262,6 +264,11 @@ final class EditorWindowController: NSWindowController {
         window?.makeFirstResponder(textView)
     }
 
+    func startCompletion() {
+        window?.makeFirstResponder(textView)
+        textView.complete(nil)
+    }
+
     /// Smoke hook: click the first source-mapped element in the preview.
     func debugClickFirstSource() {
         preview.evaluateJavaScript("""
@@ -375,6 +382,14 @@ final class EditorWindowController: NSWindowController {
 
     func save() {
         guard let doc = AppModel.shared.document else { return }
+        if SettingsStore.cleanOnSave {
+            let cleaned = MarkdownEditing.cleanup(textView.string)
+            if cleaned != textView.string {
+                let caret = textView.selectedRange().location
+                applyTextReplacement(cleaned)
+                textView.setSelectedRange(NSRange(location: min(caret, (cleaned as NSString).length), length: 0))
+            }
+        }
         doc.text = textView.string
         doc.save()
         isDirty = false
@@ -427,6 +442,45 @@ final class EditorWindowController: NSWindowController {
             textView.textContainerInset = NSSize(width: 12, height: 14)
             focusMode = false
         }
+    }
+
+    /// Spell checking / editor preferences that can change at runtime.
+    func applyEditorSettings() {
+        textView.isContinuousSpellCheckingEnabled = SettingsStore.spellCheck
+        textView.isAutomaticSpellingCorrectionEnabled = SettingsStore.spellCheck
+        textView.isGrammarCheckingEnabled = SettingsStore.spellCheck
+    }
+
+    /// Completion source for frontmatter keys/values (Esc triggers it).
+    func textView(_ textView: NSTextView, completions words: [String],
+                  forPartialWordRange charRange: NSRange,
+                  indexOfSelectedItem index: UnsafeMutablePointer<Int>) -> [String] {
+        guard textView === self.textView else { return words }
+        let themes = DeckTemplates.themes().map(\.id)
+        let transitions = DeckTemplates.transitions.map(\.id)
+        if let candidates = MarkdownEditing.frontmatterCompletions(
+            in: textView.string,
+            caretOffset: charRange.location + charRange.length,
+            themeIDs: themes,
+            transitionIDs: transitions) {
+            index.pointee = -1
+            return candidates
+        }
+        return words
+    }
+
+    /// Smoke hook: run the outline drag path (reorder + apply).
+    func debugDragMove(from: Int, to: Int) {
+        let moved = MarkdownPipeline.moveSlide(from: from, to: to, in: textView.string)
+        applyTextReplacement(moved)
+    }
+
+    func debugSpellState() -> String {
+        "spell=\(textView.isContinuousSpellCheckingEnabled) correction=\(textView.isAutomaticSpellingCorrectionEnabled)"
+    }
+
+    func debugOutlineTitles() -> String {
+        outlineItems.map(\.title).joined(separator: ",")
     }
 
     func debugMermaidCount(_ completion: @escaping (Int) -> Void) {
@@ -713,6 +767,34 @@ extension EditorWindowController: NSTableViewDataSource, NSTableViewDelegate {
         label.font = .systemFont(ofSize: 11)
         label.lineBreakMode = .byTruncatingTail
         return label
+    }
+
+    func tableView(_ tableView: NSTableView, pasteboardWriterForRow row: Int) -> NSPasteboardWriting? {
+        let item = NSPasteboardItem()
+        item.setString(String(row), forType: .init("muyan.slide.row"))
+        return item
+    }
+
+    func tableView(_ tableView: NSTableView, validateDrop info: NSDraggingInfo,
+                   proposedRow row: Int, proposedDropOperation dropOperation: NSTableView.DropOperation) -> NSDragOperation {
+        if dropOperation == .on {
+            tableView.setDropRow(row, dropOperation: .above)
+        }
+        return .move
+    }
+
+    func tableView(_ tableView: NSTableView, acceptDrop info: NSDraggingInfo,
+                   row: Int, dropOperation: NSTableView.DropOperation) -> Bool {
+        guard let raw = info.draggingPasteboard.string(forType: .init("muyan.slide.row")),
+              let from = Int(raw) else { return false }
+        var target = row
+        if from < target { target -= 1 }
+        guard from != target, from >= 0, from < outlineItems.count else { return false }
+        let moved = MarkdownPipeline.moveSlide(from: from, to: target, in: textView.string)
+        guard moved != textView.string else { return false }
+        applyTextReplacement(moved)
+        selectOutlineRow(target)
+        return true
     }
 
     func tableViewSelectionDidChange(_ notification: Notification) {

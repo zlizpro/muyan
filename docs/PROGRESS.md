@@ -8,7 +8,7 @@
 |---|---|
 | 版本 | 0.4.0（M4 进行中） |
 | 更新于 | 2026-12-14 |
-| 单测 | 14/14 通过 |
+| 单测 | 17/17 通过 |
 | 源码规模 | ~4.3k 行（Sources + Tests） |
 | 构建 | `swift build -c release` ✅ · `swift test` ✅ |
 | 交付物 | `~/Applications/Muyan.app`（ad-hoc 签名，arm64） |
@@ -48,6 +48,10 @@
 | 分发 | 内置示例可打开（装 bundle 后） | ✅ | EXAMPLE_OPEN title=示例演示.md |
 | 分发 | arm64 构建 + ad-hoc 签名 | ✅ | build_app.sh OK；无 Developer ID 证书 |
 | 分发 | 自动更新 | ⬜ 阻塞 | 需证书 + appcast 托管，暂为 releases 链接 |
+| 第三梯队 | frontmatter 补全（⌥Esc，仅 YAML 内） | ✅ | 单测：ni→night、sl→slide、块外 nil |
+| 第三梯队 | 保存时清理（可开关） | ✅ | CLEAN_SAVE trailingSpace=false blankRun=false |
+| 第三梯队 | 拼写检查开关（实时） | ✅ | SPELL spell=true correction=true |
+| 第三梯队 | 大纲拖动排序 | ✅ | REORDER 0→2 后标题顺序正确 |
 | 预览 | Reveal 4.3.1 内嵌渲染，零 CDN | ✅ | SMOKE scripts 列表 |
 | 预览 | 光标跟随（编辑哪页显示哪页） | ✅ | cur 探针 3 场景 |
 | 预览 | 公式（KaTeX 本地）/ 代码高亮 / 表格 / 删除线 | ✅ | katexCount/hljsClasses/tableCount |

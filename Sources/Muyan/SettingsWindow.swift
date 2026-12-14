@@ -185,6 +185,18 @@ final class SettingsWindowController: NSWindowController {
         auto.state = SettingsStore.autosave ? .on : .off
         auto.frame = NSRect(x: 172, y: y, width: 320, height: 20)
         v.addSubview(auto)
+        y -= 30
+
+        let clean = NSButton(checkboxWithTitle: L10n.t("保存时清理行尾空白与多余空行", "Trim trailing spaces & extra blank lines on save"), target: self, action: #selector(cleanOnSaveChanged(_:)))
+        clean.state = SettingsStore.cleanOnSave ? .on : .off
+        clean.frame = NSRect(x: 172, y: y, width: 460, height: 20)
+        v.addSubview(clean)
+        y -= 30
+
+        let spell = NSButton(checkboxWithTitle: L10n.t("拼写检查", "Spell checking"), target: self, action: #selector(spellCheckChanged(_:)))
+        spell.state = SettingsStore.spellCheck ? .on : .off
+        spell.frame = NSRect(x: 172, y: y, width: 320, height: 20)
+        v.addSubview(spell)
 
         let hint = NSTextField(labelWithString: L10n.t("编辑器是独立的写作面，永不跟随幻灯片主题；字体/字号/行高/外观实时生效。", "The editor is its own writing surface and never follows the deck theme; changes apply instantly."))
         hint.font = .systemFont(ofSize: 11)
@@ -334,6 +346,15 @@ final class SettingsWindowController: NSWindowController {
     @objc private func editorAppearanceChanged(_ sender: NSSegmentedControl) {
         SettingsStore.editorDark = (sender.selectedSegment == 1)
         NotificationCenter.default.post(name: .muyanEditorStyleChanged, object: nil)
+    }
+
+    @objc private func cleanOnSaveChanged(_ sender: NSButton) {
+        SettingsStore.cleanOnSave = (sender.state == .on)
+    }
+
+    @objc private func spellCheckChanged(_ sender: NSButton) {
+        SettingsStore.spellCheck = (sender.state == .on)
+        AppModel.shared.editorWindow?.applyEditorSettings()
     }
 
     @objc private func autosaveChanged(_ sender: NSButton) {

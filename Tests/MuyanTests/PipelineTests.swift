@@ -262,6 +262,55 @@ final class PipelineTests: XCTestCase {
         XCTAssertEqual(MarkdownEditing.lineNumber(at: 0, in: "ab\ncd"), 1)
     }
 
+    func testCleanupOnSave() {
+        let dirty = "a  \n\n\n\nb\t\n\n"
+        XCTAssertEqual(MarkdownEditing.cleanup(dirty), "a\n\nb\n")
+        XCTAssertEqual(MarkdownEditing.cleanup("ok\n"), "ok\n")
+    }
+
+    func testMoveSlide() {
+        let md = """
+        ---
+        theme: white
+        ---
+        # A
+        a1
+
+        ---
+        # B
+        b1
+
+        ---
+        # C
+        c1
+        """
+        let moved = MarkdownPipeline.moveSlide(from: 0, to: 2, in: md)
+        let titles = MarkdownPipeline.slideTitles(in: moved).map(\.title)
+        XCTAssertEqual(titles, ["B", "C", "A"])
+        XCTAssertEqual(MarkdownPipeline.render(text: moved).slides.count, 3)
+        XCTAssertTrue(moved.contains("theme: white"))
+        XCTAssertEqual(MarkdownPipeline.moveSlide(from: 1, to: 1, in: md), md)
+    }
+
+    func testFrontmatterCompletions() {
+        let md = "---\ntheme: ni\ntransition: sl\nslideNumber: \n---\n# body\n"
+        let ns = md as NSString
+        let themeCaret = ns.range(of: "ni").location + 2
+        let themes = MarkdownEditing.frontmatterCompletions(
+            in: md, caretOffset: themeCaret,
+            themeIDs: ["black", "night", "white"], transitionIDs: ["slide", "fade"])
+        XCTAssertEqual(themes, ["night"])
+        let transCaret = ns.range(of: "sl").location + 2
+        let trans = MarkdownEditing.frontmatterCompletions(
+            in: md, caretOffset: transCaret,
+            themeIDs: ["black", "night"], transitionIDs: ["slide", "fade"])
+        XCTAssertEqual(trans, ["slide"])
+        // outside frontmatter → nil
+        let bodyCaret = ns.range(of: "# body").location + 2
+        XCTAssertNil(MarkdownEditing.frontmatterCompletions(
+            in: md, caretOffset: bodyCaret, themeIDs: ["black"], transitionIDs: ["slide"]))
+    }
+
     func testEmptySlidesSkipped() {
         let md = "页一\n\n---\n\n---\n\n页二\n"
         let deck = MarkdownPipeline.render(text: md)

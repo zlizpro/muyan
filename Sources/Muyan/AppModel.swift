@@ -118,7 +118,13 @@ final class AppModel {
     }
 
     func save() {
-        document?.save()
+        // Always go through the editor: it owns the live buffer and applies
+        // settings such as save-time cleanup before writing.
+        if let ed = editorWindow {
+            ed.save()
+        } else {
+            document?.save()
+        }
     }
 
     // MARK: - new deck

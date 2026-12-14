@@ -13,6 +13,8 @@ enum SettingsStore {
         static let editorFontFamily = "muyan.editorFontFamily"
         static let editorLineHeight = "muyan.editorLineHeight"
         static let editorDark = "muyan.editorDark"
+        static let cleanOnSave = "muyan.cleanOnSave"
+        static let spellCheck = "muyan.spellCheck"
     }
 
     static var defaultTheme: String {
@@ -47,6 +49,18 @@ enum SettingsStore {
     static var editorFontFamily: String {
         get { defaults.string(forKey: Key.editorFontFamily) ?? "" }
         set { defaults.set(newValue, forKey: Key.editorFontFamily) }
+    }
+
+    /// Trim trailing whitespace and collapse blank-line runs on save.
+    static var cleanOnSave: Bool {
+        get { defaults.object(forKey: Key.cleanOnSave) as? Bool ?? false }
+        set { defaults.set(newValue, forKey: Key.cleanOnSave) }
+    }
+
+    /// Continuous spell checking in the editor.
+    static var spellCheck: Bool {
+        get { defaults.object(forKey: Key.spellCheck) as? Bool ?? false }
+        set { defaults.set(newValue, forKey: Key.spellCheck) }
     }
 
     /// Multiplier for line height (1.0 – 1.8).
