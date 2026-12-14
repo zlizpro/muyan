@@ -33,17 +33,17 @@ final class ThemeSheet: NSObject {
 
         let rect = NSRect(x: 0, y: 0, width: 640, height: 470)
         let win = NSWindow(contentRect: rect, styleMask: [.titled], backing: .buffered, defer: false)
-        win.title = "主题与动画"
+        win.title = L10n.t("主题与动画", "Theme & Transition")
         sheet = win
         let content = NSView(frame: rect)
         win.contentView = content
 
-        let header = NSTextField(labelWithString: "主题与动画")
+        let header = NSTextField(labelWithString: L10n.t("主题与动画", "Theme & Transition"))
         header.font = .systemFont(ofSize: 17, weight: .semibold)
         header.frame = NSRect(x: 24, y: 430, width: 320, height: 24)
         content.addSubview(header)
 
-        let sub = NSTextField(labelWithString: "应用到当前幻灯片 —— 只改文件头配置，不动正文")
+        let sub = NSTextField(labelWithString: L10n.t("应用到当前幻灯片 —— 只改文件头配置，不动正文", "Applies to the current deck — frontmatter only, body untouched"))
         sub.font = .systemFont(ofSize: 11)
         sub.textColor = .secondaryLabelColor
         sub.frame = NSRect(x: 24, y: 408, width: 420, height: 16)
@@ -63,7 +63,7 @@ final class ThemeSheet: NSObject {
         }
         refreshSelection()
 
-        let trLabel = NSTextField(labelWithString: "换页动画")
+        let trLabel = NSTextField(labelWithString: L10n.t("换页动画", "Transition"))
         trLabel.font = .systemFont(ofSize: 11, weight: .semibold)
         trLabel.textColor = .secondaryLabelColor
         trLabel.frame = NSRect(x: 24, y: 120, width: 200, height: 16)
@@ -81,7 +81,7 @@ final class ThemeSheet: NSObject {
         content.addSubview(transitionPopup)
 
         // Live preview of the real deck
-        let previewLabel = NSTextField(labelWithString: "实时预览（当前文档）")
+        let previewLabel = NSTextField(labelWithString: L10n.t("实时预览（当前文档）", "Live Preview (current deck)"))
         previewLabel.font = .systemFont(ofSize: 11, weight: .semibold)
         previewLabel.textColor = .secondaryLabelColor
         previewLabel.frame = NSRect(x: 356, y: 396, width: 260, height: 16)
@@ -93,13 +93,13 @@ final class ThemeSheet: NSObject {
         refreshPreview()
 
         // Buttons
-        let cancel = NSButton(title: "取消", target: self, action: #selector(cancelPressed))
+        let cancel = NSButton(title: L10n.t("取消", "Cancel"), target: self, action: #selector(cancelPressed))
         cancel.keyEquivalent = "\u{1b}"
         cancel.bezelStyle = .rounded
         cancel.frame = NSRect(x: 356, y: 22, width: 110, height: 30)
         content.addSubview(cancel)
 
-        let apply = NSButton(title: "应用到当前幻灯片", target: self, action: #selector(applyPressed))
+        let apply = NSButton(title: L10n.t("应用到当前幻灯片", "Apply to Current Deck"), target: self, action: #selector(applyPressed))
         apply.keyEquivalent = "\r"
         apply.bezelStyle = .rounded
         apply.frame = NSRect(x: 474, y: 22, width: 142, height: 30)

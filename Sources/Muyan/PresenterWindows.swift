@@ -12,7 +12,7 @@ final class AudienceWindowController: NSWindowController {
             contentRect: NSRect(x: 0, y: 0, width: 1280, height: 720),
             styleMask: [.titled, .closable, .resizable, .fullSizeContentView],
             backing: .buffered, defer: false)
-        window.title = "幕演 — 观众窗"
+        window.title = L10n.t("幕演 — 观众窗", "Muyan — Audience")
         window.titleVisibility = .hidden
         window.center()
         super.init(window: window)
@@ -35,7 +35,7 @@ final class AudienceWindowController: NSWindowController {
 
     func reload(document: Document) {
         web.push(deck: document.deck)
-        window?.title = "幕演 — 观众窗 — \(document.fileURL.lastPathComponent)"
+        window?.title = L10n.t("幕演 — 观众窗 — \(document.fileURL.lastPathComponent)", "Muyan — Audience — \(document.fileURL.lastPathComponent)")
     }
 }
 
@@ -55,7 +55,7 @@ final class PresenterWindowController: NSWindowController, WKScriptMessageHandle
             contentRect: NSRect(x: 0, y: 0, width: 1200, height: 760),
             styleMask: [.titled, .closable, .resizable],
             backing: .buffered, defer: false)
-        window.title = "幕演 — 演讲者窗"
+        window.title = L10n.t("幕演 — 演讲者窗", "Muyan — Presenter")
         window.center()
         super.init(window: window)
 
@@ -77,7 +77,7 @@ final class PresenterWindowController: NSWindowController, WKScriptMessageHandle
         panel.spacing = 12
         panel.translatesAutoresizingMaskIntoConstraints = false
 
-        let title = NSTextField(labelWithString: "NOTES · 当前页")
+        let title = NSTextField(labelWithString: L10n.t("NOTES · 当前页", "NOTES · Current slide"))
         title.font = .systemFont(ofSize: 11, weight: .semibold)
         title.textColor = .secondaryLabelColor
 
@@ -94,9 +94,9 @@ final class PresenterWindowController: NSWindowController, WKScriptMessageHandle
         timerLabel.textColor = NSColor(red: 0.25, green: 0.8, blue: 0.55, alpha: 1)
 
         let buttons = NSStackView(views: [
-            NSButton(title: "上一页 ←", target: self, action: #selector(prevSlide)),
-            NSButton(title: "下一页 →", target: self, action: #selector(nextSlide)),
-            NSButton(title: "重置计时", target: self, action: #selector(resetTimer)),
+            NSButton(title: L10n.t("上一页 ←", "← Prev"), target: self, action: #selector(prevSlide)),
+            NSButton(title: L10n.t("下一页 →", "Next →"), target: self, action: #selector(nextSlide)),
+            NSButton(title: L10n.t("重置计时", "Reset Timer"), target: self, action: #selector(resetTimer)),
         ])
         buttons.orientation = .horizontal
         buttons.spacing = 8
@@ -144,7 +144,7 @@ final class PresenterWindowController: NSWindowController, WKScriptMessageHandle
 
     func reload(document: Document) {
         deckView.push(deck: document.deck)
-        window?.title = "幕演 — 演讲者窗 — \(document.fileURL.lastPathComponent)"
+        window?.title = L10n.t("幕演 — 演讲者窗 — \(document.fileURL.lastPathComponent)", "Muyan — Presenter — \(document.fileURL.lastPathComponent)")
         updateNotes(for: document)
     }
 
@@ -157,7 +157,7 @@ final class PresenterWindowController: NSWindowController, WKScriptMessageHandle
         notesLabel.string = slides[currentSlideIndex].notes.joined(separator: "\n")
         if let next = slides.indices.contains(currentSlideIndex + 1) ? slides[currentSlideIndex + 1].notes : nil,
            !next.isEmpty {
-            notesLabel.string += "\n\n— 下一页备注 —\n" + next.joined(separator: "\n")
+            notesLabel.string += L10n.t("\n\n— 下一页备注 —\n", "\n\n— Next slide notes —\n") + next.joined(separator: "\n")
         }
     }
 

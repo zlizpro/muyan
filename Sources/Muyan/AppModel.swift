@@ -58,18 +58,18 @@ final class AppModel {
         panel.canChooseDirectories = true
         panel.canChooseFiles = true
         panel.allowsMultipleSelection = false
-        panel.title = "打开幻灯片目录（含 .md 幻灯片文件）"
+        panel.title = L10n.t("打开幻灯片目录（含 .md 幻灯片文件）", "Open a folder containing .md slides")
         guard panel.runModal() == .OK, let url = panel.url else { return }
 
         let fileURL = url.pathExtension == "md"
             ? url
             : slideFile(in: url)
         guard let fileURL else {
-            NSAlert(error: "该目录下没有找到 .md 幻灯片文件").runModal()
+            NSAlert(error: L10n.t("该目录下没有找到 .md 幻灯片文件", "No .md presentation found in this folder.")).runModal()
             return
         }
         guard let data = try? Data(contentsOf: fileURL) else {
-            NSAlert(error: "无法读取 \(fileURL.path)").runModal()
+            NSAlert(error: L10n.t("无法读取 \(fileURL.path)", "Can't read \(fileURL.path)")).runModal()
             return
         }
         let text = String(decoding: data, as: UTF8.self)
@@ -193,7 +193,7 @@ extension NSAlert {
     convenience init(error message: String) {
         self.init()
         messageText = message
-        addButton(withTitle: "好")
-        addButton(withTitle: "取消")
+        addButton(withTitle: L10n.t("好", "OK"))
+        addButton(withTitle: L10n.t("取消", "Cancel"))
     }
 }

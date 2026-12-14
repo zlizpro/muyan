@@ -45,7 +45,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                         MainActor.assumeIsolated {
                             let titles = NSApplication.shared.windows.compactMap(\.title).filter { !$0.isEmpty }
                             print("SETTINGS_WINDOWS: \(titles)")
-                            if let win = NSApplication.shared.windows.first(where: { $0.title == "设置" }),
+                            if let win = NSApplication.shared.windows.first(where: { $0.title == L10n.t("设置", "Settings") }),
                                let tv = win.contentView as? NSTabView {
                                 print("SETTINGS_TABS: " + tv.tabViewItems.map(\.label).joined(separator: ","))
                             }
@@ -142,6 +142,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                             print("EDITOR_TEXT_COLOR@40: \(String(format: "%.2f", rgb.redComponent)),\(String(format: "%.2f", rgb.greenComponent)),\(String(format: "%.2f", rgb.blueComponent))")
                         }
                     }
+                    let menuTitles = NSApplication.shared.mainMenu?.items.map(\.title) ?? []
+                    print("MENUS: " + menuTitles.joined(separator: "|"))
                     print("THEMES: " + DeckTemplates.themes().map(\.id).joined(separator: ","))
                     let items = AppModel.shared.editorWindow?.window?.toolbar?.items.map(\.itemIdentifier.rawValue) ?? []
                     print("TOOLBAR: \(items)")
@@ -175,59 +177,59 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         mainMenu.addItem(appItem)
         let appMenu = NSMenu()
         appItem.submenu = appMenu
-        appMenu.addItem(withTitle: "关于幕演", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        appMenu.addItem(withTitle: L10n.t("关于幕演", "About Muyan"), action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
         appMenu.addItem(.separator())
-        let settingsItem = appMenu.addItem(withTitle: "设置…", action: #selector(openSettings), keyEquivalent: ",")
+        let settingsItem = appMenu.addItem(withTitle: L10n.t("设置…", "Settings…"), action: #selector(openSettings), keyEquivalent: ",")
         settingsItem.target = self
         appMenu.addItem(.separator())
-        appMenu.addItem(withTitle: "退出幕演", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appMenu.addItem(withTitle: L10n.t("退出幕演", "Quit Muyan"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
 
         // File
         let fileItem = NSMenuItem()
         mainMenu.addItem(fileItem)
-        let fileMenu = NSMenu(title: "文件")
+        let fileMenu = NSMenu(title: L10n.t("文件", "File"))
         fileItem.submenu = fileMenu
-        let newItem = fileMenu.addItem(withTitle: "新建幻灯片…", action: #selector(newDeck), keyEquivalent: "n")
+        let newItem = fileMenu.addItem(withTitle: L10n.t("新建幻灯片…", "New Presentation…"), action: #selector(newDeck), keyEquivalent: "n")
         newItem.target = self
         fileMenu.addItem(.separator())
-        let openItem = fileMenu.addItem(withTitle: "打开目录…", action: #selector(openFolder), keyEquivalent: "o")
+        let openItem = fileMenu.addItem(withTitle: L10n.t("打开目录…", "Open Folder…"), action: #selector(openFolder), keyEquivalent: "o")
         openItem.target = self
         fileMenu.addItem(.separator())
-        let saveItem = fileMenu.addItem(withTitle: "保存", action: #selector(save), keyEquivalent: "s")
+        let saveItem = fileMenu.addItem(withTitle: L10n.t("保存", "Save"), action: #selector(save), keyEquivalent: "s")
         saveItem.target = self
 
         // View
         let viewItem = NSMenuItem()
         mainMenu.addItem(viewItem)
-        let viewMenu = NSMenu(title: "显示")
+        let viewMenu = NSMenu(title: L10n.t("显示", "View"))
         viewItem.submenu = viewMenu
-        let splitItem = viewMenu.addItem(withTitle: "切换分栏 (编辑 | 预览)", action: #selector(toggleSplit), keyEquivalent: "\\")
+        let splitItem = viewMenu.addItem(withTitle: L10n.t("切换分栏 (编辑 | 预览)", "Toggle Split (Editor | Preview)"), action: #selector(toggleSplit), keyEquivalent: "\\")
         splitItem.target = self
-        let focusItem = viewMenu.addItem(withTitle: "焦点到预览（翻页键）", action: #selector(focusPreview), keyEquivalent: ".")
+        let focusItem = viewMenu.addItem(withTitle: L10n.t("焦点到预览（翻页键）", "Focus Preview (Arrow Keys)"), action: #selector(focusPreview), keyEquivalent: ".")
         focusItem.target = self
         viewMenu.addItem(.separator())
-        let audienceItem = viewMenu.addItem(withTitle: "观众窗（全屏放映）", action: #selector(openAudienceWindow), keyEquivalent: "f")
+        let audienceItem = viewMenu.addItem(withTitle: L10n.t("观众窗（全屏放映）", "Audience Window (Fullscreen)"), action: #selector(openAudienceWindow), keyEquivalent: "f")
         audienceItem.target = self
-        let presenterItem = viewMenu.addItem(withTitle: "演讲者窗", action: #selector(openPresenterWindow), keyEquivalent: "p")
+        let presenterItem = viewMenu.addItem(withTitle: L10n.t("演讲者窗", "Presenter Window"), action: #selector(openPresenterWindow), keyEquivalent: "p")
         presenterItem.target = self
-        let themeItem = viewMenu.addItem(withTitle: "主题与动画…", action: #selector(themeSheetAction), keyEquivalent: "T")
+        let themeItem = viewMenu.addItem(withTitle: L10n.t("主题与动画…", "Theme & Transition…"), action: #selector(themeSheetAction), keyEquivalent: "T")
         themeItem.target = self
         viewMenu.addItem(.separator())
-        let reloadItem = viewMenu.addItem(withTitle: "重新渲染", action: #selector(reload), keyEquivalent: "r")
+        let reloadItem = viewMenu.addItem(withTitle: L10n.t("重新渲染", "Re-render"), action: #selector(reload), keyEquivalent: "r")
         reloadItem.target = self
 
         // Edit
         let editItem = NSMenuItem()
         mainMenu.addItem(editItem)
-        let editMenu = NSMenu(title: "编辑")
+        let editMenu = NSMenu(title: L10n.t("编辑", "Edit"))
         editItem.submenu = editMenu
-        editMenu.addItem(withTitle: "撤销", action: Selector("undo:"), keyEquivalent: "z")
-        editMenu.addItem(withTitle: "重做", action: Selector("redo:"), keyEquivalent: "Z")
+        editMenu.addItem(withTitle: L10n.t("撤销", "Undo"), action: Selector("undo:"), keyEquivalent: "z")
+        editMenu.addItem(withTitle: L10n.t("重做", "Redo"), action: Selector("redo:"), keyEquivalent: "Z")
         editMenu.addItem(.separator())
-        editMenu.addItem(withTitle: "剪切", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
-        editMenu.addItem(withTitle: "拷贝", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
-        editMenu.addItem(withTitle: "粘贴", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
-        editMenu.addItem(withTitle: "全选", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        editMenu.addItem(withTitle: L10n.t("剪切", "Cut"), action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        editMenu.addItem(withTitle: L10n.t("拷贝", "Copy"), action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        editMenu.addItem(withTitle: L10n.t("粘贴", "Paste"), action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        editMenu.addItem(withTitle: L10n.t("全选", "Select All"), action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
 
         NSApplication.shared.mainMenu = mainMenu
     }

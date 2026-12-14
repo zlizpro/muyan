@@ -44,9 +44,9 @@ enum EditorStyle {
 
     /// Font candidates offered in Settings (only installed ones are shown).
     static var fontChoices: [(title: String, family: String)] {
-        let candidates = ["系统等宽", "SF Mono", "Menlo", "Monaco", "PT Mono", "Courier New", "Andale Mono", "JetBrains Mono"]
+        let candidates = [L10n.t("系统等宽", "System Monospaced"), "SF Mono", "Menlo", "Monaco", "PT Mono", "Courier New", "Andale Mono", "JetBrains Mono"]
         let families = Set(NSFontManager.shared.availableFontFamilies)
-        var out: [(String, String)] = [("系统等宽", "")]
+        var out: [(String, String)] = [(L10n.t("系统等宽", "System Monospaced"), "")]
         for c in candidates.dropFirst() where families.contains(c) {
             out.append((c, c))
         }

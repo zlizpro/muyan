@@ -23,20 +23,20 @@ final class NewDeckSheet: NSObject {
 
         let rect = NSRect(x: 0, y: 0, width: 900, height: 540)
         let win = NSWindow(contentRect: rect, styleMask: [.titled], backing: .buffered, defer: false)
-        win.title = "新建幻灯片"
+        win.title = L10n.t("新建幻灯片", "New Presentation")
         sheet = win
 
         let content = NSView(frame: rect)
         win.contentView = content
 
         // Header
-        let header = NSTextField(labelWithString: "新建幻灯片")
+        let header = NSTextField(labelWithString: L10n.t("新建幻灯片", "New Presentation"))
         header.font = .systemFont(ofSize: 18, weight: .semibold)
         header.frame = NSRect(x: 24, y: 496, width: 400, height: 24)
         content.addSubview(header)
 
         // Left: templates
-        let templateLabel = NSTextField(labelWithString: "起步模板")
+        let templateLabel = NSTextField(labelWithString: L10n.t("起步模板", "Starter Template"))
         templateLabel.font = .systemFont(ofSize: 11, weight: .semibold)
         templateLabel.textColor = .secondaryLabelColor
         templateLabel.frame = NSRect(x: 24, y: 462, width: 220, height: 16)
@@ -55,7 +55,7 @@ final class NewDeckSheet: NSObject {
         }
 
         // Middle: themes + transition
-        let themeLabel = NSTextField(labelWithString: "主题")
+        let themeLabel = NSTextField(labelWithString: L10n.t("主题", "Theme"))
         themeLabel.font = .systemFont(ofSize: 11, weight: .semibold)
         themeLabel.textColor = .secondaryLabelColor
         themeLabel.frame = NSRect(x: 264, y: 462, width: 300, height: 16)
@@ -74,7 +74,7 @@ final class NewDeckSheet: NSObject {
         }
         refreshSwatchSelection()
 
-        let trLabel = NSTextField(labelWithString: "换页动画")
+        let trLabel = NSTextField(labelWithString: L10n.t("换页动画", "Transition"))
         trLabel.font = .systemFont(ofSize: 11, weight: .semibold)
         trLabel.textColor = .secondaryLabelColor
         trLabel.frame = NSRect(x: 264, y: 118, width: 300, height: 16)
@@ -90,7 +90,7 @@ final class NewDeckSheet: NSObject {
         content.addSubview(transitionPopup)
 
         // Right: live preview
-        let previewLabel = NSTextField(labelWithString: "实时预览")
+        let previewLabel = NSTextField(labelWithString: L10n.t("实时预览", "Live Preview"))
         previewLabel.font = .systemFont(ofSize: 11, weight: .semibold)
         previewLabel.textColor = .secondaryLabelColor
         previewLabel.frame = NSRect(x: 580, y: 462, width: 296, height: 16)
@@ -102,17 +102,17 @@ final class NewDeckSheet: NSObject {
         refreshPreview()
 
         // Bottom: filename + buttons
-        nameField.placeholderString = "文件名，如 我的演示（自动加 .md）"
+        nameField.placeholderString = L10n.t("文件名，如 我的演示（自动加 .md）", "File name, e.g. My Deck (adds .md)")
         nameField.frame = NSRect(x: 24, y: 24, width: 420, height: 26)
         content.addSubview(nameField)
 
-        let cancel = NSButton(title: "取消", target: self, action: #selector(cancelPressed))
+        let cancel = NSButton(title: L10n.t("取消", "Cancel"), target: self, action: #selector(cancelPressed))
         cancel.keyEquivalent = "\u{1b}"                    // Esc
         cancel.bezelStyle = .rounded
         cancel.frame = NSRect(x: 610, y: 22, width: 110, height: 30)
         content.addSubview(cancel)
 
-        let create = NSButton(title: "创建", target: self, action: #selector(createPressed))
+        let create = NSButton(title: L10n.t("创建", "Create"), target: self, action: #selector(createPressed))
         create.keyEquivalent = "\r"
         create.bezelStyle = .rounded
         create.frame = NSRect(x: 730, y: 22, width: 146, height: 30)
@@ -166,14 +166,14 @@ final class NewDeckSheet: NSObject {
                 self.onCreated?(url)
             } catch {
                 NSAlert(error: NSError(domain: "Muyan", code: 3,
-                                       userInfo: [NSLocalizedDescriptionKey: "创建失败：\(error.localizedDescription)"])).runModal()
+                                       userInfo: [NSLocalizedDescriptionKey: L10n.t("创建失败：\(error.localizedDescription)", "Create failed: \(error.localizedDescription)")])).runModal()
             }
         }
     }
 
     private func sanitizedName() -> String {
         let raw = nameField.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
-        let base = raw.isEmpty ? "新幻灯片" : raw
+        let base = raw.isEmpty ? L10n.t("新幻灯片", "Untitled") : raw
         return base.hasSuffix(".md") ? String(base.dropLast(3)) : base
     }
 

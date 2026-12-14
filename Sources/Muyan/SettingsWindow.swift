@@ -16,7 +16,7 @@ final class SettingsWindowController: NSWindowController {
             contentRect: NSRect(x: 0, y: 0, width: 700, height: 560),
             styleMask: [.titled, .closable],
             backing: .buffered, defer: false)
-        window.title = "设置"
+        window.title = L10n.t("设置", "Settings")
         window.center()
         super.init(window: window)
 
@@ -24,17 +24,17 @@ final class SettingsWindowController: NSWindowController {
         tabView.autoresizingMask = [.width, .height]
 
         let general = NSTabViewItem(identifier: "general")
-        general.label = "通用"
+        general.label = L10n.t("通用", "General")
         general.view = makeGeneralView()
         tabView.addTabViewItem(general)
 
         let editor = NSTabViewItem(identifier: "editor")
-        editor.label = "编辑器"
+        editor.label = L10n.t("编辑器", "Editor")
         editor.view = makeEditorView()
         tabView.addTabViewItem(editor)
 
         let themesItem = NSTabViewItem(identifier: "themes")
-        themesItem.label = "主题"
+        themesItem.label = L10n.t("主题", "Theme")
         themesItem.view = makeThemesView()
         tabView.addTabViewItem(themesItem)
 
@@ -50,7 +50,7 @@ final class SettingsWindowController: NSWindowController {
     private func makeGeneralView() -> NSView {
         let v = NSView(frame: NSRect(x: 0, y: 0, width: 700, height: 500))
 
-        let title = NSTextField(labelWithString: "新幻灯片默认设置")
+        let title = NSTextField(labelWithString: L10n.t("新幻灯片默认设置", "Defaults for New Presentations"))
         title.font = .systemFont(ofSize: 15, weight: .semibold)
         title.frame = NSRect(x: 28, y: 448, width: 300, height: 20)
         v.addSubview(title)
@@ -73,7 +73,7 @@ final class SettingsWindowController: NSWindowController {
         }
         themePopup.target = self
         themePopup.action = #selector(defaultThemeChanged(_:))
-        row("默认主题", themePopup)
+        row(L10n.t("默认主题", "Default theme"), themePopup)
 
         let trPopup = NSPopUpButton()
         for t in DeckTemplates.transitions { trPopup.addItem(withTitle: t.title) }
@@ -82,7 +82,7 @@ final class SettingsWindowController: NSWindowController {
         }
         trPopup.target = self
         trPopup.action = #selector(defaultTransitionChanged(_:))
-        row("默认换页动画", trPopup)
+        row(L10n.t("默认换页动画", "Default transition"), trPopup)
 
         let snPopup = NSPopUpButton()
         for s2 in ["c/t", "c", "h.v", "false"] { snPopup.addItem(withTitle: s2) }
@@ -91,9 +91,9 @@ final class SettingsWindowController: NSWindowController {
         }
         snPopup.target = self
         snPopup.action = #selector(defaultSlideNumberChanged(_:))
-        row("页码格式", snPopup)
+        row(L10n.t("页码格式", "Slide number"), snPopup)
 
-        let hint = NSTextField(labelWithString: "新建幻灯片时生效；已有文件仍以各自的 frontmatter 为准。")
+        let hint = NSTextField(labelWithString: L10n.t("新建幻灯片时生效；已有文件仍以各自的 frontmatter 为准。", "Applies to new decks; existing files keep their own frontmatter."))
         hint.font = .systemFont(ofSize: 11)
         hint.textColor = .secondaryLabelColor
         hint.frame = NSRect(x: 28, y: 120, width: 620, height: 16)
@@ -104,7 +104,7 @@ final class SettingsWindowController: NSWindowController {
     private func makeEditorView() -> NSView {
         let v = NSView(frame: NSRect(x: 0, y: 0, width: 700, height: 500))
 
-        let title = NSTextField(labelWithString: "编辑器")
+        let title = NSTextField(labelWithString: L10n.t("编辑器", "Editor"))
         title.font = .systemFont(ofSize: 15, weight: .semibold)
         title.frame = NSRect(x: 28, y: 448, width: 300, height: 20)
         v.addSubview(title)
@@ -118,7 +118,7 @@ final class SettingsWindowController: NSWindowController {
         }
 
         // 字体
-        rowLabel("字体")
+        rowLabel(L10n.t("字体", "Font"))
         let fontPopup = NSPopUpButton(frame: NSRect(x: 172, y: y, width: 260, height: 26))
         let choices = EditorStyle.fontChoices
         for c in choices { fontPopup.addItem(withTitle: c.title) }
@@ -131,7 +131,7 @@ final class SettingsWindowController: NSWindowController {
         y -= 46
 
         // 字号
-        rowLabel("字号")
+        rowLabel(L10n.t("字号", "Size"))
         let sizeSlider = NSSlider(value: SettingsStore.editorFontSize, minValue: 11, maxValue: 20,
                                   target: self, action: #selector(editorSizeChanged(_:)))
         sizeSlider.frame = NSRect(x: 172, y: y, width: 260, height: 24)
@@ -147,7 +147,7 @@ final class SettingsWindowController: NSWindowController {
         y -= 46
 
         // 行高
-        rowLabel("行高")
+        rowLabel(L10n.t("行高", "Line height"))
         let lhSlider = NSSlider(value: SettingsStore.editorLineHeight, minValue: 1.0, maxValue: 1.8,
                                 target: self, action: #selector(editorLineHeightChanged(_:)))
         lhSlider.frame = NSRect(x: 172, y: y, width: 260, height: 24)
@@ -162,8 +162,8 @@ final class SettingsWindowController: NSWindowController {
         y -= 46
 
         // 外观
-        rowLabel("编辑器外观")
-        let seg = NSSegmentedControl(labels: ["浅色", "深色"], trackingMode: .selectOne,
+        rowLabel(L10n.t("编辑器外观", "Appearance"))
+        let seg = NSSegmentedControl(labels: [L10n.t("浅色", "Light"), L10n.t("深色", "Dark")], trackingMode: .selectOne,
                                      target: self, action: #selector(editorAppearanceChanged(_:)))
         seg.selectedSegment = SettingsStore.editorDark ? 1 : 0
         seg.frame = NSRect(x: 172, y: y, width: 160, height: 26)
@@ -171,12 +171,12 @@ final class SettingsWindowController: NSWindowController {
         y -= 46
 
         // 自动保存
-        let auto = NSButton(checkboxWithTitle: "自动保存（2 秒防抖）", target: self, action: #selector(autosaveChanged(_:)))
+        let auto = NSButton(checkboxWithTitle: L10n.t("自动保存（2 秒防抖）", "Autosave (2 s debounce)"), target: self, action: #selector(autosaveChanged(_:)))
         auto.state = SettingsStore.autosave ? .on : .off
         auto.frame = NSRect(x: 172, y: y, width: 320, height: 20)
         v.addSubview(auto)
 
-        let hint = NSTextField(labelWithString: "编辑器是独立的写作面，永不跟随幻灯片主题；字体/字号/行高/外观实时生效。")
+        let hint = NSTextField(labelWithString: L10n.t("编辑器是独立的写作面，永不跟随幻灯片主题；字体/字号/行高/外观实时生效。", "The editor is its own writing surface and never follows the deck theme; changes apply instantly."))
         hint.font = .systemFont(ofSize: 11)
         hint.textColor = .secondaryLabelColor
         hint.frame = NSRect(x: 28, y: 120, width: 620, height: 16)
@@ -187,12 +187,12 @@ final class SettingsWindowController: NSWindowController {
     private func makeThemesView() -> NSView {
         let v = NSView(frame: NSRect(x: 0, y: 0, width: 700, height: 500))
 
-        let title = NSTextField(labelWithString: "主题管理")
+        let title = NSTextField(labelWithString: L10n.t("主题管理", "Theme Management"))
         title.font = .systemFont(ofSize: 15, weight: .semibold)
         title.frame = NSRect(x: 28, y: 448, width: 300, height: 20)
         v.addSubview(title)
 
-        let hint = NSTextField(labelWithString: "Reveal 主题就是一份 CSS —— 导入后立即出现在工具栏与「主题」面板。")
+        let hint = NSTextField(labelWithString: L10n.t("Reveal 主题就是一份 CSS —— 导入后立即出现在工具栏与「主题」面板。", "A Reveal theme is just a CSS file — imported themes appear in the toolbar and Theme panel immediately."))
         hint.font = .systemFont(ofSize: 11)
         hint.textColor = .secondaryLabelColor
         hint.frame = NSRect(x: 28, y: 426, width: 620, height: 16)
@@ -200,10 +200,10 @@ final class SettingsWindowController: NSWindowController {
 
         let table = NSTableView()
         let nameCol = NSTableColumn(identifier: .init("name"))
-        nameCol.title = "主题"
+        nameCol.title = L10n.t("主题", "Theme")
         nameCol.width = 380
         let srcCol = NSTableColumn(identifier: .init("source"))
-        srcCol.title = "来源"
+        srcCol.title = L10n.t("来源", "Source")
         srcCol.width = 120
         table.addTableColumn(nameCol)
         table.addTableColumn(srcCol)
@@ -222,32 +222,32 @@ final class SettingsWindowController: NSWindowController {
         v.addSubview(scroll)
 
         let y1: CGFloat = 66
-        let importBtn = NSButton(title: "导入 CSS…", target: self, action: #selector(importTheme))
+        let importBtn = NSButton(title: L10n.t("导入 CSS…", "Import CSS…"), target: self, action: #selector(importTheme))
         importBtn.frame = NSRect(x: 28, y: y1, width: 108, height: 28)
         importBtn.bezelStyle = .rounded
         v.addSubview(importBtn)
 
-        let urlBtn = NSButton(title: "从 URL 导入…", target: self, action: #selector(importFromURL))
+        let urlBtn = NSButton(title: L10n.t("从 URL 导入…", "Import from URL…"), target: self, action: #selector(importFromURL))
         urlBtn.frame = NSRect(x: 144, y: y1, width: 128, height: 28)
         urlBtn.bezelStyle = .rounded
         v.addSubview(urlBtn)
 
-        let openBtn = NSButton(title: "打开主题目录", target: self, action: #selector(openThemeDir))
+        let openBtn = NSButton(title: L10n.t("打开主题目录", "Open Theme Folder"), target: self, action: #selector(openThemeDir))
         openBtn.frame = NSRect(x: 280, y: y1, width: 120, height: 28)
         openBtn.bezelStyle = .rounded
         v.addSubview(openBtn)
 
-        let delBtn = NSButton(title: "删除导入主题", target: self, action: #selector(deleteTheme))
+        let delBtn = NSButton(title: L10n.t("删除导入主题", "Delete Imported Theme"), target: self, action: #selector(deleteTheme))
         delBtn.frame = NSRect(x: 408, y: y1, width: 120, height: 28)
         delBtn.bezelStyle = .rounded
         v.addSubview(delBtn)
 
-        let applyBtn = NSButton(title: "应用到当前文档", target: self, action: #selector(applySelectedTheme))
+        let applyBtn = NSButton(title: L10n.t("应用到当前文档", "Apply to Current Document"), target: self, action: #selector(applySelectedTheme))
         applyBtn.frame = NSRect(x: 536, y: y1, width: 136, height: 28)
         applyBtn.bezelStyle = .rounded
         v.addSubview(applyBtn)
 
-        let tip = NSTextField(labelWithString: "双击主题行也可直接应用到当前文档。")
+        let tip = NSTextField(labelWithString: L10n.t("双击主题行也可直接应用到当前文档。", "Double-click a theme row to apply it to the current document."))
         tip.font = .systemFont(ofSize: 11)
         tip.textColor = .secondaryLabelColor
         tip.frame = NSRect(x: 28, y: 22, width: 620, height: 16)
@@ -268,6 +268,16 @@ final class SettingsWindowController: NSWindowController {
         let i = sender.indexOfSelectedItem
         if DeckTemplates.transitions.indices.contains(i) {
             SettingsStore.defaultTransition = DeckTemplates.transitions[i].id
+        }
+    }
+
+    @objc private func languageChanged(_ sender: NSPopUpButton) {
+        let all = L10n.Lang.allCases
+        guard all.indices.contains(sender.indexOfSelectedItem) else { return }
+        let old = L10n.override
+        L10n.override = all[sender.indexOfSelectedItem]
+        if old != L10n.override {
+            NSAlert(error: L10n.t("语言已更改，重启幕演后生效。", "Language changed — restart Muyan to apply.")).runModal()
         }
     }
 
@@ -325,7 +335,7 @@ final class SettingsWindowController: NSWindowController {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [UTType(filenameExtension: "css") ?? .plainText]
         panel.allowsMultipleSelection = true
-        panel.message = "选择 Reveal 主题 CSS 文件"
+        panel.message = L10n.t("选择 Reveal 主题 CSS 文件", "Choose Reveal theme CSS files")
         panel.beginSheetModal(for: window) { [weak self] resp in
             guard resp == .OK else { return }
             var imported = 0
@@ -341,10 +351,10 @@ final class SettingsWindowController: NSWindowController {
     @objc private func importFromURL() {
         guard let window else { return }
         let alert = NSAlert()
-        alert.messageText = "从 URL 导入主题"
-        alert.informativeText = "粘贴一份 Reveal 主题 CSS 的直链（http/https）。"
-        alert.addButton(withTitle: "下载")
-        alert.addButton(withTitle: "取消")
+        alert.messageText = L10n.t("从 URL 导入主题", "Import Theme from URL")
+        alert.informativeText = L10n.t("粘贴一份 Reveal 主题 CSS 的直链（http/https）。", "Paste a direct link to a Reveal theme CSS file (http/https).")
+        alert.addButton(withTitle: L10n.t("下载", "Download"))
+        alert.addButton(withTitle: L10n.t("取消", "Cancel"))
         let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 380, height: 24))
         field.placeholderString = "https://example.com/theme.css"
         alert.accessoryView = field
@@ -365,7 +375,7 @@ final class SettingsWindowController: NSWindowController {
                     guard let self else { return }
                     guard let data, error == nil, !data.isEmpty else {
                         NSAlert(error: NSError(domain: "Muyan", code: 10,
-                                               userInfo: [NSLocalizedDescriptionKey: "下载失败：\(error?.localizedDescription ?? "无数据")"])).runModal()
+                                               userInfo: [NSLocalizedDescriptionKey: L10n.t("下载失败：\(error?.localizedDescription ?? "无数据")", "Download failed: \(error?.localizedDescription ?? "No data")")])).runModal()
                         return
                     }
                     var name = url.lastPathComponent.isEmpty ? "imported-theme.css" : url.lastPathComponent
@@ -385,9 +395,9 @@ final class SettingsWindowController: NSWindowController {
         reloadThemes()
         AppModel.shared.editorWindow?.syncToolbarToDocument()
         if count > 0 {
-            window?.title = "设置 — 已导入 \(count) 个主题"
+            window?.title = L10n.t("设置 — 已导入 \(count) 个主题", "Settings — imported \(count) theme(s)")
             DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
-                self?.window?.title = "设置"
+                self?.window?.title = L10n.t("设置", "Settings")
             }
         }
     }
@@ -404,7 +414,7 @@ final class SettingsWindowController: NSWindowController {
         let t = themes[row]
         guard !t.builtin else {
             NSAlert(error: NSError(domain: "Muyan", code: 11,
-                                   userInfo: [NSLocalizedDescriptionKey: "内置主题不能删除（可删除导入的）"])).runModal()
+                                   userInfo: [NSLocalizedDescriptionKey: L10n.t("内置主题不能删除（可删除导入的）", "Built-in themes can't be deleted (imported ones can).")])).runModal()
             return
         }
         if let dir = SlideViewAssets.themeDir() {
@@ -430,7 +440,7 @@ extension SettingsWindowController: NSTableViewDataSource, NSTableViewDelegate {
         let text: String
         switch tableColumn?.identifier.rawValue {
         case "name": text = t.title + (t.builtin ? "" : "  ★")
-        default: text = t.builtin ? "内置" : "导入"
+        default: text = t.builtin ? L10n.t("内置", "Built-in") : L10n.t("导入", "Imported")
         }
         let cell = NSTextField(labelWithString: text)
         cell.font = .systemFont(ofSize: 12)

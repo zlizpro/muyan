@@ -44,14 +44,16 @@ enum DeckTemplates {
         }
     }
 
-    static let transitions: [(id: String, title: String)] = [
-        ("slide", "平移 Slide"),
-        ("fade", "淡入 Fade"),
-        ("zoom", "缩放 Zoom"),
-        ("convex", "凸面 Convex"),
-        ("concave", "凹面 Concave"),
-        ("none", "无动画 None"),
-    ]
+    static var transitions: [(id: String, title: String)] {
+        [
+            ("slide", L10n.t("平移 Slide", "Slide")),
+            ("fade", L10n.t("淡入 Fade", "Fade")),
+            ("zoom", L10n.t("缩放 Zoom", "Zoom")),
+            ("convex", L10n.t("凸面 Convex", "Convex")),
+            ("concave", L10n.t("凹面 Concave", "Concave")),
+            ("none", L10n.t("无动画 None", "None")),
+        ]
+    }
 
     // MARK: - templates
 
@@ -73,8 +75,12 @@ enum DeckTemplates {
     }
 
     static let all: [Template] = [
-        Template(id: "blank", title: "空白", subtitle: "一个标题页，自由发挥") { theme, tr in
-            """
+        Template(
+            id: "blank",
+            title: L10n.t("空白", "Blank"),
+            subtitle: L10n.t("一个标题页，自由发挥", "One title slide, make it yours")
+        ) { theme, tr in
+            L10n.isZh ? """
             \(frontmatter(theme, tr))
 
             # 标题
@@ -82,11 +88,23 @@ enum DeckTemplates {
             副标题或作者名
 
             <!-- 备注：开场白 -->
+            """ : """
+            \(frontmatter(theme, tr))
+
+            # Title
+
+            Subtitle or author
+
+            <!-- Notes: opening line -->
             """
         },
 
-        Template(id: "classic", title: "经典结构", subtitle: "标题 · 目录 · 内容 · 结尾") { theme, tr in
-            """
+        Template(
+            id: "classic",
+            title: L10n.t("经典结构", "Classic"),
+            subtitle: L10n.t("标题 · 目录 · 内容 · 结尾", "Title · TOC · Content · Closing")
+        ) { theme, tr in
+            L10n.isZh ? """
             \(frontmatter(theme, tr))
 
             # 演示标题
@@ -125,11 +143,54 @@ enum DeckTemplates {
             ## 谢谢
 
             提问时间
+            """ : """
+            \(frontmatter(theme, tr))
+
+            # Presentation Title
+
+            2026 · Speaker
+
+            <!-- Notes: opening -->
+
+            ---
+
+            ## Agenda
+
+            - Background
+            - Solution
+            - Summary
+
+            ---
+
+            ## Part One
+
+            Point one
+
+            Point two
+
+            <!-- Notes: add an example on this slide -->
+
+            ---
+
+            ## Part Two
+
+            - Detail A
+            - Detail B
+
+            ---
+
+            ## Thank You
+
+            Questions welcome
             """
         },
 
-        Template(id: "lesson", title: "教学课件", subtitle: "知识点 · 例题 · 小结（带备注位）") { theme, tr in
-            """
+        Template(
+            id: "lesson",
+            title: L10n.t("教学课件", "Lesson"),
+            subtitle: L10n.t("知识点 · 例题 · 小结（带备注位）", "Objectives · Examples · Summary (with notes)")
+        ) { theme, tr in
+            L10n.isZh ? """
             \(frontmatter(theme, tr))
 
             # 课程标题
@@ -169,11 +230,55 @@ enum DeckTemplates {
 
             - 回顾要点
             - 布置作业
+            """ : """
+            \(frontmatter(theme, tr))
+
+            # Course Title
+
+            Lesson X · Subject
+
+            <!-- Notes: check prior knowledge -->
+
+            ---
+
+            ## Objectives
+
+            1. Objective one
+            2. Objective two
+
+            <!-- Notes: ask if anything is unclear -->
+
+            ---
+
+            ## Key Points
+
+            Definition + caveats
+
+            <!-- Notes: whiteboard along -->
+
+            ---
+
+            ## Worked Example
+
+            Problem → Solution → Verify
+
+            <!-- Notes: let students try for 2 minutes first -->
+
+            ---
+
+            ## Summary
+
+            - Recap key points
+            - Assign homework
             """
         },
 
-        Template(id: "pitch", title: "产品提案", subtitle: "问题 · 方案 · 数据 · 下一步") { theme, tr in
-            """
+        Template(
+            id: "pitch",
+            title: L10n.t("产品提案", "Pitch"),
+            subtitle: L10n.t("问题 · 方案 · 数据 · 下一步", "Problem · Solution · Data · Next Steps")
+        ) { theme, tr in
+            L10n.isZh ? """
             \(frontmatter(theme, tr))
 
             # 提案标题
@@ -212,21 +317,72 @@ enum DeckTemplates {
             ---
 
             ## Q & A
+            """ : """
+            \(frontmatter(theme, tr))
+
+            # Proposal Title
+
+            Team / Date
+
+            <!-- Notes: one sentence on what you're asking for -->
+
+            ---
+
+            ## Problem
+
+            Current state and pain points
+
+            ---
+
+            ## Solution
+
+            What we plan to do
+
+            ---
+
+            ## Data
+
+            | Metric | Now | Target |
+            |---|---|---|
+            | — | — | — |
+
+            ---
+
+            ## Next Steps
+
+            1. Action item one
+            2. Action item two
+
+            ---
+
+            ## Q & A
             """
         },
     ]
 
     /// Content for the live preview: first slide of the template.
     static func previewText(theme: String, transition: String) -> String {
-        """
+        if L10n.isZh {
+            return """
+            ---
+            theme: \(theme)
+            transition: \(transition)
+            ---
+
+            # 幕演
+
+            实时预览 · \(theme) 主题
+            """
+        }
+        return """
         ---
         theme: \(theme)
         transition: \(transition)
         ---
 
-        # 幕演
+        # Muyan
 
-        实时预览 · \(theme) 主题
+        Live preview · \(theme) theme
         """
     }
 }

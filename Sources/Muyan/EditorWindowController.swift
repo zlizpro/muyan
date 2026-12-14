@@ -27,7 +27,7 @@ final class EditorWindowController: NSWindowController {
             contentRect: NSRect(x: 0, y: 0, width: 1280, height: 800),
             styleMask: [.titled, .closable, .miniaturizable, .resizable],
             backing: .buffered, defer: false)
-        window.title = "幕演 — 未打开文档"
+        window.title = L10n.t("幕演 — 未打开文档", "Muyan — No document")
         window.center()
         window.toolbarStyle = .unified
         super.init(window: window)
@@ -285,10 +285,10 @@ final class EditorWindowController: NSWindowController {
 
     private func updateWindowTitle() {
         guard let doc = AppModel.shared.document else {
-            window?.title = "幕演 — 未打开文档"
+            window?.title = L10n.t("幕演 — 未打开文档", "Muyan — No document")
             return
         }
-        window?.title = "幕演 — \(doc.fileURL.lastPathComponent)"
+        window?.title = L10n.t("幕演 — \(doc.fileURL.lastPathComponent)", "Muyan — \(doc.fileURL.lastPathComponent)")
     }
 
     // MARK: - conflict banner
@@ -296,7 +296,7 @@ final class EditorWindowController: NSWindowController {
     func showConflictBanner(diskText: String) {
         hideConflictBanner()
         guard let doc = AppModel.shared.document else { return }
-        let banner = ConflictBanner(text: "外部已更新 \(doc.fileURL.lastPathComponent)", onApply: { [weak self] in
+        let banner = ConflictBanner(text: L10n.t("外部已更新 \(doc.fileURL.lastPathComponent)", "Externally updated \(doc.fileURL.lastPathComponent)"), onApply: { [weak self] in
             self?.loadText(diskText)
             AppModel.shared.reloadAll()
             self?.hideConflictBanner()
@@ -341,10 +341,10 @@ final class ConflictBanner: NSView {
         label.font = .systemFont(ofSize: 12, weight: .semibold)
         label.translatesAutoresizingMaskIntoConstraints = false
 
-        let apply = NSButton(title: "覆盖我的", target: nil, action: nil)
+        let apply = NSButton(title: L10n.t("覆盖我的", "Use External"), target: nil, action: nil)
         apply.font = .systemFont(ofSize: 12)
         apply.bezelStyle = .rounded
-        let keep = NSButton(title: "保持我的", target: nil, action: nil)
+        let keep = NSButton(title: L10n.t("保持我的", "Keep Mine"), target: nil, action: nil)
         keep.font = .systemFont(ofSize: 12)
         keep.bezelStyle = .rounded
 

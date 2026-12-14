@@ -35,7 +35,7 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate {
 
         guard let staged = SlideViewAssets.prepareWorkingTemplate(templateHTML: RevealJSBridge.templateHTML()) else {
             loadHTMLString(
-                "<body style='background:#111'><h1 style='color:#888;font-family:monospace;padding:20px'>SlideView 资产缺失：找不到 SlideView/reveal/reveal.js</h1></body>",
+                L10n.t("<body style='background:#111'><h1 style='color:#888;font-family:monospace;padding:20px'>SlideView 资产缺失：找不到 SlideView/reveal/reveal.js</h1></body>", "<body style='background:#111'><h1 style='color:#888;font-family:monospace;padding:20px'>SlideView assets missing: SlideView/reveal/reveal.js not found</h1></body>"),
                 baseURL: nil)
             return
         }

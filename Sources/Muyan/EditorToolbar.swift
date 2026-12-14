@@ -44,50 +44,50 @@ extension EditorWindowController: NSToolbarDelegate {
         switch itemIdentifier {
         case .muyanNew:
             let item = NSToolbarItem(itemIdentifier: itemIdentifier)
-            item.label = "新建"
-            item.toolTip = "新建幻灯片（⌘N）"
-            item.image = NSImage(systemSymbolName: "doc.badge.plus", accessibilityDescription: "新建")
+            item.label = L10n.t("新建", "New")
+            item.toolTip = L10n.t("新建幻灯片（⌘N）", "New presentation (⌘N)")
+            item.image = NSImage(systemSymbolName: "doc.badge.plus", accessibilityDescription: L10n.t("新建", "New"))
             item.action = #selector(toolbarNewDeck)
             item.target = self
             return item
 
         case .muyanOpen:
             let item = NSToolbarItem(itemIdentifier: itemIdentifier)
-            item.label = "打开"
-            item.toolTip = "打开目录或 .md（⌘O）"
-            item.image = NSImage(systemSymbolName: "folder", accessibilityDescription: "打开")
+            item.label = L10n.t("打开", "Open")
+            item.toolTip = L10n.t("打开目录或 .md（⌘O）", "Open folder or .md (⌘O)")
+            item.image = NSImage(systemSymbolName: "folder", accessibilityDescription: L10n.t("打开", "Open"))
             item.action = #selector(toolbarOpen)
             item.target = self
             return item
 
         case .muyanTheme:
             let item = NSToolbarItem(itemIdentifier: itemIdentifier)
-            item.label = "主题"
-            item.toolTip = "切换主题（即时生效；⌘⇧T 预览版）"
+            item.label = L10n.t("主题", "Theme")
+            item.toolTip = L10n.t("切换主题（即时生效；⌘⇧T 预览版）", "Switch theme (instant; ⌘⇧T to preview)")
             item.view = Self.toolbarThemePopup
             return item
 
         case .muyanTransition:
             let item = NSToolbarItem(itemIdentifier: itemIdentifier)
-            item.label = "动画"
-            item.toolTip = "切换换页动画"
+            item.label = L10n.t("动画", "Transition")
+            item.toolTip = L10n.t("切换换页动画", "Change slide transition")
             item.view = Self.toolbarTransitionPopup
             return item
 
         case .muyanAudience:
             let item = NSToolbarItem(itemIdentifier: itemIdentifier)
-            item.label = "观众窗"
-            item.toolTip = "全屏放映（⌘F）"
-            item.image = NSImage(systemSymbolName: "play.rectangle", accessibilityDescription: "观众窗")
+            item.label = L10n.t("观众窗", "Audience Window")
+            item.toolTip = L10n.t("全屏放映（⌘F）", "Fullscreen (⌘F)")
+            item.image = NSImage(systemSymbolName: "play.rectangle", accessibilityDescription: L10n.t("观众窗", "Audience Window"))
             item.action = #selector(toolbarAudience)
             item.target = self
             return item
 
         case .muyanPresenter:
             let item = NSToolbarItem(itemIdentifier: itemIdentifier)
-            item.label = "演讲者"
-            item.toolTip = "演讲者窗（⌘P）"
-            item.image = NSImage(systemSymbolName: "person.wave.2", accessibilityDescription: "演讲者窗")
+            item.label = L10n.t("演讲者", "Presenter")
+            item.toolTip = L10n.t("演讲者窗（⌘P）", "Presenter view (⌘P)")
+            item.image = NSImage(systemSymbolName: "person.wave.2", accessibilityDescription: L10n.t("演讲者窗", "Presenter Window"))
             item.action = #selector(toolbarPresenter)
             item.target = self
             return item
