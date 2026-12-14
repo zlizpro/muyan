@@ -12,8 +12,6 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
     var onNext: (() -> Void)?
     var onEnd: (() -> Void)?
     var onNoteChanged: ((_ note: String) -> Void)?
-    var onEditSlide: (() -> Void)?
-    var onEditAll: (() -> Void)?
 
     private let notes = NSTextField()
     private let nextView: PreviewWebView = {
@@ -50,14 +48,7 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         title.textColor = .secondaryLabelColor
         let titleSpacer = NSView()
         titleSpacer.setContentHuggingPriority(.init(1), for: .horizontal)
-        let editSlide = NSButton(title: L10n.t("编辑本页", "Edit Slide"), target: self, action: #selector(editSlideTapped))
-        editSlideButton = editSlide
-        editSlide.controlSize = .small
-        editSlide.bezelStyle = .rounded
-        let editAll = NSButton(title: L10n.t("全文", "All"), target: self, action: #selector(editAllTapped))
-        editAll.controlSize = .small
-        editAll.bezelStyle = .rounded
-        let headerRow = NSStackView(views: [title, titleSpacer, editSlide, editAll])
+        let headerRow = NSStackView(views: [title])
         headerRow.orientation = .horizontal
 
         pageLabel.font = .monospacedDigitSystemFont(ofSize: 22, weight: .semibold)
@@ -226,8 +217,6 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
     @objc private func prevTapped() { onPrev?() }
     @objc private func nextTapped() { onNext?() }
     @objc private func endTapped() { onEnd?() }
-    @objc private func editSlideTapped() { onEditSlide?() }
-    @objc private func editAllTapped() { onEditAll?() }
 
     func controlTextDidChange(_ notification: Notification) {
         guard (notification.object as? NSTextField) === notes else { return }

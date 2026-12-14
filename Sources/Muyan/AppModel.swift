@@ -357,10 +357,11 @@ final class AppModel {
         NSApp.activate(ignoringOtherApps: true)
     }
 
-    /// Edit just the slide that is on screen (small floating panel).
+    /// Editing during a talk: in the integrated layout the source editor is
+    /// already live, so just put focus in it at the current slide.
     func editCurrentSlide() {
         if isPresenting, SettingsStore.presentationIntegrated {
-            editorWindow?.openSlideEditPanel()
+            editorWindow?.focusEditorForLiveEdit()
             return
         }
         editorWindow?.showWindow(nil)
@@ -369,7 +370,7 @@ final class AppModel {
     /// ⌘E: edit the deck from inside the talk.
     func quickEdit() {
         if isPresenting, SettingsStore.presentationIntegrated {
-            editorWindow?.togglePresentationQuickEdit()
+            editorWindow?.focusEditorForLiveEdit()
             return
         }
         let win = ensurePresenterWindow()

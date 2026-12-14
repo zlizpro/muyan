@@ -142,6 +142,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
 
+        if ProcessInfo.processInfo.environment["SD_SMOKE_LIVEEDIT"] == "1" {
+            UserDefaults.standard.set(true, forKey: "muyan.presentationIntegrated")
+            let tmp = "/tmp/muyan_live_edit.md"
+            if let src = try? Data(contentsOf: URL(fileURLWithPath: "sample/slides.md")) {
+                try? src.write(to: URL(fileURLWithPath: tmp))
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                MainActor.assumeIsolated { AppModel.shared.openPath(tmp) }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
+                MainActor.assumeIsolated { AppModel.shared.startPresentation() }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.8) {
+                MainActor.assumeIsolated { AppModel.shared.editorWindow?.debugMovePreview(to: 2) }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.4) {
+                MainActor.assumeIsolated { AppModel.shared.editorWindow?.debugInsertAtCaret("\n\nLIVE-EDIT-OK") }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 6.0) {
+                MainActor.assumeIsolated {
+                    let ed = AppModel.shared.editorWindow
+                    let text = ed?.currentText() ?? ""
+                    let disk = (try? String(contentsOfFile: tmp, encoding: .utf8)) ?? ""
+                    print("LIVEEDIT: present=\(AppModel.shared.isPresenting) hud=\(ed?.debugHUDInfo() ?? "-") caret=\(ed?.debugCaretInfo() ?? "-") inMem=\(text.contains("LIVE-EDIT-OK")) onDisk=\(disk.contains("LIVE-EDIT-OK"))")
+                    fflush(stdout)
+                    exit(0)
+                }
+            }
+        }
+
         if ProcessInfo.processInfo.environment["SD_SMOKE_CARET_SYNC"] == "1" {
             UserDefaults.standard.set(true, forKey: "muyan.presentationIntegrated")
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {

@@ -833,10 +833,10 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         let baseLine = MarkdownEditing.lineNumber(at: base, in: text)
         let offset = MarkdownEditing.utf16Offset(ofLine: baseLine + max(0, line - 1), in: text)
         if presentationMode {
-            // Clicking the slide while presenting opens the small page panel
-            // focused on that source line.
-            let slideOffset = offset - base
-            openSlideEditPanel(scrollToLine: max(0, slideOffset))
+            // The editor is live during the talk; clicking the slide just puts
+            // the caret on the matching source line.
+            textView.setSelectedRange(NSRange(location: offset, length: 0))
+            textView.scrollRangeToVisible(NSRange(location: offset, length: 1))
             return
         }
         textView.setSelectedRange(NSRange(location: offset, length: 0))
@@ -1070,10 +1070,6 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
                 guard let self, let index = self.hud?.index else { return }
                 AppModel.shared.applyNote(slideIndex: index, note: note)
             }
-            panel.onEditSlide = { [weak self] in
-                self?.openSlideEditPanel()
-            }
-            panel.onEditAll = { [weak self] in self?.showQuickEdit(scope: .full) }
             hud = panel
         }
         // (Re)establish the split on EVERY entry: exit tears these down, so a
@@ -1151,6 +1147,19 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
 
     /// Presenter follows the deck: put the editor caret (and scroll) on the
     /// source of the slide now on screen. No preview sync, no focus steal.
+    func debugInsertAtCaret(_ text: String) {
+        textView.insertText(text, replacementRange: textView.selectedRange())
+    }
+
+    /// ⌘E while presenting: jump into the live source editor at the current slide.
+    func focusEditorForLiveEdit() {
+        if presentationMode {
+            let index = hud?.index ?? currentCursorSlideIndex()
+            moveEditorCaret(toSlide: index)
+            window?.makeFirstResponder(textView)
+        }
+    }
+
     private func moveEditorCaret(toSlide index: Int) {
         guard let offset = MarkdownPipeline.slideStartOffset(index, in: textView.string) else { return }
         let length = (textView.string as NSString).length
