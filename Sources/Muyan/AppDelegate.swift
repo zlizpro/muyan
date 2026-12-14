@@ -39,6 +39,41 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
 
+        if ProcessInfo.processInfo.environment["SD_SMOKE_PRESENT3"] == "1" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) {
+                MainActor.assumeIsolated { AppModel.shared.startPresentation() }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.6) {
+                MainActor.assumeIsolated { AppModel.shared.presenterWindow?.close() }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.4) {
+                MainActor.assumeIsolated {
+                    print("CLOSE_PRESENTER: presenting=\(AppModel.shared.isPresenting) audienceVisible=\(AppModel.shared.audienceWindow?.window?.isVisible ?? false)")
+                    AppModel.shared.presentAgain()
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4.2) {
+                MainActor.assumeIsolated {
+                    print("REOPEN_PRESENTER: presenting=\(AppModel.shared.isPresenting) presenterVisible=\(AppModel.shared.presenterWindow?.window?.isVisible ?? false)")
+                    AppModel.shared.audienceWindow?.close()
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5.0) {
+                MainActor.assumeIsolated {
+                    print("CLOSE_AUDIENCE: presenting=\(AppModel.shared.isPresenting) presenterVisible=\(AppModel.shared.presenterWindow?.window?.isVisible ?? false)")
+                    AppModel.shared.presenterWindow?.close()
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 6.0) {
+                MainActor.assumeIsolated {
+                    let mini = AppModel.shared.editorWindow?.window?.isMiniaturized ?? true
+                    print("ALL_CLOSED: presenting=\(AppModel.shared.isPresenting) editorMini=\(mini) editorVisible=\(AppModel.shared.editorWindow?.window?.isVisible ?? false)")
+                    fflush(stdout)
+                    exit(0)
+                }
+            }
+        }
+
         if ProcessInfo.processInfo.environment["SD_SMOKE_PRESENT2"] == "1" {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) {
                 MainActor.assumeIsolated { AppModel.shared.startPresentation() }
@@ -824,7 +859,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func startPresentationAction() { AppModel.shared.startPresentation() }
     @objc func endPresentationAction() { AppModel.shared.endPresentation() }
     @objc func openAudienceWindow() { AppModel.shared.ensureAudienceWindow().showWindow(nil) }
-    @objc func openPresenterWindow() { AppModel.shared.ensurePresenterWindow().showWindow(nil) }
+    @objc func openPresenterWindow() {
+        if AppModel.shared.isPresenting { AppModel.shared.presentAgain() }
+        else { AppModel.shared.ensurePresenterWindow().showWindow(nil) }
+    }
 }
 
 extension AppModel {

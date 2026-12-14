@@ -87,7 +87,7 @@ graph TD
 17. **下一页缩略图**：演讲者窗内第二个 PreviewWebView 载同一 deck，`nextTargetIndex()` 随翻页 goTo（末页钳制）
 18. **观众窗放映形态**：borderless + 铺满副屏 + level mainMenu+1 + 忽略鼠标（不进原生全屏 Space，避免另一屏被压黑）；仅在该 displayID 隐藏光标
 19. **演讲者铺满**：同样 borderless 伪全屏（原生全屏会把副屏压黑，实测亮度 0），`presenterFill` 默认开；开讲最小化编辑器
-20. **关窗语义**：关演讲者 → `endPresentation`；关观众 → 仅投影消失、演讲继续（⇧⌘A 重开）
+20. **关窗语义（独立）**：三个窗口各关各的；`windowWillClose` 只检查另一个演示窗是否还开着，最后一个关掉才 `finishPresentation()` 恢复编辑器
 
 ## 固定决策（不要回退）
 

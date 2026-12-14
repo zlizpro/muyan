@@ -163,6 +163,7 @@ final class AppModel {
     private(set) var isPresenting = false
     private var escMonitor: Any?
     private var presenterScreen: NSScreen?
+    private var lastPresentedIndex = 0
 
     /// One click: presenter window on this screen + fullscreen audience on
     /// another screen. Single-display machines get the presenter window only.
@@ -220,7 +221,7 @@ final class AppModel {
 
     func endPresentation() {
         guard isPresenting else { return }
-        let lastSlide = presenterWindow?.currentIndex ?? 0
+        let lastSlide = max(lastPresentedIndex, presenterWindow?.currentIndex ?? 0)
         isPresenting = false
         if let monitor = escMonitor {
             NSEvent.removeMonitor(monitor)
@@ -231,6 +232,7 @@ final class AppModel {
         presenterWindow?.applyFill(false, screen: nil)
         presenterWindow?.close()
         // Resume editing exactly where the talk ended.
+        editorWindow?.showWindow(nil)
         editorWindow?.jumpToSlide(lastSlide)
         if let ed = editorWindow?.window {
             if ed.isMiniaturized { ed.deminiaturize(nil) }
@@ -251,18 +253,51 @@ final class AppModel {
         }
     }
 
-    /// Closing the presenter ends the talk (the audience would be orphaned).
+    // MARK: - independent window closes
+
+    /// Each presentation window closes only itself. The presentation state
+    /// ends on Esc / End Talk, or automatically once no presentation window
+    /// is left open.
     func presenterWindowWillClose() {
-        if isPresenting { endPresentation() }
+        lastPresentedIndex = presenterWindow?.currentIndex ?? lastPresentedIndex
+        presenterWindow?.applyFill(false, screen: nil)
+        // The closing window still reports isVisible here — only the OTHER
+        // presentation window decides whether the talk lives on.
+        guard isPresenting else { return }
+        if audienceWindow?.window?.isVisible != true { finishPresentation() }
     }
 
-    /// Closing the audience (projector unplugged, window closed by hand)
-    /// keeps the talk alive on the laptop; ⇧⌘A reopens the projector window.
     func audienceWindowWillClose() {
-        // Intentionally empty while presenting: presenter stays in control.
+        audienceWindow?.leavePresentationStyle()
+        guard isPresenting else { return }
+        if presenterWindow?.window?.isVisible != true { finishPresentation() }
+    }
+
+    /// Nothing left on screen: quietly restore the editor (no extra closes).
+    private func finishPresentation() {
+        isPresenting = false
+        if let monitor = escMonitor {
+            NSEvent.removeMonitor(monitor)
+            escMonitor = nil
+        }
+        editorWindow?.showWindow(nil)
+        editorWindow?.jumpToSlide(lastPresentedIndex)
+        if let ed = editorWindow?.window {
+            if ed.isMiniaturized { ed.deminiaturize(nil) }
+            ed.makeKeyAndOrderFront(nil)
+        }
+        NSApp.activate(ignoringOtherApps: true)
     }
 
     /// Menu toggle: switch the presenter between fill and windowed mid-talk.
+    func presentAgain() {
+        let pres = ensurePresenterWindow()
+        pres.showWindow(nil)
+        if isPresenting, SettingsStore.presenterFill {
+            pres.applyFill(true, screen: presenterScreen ?? NSScreen.main)
+        }
+    }
+
     func applyPresenterFillNow() {
         guard isPresenting else { return }
         presenterWindow?.applyFill(SettingsStore.presenterFill, screen: presenterScreen)
@@ -320,6 +355,7 @@ final class AppModel {
 
     /// Presenter deck moved: mirror the page in the audience window.
     func presenterMoved(to index: Int) {
+        lastPresentedIndex = index
         audienceWindow?.goTo(index)
     }
 
