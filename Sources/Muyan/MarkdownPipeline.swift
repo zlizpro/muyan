@@ -159,6 +159,74 @@ public enum MarkdownPipeline {
         return lines.joined(separator: "\n")
     }
 
+    /// Slide content ranges (first..last content line, separators excluded).
+    private static func slideGroups(in lines: [String], bodyStart: Int) -> [Range<Int>] {
+        func isSep(_ line: String) -> Bool {
+            let t = line.trimmingCharacters(in: .whitespaces)
+            return t.first == "-" && t.count >= 3 && t.allSatisfy { $0 == "-" }
+        }
+        var groups: [Range<Int>] = []
+        var start = bodyStart
+        var hasContent = false
+        for li in bodyStart..<lines.count {
+            if isSep(lines[li]) {
+                if hasContent { groups.append(start..<li) }
+                start = li + 1
+                hasContent = false
+            } else if !lines[li].trimmingCharacters(in: .whitespaces).isEmpty {
+                hasContent = true
+            }
+        }
+        if hasContent { groups.append(start..<lines.count) }
+        return groups.map { range in
+            var lo = range.lowerBound
+            var hi = range.upperBound
+            while lo < hi, lines[lo].trimmingCharacters(in: .whitespaces).isEmpty { lo += 1 }
+            while hi > lo, lines[hi - 1].trimmingCharacters(in: .whitespaces).isEmpty { hi -= 1 }
+            return lo..<hi
+        }
+    }
+
+    private static func splitForEdit(_ text: String) -> (lines: [String], bodyStart: Int) {
+        let normalized = text.replacingOccurrences(of: "\r\n", with: "\n")
+        let lines = normalized.components(separatedBy: "\n")
+        var bodyStart = 0
+        if lines.first == "---", let close = lines.indices.dropFirst().first(where: { lines[$0] == "---" }) {
+            bodyStart = close + 1
+        }
+        return (lines, bodyStart)
+    }
+
+    /// Source of one slide (separators excluded) — for the in-talk page editor.
+    public static func slideSource(_ index: Int, in text: String) -> String? {
+        let (lines, bodyStart) = splitForEdit(text)
+        let groups = slideGroups(in: lines, bodyStart: bodyStart)
+        guard groups.indices.contains(index) else { return nil }
+        return lines[groups[index]].joined(separator: "\n")
+    }
+
+    /// Replace ONLY that slide's block; frontmatter, separators and every
+    /// other slide stay byte-identical.
+    public static func replaceSlide(_ index: Int, with newSource: String, in text: String) -> String {
+        let (lines, bodyStart) = splitForEdit(text)
+        let groups = slideGroups(in: lines, bodyStart: bodyStart)
+        guard groups.indices.contains(index) else { return text }
+        let range = groups[index]
+        var replacement = newSource.replacingOccurrences(of: "\r\n", with: "\n")
+            .components(separatedBy: "\n")
+        while let first = replacement.first, first.trimmingCharacters(in: .whitespaces).isEmpty {
+            replacement.removeFirst()
+        }
+        while let last = replacement.last, last.trimmingCharacters(in: .whitespaces).isEmpty {
+            replacement.removeLast()
+        }
+        let kept = Array(lines[0..<range.lowerBound]) + replacement + Array(lines[range.upperBound...])
+        var out = kept.joined(separator: "\n")
+        let hadTrailingNewline = text.hasSuffix("\n")
+        while out.hasSuffix("\n") { out.removeLast() }
+        return hadTrailingNewline ? out + "\n" : out
+    }
+
     /// Reorder slides: move group `from` so it sits at index `to` in the new
     /// order. Frontmatter is preserved; separators are normalized to `---`.
     public static func moveSlide(from: Int, to: Int, in text: String) -> String {

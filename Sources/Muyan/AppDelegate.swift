@@ -39,6 +39,42 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
 
+        if ProcessInfo.processInfo.environment["SD_SMOKE_EDITSLIDE"] == "1" {
+            UserDefaults.standard.removeObject(forKey: "muyan.presentationIntegrated")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) {
+                MainActor.assumeIsolated { AppModel.shared.startPresentation() }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.6) {
+                MainActor.assumeIsolated { AppModel.shared.editorWindow?.debugMovePreview(to: 1) }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.2) {
+                MainActor.assumeIsolated { AppModel.shared.editorWindow?.debugEditSlide() }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.8) {
+                MainActor.assumeIsolated {
+                    print("SLIDE_EDIT_OPEN: \(AppModel.shared.editorWindow?.debugQuickEditInfo() ?? "nil")")
+                    AppModel.shared.editorWindow?.debugQuickEditAppend("\n\nPAGE-EDIT-ONLY")
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5.0) {
+                MainActor.assumeIsolated {
+                    let text = AppModel.shared.editorWindow?.currentText() ?? ""
+                    let s1 = MarkdownPipeline.slideSource(0, in: text) ?? ""
+                    let s2 = MarkdownPipeline.slideSource(1, in: text) ?? ""
+                    let s3 = MarkdownPipeline.slideSource(2, in: text) ?? ""
+                    print("SLIDE_EDIT_COMMIT: page2HasEdit=\(s2.contains("PAGE-EDIT-ONLY")) page1Untouched=\(!s1.contains("PAGE-EDIT-ONLY")) page3Untouched=\(!s3.contains("PAGE-EDIT-ONLY")) hudPage=\(AppModel.shared.editorWindow?.debugHUDInfo() ?? "nil")")
+                    AppModel.shared.endPresentation()
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 6.0) {
+                MainActor.assumeIsolated {
+                    print("SLIDE_EDIT_DONE: presenting=\(AppModel.shared.isPresenting)")
+                    fflush(stdout)
+                    exit(0)
+                }
+            }
+        }
+
         if ProcessInfo.processInfo.environment["SD_SMOKE_QE"] == "1" {
             UserDefaults.standard.removeObject(forKey: "muyan.presentationIntegrated")
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) {

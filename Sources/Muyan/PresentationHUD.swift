@@ -12,6 +12,8 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
     var onNext: (() -> Void)?
     var onEnd: (() -> Void)?
     var onNoteChanged: ((_ note: String) -> Void)?
+    var onEditSlide: (() -> Void)?
+    var onEditAll: (() -> Void)?
 
     private let notes = NSTextField()
     private let nextView = PreviewWebView()
@@ -40,6 +42,16 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         let title = NSTextField(labelWithString: L10n.t("演讲控制", "Presenter"))
         title.font = .systemFont(ofSize: 11, weight: .semibold)
         title.textColor = .secondaryLabelColor
+        let titleSpacer = NSView()
+        titleSpacer.setContentHuggingPriority(.init(1), for: .horizontal)
+        let editSlide = NSButton(title: L10n.t("编辑本页", "Edit Slide"), target: self, action: #selector(editSlideTapped))
+        editSlide.controlSize = .small
+        editSlide.bezelStyle = .rounded
+        let editAll = NSButton(title: L10n.t("全文", "All"), target: self, action: #selector(editAllTapped))
+        editAll.controlSize = .small
+        editAll.bezelStyle = .rounded
+        let headerRow = NSStackView(views: [title, titleSpacer, editSlide, editAll])
+        headerRow.orientation = .horizontal
 
         pageLabel.font = .monospacedDigitSystemFont(ofSize: 22, weight: .semibold)
         pageLabel.textColor = .labelColor
@@ -101,7 +113,7 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         let buttons = NSStackView(views: [prev, next, buttonSpacer, end])
         buttons.orientation = .horizontal
 
-        let stack = NSStackView(views: [title, statusRow, notes, nextTitle, nextBox, buttons])
+        let stack = NSStackView(views: [headerRow, statusRow, notes, nextTitle, nextBox, buttons])
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = 8
@@ -113,6 +125,7 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
             stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 12),
             stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -12),
             stack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -12),
+            headerRow.widthAnchor.constraint(equalTo: stack.widthAnchor),
             statusRow.widthAnchor.constraint(equalTo: stack.widthAnchor),
             notes.widthAnchor.constraint(equalTo: stack.widthAnchor),
             notes.heightAnchor.constraint(equalToConstant: 150),
@@ -184,6 +197,8 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
     @objc private func prevTapped() { onPrev?() }
     @objc private func nextTapped() { onNext?() }
     @objc private func endTapped() { onEnd?() }
+    @objc private func editSlideTapped() { onEditSlide?() }
+    @objc private func editAllTapped() { onEditAll?() }
 
     func controlTextDidChange(_ notification: Notification) {
         guard (notification.object as? NSTextField) === notes else { return }

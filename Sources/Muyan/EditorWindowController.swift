@@ -34,6 +34,7 @@ final class EditorWindowController: NSWindowController {
     private var hud: PresentationHUD?
     private var presentationMode = false
     private var suppressPreviewSync = false
+    private var ignoreSlideEventsUntil = Date.distantPast
     private var savedSplitX: CGFloat = 576
     private var savedOutlineVisible = true
     private var previewPane: NSView?
@@ -43,6 +44,8 @@ final class EditorWindowController: NSWindowController {
     private let quickTextView = NSTextView()
     private var quickTask: Task<Void, Never>?
     private var quickEscMonitor: Any?
+    private enum QuickScope { case full, slide(Int) }
+    private var quickScope: QuickScope = .full
     /// Guards the toolbar popups while we programmatically sync them.
     var isSyncingToolbar = false
     private var autosaveTask: Task<Void, Never>?
@@ -495,6 +498,11 @@ final class EditorWindowController: NSWindowController {
                 guard let self, let index = self.hud?.index else { return }
                 AppModel.shared.applyNote(slideIndex: index, note: note)
             }
+            panel.onEditSlide = { [weak self] in
+                guard let self, let index = self.hud?.index else { return }
+                self.showQuickEdit(scope: .slide(index))
+            }
+            panel.onEditAll = { [weak self] in self?.showQuickEdit(scope: .full) }
             hud = panel
         }
         hud?.isHidden = false
@@ -527,7 +535,7 @@ final class EditorWindowController: NSWindowController {
     }
 
     private func previewSlideChanged(_ index: Int) {
-        guard presentationMode, !suppressPreviewSync else { return }
+        guard presentationMode, !suppressPreviewSync, Date() >= ignoreSlideEventsUntil else { return }
         updateHUD(index: index, forceNotes: false)
         AppModel.shared.presenterMoved(to: index)
     }
@@ -552,6 +560,9 @@ final class EditorWindowController: NSWindowController {
         textView.setSelectedRange(NSRange(location: min(selection.location, length), length: 0))
         suppressPreviewSync = false
         if presentationMode {
+            // The rebuild fires slidechanged for slide 0 while it reloads;
+            // ignore stragglers briefly so the presented page cannot regress.
+            ignoreSlideEventsUntil = Date().addingTimeInterval(0.8)
             preview.evaluateJavaScript("Reveal.slide(\(slide))", completionHandler: nil)
         } else {
             jumpOverride = slide
@@ -574,11 +585,11 @@ final class EditorWindowController: NSWindowController {
         if let box = quickContainer, !box.isHidden {
             hideQuickEdit()
         } else {
-            showQuickEdit()
+            showQuickEdit(scope: .full)
         }
     }
 
-    private func showQuickEdit() {
+    private func showQuickEdit(scope: QuickScope = .full) {
         guard let host = previewPane, let panel = hud else { return }
         if quickContainer == nil {
             let box = NSView()
@@ -631,10 +642,17 @@ final class EditorWindowController: NSWindowController {
             quickContainer = box
         }
         quickContainer?.isHidden = false
-        quickTextView.string = textView.string
-        if let offset = MarkdownPipeline.slideStartOffset(hud?.index ?? 0, in: quickTextView.string) {
-            quickTextView.setSelectedRange(NSRange(location: offset, length: 0))
-            quickTextView.scrollRangeToVisible(NSRange(location: offset, length: 1))
+        quickScope = scope
+        switch scope {
+        case .full:
+            quickTextView.string = textView.string
+            if let offset = MarkdownPipeline.slideStartOffset(hud?.index ?? 0, in: quickTextView.string) {
+                quickTextView.setSelectedRange(NSRange(location: offset, length: 0))
+                quickTextView.scrollRangeToVisible(NSRange(location: offset, length: 1))
+            }
+        case .slide(let index):
+            quickTextView.string = MarkdownPipeline.slideSource(index, in: textView.string) ?? ""
+            quickTextView.setSelectedRange(NSRange(location: 0, length: 0))
         }
         window?.makeFirstResponder(quickTextView)
         quickEscMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
@@ -657,19 +675,35 @@ final class EditorWindowController: NSWindowController {
     }
 
     func debugQuickEditInfo() -> String {
-        "qeOpen=\(quickContainer?.isHidden == false) qeLen=\(quickTextView.string.count) slide=\(hud?.index ?? -1)"
+        let scope: String
+        switch quickScope {
+        case .full: scope = "full"
+        case .slide(let i): scope = "slide\(i)"
+        }
+        return "qeOpen=\(quickContainer?.isHidden == false) scope=\(scope) qeLen=\(quickTextView.string.count) slide=\(hud?.index ?? -1)"
     }
 
     func debugQuickEditAppend(_ extra: String) {
         guard quickContainer != nil else { return }
         quickTextView.string += extra
-        commitQuickEdit(quickTextView.string)
+        commitQuickText(quickTextView.string)
     }
 
-    private func commitQuickEdit(_ text: String) {
-        guard text != textView.string else { return }
+    func debugEditSlide() {
+        showQuickEdit(scope: .slide(hud?.index ?? 0))
+    }
+
+    private func commitQuickText(_ text: String) {
         let slide = hud?.index ?? currentCursorSlideIndex()
-        applyTextReplacementPreservingCaret(text)
+        switch quickScope {
+        case .full:
+            guard text != textView.string else { return }
+            applyTextReplacementPreservingCaret(text)
+        case .slide(let index):
+            let updated = MarkdownPipeline.replaceSlide(index, with: text, in: textView.string)
+            guard updated != textView.string else { return }
+            applyTextReplacementPreservingCaret(updated)
+        }
         updateHUD(index: slide, forceNotes: false)
     }
 
@@ -1179,7 +1213,7 @@ extension EditorWindowController: NSTextViewDelegate {
         quickTask = Task { [weak self] in
             try? await Task.sleep(nanoseconds: 350_000_000)
             guard !Task.isCancelled, self != nil else { return }
-            self?.commitQuickEdit(text)
+            self?.commitQuickText(text)
         }
     }
 }

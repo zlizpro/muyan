@@ -4,6 +4,11 @@
 
 ## 2026-12-14
 
+### 演讲中编辑：可见入口 + 只改当前页
+- HUD 顶部新增可见按钮 **编辑本页** / **全文**（不再只靠 ⌘E 记忆快捷键）；菜单项文案同步
+- 页级编辑：`MarkdownPipeline.slideSource` 取出当前页源码 → 编辑 → `replaceSlide` 只替换该页块。frontmatter、分隔符、其他页**逐字节不动**（单测 18/18；冒烟：page2HasEdit=true / page1Untouched=true / page3Untouched=true）
+- 修竞态：整段重渲染时旧页的 `slidechanged` 会晚到并把 HUD 页码打回第 1 页 → 程序性换页后 0.8s 内忽略迟到事件（验证 hudPage page=2 保持）
+
 ### 演讲中编辑内容（⌘E）
 - 演讲界面按 ⌘E 滑出**快编面板**：只覆盖预览区（HUD 的备注/缩略图/计时保持可见），等宽源码、自动滚到当前页
 - 350ms 防抖回写共享缓冲；`applyTextReplacementPreservingCaret` + 屏蔽 slidechanged → **不丢当前页**

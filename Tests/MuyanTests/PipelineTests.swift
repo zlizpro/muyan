@@ -311,6 +311,37 @@ final class PipelineTests: XCTestCase {
             in: md, caretOffset: bodyCaret, themeIDs: ["black"], transitionIDs: ["slide"]))
     }
 
+    func testReplaceSlideOnlyTouchesTarget() {
+        let md = """
+        ---
+        theme: white
+        ---
+        # A
+        a1
+
+        ---
+        # B
+        b1
+
+        ---
+        # C
+        c1
+        """
+        let source = MarkdownPipeline.slideSource(1, in: md)
+        XCTAssertEqual(source, "# B\nb1")
+        let updated = MarkdownPipeline.replaceSlide(1, with: "# B\nb2\n\n图片后补", in: md)
+        XCTAssertTrue(updated.contains("b2"))
+        XCTAssertTrue(updated.contains("图片后补"))
+        XCTAssertTrue(updated.contains("a1"))
+        XCTAssertTrue(updated.contains("c1"))
+        XCTAssertTrue(updated.contains("theme: white"))
+        XCTAssertEqual(MarkdownPipeline.render(text: updated).slides.count, 3)
+        let titles = MarkdownPipeline.slideTitles(in: updated).map(\.title)
+        XCTAssertEqual(titles, ["A", "B", "C"])
+        // out-of-range is a no-op
+        XCTAssertEqual(MarkdownPipeline.replaceSlide(9, with: "x", in: md), md)
+    }
+
     func testEmptySlidesSkipped() {
         let md = "页一\n\n---\n\n---\n\n页二\n"
         let deck = MarkdownPipeline.render(text: md)
