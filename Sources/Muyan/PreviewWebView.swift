@@ -10,6 +10,9 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
     private var configured = false
     /// Fired on Reveal `slidechanged` (h, v) — three-window sync source.
     var onSlideChanged: ((Int, Int) -> Void)?
+    /// Fired when a preview element with `data-sourcepos` is clicked
+    /// (1-based line/column in the markdown source).
+    var onSourceClick: ((_ line: Int, _ col: Int, _ slide: Int) -> Void)?
 
     convenience init() {
         let config = WKWebViewConfiguration()
@@ -19,6 +22,7 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
         // Weak proxy: the content controller retains its handlers; a direct
         // `add(self)` would form a retain cycle through the configuration.
         controller.add(WeakScriptMessageHandler(self), name: "slidechanged")
+        controller.add(WeakScriptMessageHandler(self), name: "sourceclick")
     }
 
     override init(frame frameRect: NSRect, configuration wkWebViewConfiguration: WKWebViewConfiguration) {
@@ -79,10 +83,20 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
 
     func userContentController(_ userContentController: WKUserContentController,
                                didReceive message: WKScriptMessage) {
-        guard message.name == "slidechanged", let body = message.body as? [String: Any] else { return }
-        let h = (body["h"] as? NSNumber)?.intValue ?? 0
-        let v = (body["v"] as? NSNumber)?.intValue ?? 0
-        onSlideChanged?(h, v)
+        guard let body = message.body as? [String: Any] else { return }
+        switch message.name {
+        case "slidechanged":
+            let h = (body["h"] as? NSNumber)?.intValue ?? 0
+            let v = (body["v"] as? NSNumber)?.intValue ?? 0
+            onSlideChanged?(h, v)
+        case "sourceclick":
+            let line = (body["line"] as? NSNumber)?.intValue ?? 0
+            let col = (body["col"] as? NSNumber)?.intValue ?? 1
+            let h = (body["h"] as? NSNumber)?.intValue ?? 0
+            onSourceClick?(line, col, h)
+        default:
+            break
+        }
     }
 
     func webView(_ webview: WKWebView, didFinish navigation: WKNavigation!) {

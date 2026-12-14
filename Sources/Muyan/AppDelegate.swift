@@ -66,6 +66,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
 
+        if ProcessInfo.processInfo.environment["SD_SMOKE_OUTLINE"] == "1" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) {
+                MainActor.assumeIsolated {
+                    print("OUTLINE: " + (AppModel.shared.editorWindow?.debugOutlineInfo() ?? "nil"))
+                    // exercise focus mode toggling (layout sanity, no crash)
+                    AppModel.shared.editorWindow?.toggleFocusMode()
+                    AppModel.shared.editorWindow?.toggleFocusMode()
+                    print("FOCUS_TOGGLED: ok")
+                    fflush(stdout)
+                    exit(0)
+                }
+            }
+        }
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_SOURCECLICK"] == "1" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                MainActor.assumeIsolated { AppModel.shared.editorWindow?.debugClickFirstSource() }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.4) {
+                MainActor.assumeIsolated {
+                    let line = AppModel.shared.editorWindow?.debugCaretLine() ?? -1
+                    print("SOURCE_CLICK_LINE: \(line)")
+                    fflush(stdout)
+                    exit(0)
+                }
+            }
+        }
+
         if ProcessInfo.processInfo.environment["SD_SMOKE_PRESENTER"] == "1" {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
                 MainActor.assumeIsolated {
@@ -289,6 +317,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let splitItem = viewMenu.addItem(withTitle: L10n.t("切换分栏 (编辑 | 预览)", "Toggle Split (Editor | Preview)"), action: #selector(toggleSplit), keyEquivalent: "\\")
         splitItem.target = self
         let focusItem = viewMenu.addItem(withTitle: L10n.t("焦点到预览（翻页键）", "Focus Preview (Arrow Keys)"), action: #selector(focusPreview), keyEquivalent: ".")
+        let outlineItem = viewMenu.addItem(withTitle: L10n.t("页面大纲", "Outline"), action: #selector(toggleOutlineAction), keyEquivalent: "O")
+        outlineItem.target = self
+        let zenItem = viewMenu.addItem(withTitle: L10n.t("专注模式", "Focus Mode"), action: #selector(toggleFocusAction), keyEquivalent: "D")
+        zenItem.target = self
         focusItem.target = self
         viewMenu.addItem(.separator())
         let audienceItem = viewMenu.addItem(withTitle: L10n.t("观众窗（全屏放映）", "Audience Window (Fullscreen)"), action: #selector(openAudienceWindow), keyEquivalent: "f")
@@ -366,6 +398,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc func newDeck() { AppModel.shared.presentNewDeck() }
     @objc func themeSheetAction() { AppModel.shared.presentThemeSheet() }
+    @objc func toggleOutlineAction() { AppModel.shared.editorWindow?.toggleOutline() }
+    @objc func toggleFocusAction() { AppModel.shared.editorWindow?.toggleFocusMode() }
     @objc func quickEditAction() {
         let win = AppModel.shared.ensurePresenterWindow()
         win.showWindow(nil)

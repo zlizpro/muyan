@@ -21,6 +21,14 @@ final class EditorWindowController: NSWindowController {
     private var lastSlideCount = 1
     private var cachedWordCount = 0
     private var isDirty = false
+    private var outlineScroll: NSScrollView?
+    private var outlineTable: NSTableView?
+    private var outlineWidth: NSLayoutConstraint?
+    private var outlineItems: [(title: String, offset: Int)] = []
+    private var syncingOutline = false
+    private var outlineVisible = true
+    private var focusMode = false
+    private var savedSplitPosition: CGFloat = 576
     /// Guards the toolbar popups while we programmatically sync them.
     var isSyncingToolbar = false
     private var autosaveTask: Task<Void, Never>?
@@ -87,19 +95,45 @@ final class EditorWindowController: NSWindowController {
         scroll.borderType = .noBorder
         scroll.drawsBackground = false
 
+        // Outline sidebar (page list, click to jump)
+        let outline = NSTableView()
+        let col = NSTableColumn(identifier: .init("page"))
+        col.width = 168
+        outline.addTableColumn(col)
+        outline.headerView = nil
+        outline.rowHeight = 22
+        outline.backgroundColor = .clear
+        outline.dataSource = self
+        outline.delegate = self
+        let outlineScrollView = NSScrollView()
+        outlineScrollView.documentView = outline
+        outlineScrollView.hasVerticalScroller = true
+        outlineScrollView.borderType = .noBorder
+        outlineScrollView.drawsBackground = false
+        outlineScrollView.translatesAutoresizingMaskIntoConstraints = false
+        outlineTable = outline
+        outlineScroll = outlineScrollView
+
         let left = NSView()
+        left.addSubview(outlineScrollView)
         left.addSubview(scroll)
         statusLabel.font = NSFont.monospacedDigitSystemFont(ofSize: 10.5, weight: .regular)
         statusLabel.textColor = .secondaryLabelColor
         statusLabel.translatesAutoresizingMaskIntoConstraints = false
         left.addSubview(statusLabel)
         scroll.translatesAutoresizingMaskIntoConstraints = false
+        let ow = outlineScrollView.widthAnchor.constraint(equalToConstant: 176)
+        outlineWidth = ow
         NSLayoutConstraint.activate([
+            outlineScrollView.topAnchor.constraint(equalTo: left.topAnchor),
+            outlineScrollView.bottomAnchor.constraint(equalTo: left.bottomAnchor),
+            outlineScrollView.leadingAnchor.constraint(equalTo: left.leadingAnchor),
+            ow,
             scroll.topAnchor.constraint(equalTo: left.topAnchor),
             scroll.bottomAnchor.constraint(equalTo: statusLabel.topAnchor, constant: -4),
-            scroll.leadingAnchor.constraint(equalTo: left.leadingAnchor),
+            scroll.leadingAnchor.constraint(equalTo: outlineScrollView.trailingAnchor),
             scroll.trailingAnchor.constraint(equalTo: left.trailingAnchor),
-            statusLabel.leadingAnchor.constraint(equalTo: left.leadingAnchor, constant: 12),
+            statusLabel.leadingAnchor.constraint(equalTo: scroll.leadingAnchor, constant: 12),
             statusLabel.bottomAnchor.constraint(equalTo: left.bottomAnchor, constant: -6),
         ])
 
@@ -113,6 +147,9 @@ final class EditorWindowController: NSWindowController {
             preview.trailingAnchor.constraint(equalTo: right.trailingAnchor),
         ])
         preview.configure()
+        preview.onSourceClick = { [weak self] line, _, slide in
+            self?.jumpToSourceLine(line, slide: slide)
+        }
 
         splitView = NSSplitView()
         splitView.isVertical = true
@@ -182,6 +219,7 @@ final class EditorWindowController: NSWindowController {
         AppModel.shared.publish(deck: deck)
         lastSlideCount = max(1, deck.slides.count)
         cachedWordCount = MarkdownEditing.wordCount(textView.string)
+        rebuildOutline()
         updateStatusBar()
     }
 
@@ -199,6 +237,7 @@ final class EditorWindowController: NSWindowController {
             try? await Task.sleep(nanoseconds: 120_000_000)
             guard !Task.isCancelled, let self else { return }
             self.updateStatusBar()
+            self.selectOutlineRow(self.currentCursorSlideIndex())
             // A pending render with its own jump target owns the preview.
             guard self.jumpOverride == nil else { return }
             let idx = self.currentCursorSlideIndex()
@@ -209,6 +248,40 @@ final class EditorWindowController: NSWindowController {
     }
 
     func currentText() -> String { textView.string }
+
+    /// Click in the preview → put the caret on the matching source line.
+    /// `line` is slide-local (data-sourcepos restarts per slide); `slide` is
+    /// the current page index, so the document line = slide base + line - 1.
+    func jumpToSourceLine(_ line: Int, slide: Int) {
+        let text = textView.string
+        guard let base = MarkdownPipeline.slideStartOffset(slide, in: text) else { return }
+        let baseLine = MarkdownEditing.lineNumber(at: base, in: text)
+        let offset = MarkdownEditing.utf16Offset(ofLine: baseLine + max(0, line - 1), in: text)
+        textView.setSelectedRange(NSRange(location: offset, length: 0))
+        textView.scrollRangeToVisible(NSRange(location: offset, length: 1))
+        window?.makeFirstResponder(textView)
+    }
+
+    /// Smoke hook: click the first source-mapped element in the preview.
+    func debugClickFirstSource() {
+        preview.evaluateJavaScript("""
+        (function(){
+          var el = document.querySelector('section p[data-sourcepos]') || document.querySelector('[data-sourcepos]');
+          if (!el) return false;
+          el.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+          return true;
+        })()
+        """, completionHandler: nil)
+    }
+
+    /// Smoke hook: 1-based line number of the caret.
+    func debugCaretLine() -> Int {
+        let ns = textView.string as NSString
+        let loc = min(textView.selectedRange().location, ns.length)
+        var line = 1
+        for i in 0..<loc where ns.character(at: i) == 10 { line += 1 }
+        return line
+    }
 
     /// Smoke diagnostics: editor geometry (font/layout sanity).
     func debugStatus() -> String { statusLabel.stringValue }
@@ -315,6 +388,49 @@ final class EditorWindowController: NSWindowController {
             return
         }
         window?.title = L10n.t("幕演 — \(doc.fileURL.lastPathComponent)", "Muyan — \(doc.fileURL.lastPathComponent)")
+    }
+
+    // MARK: - outline
+
+    private func rebuildOutline() {
+        outlineItems = MarkdownPipeline.slideTitles(in: textView.string)
+        outlineTable?.reloadData()
+        selectOutlineRow(currentCursorSlideIndex())
+    }
+
+    private func selectOutlineRow(_ index: Int) {
+        guard let table = outlineTable, outlineItems.indices.contains(index) else { return }
+        if table.selectedRow == index { return }
+        syncingOutline = true
+        table.selectRowIndexes(IndexSet(integer: index), byExtendingSelection: false)
+        table.scrollRowToVisible(index)
+        syncingOutline = false
+    }
+
+    func toggleOutline() {
+        outlineVisible.toggle()
+        outlineScroll?.isHidden = !outlineVisible
+        outlineWidth?.constant = outlineVisible ? 176 : 0
+    }
+
+    func toggleFocusMode() {
+        guard let sv = splitView else { return }
+        if !focusMode {
+            savedSplitPosition = sv.subviews.first?.frame.width ?? savedSplitPosition
+            sv.setPosition(sv.bounds.width, ofDividerAt: 0)
+            if outlineVisible { toggleOutline() }
+            let width = sv.bounds.width
+            textView.textContainerInset = NSSize(width: max(40, (width - 760) / 2), height: 28)
+            focusMode = true
+        } else {
+            sv.setPosition(savedSplitPosition, ofDividerAt: 0)
+            textView.textContainerInset = NSSize(width: 12, height: 14)
+            focusMode = false
+        }
+    }
+
+    func debugOutlineInfo() -> String {
+        "outline=\(outlineItems.count) first=\(outlineItems.first?.title ?? "—")"
     }
 
     // MARK: - status bar
@@ -576,5 +692,30 @@ extension EditorWindowController {
                 completion(String(describing: result))
             }
         }
+    }
+}
+
+
+// MARK: - outline table
+
+extension EditorWindowController: NSTableViewDataSource, NSTableViewDelegate {
+    func numberOfRows(in tableView: NSTableView) -> Int { outlineItems.count }
+
+    func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
+        guard outlineItems.indices.contains(row) else { return nil }
+        let label = NSTextField(labelWithString: "\(row + 1)  \(outlineItems[row].title)")
+        label.font = .systemFont(ofSize: 11)
+        label.lineBreakMode = .byTruncatingTail
+        return label
+    }
+
+    func tableViewSelectionDidChange(_ notification: Notification) {
+        guard !syncingOutline,
+              let table = outlineTable,
+              outlineItems.indices.contains(table.selectedRow) else { return }
+        let item = outlineItems[table.selectedRow]
+        textView.setSelectedRange(NSRange(location: item.offset, length: 0))
+        textView.scrollRangeToVisible(NSRange(location: item.offset, length: 1))
+        window?.makeFirstResponder(textView)
     }
 }

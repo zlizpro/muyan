@@ -159,8 +159,64 @@ public enum MarkdownPipeline {
         return lines.joined(separator: "\n")
     }
 
-    /// UTF-16 offset of the first line of slide `index` (for the quick-edit
-    /// panel to scroll to the running page). nil when out of range.
+    /// Per-slide outline: first heading (or first text line) + the UTF-16
+    /// offset of that slide's first content line (for click-to-jump).
+    public static func slideTitles(in text: String) -> [(title: String, offset: Int)] {
+        let normalized = text.replacingOccurrences(of: "\r\n", with: "\n")
+        let lines = normalized.components(separatedBy: "\n")
+        func isSep(_ line: String) -> Bool {
+            let t = line.trimmingCharacters(in: .whitespaces)
+            return t.first == "-" && t.count >= 3 && t.allSatisfy { $0 == "-" }
+        }
+        var starts: [Int] = []
+        var pos = 0
+        for line in lines {
+            starts.append(pos)
+            pos += (line as NSString).length + 1
+        }
+        var bodyStart = 0
+        if lines.first == "---", let close = lines.indices.dropFirst().first(where: { lines[$0] == "---" }) {
+            bodyStart = close + 1
+        }
+        var out: [(String, Int)] = []
+        var groupLines: [String] = []
+        var groupFirstLine: Int?
+
+        func flush() {
+            guard let first = groupFirstLine else { return }
+            var title = ""
+            for raw in groupLines {
+                let t = raw.trimmingCharacters(in: .whitespaces)
+                if t.isEmpty || t.hasPrefix("<!--") { continue }
+                if t.hasPrefix("#") {
+                    title = String(t.drop(while: { $0 == "#" })).trimmingCharacters(in: .whitespaces)
+                    break
+                }
+                if title.isEmpty { title = t }
+            }
+            if title.count > 28 { title = String(title.prefix(28)) + "…" }
+            out.append((title.isEmpty ? "—" : title, starts[first]))
+        }
+
+        for li in bodyStart..<lines.count {
+            if isSep(lines[li]) {
+                flush()
+                groupLines = []
+                groupFirstLine = nil
+            } else {
+                if groupFirstLine == nil, !lines[li].trimmingCharacters(in: .whitespaces).isEmpty {
+                    groupFirstLine = li
+                }
+                groupLines.append(lines[li])
+            }
+        }
+        flush()
+        return out
+    }
+
+    /// UTF-16 offset of the first CONTENT line of slide `index` — matches
+    /// the line numbering cmark used for that slide's `data-sourcepos`
+    /// (leading blank lines are trimmed before rendering).
     public static func slideStartOffset(_ index: Int, in text: String) -> Int? {
         let normalized = text.replacingOccurrences(of: "\r\n", with: "\n")
         let lines = normalized.components(separatedBy: "\n")
@@ -179,21 +235,19 @@ public enum MarkdownPipeline {
             bodyStart = close + 1
         }
         var found = 0
-        var startLine = bodyStart
-        var hasContent = false
+        var firstContent: Int?
         for li in bodyStart..<lines.count {
             if isSep(lines[li]) {
-                if hasContent {
-                    if found == index { return starts[startLine] }
+                if let fc = firstContent {
+                    if found == index { return starts[fc] }
                     found += 1
+                    firstContent = nil
                 }
-                hasContent = false
-                startLine = li + 1
-            } else if !lines[li].trimmingCharacters(in: .whitespaces).isEmpty {
-                hasContent = true
+            } else if firstContent == nil, !lines[li].trimmingCharacters(in: .whitespaces).isEmpty {
+                firstContent = li
             }
         }
-        if hasContent, found == index { return starts[startLine] }
+        if let fc = firstContent, found == index { return starts[fc] }
         return nil
     }
 

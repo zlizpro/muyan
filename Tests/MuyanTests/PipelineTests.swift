@@ -238,6 +238,30 @@ final class PipelineTests: XCTestCase {
         XCTAssertNil(MarkdownPipeline.slideStartOffset(5, in: md))
     }
 
+    func testSlideTitlesAndLineMapping() {
+        let md = """
+        ---
+        theme: black
+        ---
+        # First
+        body
+        ---
+        ## Second
+        text
+        """
+        let titles = MarkdownPipeline.slideTitles(in: md)
+        XCTAssertEqual(titles.count, 2)
+        XCTAssertEqual(titles[0].title, "First")
+        XCTAssertEqual(titles[1].title, "Second")
+        let ns = md as NSString
+        XCTAssertEqual(titles[1].offset, ns.range(of: "## Second").location)
+        // line <-> offset mapping (1-based)
+        XCTAssertEqual(MarkdownEditing.utf16Offset(ofLine: 2, in: "ab\ncd"), 3)
+        XCTAssertEqual(MarkdownEditing.utf16Offset(ofLine: 1, in: "ab\ncd"), 0)
+        XCTAssertEqual(MarkdownEditing.lineNumber(at: 3, in: "ab\ncd"), 2)
+        XCTAssertEqual(MarkdownEditing.lineNumber(at: 0, in: "ab\ncd"), 1)
+    }
+
     func testEmptySlidesSkipped() {
         let md = "页一\n\n---\n\n---\n\n页二\n"
         let deck = MarkdownPipeline.render(text: md)

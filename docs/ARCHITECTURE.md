@@ -76,6 +76,8 @@ graph TD
 6. **三窗同步**：演讲者窗 `slidechanged`（WKScriptMessage 桥）→ `AppModel.presenterMoved` → 观众窗 `goto`；渲染完成时 `publish(deck)` 推给观众/演讲者（必须显式 `jumpTo` 保页）
 7. **备注回写**：暂停 NOTES 编辑 400ms → `updateNote` 只改该页注释 → 走编辑器管线
 8. **快编面板**：⌘E 浮层全文档编辑 → 350ms 防抖 → `updateTextFromPresenter` → 编辑器整替 → 三窗跟随
+9. **点击跳源码**：预览 click → `sourceclick{line,col,h}` → 页基址（`slideStartOffset`）+ 行号映射 → 光标定位（注意：sourcepos 是页内行号）
+10. **大纲**：`slideTitles` → 侧栏表 → 选中即移动光标（光标反向同步高亮，有防循环标志）
 
 ## 固定决策（不要回退）
 

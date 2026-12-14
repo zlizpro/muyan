@@ -45,6 +45,22 @@ enum RevealJSBridge {
         <script src="plugin/zoom/zoom.js"></script>
         <script src="plugin/math/math.js"></script>
         <script>
+        document.addEventListener('click', function (ev) {
+          // Click-to-source: post the markdown line under the clicked element.
+          if (!(window.webkit && window.webkit.messageHandlers &&
+                window.webkit.messageHandlers.sourceclick)) return;
+          var el = ev.target && ev.target.closest ? ev.target.closest('[data-sourcepos]') : null;
+          if (!el) return;
+          var raw = el.getAttribute('data-sourcepos') || '';
+          var start = raw.split('-')[0].split(':');
+          var line = parseInt(start[0], 10);
+          var col = parseInt(start[1], 10);
+          if (!isNaN(line)) {
+            var h = (window.Muyan && window.Muyan.current) ? window.Muyan.current[0] : 0;
+            window.webkit.messageHandlers.sourceclick.postMessage({ line: line, col: col || 1, h: h });
+          }
+        });
+
         window.Muyan = {
           reveal: null,
           current: [0, 0],

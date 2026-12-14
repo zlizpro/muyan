@@ -8,7 +8,7 @@
 |---|---|
 | 版本 | 0.2.0（M2） |
 | 更新于 | 2026-12-14 |
-| 单测 | 13/13 通过 |
+| 单测 | 14/14 通过 |
 | 源码规模 | ~4.3k 行（Sources + Tests） |
 | 构建 | `swift build -c release` ✅ · `swift test` ✅ |
 | 交付物 | `~/Applications/Muyan.app`（ad-hoc 签名，arm64） |
@@ -37,6 +37,9 @@
 | 编辑 | 回车自动续列表、空项清除、Tab/Shift-Tab | ✅ | 单测 listContinuation |
 | 编辑 | 插入菜单（分页/备注/图片/表格/公式/代码块） | ✅ | EDIT_TABLE 探针 |
 | 编辑 | 拖拽图片 → assets/ + 相对路径 | ✅ | 代码路径（人工可验） |
+| 导航 | 点击预览 → 跳回源码行（data-sourcepos + 页基址映射） | ✅ | SOURCE_CLICK_LINE=9（段落所在行） |
+| 导航 | 页面大纲侧栏（首行标题、点击直达、跟随光标） | ✅ | OUTLINE outline=6 first=幕演 |
+| 编辑 | 专注模式（收预览/大纲，正文居中窄栏） | ✅ | FOCUS_TOGGLED ok |
 | 预览 | Reveal 4.3.1 内嵌渲染，零 CDN | ✅ | SMOKE scripts 列表 |
 | 预览 | 光标跟随（编辑哪页显示哪页） | ✅ | cur 探针 3 场景 |
 | 预览 | 公式（KaTeX 本地）/ 代码高亮 / 表格 / 删除线 | ✅ | katexCount/hljsClasses/tableCount |

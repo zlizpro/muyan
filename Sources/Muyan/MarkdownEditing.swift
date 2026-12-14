@@ -111,6 +111,31 @@ enum MarkdownEditing {
         "![\(alt)](\(path))"
     }
 
+    /// UTF-16 offset where 1-based `line` starts (clamped to text length).
+    static func utf16Offset(ofLine line: Int, in text: String) -> Int {
+        let ns = text as NSString
+        var current = 1
+        var i = 0
+        while i < ns.length && current < line {
+            if ns.character(at: i) == 10 { current += 1 }
+            i += 1
+        }
+        return min(i, ns.length)
+    }
+
+    /// 1-based line number containing the UTF-16 offset.
+    static func lineNumber(at offset: Int, in text: String) -> Int {
+        let ns = text as NSString
+        let loc = min(max(0, offset), ns.length)
+        var line = 1
+        var i = 0
+        while i < loc {
+            if ns.character(at: i) == 10 { line += 1 }
+            i += 1
+        }
+        return line
+    }
+
     // MARK: - status metrics
 
     /// Word count: CJK characters count individually, Latin runs count as words.

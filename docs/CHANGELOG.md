@@ -4,6 +4,12 @@
 
 ## 2026-12-14
 
+### 编辑器增强 · 第二梯队
+- 点击预览跳源码：模板向 Swift 回传 `{line,col,h}`（页内局部行号），编辑器用「页基址行 + 行号-1」换算全文位置并聚焦（验证：SOURCE_CLICK_LINE=9，与段落行一致）
+- 页面大纲侧栏：每页首行标题（`MarkdownPipeline.slideTitles`），点击直达、光标移动时自动高亮当前页；⇧⌘O 开关（验证：outline=6）
+- 专注模式：⇧⌘D 收起预览与大纲、正文居中窄栏，再按恢复（验证：FOCUS_TOGGLED）
+- 修复：`data-sourcepos` 是每页局部行号（此前误按全文行号跳转）
+
 ### M2 · 三窗正式化
 - 事件级同步：PreviewWebView 挂 `slidechanged` 消息桥（弱引用 handler 防环）；演讲者换页 → 观众窗 `goto`（验证：PRESENTER page=2/6 → AUDIENCE [1,0]）
 - 备注双向编辑：演讲者窗 NOTES 可直接写，400ms 防抖回写该页 `<!-- … -->`（新增 `MarkdownPipeline.updateNote`；验证：NOTE_WRITTEN_BACK=true）
