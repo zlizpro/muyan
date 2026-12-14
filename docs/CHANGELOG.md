@@ -4,6 +4,13 @@
 
 ## 2026-12-14
 
+### 清理死代码：删除本页编辑面板与演讲中快速编辑浮层
+- 删除 `SlideEditPanel.swift`；移除 EditorWindowController 中的 `slidePanel` / `slideEditFreeze` / 快速编辑浮层
+  （`quickContainer`、`quickTextView`、`showQuickEdit`、`commitSlideSource` 等）及对应 NSTextViewDelegate 扩展
+- 移除依赖这些入口的旧探针（POINT / WATCH / PANELJUMP / SAVECHECK / EDITSLIDE / QE）
+- 保留 `presentationIndex` 供开讲同步观众页；⌘E 仍聚焦实时编辑器
+- 回归：CARET_SYNC、LIVEEDIT 通过；安装包重建成功
+
 ### 取消演讲 HUD 的「编辑本页 / 全文」弹出式入口
 - PresentationHUD 头部只保留「演讲控制」标题，删除「编辑本页」「全文」两个按钮及回调
 - 演讲时源码编辑器本来就可见可写：⌘E / 菜单「演讲中编辑内容」现在直接把焦点放进编辑器并定位到当前页（`focusEditorForLiveEdit`）

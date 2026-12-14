@@ -257,7 +257,6 @@ final class AppModel {
 
     func endPresentation() {
         guard isPresenting else { return }
-        editorWindow?.closePageEditor()
         let lastSlide = max(lastPresentedIndex, presenterWindow?.currentIndex ?? 0)
         isPresenting = false
         onPresentationChange?(false)
@@ -287,11 +286,6 @@ final class AppModel {
         escMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard let self else { return event }
             if event.keyCode == 53 { // Esc
-                // While the page editor is open, Esc only closes that panel.
-                if self.editorWindow?.isPageEditorOpen == true {
-                    self.editorWindow?.closePageEditor()
-                    return nil
-                }
                 self.endPresentation()
                 return nil
             }

@@ -41,7 +41,6 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     private var suppressPreviewSync = false
     private var ignoreSlideEventsUntil = Date.distantPast
     /// While the page-edit panel is open the deck must not move at all.
-    private var slideEditFreeze = false
     private var renderCount = 0
     private var savedSplitX: CGFloat = 576
     private var savedOutlineVisible = true
@@ -79,13 +78,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     private var previewToHUDRight: NSLayoutConstraint?
     private var fillConstraints: [NSLayoutConstraint] = []
     private var canvasConstraints: [NSLayoutConstraint] = []
-    private var quickContainer: NSView?
-    private let quickTextView = NSTextView()
-    private var quickTask: Task<Void, Never>?
     private var quickEscMonitor: Any?
-    private enum QuickScope { case full, slide(Int) }
-    private var quickScope: QuickScope = .full
-    private var slidePanel: SlideEditPanelController?
     /// Guards the toolbar popups while we programmatically sync them.
     var isSyncingToolbar = false
     private var autosaveTask: Task<Void, Never>?
@@ -966,21 +959,6 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
 
     private func onTextChanged() {
         isDirty = true
-        // Editing a page must not repaint the deck per keystroke: keep the
-        // buffer in sync, but render once when the panel closes.
-        if slideEditFreeze {
-            AppModel.shared.document?.text = textView.string
-            updateStatusBar()
-            autosaveTask?.cancel()
-            if SettingsStore.autosave {
-                autosaveTask = Task { [weak self] in
-                    try? await Task.sleep(nanoseconds: 2_000_000_000)
-                    guard !Task.isCancelled else { return }
-                    self?.save()
-                }
-            }
-            return
-        }
         MarkdownHighlighter.apply(to: textView)
         renderTask?.cancel()
         renderTask = Task { [weak self] in
@@ -1181,8 +1159,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     private func previewSlideChanged(_ index: Int) {
         // Frozen while the page editor is open: the deck waits on the edited
         // slide instead of following stray reload events.
-        guard presentationMode, !slideEditFreeze,
-              !suppressPreviewSync, Date() >= ignoreSlideEventsUntil else { return }
+        guard presentationMode, !suppressPreviewSync, Date() >= ignoreSlideEventsUntil else { return }
         updateHUD(index: index, forceNotes: false)
         updatePreviewInfo(page: index + 1)
         moveEditorCaret(toSlide: index)
@@ -1224,228 +1201,11 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
 
     func debugHUDNotes() -> String { hud?.debugNotesInfo() ?? "no-hud" }
 
+    var presentationIndex: Int { hud?.index ?? currentCursorSlideIndex() }
+
     func debugMovePreview(to index: Int) {
         preview.evaluateJavaScript("Reveal.slide(\(index))", completionHandler: nil)
     }
-
-    // MARK: - page edit panel (small floating window)
-
-    func openSlideEditPanel(scrollToLine offset: Int? = nil) {
-        let index = hud?.index ?? currentCursorSlideIndex()
-        let total = max(1, AppModel.shared.document?.deck.slides.count ?? 1)
-        let source = MarkdownPipeline.slideSource(index, in: textView.string) ?? ""
-        if let existing = slidePanel, existing.window?.isVisible == true {
-            existing.focus(lineOffset: offset)
-            return
-        }
-        let panel = SlideEditPanelController(slideIndex: index, totalSlides: total, source: source)
-        panel.onLiveEdit = { [weak self] newSource in
-            self?.commitSlideSource(newSource, index: index)
-        }
-        panel.onClose = { [weak self] in
-            guard let self else { return }
-            self.slideEditFreeze = false
-            self.slidePanel = nil
-            let pin = self.hud?.index ?? index
-            // One render on close: the deck finally reflects the edits and
-            // stays on the page that was being edited.
-            self.jumpOverride = pin
-            self.renderToPreview()
-            if SettingsStore.autosave, self.isDirty {
-                self.save()
-            }
-            AppModel.shared.presenterMoved(to: pin)
-            self.window?.makeFirstResponder(self.preview)
-        }
-        slideEditFreeze = true
-        slidePanel = panel
-        panel.showWindow(nil)
-        panel.focus(lineOffset: offset)
-    }
-
-    private func commitSlideSource(_ source: String, index: Int) {
-        let updated = MarkdownPipeline.replaceSlide(index, with: source, in: textView.string)
-        guard updated != textView.string else { return }
-        if slideEditFreeze {
-            // Silent buffer update: no re-render, no scroll jump; the deck is
-            // refreshed once when the editor closes. Programmatic .string
-            // assignment does not fire onChange, so autosave must be
-            // scheduled explicitly or the edit never reaches disk.
-            textView.string = updated
-            AppModel.shared.document?.text = updated
-            isDirty = true
-            updateStatusBar()
-            autosaveTask?.cancel()
-            if SettingsStore.autosave {
-                autosaveTask = Task { [weak self] in
-                    try? await Task.sleep(nanoseconds: 1_500_000_000)
-                    guard !Task.isCancelled else { return }
-                    self?.save()
-                }
-            }
-            updateHUD(index: index, forceNotes: false)
-            return
-        }
-        applyTextReplacementPreservingCaret(updated)
-        updateHUD(index: index, forceNotes: false)
-    }
-
-    func debugHUDButtonPoint() -> NSPoint? { hud?.debugEditButtonScreenPoint() }
-
-    var presentationIndex: Int { hud?.index ?? currentCursorSlideIndex() }
-
-    var isPageEditorOpen: Bool { slidePanel?.window?.isVisible == true }
-
-    func closePageEditor() {
-        slidePanel?.dismiss()
-    }
-
-    func debugFreezeState() -> String {
-        "freeze=\(slideEditFreeze) hud=\(hud?.index ?? -1) audience=\(AppModel.shared.audienceIndex) renders=\(renderCount)"
-    }
-
-    func debugSlidePanelInfo() -> String {
-        slidePanel?.debugInfo() ?? "no-panel"
-    }
-
-    func debugOpenSlidePanel() { openSlideEditPanel() }
-
-    func debugSlidePanelAppend(_ extra: String) {
-        slidePanel?.debugAppend(extra)
-    }
-
-    func debugCloseSlidePanel() { slidePanel?.dismiss() }
-
-    // MARK: - quick edit while presenting (⌘E)
-
-    func togglePresentationQuickEdit() {
-        guard presentationMode else { return }
-        if let box = quickContainer, !box.isHidden {
-            hideQuickEdit()
-        } else {
-            showQuickEdit(scope: .full)
-        }
-    }
-
-    private func showQuickEdit(scope: QuickScope = .full) {
-        guard let host = previewPane, let panel = hud else { return }
-        if quickContainer == nil {
-            let box = NSView()
-            box.wantsLayer = true
-            box.layer?.backgroundColor = NSColor.textBackgroundColor.cgColor
-            box.layer?.cornerRadius = 8
-            box.layer?.masksToBounds = true
-            box.translatesAutoresizingMaskIntoConstraints = false
-
-            quickTextView.isRichText = false
-            quickTextView.allowsUndo = true
-            quickTextView.font = NSFont.monospacedSystemFont(ofSize: 12, weight: .regular)
-            quickTextView.textColor = .textColor
-            quickTextView.backgroundColor = .textBackgroundColor
-            quickTextView.insertionPointColor = .textColor
-            quickTextView.textContainerInset = NSSize(width: 10, height: 12)
-            quickTextView.isVerticallyResizable = true
-            quickTextView.isHorizontallyResizable = false
-            quickTextView.textContainer?.widthTracksTextView = true
-            quickTextView.delegate = self
-
-            let scroll = NSScrollView()
-            scroll.translatesAutoresizingMaskIntoConstraints = false
-            scroll.documentView = quickTextView
-            scroll.hasVerticalScroller = true
-            scroll.drawsBackground = false
-            scroll.borderType = .noBorder
-            box.addSubview(scroll)
-
-            let hint = NSTextField(labelWithString: L10n.t("演讲中编辑 · 修改会自动同步（Esc 收起）", "Editing while presenting · changes sync live (Esc to close)"))
-            hint.font = .systemFont(ofSize: 11)
-            hint.textColor = .secondaryLabelColor
-            hint.translatesAutoresizingMaskIntoConstraints = false
-            box.addSubview(hint)
-
-            host.addSubview(box, positioned: .above, relativeTo: nil)
-            NSLayoutConstraint.activate([
-                box.leadingAnchor.constraint(equalTo: host.leadingAnchor, constant: 16),
-                box.topAnchor.constraint(equalTo: host.topAnchor, constant: 16),
-                box.bottomAnchor.constraint(equalTo: host.bottomAnchor, constant: -16),
-                box.trailingAnchor.constraint(equalTo: panel.leadingAnchor, constant: -12),
-                scroll.leadingAnchor.constraint(equalTo: box.leadingAnchor),
-                scroll.trailingAnchor.constraint(equalTo: box.trailingAnchor),
-                scroll.topAnchor.constraint(equalTo: box.topAnchor),
-                scroll.bottomAnchor.constraint(equalTo: hint.topAnchor, constant: -6),
-                hint.leadingAnchor.constraint(equalTo: box.leadingAnchor, constant: 10),
-                hint.bottomAnchor.constraint(equalTo: box.bottomAnchor, constant: -6),
-            ])
-            quickTextView.frame = NSRect(x: 0, y: 0, width: 600, height: 600)
-            quickContainer = box
-        }
-        quickContainer?.isHidden = false
-        quickScope = scope
-        switch scope {
-        case .full:
-            quickTextView.string = textView.string
-            if let offset = MarkdownPipeline.slideStartOffset(hud?.index ?? 0, in: quickTextView.string) {
-                quickTextView.setSelectedRange(NSRange(location: offset, length: 0))
-                quickTextView.scrollRangeToVisible(NSRange(location: offset, length: 1))
-            }
-        case .slide(let index):
-            quickTextView.string = MarkdownPipeline.slideSource(index, in: textView.string) ?? ""
-            quickTextView.setSelectedRange(NSRange(location: 0, length: 0))
-        }
-        window?.makeFirstResponder(quickTextView)
-        quickEscMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            guard let self else { return event }
-            if event.keyCode == 53 { // Esc closes the editor, not the talk
-                self.hideQuickEdit()
-                return nil
-            }
-            return event
-        }
-    }
-
-    private func hideQuickEdit() {
-        quickContainer?.isHidden = true
-        if let monitor = quickEscMonitor {
-            NSEvent.removeMonitor(monitor)
-            quickEscMonitor = nil
-        }
-        window?.makeFirstResponder(preview)
-    }
-
-    func debugQuickEditInfo() -> String {
-        let scope: String
-        switch quickScope {
-        case .full: scope = "full"
-        case .slide(let i): scope = "slide\(i)"
-        }
-        return "qeOpen=\(quickContainer?.isHidden == false) scope=\(scope) qeLen=\(quickTextView.string.count) slide=\(hud?.index ?? -1)"
-    }
-
-    func debugQuickEditAppend(_ extra: String) {
-        guard quickContainer != nil else { return }
-        quickTextView.string += extra
-        commitQuickText(quickTextView.string)
-    }
-
-    func debugEditSlide() {
-        openSlideEditPanel()
-    }
-
-    private func commitQuickText(_ text: String) {
-        let slide = hud?.index ?? currentCursorSlideIndex()
-        switch quickScope {
-        case .full:
-            guard text != textView.string else { return }
-            applyTextReplacementPreservingCaret(text)
-        case .slide(let index):
-            let updated = MarkdownPipeline.replaceSlide(index, with: text, in: textView.string)
-            guard updated != textView.string else { return }
-            applyTextReplacementPreservingCaret(updated)
-        }
-        updateHUD(index: slide, forceNotes: false)
-    }
-
-    // MARK: - outline
 
     private func rebuildOutline() {
         let themeID = frontmatterParts(textView.string).theme.lowercased()
@@ -2074,19 +1834,6 @@ extension EditorWindowController {
 
 
 // MARK: - outline table
-
-extension EditorWindowController: NSTextViewDelegate {
-    func textDidChange(_ notification: Notification) {
-        guard (notification.object as? NSTextView) === quickTextView else { return }
-        quickTask?.cancel()
-        let text = quickTextView.string
-        quickTask = Task { [weak self] in
-            try? await Task.sleep(nanoseconds: 350_000_000)
-            guard !Task.isCancelled, self != nil else { return }
-            self?.commitQuickText(text)
-        }
-    }
-}
 
 extension EditorWindowController: NSTableViewDataSource, NSTableViewDelegate {
     func numberOfRows(in tableView: NSTableView) -> Int { outlineItems.count }
