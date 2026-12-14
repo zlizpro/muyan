@@ -111,6 +111,40 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
 
+        if ProcessInfo.processInfo.environment["SD_SMOKE_CLOSEPRESENTER"] == "1" {
+            UserDefaults.standard.removeObject(forKey: "muyan.presentationIntegrated")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+                MainActor.assumeIsolated { AppModel.shared.startPresentation() }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) {
+                MainActor.assumeIsolated { AppModel.shared.editorWindow?.debugMovePreview(to: 3) }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
+                MainActor.assumeIsolated { AppModel.shared.editorWindow?.window?.performClose(nil) }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4.0) {
+                MainActor.assumeIsolated {
+                    let ed = AppModel.shared.editorWindow
+                    print("AFTER_CLOSE_BTN: presenting=\(AppModel.shared.isPresenting) viewActive=\(ed?.isPresentationViewActive ?? false) editorVisible=\(ed?.window?.isVisible ?? false) audienceVisible=\(AppModel.shared.audienceWindow?.window?.isVisible ?? false) page=\(ed?.debugHUDInfo() ?? "-") toolbarLabel=\(ed?.presentToolbarItem?.label ?? "nil")")
+                    AppModel.shared.startPresentation()
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5.4) {
+                MainActor.assumeIsolated {
+                    let ed = AppModel.shared.editorWindow
+                    print("RESUMED: presenting=\(AppModel.shared.isPresenting) viewActive=\(ed?.isPresentationViewActive ?? false) page=\(ed?.debugHUDInfo() ?? "-") audience=\(AppModel.shared.audienceIndex)")
+                    AppModel.shared.endPresentation()
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 6.4) {
+                MainActor.assumeIsolated {
+                    print("ENDED: presenting=\(AppModel.shared.isPresenting)")
+                    fflush(stdout)
+                    exit(0)
+                }
+            }
+        }
+
         if ProcessInfo.processInfo.environment["SD_SMOKE_EDITORCLOSE"] == "1" {
             UserDefaults.standard.removeObject(forKey: "muyan.presentationIntegrated")
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {

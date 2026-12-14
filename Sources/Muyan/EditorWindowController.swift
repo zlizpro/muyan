@@ -6,7 +6,7 @@ import PDFKit
 /// Split editor window: left = markdown source (NSTextView), right = live
 /// Reveal.js preview (WKWebView). `⌘\` toggles the split.
 @MainActor
-final class EditorWindowController: NSWindowController {
+final class EditorWindowController: NSWindowController, NSWindowDelegate {
     let textView = MarkdownTextView()
     private let scrollView = NSScrollView()
     private let preview = PreviewWebView()
@@ -192,10 +192,7 @@ final class EditorWindowController: NSWindowController {
         splitView.addSubview(right)
 
         window?.contentView = splitView
-        // Closing the editor during a talk must end the presentation instead
-        // of leaving an orphaned fullscreen audience window.
-        NotificationCenter.default.addObserver(self, selector: #selector(editorWindowWillClose),
-                                               name: NSWindow.willCloseNotification, object: window)
+        window?.delegate = self
     }
 
     override func showWindow(_ sender: Any?) {
@@ -205,9 +202,15 @@ final class EditorWindowController: NSWindowController {
         }
     }
 
-    @objc private func editorWindowWillClose() {
-        guard AppModel.shared.isPresenting else { return }
-        DispatchQueue.main.async { AppModel.shared.endPresentation() }
+    /// Closing the presenter view is not the same as ending the talk: the
+    /// audience keeps showing the current slide, the editor stays open and
+    /// the presenter view can be reopened.
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        if presentationMode, AppModel.shared.isPresenting {
+            exitPresentationModeKeepingTalk()
+            return false
+        }
+        return true
     }
 
     func toggleSplit() {
@@ -547,10 +550,40 @@ final class EditorWindowController: NSWindowController {
         window?.toolbar?.isVisible = false
         // One page number only: the HUD owns it while presenting.
         preview.evaluateJavaScript("Reveal.configure({slideNumber:false})", completionHandler: nil)
-        let index = currentCursorSlideIndex()
+        let index = AppModel.shared.isPresenting
+            ? AppModel.shared.presentedIndex
+            : currentCursorSlideIndex()
         updateHUD(index: index, forceNotes: true)
+        if AppModel.shared.isPresenting {
+            preview.evaluateJavaScript("Reveal.slide(\(index))", completionHandler: nil)
+        }
         hud?.startTimer()
+        updatePresentItem(presenting: AppModel.shared.isPresenting)
         window?.makeFirstResponder(preview)
+    }
+
+    var isPresentationViewActive: Bool { presentationMode }
+
+    /// Leave the presenter view but KEEP the talk running (audience stays).
+    func exitPresentationModeKeepingTalk() {
+        guard presentationMode else { return }
+        presentationMode = false
+        hud?.isHidden = true
+        hud?.stopTimer()
+        NSLayoutConstraint.deactivate(hudPaneConstraints)
+        previewToHUDRight?.isActive = false
+        previewTrailing?.isActive = true
+        window?.toolbar?.isVisible = true
+        splitView.setPosition(savedSplitX, ofDividerAt: 0)
+        if savedOutlineVisible {
+            outlineVisible = true
+            outlineScroll?.isHidden = false
+            outlineWidth?.constant = 176
+        }
+        // Keep the deck on the last presented page.
+        AppModel.shared.presenterMoved(to: AppModel.shared.presentedIndex)
+        updatePresentItem(presenting: true)
+        window?.makeFirstResponder(textView)
     }
 
     func exitPresentationMode(lastSlide: Int) {

@@ -175,6 +175,9 @@ final class AppModel {
             if SettingsStore.presentationIntegrated {
                 editorWindow?.showWindow(nil)
                 editorWindow?.window?.makeKeyAndOrderFront(nil)
+                if editorWindow?.isPresentationViewActive != true {
+                    editorWindow?.enterPresentationMode()
+                }
             } else {
                 presenterWindow?.showWindow(nil)
             }
@@ -445,6 +448,7 @@ final class AppModel {
 
     /// Debug/read access to the audience's current page.
     var audienceIndex: Int { audienceWindow?.currentPageIndex ?? -1 }
+    var presentedIndex: Int { lastPresentedIndex }
 
     /// Presenter deck moved: mirror the page in the audience window.
     func presenterMoved(to index: Int) {

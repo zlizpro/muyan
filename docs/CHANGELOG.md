@@ -4,6 +4,12 @@
 
 ## 2026-12-14
 
+### 调整：关闭讲者窗 ≠ 结束演讲
+- 按哥的意见改为：关掉讲者视图只是收起控制台，**演讲继续**、观众屏停在当前页、编辑器主窗保留
+- 重新开讲（⌘⏎/工具栏）会**恢复讲者视图**并回到最后讲的那一页；工具栏按钮会变成「继续演讲」
+- 只有 Esc / 结束演讲 / 关掉编辑器且未在演讲时才会真正结束
+- 验证：关窗后 presenting=true、viewActive=false、audience=true、page=4；恢复后 viewActive=true、page=4、audience=3；工具栏标签「继续演讲」
+
 ### 修复：演讲中关闭讲者窗后程序「失联」
 - 根因 1：演讲中关掉编辑器窗口（内建模式的讲者窗）不会结束演讲 → 观众屏还在全屏、程序无主窗
 - 根因 2：`applicationShouldTerminateAfterLastWindowClosed` 返回 true，且没有实现 `applicationShouldHandleReopen` → 最后窗口关闭后 Dock 点击无反应（进程已退出）
