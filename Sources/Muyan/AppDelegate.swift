@@ -39,6 +39,41 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
 
+        if ProcessInfo.processInfo.environment["SD_SMOKE_INTEGRATED"] == "1" {
+            UserDefaults.standard.removeObject(forKey: "muyan.presentationIntegrated")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) {
+                MainActor.assumeIsolated { AppModel.shared.startPresentation() }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.6) {
+                MainActor.assumeIsolated {
+                    let presenterVisible = AppModel.shared.presenterWindow?.window?.isVisible ?? false
+                    let aud = AppModel.shared.audienceWindow?.window
+                    print("INTEGRATED_ON: \(AppModel.shared.editorWindow?.debugHUDInfo() ?? "nil") presenterVisible=\(presenterVisible) audienceMask=\(Int(aud?.styleMask.rawValue ?? 0))")
+                    AppModel.shared.editorWindow?.debugMovePreview(to: 3)
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.8) {
+                MainActor.assumeIsolated {
+                    print("INTEGRATED_NAV: \(AppModel.shared.editorWindow?.debugHUDInfo() ?? "nil")")
+                    AppModel.shared.editorWindow?.debugSetHUDNote("HUD-NOTE 测试")
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4.4) {
+                MainActor.assumeIsolated {
+                    let text = AppModel.shared.editorWindow?.currentText() ?? ""
+                    print("HUD_NOTE_WRITTEN: \(text.contains("HUD-NOTE 测试"))")
+                    AppModel.shared.endPresentation()
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5.6) {
+                MainActor.assumeIsolated {
+                    print("INTEGRATED_OFF: \(AppModel.shared.editorWindow?.debugHUDInfo() ?? "nil") presenting=\(AppModel.shared.isPresenting) caretSlide=\(AppModel.shared.editorWindow?.debugCaretSlide() ?? -1)")
+                    fflush(stdout)
+                    exit(0)
+                }
+            }
+        }
+
         if ProcessInfo.processInfo.environment["SD_SMOKE_PRESENT5"] == "1" {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) {
                 MainActor.assumeIsolated { AppModel.shared.startPresentation() }
@@ -765,6 +800,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         toggleAudienceItem.target = self
         let presenterItem = viewMenu.addItem(withTitle: L10n.t("演讲者窗", "Presenter Window"), action: #selector(openPresenterWindow), keyEquivalent: "p")
         presenterItem.target = self
+        let independentItem = viewMenu.addItem(withTitle: L10n.t("使用独立演讲者窗", "Use Separate Presenter Window"), action: #selector(toggleIndependentPresenterAction), keyEquivalent: "")
+        independentItem.target = self
+        independentItem.state = SettingsStore.presentationIntegrated ? .off : .on
         let fillItem = viewMenu.addItem(withTitle: L10n.t("演讲者窗铺满本机屏", "Fill Screen with Presenter"), action: #selector(togglePresenterFillAction), keyEquivalent: "")
         fillItem.target = self
         fillItem.state = SettingsStore.presenterFill ? .on : .off
@@ -941,6 +979,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func reload() { AppModel.shared.reloadAll() }
     @objc func toggleSplit() { AppModel.shared.editorWindow?.toggleSplit() }
     @objc func focusPreview() { AppModel.shared.editorWindow?.focusPreview() }
+    @objc func toggleIndependentPresenterAction(_ sender: NSMenuItem) {
+        SettingsStore.presentationIntegrated.toggle()
+        sender.state = SettingsStore.presentationIntegrated ? .off : .on
+    }
+
     @objc func togglePresenterFillAction(_ sender: NSMenuItem) {
         SettingsStore.presenterFill.toggle()
         sender.state = SettingsStore.presenterFill ? .on : .off

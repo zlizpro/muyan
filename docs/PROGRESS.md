@@ -71,6 +71,8 @@
 | 演示 | 演讲者面板只留演讲控制 | ✅ | 按钮=上一页/下一页/重置/结束；关闭走标题栏红叉 |
 | 演示 | 关闭任一演示窗都会带回编辑器 | ✅ | CLOSE_PRESENTER editorVisible=true |
 | 演示 | 编辑器内可直接结束演讲（工具栏双向开关） | ✅ | TOOLBAR_START label=结束演讲 → TOOLBAR_END label=开始演讲 |
+| 演示 | 内建演讲模式（预览铺满 + HUD 控制台，无第二窗口） | ✅ | INTEGRATED_ON splitX=0 presenterVisible=false |
+| 演示 | HUD 改备注不丢光标/不跳页 | ✅ | HUD_NOTE_WRITTEN=true，结束后 caretSlide=3 |
 | 演示 | 工具栏图标+文字（可见性） | ✅ | displayMode=.iconAndLabel，AX 读出「结束演讲」 |
 | 预览 | Reveal 4.3.1 内嵌渲染，零 CDN | ✅ | SMOKE scripts 列表 |
 | 预览 | 光标跟随（编辑哪页显示哪页） | ✅ | cur 探针 3 场景 |

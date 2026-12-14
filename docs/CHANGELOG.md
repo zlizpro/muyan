@@ -4,6 +4,12 @@
 
 ## 2026-12-14
 
+### 内建演讲模式：演讲者控制台并入编辑器窗口
+- 新增默认演示方式：开讲时编辑器收掉 Markdown 面板与大纲，**实时预览铺满窗口**，右侧浮出演讲控制台（可编辑备注 / 下一页缩略图 / 计时 / 页码 / 上一页·下一页·结束演讲），外接屏仍单独放映——本机不再多一个窗口
+- 「显示 → 使用独立演讲者窗」可切回原来的独立窗口模式（默认关）
+- 修联动 bug：HUD 改备注会走整段替换，导致光标跑到文末、预览跳到末页；改为 `applyTextReplacementPreservingCaret` 保存光标与当前页，并屏蔽期间的 slidechanged（验证 caretSlide=3 不再变成 5）
+- 验证：INTEGRATED_ON hud=true splitX=0 presenterVisible=false audienceMask=0；INTEGRATED_NAV page=4；HUD_NOTE_WRITTEN=true；结束后 splitX 还原 576
+
 ### 精简演讲者面板：撤掉重复的关闭按钮
 - 删除面板顶部「关闭本窗」「观众窗 开/关」——演讲者窗已恢复标题栏，红叉就是关闭入口；投影窗仍可在「显示 → 打开 / 关闭观众窗」控制
 - 面板只保留演讲控制：上一页 / 下一页 / 重置计时 / 结束演讲（PRESENTER_BUTTONS 验证）

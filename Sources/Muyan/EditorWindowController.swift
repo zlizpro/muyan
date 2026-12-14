@@ -31,6 +31,11 @@ final class EditorWindowController: NSWindowController {
     private var focusMode = false
     private var savedSplitPosition: CGFloat = 576
     var presentToolbarItem: NSToolbarItem?
+    private var hud: PresentationHUD?
+    private var presentationMode = false
+    private var suppressPreviewSync = false
+    private var savedSplitX: CGFloat = 576
+    private var savedOutlineVisible = true
     /// Guards the toolbar popups while we programmatically sync them.
     var isSyncingToolbar = false
     private var autosaveTask: Task<Void, Never>?
@@ -153,6 +158,9 @@ final class EditorWindowController: NSWindowController {
         preview.configure()
         preview.onSourceClick = { [weak self] line, _, slide in
             self?.jumpToSourceLine(line, slide: slide)
+        }
+        preview.onSlideChanged = { [weak self] h, _ in
+            self?.previewSlideChanged(h)
         }
         AppModel.shared.onPresentationChange = { [weak self] presenting in
             self?.updatePresentItem(presenting: presenting)
@@ -421,6 +429,107 @@ final class EditorWindowController: NSWindowController {
             return
         }
         window?.title = L10n.t("幕演 — \(doc.fileURL.lastPathComponent)", "Muyan — \(doc.fileURL.lastPathComponent)")
+    }
+
+    // MARK: - integrated presentation
+
+    /// Present without a second window: hide the markdown pane, let the live
+    /// preview fill the editor window, and float the console on top.
+    func enterPresentationMode() {
+        guard !presentationMode, let sv = splitView else { return }
+        presentationMode = true
+        savedSplitX = sv.subviews.first?.frame.width ?? 576
+        // The outline's fixed width would floor the editor pane at 176pt;
+        // collapse it so the preview can truly fill the window.
+        savedOutlineVisible = outlineVisible
+        if outlineVisible {
+            outlineVisible = false
+            outlineScroll?.isHidden = true
+            outlineWidth?.constant = 0
+        }
+
+        if hud == nil, let content = window?.contentView {
+            let panel = PresentationHUD()
+            panel.translatesAutoresizingMaskIntoConstraints = false
+            content.addSubview(panel, positioned: .above, relativeTo: nil)
+            NSLayoutConstraint.activate([
+                panel.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -16),
+                panel.topAnchor.constraint(equalTo: content.topAnchor, constant: 16),
+                panel.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -16),
+                panel.widthAnchor.constraint(equalToConstant: 368),
+            ])
+            panel.onPrev = { [weak self] in
+                self?.preview.evaluateJavaScript("Reveal.prev()", completionHandler: nil)
+            }
+            panel.onNext = { [weak self] in
+                self?.preview.evaluateJavaScript("Reveal.next()", completionHandler: nil)
+            }
+            panel.onEnd = { AppModel.shared.endPresentation() }
+            panel.onNoteChanged = { [weak self] note in
+                guard let self, let index = self.hud?.index else { return }
+                AppModel.shared.applyNote(slideIndex: index, note: note)
+            }
+            hud = panel
+        }
+        hud?.isHidden = false
+        sv.setPosition(0, ofDividerAt: 0)
+        let index = currentCursorSlideIndex()
+        updateHUD(index: index, forceNotes: true)
+        hud?.startTimer()
+        window?.makeFirstResponder(preview)
+    }
+
+    func exitPresentationMode(lastSlide: Int) {
+        guard presentationMode else { return }
+        presentationMode = false
+        hud?.isHidden = true
+        hud?.stopTimer()
+        splitView.setPosition(savedSplitX, ofDividerAt: 0)
+        if savedOutlineVisible {
+            outlineVisible = true
+            outlineScroll?.isHidden = false
+            outlineWidth?.constant = 176
+        }
+        jumpToSlide(lastSlide)
+    }
+
+    private func previewSlideChanged(_ index: Int) {
+        guard presentationMode, !suppressPreviewSync else { return }
+        updateHUD(index: index, forceNotes: false)
+        AppModel.shared.presenterMoved(to: index)
+    }
+
+    private func updateHUD(index: Int, forceNotes: Bool) {
+        guard let doc = AppModel.shared.document else { return }
+        hud?.update(deck: doc.deck, index: index, forceNotes: forceNotes)
+    }
+
+    func debugHUDInfo() -> String {
+        "hud=\(hud != nil && hud?.isHidden == false) splitX=\(Int(splitView.subviews.first?.frame.width ?? -1)) page=\(hud.map { "\($0.index + 1)" } ?? "-") mode=\(presentationMode)"
+    }
+
+    /// Replace the buffer without losing the caret or the running slide —
+    /// used for note write-backs while presenting.
+    func applyTextReplacementPreservingCaret(_ newText: String) {
+        let selection = textView.selectedRange()
+        let slide = presentationMode ? (hud?.index ?? currentCursorSlideIndex()) : currentCursorSlideIndex()
+        suppressPreviewSync = true
+        applyTextReplacement(newText)
+        let length = (newText as NSString).length
+        textView.setSelectedRange(NSRange(location: min(selection.location, length), length: 0))
+        suppressPreviewSync = false
+        if presentationMode {
+            preview.evaluateJavaScript("Reveal.slide(\(slide))", completionHandler: nil)
+        } else {
+            jumpOverride = slide
+            renderToPreview()
+        }
+    }
+
+    func debugSetHUDNote(_ text: String) { hud?.debugSetNote(text) }
+
+    func debugMovePreview(to index: Int) {
+        preview.evaluateJavaScript("Reveal.slide(\(index))", completionHandler: nil)
     }
 
     // MARK: - outline

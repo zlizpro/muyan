@@ -16,6 +16,7 @@ enum SettingsStore {
         static let cleanOnSave = "muyan.cleanOnSave"
         static let spellCheck = "muyan.spellCheck"
         static let presenterFill = "muyan.presenterFill"
+        static let presentationIntegrated = "muyan.presentationIntegrated"
     }
 
     static var defaultTheme: String {
@@ -63,6 +64,13 @@ enum SettingsStore {
     static var presenterFill: Bool {
         get { defaults.object(forKey: Key.presenterFill) as? Bool ?? false }
         set { defaults.set(newValue, forKey: Key.presenterFill) }
+    }
+
+    /// Present inside the editor window (HUD over the preview) instead of a
+    /// separate presenter window.
+    static var presentationIntegrated: Bool {
+        get { defaults.object(forKey: Key.presentationIntegrated) as? Bool ?? true }
+        set { defaults.set(newValue, forKey: Key.presentationIntegrated) }
     }
 
     /// Continuous spell checking in the editor.

@@ -172,7 +172,12 @@ final class AppModel {
     func startPresentation() {
         guard document != nil else { return }
         guard !isPresenting else {
-            presenterWindow?.showWindow(nil)
+            if SettingsStore.presentationIntegrated {
+                editorWindow?.showWindow(nil)
+                editorWindow?.window?.makeKeyAndOrderFront(nil)
+            } else {
+                presenterWindow?.showWindow(nil)
+            }
             return
         }
         isPresenting = true
@@ -184,6 +189,19 @@ final class AppModel {
             screens = [first]
         }
         let editorScreen = editorWindow?.window?.screen ?? screens.first
+        let integrated = SettingsStore.presentationIntegrated
+
+        if integrated {
+            if screens.count >= 2, let audienceScreen = screens.first(where: { $0 !== editorScreen }) {
+                ensureAudienceWindow().present(on: audienceScreen)
+            }
+            editorWindow?.showWindow(nil)
+            editorWindow?.window?.makeKeyAndOrderFront(nil)
+            editorWindow?.enterPresentationMode()
+            installEscMonitor()
+            return
+        }
+
         let pres = ensurePresenterWindow()
         pres.showWindow(nil)
 
@@ -235,6 +253,9 @@ final class AppModel {
         audienceWindow?.close()
         presenterWindow?.applyFill(false, screen: nil)
         presenterWindow?.close()
+        if SettingsStore.presentationIntegrated {
+            editorWindow?.exitPresentationMode(lastSlide: lastSlide)
+        }
         // Resume editing exactly where the talk ended.
         editorWindow?.showWindow(nil)
         editorWindow?.jumpToSlide(lastSlide)
@@ -288,6 +309,9 @@ final class AppModel {
             escMonitor = nil
         }
         editorWindow?.showWindow(nil)
+        if SettingsStore.presentationIntegrated {
+            editorWindow?.exitPresentationMode(lastSlide: lastPresentedIndex)
+        }
         editorWindow?.jumpToSlide(lastPresentedIndex)
         if let ed = editorWindow?.window {
             if ed.isMiniaturized { ed.deminiaturize(nil) }
@@ -400,7 +424,7 @@ final class AppModel {
         let current = ed.currentText()
         let updated = MarkdownPipeline.updateNote(in: current, slideIndex: slideIndex, note: note)
         guard updated != current else { return }
-        ed.applyTextReplacement(updated)
+        ed.applyTextReplacementPreservingCaret(updated)
     }
 
     /// Quick-edit panel (presenter window) committed new text: push it into
