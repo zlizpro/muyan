@@ -49,6 +49,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     private var leftPane: NSView?
     private var headerBar: NSView?
     var presentButton: NSButton?
+    var quickButton: NSButton?
+    private var quickPopover: NSPopover?
     private var modeControl: NSSegmentedControl?
     var headerThemePopup = NSPopUpButton()
     var headerTransitionPopup = NSPopUpButton()
@@ -278,7 +280,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         statusLabel.translatesAutoresizingMaskIntoConstraints = false
         left.addSubview(statusLabel)
         scroll.translatesAutoresizingMaskIntoConstraints = false
-        let ow = side.widthAnchor.constraint(equalToConstant: 176)
+        let ow = side.widthAnchor.constraint(equalToConstant: 236)
         outlineWidth = ow
         side.translatesAutoresizingMaskIntoConstraints = false
         NSLayoutConstraint.activate([
@@ -424,21 +426,22 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         mode.translatesAutoresizingMaskIntoConstraints = false
         modeControl = mode
 
-        headerThemePopup.frame = NSRect(x: 0, y: 0, width: 150, height: 24)
-        headerThemePopup.controlSize = .small
-        headerThemePopup.font = .systemFont(ofSize: 11)
         for t in DeckTemplates.themes() { headerThemePopup.addItem(withTitle: DeckTemplates.label(for: t)) }
         headerThemePopup.target = self
         headerThemePopup.action = #selector(headerThemeChanged)
         headerThemePopup.translatesAutoresizingMaskIntoConstraints = false
-
-        headerTransitionPopup.frame = NSRect(x: 0, y: 0, width: 120, height: 24)
-        headerTransitionPopup.controlSize = .small
-        headerTransitionPopup.font = .systemFont(ofSize: 11)
         for t in DeckTemplates.transitions { headerTransitionPopup.addItem(withTitle: t.title) }
         headerTransitionPopup.target = self
         headerTransitionPopup.action = #selector(headerTransitionChanged)
         headerTransitionPopup.translatesAutoresizingMaskIntoConstraints = false
+
+        let quick = NSButton(title: "✦", target: self, action: #selector(toggleQuickSettings(_:)))
+        quick.bezelStyle = .inline
+        quick.font = .systemFont(ofSize: 15)
+        quick.contentTintColor = .secondaryLabelColor
+        quick.toolTip = L10n.t("主题与换页动画", "Theme & transition")
+        quick.translatesAutoresizingMaskIntoConstraints = false
+        quickButton = quick
 
         let present = NSButton(title: L10n.t("▶ 开始演讲", "▶ Present"), target: self, action: #selector(toolbarPresent))
         present.bezelStyle = .rounded
@@ -453,8 +456,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         bar.addSubview(title)
         bar.addSubview(path)
         bar.addSubview(mode)
-        bar.addSubview(headerThemePopup)
-        bar.addSubview(headerTransitionPopup)
+        bar.addSubview(quick)
         bar.addSubview(present)
 
         let line = NSBox()
@@ -470,12 +472,9 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             path.trailingAnchor.constraint(lessThanOrEqualTo: mode.leadingAnchor, constant: -12),
             mode.centerXAnchor.constraint(equalTo: bar.centerXAnchor),
             mode.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
-            headerTransitionPopup.trailingAnchor.constraint(equalTo: present.leadingAnchor, constant: -8),
-            headerTransitionPopup.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
-            headerTransitionPopup.widthAnchor.constraint(equalToConstant: 104),
-            headerThemePopup.trailingAnchor.constraint(equalTo: headerTransitionPopup.leadingAnchor, constant: -6),
-            headerThemePopup.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
-            headerThemePopup.widthAnchor.constraint(equalToConstant: 132),
+            quick.trailingAnchor.constraint(equalTo: present.leadingAnchor, constant: -10),
+            quick.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
+            quick.widthAnchor.constraint(equalToConstant: 26),
             present.trailingAnchor.constraint(equalTo: bar.trailingAnchor, constant: -10),
             present.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
             line.leadingAnchor.constraint(equalTo: bar.leadingAnchor),
@@ -486,6 +485,34 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     }
 
     @objc private func sidebarNewDeck() { AppModel.shared.presentNewDeck() }
+
+    @objc private func toggleQuickSettings(_ sender: NSButton) {
+        if let pop = quickPopover, pop.isShown { pop.close(); return }
+        let panel = NSView(frame: NSRect(x: 0, y: 0, width: 280, height: 84))
+        let themeLabel = NSTextField(labelWithString: L10n.t("主题", "Theme"))
+        themeLabel.font = .systemFont(ofSize: 11); themeLabel.textColor = .secondaryLabelColor
+        themeLabel.frame = NSRect(x: 14, y: 48, width: 48, height: 16)
+        let trLabel = NSTextField(labelWithString: L10n.t("动画", "Transition"))
+        trLabel.font = .systemFont(ofSize: 11); trLabel.textColor = .secondaryLabelColor
+        trLabel.frame = NSRect(x: 14, y: 14, width: 48, height: 16)
+        for v in [headerThemePopup, headerTransitionPopup] {
+            v.removeFromSuperview()
+            v.translatesAutoresizingMaskIntoConstraints = true
+            v.controlSize = .regular
+            v.font = .systemFont(ofSize: 12)
+        }
+        headerThemePopup.frame = NSRect(x: 66, y: 42, width: 200, height: 26)
+        headerTransitionPopup.frame = NSRect(x: 66, y: 8, width: 200, height: 26)
+        for v in [themeLabel, trLabel, headerThemePopup, headerTransitionPopup] { panel.addSubview(v) }
+        let vc = NSViewController()
+        vc.view = panel
+        let pop = NSPopover()
+        pop.contentViewController = vc
+        pop.behavior = .transient
+        pop.appearance = NSAppearance(named: .darkAqua)
+        pop.show(relativeTo: sender.bounds, of: sender, preferredEdge: .maxY)
+        quickPopover = pop
+    }
 
     @objc private func headerThemeChanged() {
         let i = headerThemePopup.indexOfSelectedItem
@@ -1005,7 +1032,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         if savedOutlineVisible {
             outlineVisible = true
             sideView?.isHidden = false
-            outlineWidth?.constant = 176
+            outlineWidth?.constant = 236
         }
         // Keep the deck on the last presented page.
         AppModel.shared.presenterMoved(to: AppModel.shared.presentedIndex)
@@ -1027,7 +1054,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         if savedOutlineVisible {
             outlineVisible = true
             sideView?.isHidden = false
-            outlineWidth?.constant = 176
+            outlineWidth?.constant = 236
         }
         jumpToSlide(lastSlide)
         if let m = suppressedMode { suppressedMode = nil; setEditorMode(m, persist: false) }
@@ -1421,7 +1448,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     @objc func toggleOutline() {
         outlineVisible.toggle()
         sideView?.isHidden = !outlineVisible
-        outlineWidth?.constant = outlineVisible ? 176 : 0
+        outlineWidth?.constant = outlineVisible ? 236 : 0
     }
 
     func toggleFocusMode() {
