@@ -6,7 +6,7 @@ import PDFKit
 /// Split editor window: left = markdown source (NSTextView), right = live
 /// Reveal.js preview (WKWebView). `⌘\` toggles the split.
 @MainActor
-final class EditorWindowController: NSWindowController, NSWindowDelegate {
+final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutlineViewDataSource, NSOutlineViewDelegate {
     let textView = MarkdownTextView()
     private let scrollView = NSScrollView()
     private let preview = PreviewWebView()
@@ -25,6 +25,11 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
     private var outlineScroll: NSScrollView?
     private var outlineTable: NSTableView?
     private var outlineWidth: NSLayoutConstraint?
+    private var sideView: NSView?
+    private var sidebarSegment: NSSegmentedControl?
+    private var deckOutline: NSOutlineView?
+    private var deckScroll: NSScrollView?
+    private var deckRoot: DeckNode?
     private var outlineItems: [(title: String, offset: Int)] = []
     private var syncingOutline = false
     private var outlineVisible = true
@@ -138,24 +143,76 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
         outlineTable = outline
         outlineScroll = outlineScrollView
 
+        // Sidebar: segmented switch between the slide list and a deck tree.
+        let side = NSView()
+        let seg = NSSegmentedControl(labels: [L10n.t("幻灯片", "Slides"), L10n.t("演示库", "Library")],
+                                     trackingMode: .selectOne, target: self, action: #selector(sidebarSegmentChanged(_:)))
+        seg.selectedSegment = 0
+        seg.segmentStyle = .texturedRounded
+        seg.controlSize = .small
+        seg.translatesAutoresizingMaskIntoConstraints = false
+        side.addSubview(seg)
+
+        let deck = NSOutlineView()
+        let deckColumn = NSTableColumn(identifier: .init("deck"))
+        deck.addTableColumn(deckColumn)
+        deck.outlineTableColumn = deckColumn
+        deck.headerView = nil
+        deck.rowHeight = 22
+        deck.backgroundColor = .clear
+        deck.dataSource = self
+        deck.delegate = self
+        let deckContext = NSMenu()
+        deckContext.addItem(withTitle: L10n.t("选择演示库文件夹…", "Choose Library Folder…"),
+                            action: #selector(chooseLibraryRootMenu), keyEquivalent: "")
+        deckContext.addItem(withTitle: L10n.t("刷新", "Refresh"),
+                            action: #selector(refreshDeckTree), keyEquivalent: "")
+        deckContext.items.forEach { $0.target = self }
+        deck.menu = deckContext
+        let deckScrollView = NSScrollView()
+        deckScrollView.documentView = deck
+        deckScrollView.hasVerticalScroller = true
+        deckScrollView.borderType = .noBorder
+        deckScrollView.drawsBackground = false
+        deckScrollView.isHidden = true
+        deckScrollView.translatesAutoresizingMaskIntoConstraints = false
+        side.addSubview(deckScrollView)
+        side.addSubview(outlineScrollView)
+        deckOutline = deck
+        deckScroll = deckScrollView
+        sidebarSegment = seg
+        sideView = side
+
         let left = NSView()
-        left.addSubview(outlineScrollView)
+        left.addSubview(side)
         left.addSubview(scroll)
         statusLabel.font = NSFont.monospacedDigitSystemFont(ofSize: 10.5, weight: .regular)
         statusLabel.textColor = .secondaryLabelColor
         statusLabel.translatesAutoresizingMaskIntoConstraints = false
         left.addSubview(statusLabel)
         scroll.translatesAutoresizingMaskIntoConstraints = false
-        let ow = outlineScrollView.widthAnchor.constraint(equalToConstant: 176)
+        let ow = side.widthAnchor.constraint(equalToConstant: 176)
         outlineWidth = ow
+        side.translatesAutoresizingMaskIntoConstraints = false
         NSLayoutConstraint.activate([
-            outlineScrollView.topAnchor.constraint(equalTo: left.topAnchor),
-            outlineScrollView.bottomAnchor.constraint(equalTo: left.bottomAnchor),
-            outlineScrollView.leadingAnchor.constraint(equalTo: left.leadingAnchor),
+            side.topAnchor.constraint(equalTo: left.topAnchor),
+            side.bottomAnchor.constraint(equalTo: left.bottomAnchor),
+            side.leadingAnchor.constraint(equalTo: left.leadingAnchor),
             ow,
+            seg.topAnchor.constraint(equalTo: side.topAnchor, constant: 6),
+            seg.leadingAnchor.constraint(equalTo: side.leadingAnchor, constant: 8),
+            seg.trailingAnchor.constraint(equalTo: side.trailingAnchor, constant: -8),
+            outlineScrollView.topAnchor.constraint(equalTo: seg.bottomAnchor, constant: 6),
+            outlineScrollView.bottomAnchor.constraint(equalTo: side.bottomAnchor),
+            outlineScrollView.leadingAnchor.constraint(equalTo: side.leadingAnchor),
+            outlineScrollView.trailingAnchor.constraint(equalTo: side.trailingAnchor),
+            deckScrollView.topAnchor.constraint(equalTo: seg.bottomAnchor, constant: 6),
+            deckScrollView.bottomAnchor.constraint(equalTo: side.bottomAnchor),
+            deckScrollView.leadingAnchor.constraint(equalTo: side.leadingAnchor),
+            deckScrollView.trailingAnchor.constraint(equalTo: side.trailingAnchor),
             scroll.topAnchor.constraint(equalTo: left.topAnchor),
             scroll.bottomAnchor.constraint(equalTo: statusLabel.topAnchor, constant: -4),
-            scroll.leadingAnchor.constraint(equalTo: outlineScrollView.trailingAnchor),
+            scroll.leadingAnchor.constraint(equalTo: side.trailingAnchor),
             scroll.trailingAnchor.constraint(equalTo: left.trailingAnchor),
             statusLabel.leadingAnchor.constraint(equalTo: scroll.leadingAnchor, constant: 12),
             statusLabel.bottomAnchor.constraint(equalTo: left.bottomAnchor, constant: -6),
@@ -502,7 +559,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
         savedOutlineVisible = outlineVisible
         if outlineVisible {
             outlineVisible = false
-            outlineScroll?.isHidden = true
+            sideView?.isHidden = true
             outlineWidth?.constant = 0
         }
 
@@ -577,7 +634,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
         splitView.setPosition(savedSplitX, ofDividerAt: 0)
         if savedOutlineVisible {
             outlineVisible = true
-            outlineScroll?.isHidden = false
+            sideView?.isHidden = false
             outlineWidth?.constant = 176
         }
         // Keep the deck on the last presented page.
@@ -598,7 +655,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
         splitView.setPosition(savedSplitX, ofDividerAt: 0)
         if savedOutlineVisible {
             outlineVisible = true
-            outlineScroll?.isHidden = false
+            sideView?.isHidden = false
             outlineWidth?.constant = 176
         }
         jumpToSlide(lastSlide)
@@ -885,9 +942,124 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
         syncingOutline = false
     }
 
+
+    // MARK: - Sidebar deck tree
+
+    @objc private func sidebarSegmentChanged(_ sender: NSSegmentedControl) {
+        let library = sender.selectedSegment == 1
+        outlineScroll?.isHidden = library
+        deckScroll?.isHidden = !library
+        if library { reloadDeckTree() }
+    }
+
+    private func libraryRootURL() -> URL {
+        var url: URL
+        if let saved = UserDefaults.standard.string(forKey: "muyan.libraryRoot") {
+            url = URL(fileURLWithPath: saved)
+        } else if let doc = AppModel.shared.document {
+            url = doc.fileURL.deletingLastPathComponent()
+        } else {
+            url = URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Documents")
+        }
+        var isDir: ObjCBool = false
+        if !FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir) || !isDir.boolValue {
+            url = URL(fileURLWithPath: NSHomeDirectory())
+        }
+        return url
+    }
+
+    func reloadDeckTree() {
+        deckRoot = DeckNode(url: libraryRootURL(), isDirectory: true)
+        deckOutline?.reloadData()
+    }
+
+    @objc private func refreshDeckTree() {
+        deckRoot?.invalidate()
+        reloadDeckTree()
+    }
+
+    @objc private func chooseLibraryRootMenu() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.allowsMultipleSelection = false
+        panel.prompt = L10n.t("设为演示库", "Use as Library")
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        UserDefaults.standard.set(url.path, forKey: "muyan.libraryRoot")
+        reloadDeckTree()
+    }
+
+    func outlineView(_ outlineView: NSOutlineView, numberOfChildrenOfItem item: Any?) -> Int {
+        (item as? DeckNode)?.children.count ?? (deckRoot?.children.count ?? 0)
+    }
+
+    func outlineView(_ outlineView: NSOutlineView, isItemExpandable item: Any) -> Bool {
+        (item as? DeckNode)?.isDirectory == true
+    }
+
+    func outlineView(_ outlineView: NSOutlineView, child index: Int, ofItem item: Any?) -> Any {
+        (item as? DeckNode)?.children[index] ?? deckRoot!.children[index]
+    }
+
+    func outlineView(_ outlineView: NSOutlineView, viewFor tableColumn: NSTableColumn?, item: Any) -> NSView? {
+        guard let node = item as? DeckNode else { return nil }
+        let id = NSUserInterfaceItemIdentifier("deckCell")
+        let cell: NSTableCellView
+        if let reused = outlineView.makeView(withIdentifier: id, owner: nil) as? NSTableCellView {
+            cell = reused
+        } else {
+            cell = NSTableCellView()
+            cell.identifier = id
+            let image = NSImageView()
+            image.translatesAutoresizingMaskIntoConstraints = false
+            let label = NSTextField(labelWithString: "")
+            label.translatesAutoresizingMaskIntoConstraints = false
+            label.lineBreakMode = .byTruncatingMiddle
+            label.font = .systemFont(ofSize: 12)
+            cell.addSubview(image)
+            cell.addSubview(label)
+            cell.imageView = image
+            cell.textField = label
+            NSLayoutConstraint.activate([
+                image.leadingAnchor.constraint(equalTo: cell.leadingAnchor, constant: 2),
+                image.centerYAnchor.constraint(equalTo: cell.centerYAnchor),
+                image.widthAnchor.constraint(equalToConstant: 14),
+                image.heightAnchor.constraint(equalToConstant: 14),
+                label.leadingAnchor.constraint(equalTo: image.trailingAnchor, constant: 5),
+                label.trailingAnchor.constraint(equalTo: cell.trailingAnchor, constant: -4),
+                label.centerYAnchor.constraint(equalTo: cell.centerYAnchor),
+            ])
+        }
+        cell.textField?.stringValue = node.url.lastPathComponent
+        cell.textField?.textColor = node.isDirectory ? .labelColor : .systemBlue
+        cell.imageView?.image = NSImage(systemSymbolName: node.isDirectory ? "folder" : "doc.richtext",
+                                        accessibilityDescription: nil)
+        cell.imageView?.contentTintColor = node.isDirectory ? .systemBlue : .secondaryLabelColor
+        return cell
+    }
+
+    func outlineViewSelectionDidChange(_ notification: Notification) {
+        guard notification.object as? NSOutlineView === deckOutline else { return }
+        guard let outline = deckOutline, outline.selectedRow >= 0,
+              let node = outline.item(atRow: outline.selectedRow) as? DeckNode, !node.isDirectory else { return }
+        AppModel.shared.openPath(node.url.path)
+    }
+
+    func debugShowLibraryTab() {
+        sidebarSegment?.selectedSegment = 1
+        if let seg = sidebarSegment { sidebarSegmentChanged(seg) }
+    }
+
+    func debugSidebarVisible() -> Bool { sideView?.isHidden == false && sideView?.superview != nil }
+
+    func debugDeckCount() -> Int {
+        reloadDeckTree()
+        return deckRoot?.children.count ?? -1
+    }
+
     func toggleOutline() {
         outlineVisible.toggle()
-        outlineScroll?.isHidden = !outlineVisible
+        sideView?.isHidden = !outlineVisible
         outlineWidth?.constant = outlineVisible ? 176 : 0
     }
 

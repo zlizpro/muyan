@@ -2,36 +2,36 @@ import AppKit
 
 /// A file-tree browser over a user-chosen library folder. Decks live in
 /// folders (slides.md + images), so a tree mirrors how people keep them.
-final class LibraryWindowController: NSWindowController, NSOutlineViewDataSource, NSOutlineViewDelegate {
-    private final class Node {
-        let url: URL
-        let isDirectory: Bool
-        private var loaded: [Node]?
-        init(url: URL, isDirectory: Bool) { self.url = url; self.isDirectory = isDirectory }
-        var children: [Node] {
-            if let loaded { return loaded }
-            guard isDirectory else { loaded = []; return [] }
-            let keys: [URLResourceKey] = [.isDirectoryKey]
-            let items = (try? FileManager.default.contentsOfDirectory(
-                at: url, includingPropertiesForKeys: keys, options: [.skipsHiddenFiles])) ?? []
-            var nodes: [Node] = []
-            for item in items {
-                let isDir = (try? item.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) ?? false
-                if isDir {
-                    nodes.append(Node(url: item, isDirectory: true))
-                } else if item.pathExtension.lowercased() == "md" {
-                    nodes.append(Node(url: item, isDirectory: false))
-                }
+final class DeckNode {
+    let url: URL
+    let isDirectory: Bool
+    private var loaded: [DeckNode]?
+    init(url: URL, isDirectory: Bool) { self.url = url; self.isDirectory = isDirectory }
+    var children: [DeckNode] {
+        if let loaded { return loaded }
+        guard isDirectory else { loaded = []; return [] }
+        let keys: [URLResourceKey] = [.isDirectoryKey]
+        let items = (try? FileManager.default.contentsOfDirectory(
+            at: url, includingPropertiesForKeys: keys, options: [.skipsHiddenFiles])) ?? []
+        var nodes: [DeckNode] = []
+        for item in items {
+            let isDir = (try? item.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) ?? false
+            if isDir {
+                nodes.append(DeckNode(url: item, isDirectory: true))
+            } else if item.pathExtension.lowercased() == "md" {
+                nodes.append(DeckNode(url: item, isDirectory: false))
             }
-            nodes.sort { $0.url.lastPathComponent.localizedStandardCompare($1.url.lastPathComponent) == .orderedAscending }
-            loaded = nodes
-            return nodes
         }
-        func invalidate() { loaded = nil }
+        nodes.sort { $0.url.lastPathComponent.localizedStandardCompare($1.url.lastPathComponent) == .orderedAscending }
+        loaded = nodes
+        return nodes
     }
+    func invalidate() { loaded = nil }
+}
 
+final class LibraryWindowController: NSWindowController, NSOutlineViewDataSource, NSOutlineViewDelegate {
     private var rootURL: URL
-    private var root: Node
+    private var root: DeckNode
     private let outline = NSOutlineView()
     private let pathLabel = NSTextField(labelWithString: "")
     private var countLabel = NSTextField(labelWithString: "")
@@ -51,7 +51,7 @@ final class LibraryWindowController: NSWindowController, NSOutlineViewDataSource
             url = URL(fileURLWithPath: NSHomeDirectory())
         }
         rootURL = url
-        root = Node(url: url, isDirectory: true)
+        root = DeckNode(url: url, isDirectory: true)
 
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 720, height: 520),
                               styleMask: [.titled, .closable, .resizable, .miniaturizable],
@@ -130,7 +130,7 @@ final class LibraryWindowController: NSWindowController, NSOutlineViewDataSource
         countLabel.stringValue = L10n.t("\(mdCount) 份演示", "\(mdCount) decks")
     }
 
-    private func countDecks(in node: Node) -> Int {
+    private func countDecks(in node: DeckNode) -> Int {
         node.children.reduce(0) { $0 + ($1.isDirectory ? countDecks(in: $1) : 1) }
     }
 
@@ -142,7 +142,7 @@ final class LibraryWindowController: NSWindowController, NSOutlineViewDataSource
         panel.prompt = L10n.t("设为演示库", "Use as Library")
         guard panel.runModal() == .OK, let url = panel.url else { return }
         rootURL = url
-        root = Node(url: url, isDirectory: true)
+        root = DeckNode(url: url, isDirectory: true)
         UserDefaults.standard.set(url.path, forKey: "muyan.libraryRoot")
         pathLabel.stringValue = (url.path as NSString).abbreviatingWithTildeInPath
         outline.reloadData()
@@ -157,7 +157,7 @@ final class LibraryWindowController: NSWindowController, NSOutlineViewDataSource
 
     @objc private func openSelection() {
         let row = outline.selectedRow
-        guard row >= 0, let node = outline.item(atRow: row) as? Node else { return }
+        guard row >= 0, let node = outline.item(atRow: row) as? DeckNode else { return }
         if node.isDirectory {
             if outline.isItemExpanded(node) { outline.collapseItem(node) } else { outline.expandItem(node) }
             return
@@ -168,19 +168,19 @@ final class LibraryWindowController: NSWindowController, NSOutlineViewDataSource
     // MARK: - data source / delegate
 
     func outlineView(_ outlineView: NSOutlineView, numberOfChildrenOfItem item: Any?) -> Int {
-        (item as? Node)?.children.count ?? root.children.count
+        (item as? DeckNode)?.children.count ?? root.children.count
     }
 
     func outlineView(_ outlineView: NSOutlineView, isItemExpandable item: Any) -> Bool {
-        (item as? Node)?.isDirectory == true && !((item as? Node)?.children.isEmpty ?? true)
+        (item as? DeckNode)?.isDirectory == true && !((item as? DeckNode)?.children.isEmpty ?? true)
     }
 
     func outlineView(_ outlineView: NSOutlineView, child index: Int, ofItem item: Any?) -> Any {
-        (item as? Node)?.children[index] ?? root.children[index]
+        (item as? DeckNode)?.children[index] ?? root.children[index]
     }
 
     func outlineView(_ outlineView: NSOutlineView, viewFor tableColumn: NSTableColumn?, item: Any) -> NSView? {
-        guard let node = item as? Node else { return nil }
+        guard let node = item as? DeckNode else { return nil }
         let id = NSUserInterfaceItemIdentifier("cell")
         let cell: NSTableCellView
         if let reused = outlineView.makeView(withIdentifier: id, owner: nil) as? NSTableCellView {

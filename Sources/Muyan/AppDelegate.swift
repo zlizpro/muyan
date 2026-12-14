@@ -121,6 +121,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
 
+        if ProcessInfo.processInfo.environment["SD_SMOKE_SIDEBAR_PAUSE"] == "1" {
+            UserDefaults.standard.set(URL(fileURLWithPath: "sample").path, forKey: "muyan.libraryRoot")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                MainActor.assumeIsolated { AppModel.shared.openPath(URL(fileURLWithPath: "sample/slides.md").path) }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
+                MainActor.assumeIsolated { AppModel.shared.editorWindow?.debugShowLibraryTab() }
+            }
+        }
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_SIDEBAR"] == "1" {
+            let sample = URL(fileURLWithPath: "sample").path
+            UserDefaults.standard.set(sample, forKey: "muyan.libraryRoot")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                MainActor.assumeIsolated { AppModel.shared.openPath(URL(fileURLWithPath: "sample/slides.md").path) }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.4) {
+                MainActor.assumeIsolated {
+                    let ed = AppModel.shared.editorWindow
+                    ed?.debugShowLibraryTab()
+                    print("SIDEBAR: decks=\(ed?.debugDeckCount() ?? -1) sidebarVisible=\(ed?.debugSidebarVisible() ?? false)")
+                    fflush(stdout)
+                    exit(0)
+                }
+            }
+        }
+
         if ProcessInfo.processInfo.environment["SD_SMOKE_LIBRARY"] == "1" {
             UserDefaults.standard.set(URL(fileURLWithPath: "sample").path, forKey: "muyan.libraryRoot")
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
