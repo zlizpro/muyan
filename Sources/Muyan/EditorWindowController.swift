@@ -48,7 +48,10 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     private var previewPane: NSView?
     private var leftPane: NSView?
     private var headerBar: NSView?
+    var presentButton: NSButton?
     private var modeControl: NSSegmentedControl?
+    var headerThemePopup = NSPopUpButton()
+    var headerTransitionPopup = NSPopUpButton()
     private var docTitleLabel: NSTextField?
     private var docPathLabel: NSTextField?
     private var frontBar: NSView?
@@ -85,6 +88,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         window.toolbarStyle = .unified
         super.init(window: window)
         window.toolbar = makeToolbar()
+        window.toolbar?.isVisible = false
         watcher = FileWatcher(onEvent: {
             AppModel.shared.externalFileChanged()
         })
@@ -376,9 +380,36 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         mode.translatesAutoresizingMaskIntoConstraints = false
         modeControl = mode
 
+        headerThemePopup.frame = NSRect(x: 0, y: 0, width: 150, height: 24)
+        headerThemePopup.controlSize = .small
+        headerThemePopup.font = .systemFont(ofSize: 11)
+        for t in DeckTemplates.themes() { headerThemePopup.addItem(withTitle: DeckTemplates.label(for: t)) }
+        headerThemePopup.target = self
+        headerThemePopup.action = #selector(headerThemeChanged)
+        headerThemePopup.translatesAutoresizingMaskIntoConstraints = false
+
+        headerTransitionPopup.frame = NSRect(x: 0, y: 0, width: 120, height: 24)
+        headerTransitionPopup.controlSize = .small
+        headerTransitionPopup.font = .systemFont(ofSize: 11)
+        for t in DeckTemplates.transitions { headerTransitionPopup.addItem(withTitle: t.title) }
+        headerTransitionPopup.target = self
+        headerTransitionPopup.action = #selector(headerTransitionChanged)
+        headerTransitionPopup.translatesAutoresizingMaskIntoConstraints = false
+
+        let present = NSButton(title: L10n.t("▶ 开始演讲", "▶ Present"), target: self, action: #selector(toolbarPresent))
+        present.bezelStyle = .rounded
+        present.controlSize = .small
+        present.keyEquivalent = "\r"
+        present.keyEquivalentModifierMask = [.command]
+        present.translatesAutoresizingMaskIntoConstraints = false
+        presentButton = present
+
         bar.addSubview(title)
         bar.addSubview(path)
         bar.addSubview(mode)
+        bar.addSubview(headerThemePopup)
+        bar.addSubview(headerTransitionPopup)
+        bar.addSubview(present)
 
         let line = NSBox()
         line.boxType = .separator
@@ -393,11 +424,32 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             path.trailingAnchor.constraint(lessThanOrEqualTo: mode.leadingAnchor, constant: -12),
             mode.centerXAnchor.constraint(equalTo: bar.centerXAnchor),
             mode.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
+            headerTransitionPopup.trailingAnchor.constraint(equalTo: present.leadingAnchor, constant: -8),
+            headerTransitionPopup.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
+            headerTransitionPopup.widthAnchor.constraint(equalToConstant: 104),
+            headerThemePopup.trailingAnchor.constraint(equalTo: headerTransitionPopup.leadingAnchor, constant: -6),
+            headerThemePopup.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
+            headerThemePopup.widthAnchor.constraint(equalToConstant: 132),
+            present.trailingAnchor.constraint(equalTo: bar.trailingAnchor, constant: -10),
+            present.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
             line.leadingAnchor.constraint(equalTo: bar.leadingAnchor),
             line.trailingAnchor.constraint(equalTo: bar.trailingAnchor),
             line.bottomAnchor.constraint(equalTo: bar.bottomAnchor),
         ])
         return bar
+    }
+
+    @objc private func headerThemeChanged() {
+        let i = headerThemePopup.indexOfSelectedItem
+        let list = DeckTemplates.themes()
+        guard list.indices.contains(i) else { return }
+        applyTheme(theme: list[i].id, transition: currentTransitionID())
+    }
+
+    @objc private func headerTransitionChanged() {
+        let i = headerTransitionPopup.indexOfSelectedItem
+        guard DeckTemplates.transitions.indices.contains(i) else { return }
+        applyTheme(theme: currentThemeID(), transition: DeckTemplates.transitions[i].id)
     }
 
     @objc private func modeChanged(_ sender: NSSegmentedControl) {
@@ -494,6 +546,10 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
 
     override func showWindow(_ sender: Any?) {
         super.showWindow(sender)
+        // NSSplitView keeps the subview frames it was born with; lay out once
+        // the window has its real size or the top of the sidebar gets clipped.
+        window?.contentView?.layoutSubtreeIfNeeded()
+        splitView.adjustSubviews()
         if splitView.subviews.count == 2 {
             splitView.setPosition(window!.frame.width * 0.45, ofDividerAt: 0)
         }
@@ -894,7 +950,6 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         NSLayoutConstraint.deactivate(hudPaneConstraints)
         previewToHUDRight?.isActive = false
         previewTrailing?.isActive = true
-        window?.toolbar?.isVisible = true
         splitView.setPosition(savedSplitX, ofDividerAt: 0)
         if savedOutlineVisible {
             outlineVisible = true
@@ -917,7 +972,6 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         NSLayoutConstraint.deactivate(hudPaneConstraints)
         previewToHUDRight?.isActive = false
         previewTrailing?.isActive = true
-        window?.toolbar?.isVisible = true
         splitView.setPosition(savedSplitX, ofDividerAt: 0)
         if savedOutlineVisible {
             outlineVisible = true

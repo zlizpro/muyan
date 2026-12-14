@@ -128,6 +128,13 @@ extension EditorWindowController: NSToolbarDelegate {
     }
 
     func updatePresentItem(presenting: Bool) {
+        if presenting && (AppModel.shared.editorWindow?.isPresentationViewActive ?? false) {
+            presentButton?.title = L10n.t("■ 结束演讲", "■ End Talk")
+        } else if presenting {
+            presentButton?.title = L10n.t("▶ 继续演讲", "▶ Resume")
+        } else {
+            presentButton?.title = L10n.t("▶ 开始演讲", "▶ Present")
+        }
         guard let item = presentToolbarItem else { return }
         let viewActive = AppModel.shared.editorWindow?.isPresentationViewActive ?? false
         if presenting && viewActive {
@@ -179,9 +186,11 @@ extension EditorWindowController: NSToolbarDelegate {
         let tr = currentTransitionID()
         if let i = list.firstIndex(where: { $0.id == theme }) {
             Self.toolbarThemePopup.selectItem(at: i)
+            headerThemePopup.selectItem(at: i)
         }
         if let i = DeckTemplates.transitions.firstIndex(where: { $0.id == tr }) {
             Self.toolbarTransitionPopup.selectItem(at: i)
+            headerTransitionPopup.selectItem(at: i)
         }
     }
 
