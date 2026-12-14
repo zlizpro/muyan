@@ -192,6 +192,10 @@ final class EditorWindowController: NSWindowController {
         splitView.addSubview(right)
 
         window?.contentView = splitView
+        // Closing the editor during a talk must end the presentation instead
+        // of leaving an orphaned fullscreen audience window.
+        NotificationCenter.default.addObserver(self, selector: #selector(editorWindowWillClose),
+                                               name: NSWindow.willCloseNotification, object: window)
     }
 
     override func showWindow(_ sender: Any?) {
@@ -199,6 +203,11 @@ final class EditorWindowController: NSWindowController {
         if splitView.subviews.count == 2 {
             splitView.setPosition(window!.frame.width * 0.45, ofDividerAt: 0)
         }
+    }
+
+    @objc private func editorWindowWillClose() {
+        guard AppModel.shared.isPresenting else { return }
+        DispatchQueue.main.async { AppModel.shared.endPresentation() }
     }
 
     func toggleSplit() {

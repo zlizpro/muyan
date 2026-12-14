@@ -6,6 +6,17 @@ import Foundation
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var recentMenu: NSMenu?
     private var presenterFillItem: NSMenuItem?
+    /// Dock click / app reopen: bring the editor back even if every window
+    /// was closed while a talk was ending.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        AppModel.shared.showEditorWindow()
+        return true
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        false
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         buildMenus()
         if AppModel.shared.editorWindow == nil {
@@ -96,6 +107,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                         fflush(stdout)
                         exit(0)
                     }
+                }
+            }
+        }
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_EDITORCLOSE"] == "1" {
+            UserDefaults.standard.removeObject(forKey: "muyan.presentationIntegrated")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+                MainActor.assumeIsolated { AppModel.shared.startPresentation() }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.8) {
+                MainActor.assumeIsolated { AppModel.shared.editorWindow?.close() }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4.2) {
+                MainActor.assumeIsolated {
+                    print("EDITOR_CLOSE: presenting=\(AppModel.shared.isPresenting) editorVisible=\(AppModel.shared.editorWindow?.window?.isVisible ?? false) audienceVisible=\(AppModel.shared.audienceWindow?.window?.isVisible ?? false)")
+                    AppModel.shared.showEditorWindow()
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4.8) {
+                MainActor.assumeIsolated {
+                    print("EDITOR_REOPEN: editorVisible=\(AppModel.shared.editorWindow?.window?.isVisible ?? false) key=\(AppModel.shared.editorWindow?.window?.isKeyWindow ?? false)")
+                    fflush(stdout)
+                    exit(0)
                 }
             }
         }
@@ -915,8 +949,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             AppModel.shared.editorWindow?.reloadDocument()
         }
     }
-
-    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 
     // MARK: - menus
 

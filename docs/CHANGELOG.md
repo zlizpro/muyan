@@ -4,6 +4,12 @@
 
 ## 2026-12-14
 
+### 修复：演讲中关闭讲者窗后程序「失联」
+- 根因 1：演讲中关掉编辑器窗口（内建模式的讲者窗）不会结束演讲 → 观众屏还在全屏、程序无主窗
+- 根因 2：`applicationShouldTerminateAfterLastWindowClosed` 返回 true，且没有实现 `applicationShouldHandleReopen` → 最后窗口关闭后 Dock 点击无反应（进程已退出）
+- 修法：编辑器 `willClose` 时若在演讲中则结束演讲；App 改为「最后窗口关闭不退出」；实现 Dock 重开 → 自动 `showEditorWindow()`
+- 验证：EDITOR_CLOSE presenting=false、audience=false、editor=true；EDITOR_REOPEN key=true
+
 ### 修复：结束演讲后再次开始，窗口只剩全屏预览（HUD 消失）
 - 根因：HUD 的分栏约束只在首次 `hud == nil` 时装配；退出时约束被禁用，第二次进入没有重建 → HUD 零尺寸
 - 修法：每次进入演讲都重新 `activate` HUD 约束与 `preview → HUD` 的尾部约束（对象复用），退出时统一禁用
