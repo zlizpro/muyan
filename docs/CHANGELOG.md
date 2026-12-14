@@ -4,6 +4,11 @@
 
 ## 2026-12-14
 
+### 编辑本页期间冻结画面 + Esc 语义修正
+- 面板打开期间进入 `slideEditFreeze`：忽略一切 `slidechanged`，预览/观众屏/HUD 钉在正在编辑的那一页；每次回写后再强制 `Reveal.slide(页)` 并对齐观众窗
+- Esc 修正：本地监听按**安装顺序**调用（演讲总闸先于面板），所以总闸先判断「页编辑面板是否打开」——打开则只关面板，否则才结束演讲；`endPresentation` 也会兜底关闭面板
+- 验证（真机点击+输入+按键）：freeze=true 期间 page/audience 恒定；Esc 后 panel=no-panel、presenting=true；→ 键翻到第 6 页且观众同步
+
 ### 修复：打开「编辑本页」后放映跳回第 1 页
 - 根因 1：面板 `editor.string = source` 在成为 delegate **之后**赋值，触发一次“幽灵编辑”；300ms 后回写并重渲染
 - 根因 2：演讲期间的重渲染用**隐藏的 markdown 光标**决定跳页（光标在第 1 页 → 整个 deck 被推回第 1 页）

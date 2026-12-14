@@ -66,7 +66,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
             Timer.scheduledTimer(withTimeInterval: 0.7, repeats: true) { t in
                 MainActor.assumeIsolated {
-                    print("WATCH: \(AppModel.shared.editorWindow?.debugHUDInfo() ?? "nil") panel=\(AppModel.shared.editorWindow?.debugSlidePanelInfo() ?? "-")")
+                    print("WATCH: \(AppModel.shared.editorWindow?.debugHUDInfo() ?? "nil") panel=\(AppModel.shared.editorWindow?.debugSlidePanelInfo() ?? "-") \(AppModel.shared.editorWindow?.debugFreezeState() ?? "-")")
                 }
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 10.0) {

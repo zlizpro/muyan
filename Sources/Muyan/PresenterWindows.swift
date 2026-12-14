@@ -7,6 +7,7 @@ import WebKit
 final class AudienceWindowController: NSWindowController, NSWindowDelegate {
     private let web = PreviewWebView()
     private var currentIndex = 0
+    var currentPageIndex: Int { currentIndex }
 
     init() {
         let window = NSWindow(

@@ -84,6 +84,8 @@
 | 演示 | 页级编辑小面板（浮动窗口，实时同步） | ✅ | panelVisible=true、page2 改/1·3 不动 |
 | 演示 | 菜单「编辑当前页 ⇧⌘E」 | ✅ | 免记快捷键，面板可移动 |
 | 演示 | 打开编辑面板不跳页 | ✅ | 真实点击+输入，page 保持 5 |
+| 演示 | 编辑期间冻结画面（预览/观众/HUD） | ✅ | freeze=true 时 page·hud·audience 全恒定 |
+| 演示 | Esc 先关面板再结束演讲 | ✅ | 关闭后 presenting=true，方向键恢复翻页 |
 | 演示 | 重渲染后不跳回第 1 页 | ✅ | 0.8s 事件抑制窗，hudPage=2 |
 | 演示 | 工具栏图标+文字（可见性） | ✅ | displayMode=.iconAndLabel，AX 读出「结束演讲」 |
 | 预览 | Reveal 4.3.1 内嵌渲染，零 CDN | ✅ | SMOKE scripts 列表 |

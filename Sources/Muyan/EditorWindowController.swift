@@ -35,6 +35,8 @@ final class EditorWindowController: NSWindowController {
     private var presentationMode = false
     private var suppressPreviewSync = false
     private var ignoreSlideEventsUntil = Date.distantPast
+    /// While the page-edit panel is open the deck must not move at all.
+    private var slideEditFreeze = false
     private var savedSplitX: CGFloat = 576
     private var savedOutlineVisible = true
     private var previewPane: NSView?
@@ -537,7 +539,10 @@ final class EditorWindowController: NSWindowController {
     }
 
     private func previewSlideChanged(_ index: Int) {
-        guard presentationMode, !suppressPreviewSync, Date() >= ignoreSlideEventsUntil else { return }
+        // Frozen while the page editor is open: the deck waits on the edited
+        // slide instead of following stray reload events.
+        guard presentationMode, !slideEditFreeze,
+              !suppressPreviewSync, Date() >= ignoreSlideEventsUntil else { return }
         updateHUD(index: index, forceNotes: false)
         AppModel.shared.presenterMoved(to: index)
     }
@@ -595,9 +600,15 @@ final class EditorWindowController: NSWindowController {
             self?.commitSlideSource(newSource, index: index)
         }
         panel.onClose = { [weak self] in
-            self?.slidePanel = nil
-            self?.window?.makeFirstResponder(self?.preview)
+            guard let self else { return }
+            self.slideEditFreeze = false
+            self.slidePanel = nil
+            let pin = self.hud?.index ?? index
+            self.preview.evaluateJavaScript("Reveal.slide(\(pin))", completionHandler: nil)
+            AppModel.shared.presenterMoved(to: pin)
+            self.window?.makeFirstResponder(self.preview)
         }
+        slideEditFreeze = true
         slidePanel = panel
         panel.showWindow(nil)
         panel.focus(lineOffset: offset)
@@ -607,10 +618,24 @@ final class EditorWindowController: NSWindowController {
         let updated = MarkdownPipeline.replaceSlide(index, with: source, in: textView.string)
         guard updated != textView.string else { return }
         applyTextReplacementPreservingCaret(updated)
-        updateHUD(index: hud?.index ?? index, forceNotes: false)
+        updateHUD(index: index, forceNotes: false)
+        // Pin every surface to the slide being edited.
+        ignoreSlideEventsUntil = Date().addingTimeInterval(1.2)
+        preview.evaluateJavaScript("Reveal.slide(\(index))", completionHandler: nil)
+        AppModel.shared.presenterMoved(to: index)
     }
 
     func debugHUDButtonPoint() -> NSPoint? { hud?.debugEditButtonScreenPoint() }
+
+    var isPageEditorOpen: Bool { slidePanel?.window?.isVisible == true }
+
+    func closePageEditor() {
+        slidePanel?.dismiss()
+    }
+
+    func debugFreezeState() -> String {
+        "freeze=\(slideEditFreeze) hud=\(hud?.index ?? -1) audience=\(AppModel.shared.audienceIndex)"
+    }
 
     func debugSlidePanelInfo() -> String {
         slidePanel?.debugInfo() ?? "no-panel"
