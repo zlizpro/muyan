@@ -39,6 +39,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
 
+        if ProcessInfo.processInfo.environment["SD_SMOKE_QE"] == "1" {
+            UserDefaults.standard.removeObject(forKey: "muyan.presentationIntegrated")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) {
+                MainActor.assumeIsolated { AppModel.shared.startPresentation() }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.6) {
+                MainActor.assumeIsolated { AppModel.shared.quickEdit() }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.2) {
+                MainActor.assumeIsolated {
+                    print("QE_OPEN: \(AppModel.shared.editorWindow?.debugQuickEditInfo() ?? "nil")")
+                    AppModel.shared.editorWindow?.debugQuickEditAppend("\n\nQE-TEST 演讲中编辑")
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4.6) {
+                MainActor.assumeIsolated {
+                    let text = AppModel.shared.editorWindow?.currentText() ?? ""
+                    print("QE_COMMIT: contains=\(text.contains("QE-TEST 演讲中编辑")) \(AppModel.shared.editorWindow?.debugQuickEditInfo() ?? "nil") hudPage=\(AppModel.shared.editorWindow?.debugHUDInfo() ?? "nil")")
+                    AppModel.shared.quickEdit()
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5.6) {
+                MainActor.assumeIsolated {
+                    print("QE_CLOSED: presenting=\(AppModel.shared.isPresenting) \(AppModel.shared.editorWindow?.debugQuickEditInfo() ?? "nil")")
+                    fflush(stdout)
+                    exit(0)
+                }
+            }
+        }
+
         if ProcessInfo.processInfo.environment["SD_SMOKE_INTEGRATED"] == "1" {
             UserDefaults.standard.removeObject(forKey: "muyan.presentationIntegrated")
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) {
@@ -808,7 +838,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         fillItem.state = SettingsStore.presenterFill ? .on : .off
         presenterFillItem = fillItem
         presenterItem.target = self
-        let quickItem = viewMenu.addItem(withTitle: L10n.t("演讲者快编面板（⌘E）", "Presenter Quick Edit (⌘E)"), action: #selector(quickEditAction), keyEquivalent: "e")
+        let quickItem = viewMenu.addItem(withTitle: L10n.t("演讲中编辑内容（⌘E）", "Edit Content While Presenting (⌘E)"), action: #selector(quickEditAction), keyEquivalent: "e")
         quickItem.target = self
         let themeItem = viewMenu.addItem(withTitle: L10n.t("主题与动画…", "Theme & Transition…"), action: #selector(themeSheetAction), keyEquivalent: "T")
         themeItem.target = self
@@ -908,9 +938,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func toggleOutlineAction() { AppModel.shared.editorWindow?.toggleOutline() }
     @objc func toggleFocusAction() { AppModel.shared.editorWindow?.toggleFocusMode() }
     @objc func quickEditAction() {
-        let win = AppModel.shared.ensurePresenterWindow()
-        win.showWindow(nil)
-        win.toggleQuickEdit()
+        AppModel.shared.quickEdit()
     }
 
     // Editing forwards (menu → editor window)

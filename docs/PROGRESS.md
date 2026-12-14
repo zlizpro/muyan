@@ -78,6 +78,8 @@
 | 演示 | 控制台高度 hug 内容 / 缩略图无页码 | ✅ | 备注 150pt、clean deck |
 | 演示 | 演讲中隐藏编辑工具栏 | ✅ | toolbar.isVisible=false → 恢复 |
 | 演示 | 控制台三按钮齐全 + 两框等宽 | ✅ | 上一页/下一页/结束；nextBox.width=stack.width |
+| 演示 | 演讲中 ⌘E 编辑内容（不丢当前页） | ✅ | QE_OPEN → QE_COMMIT contains=true，page 不变 |
+| 演示 | 演讲中点击预览定位源码 | ✅ | 打开快编并选中对应行 |
 | 演示 | 工具栏图标+文字（可见性） | ✅ | displayMode=.iconAndLabel，AX 读出「结束演讲」 |
 | 预览 | Reveal 4.3.1 内嵌渲染，零 CDN | ✅ | SMOKE scripts 列表 |
 | 预览 | 光标跟随（编辑哪页显示哪页） | ✅ | cur 探针 3 场景 |

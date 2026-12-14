@@ -39,6 +39,10 @@ final class EditorWindowController: NSWindowController {
     private var previewPane: NSView?
     private var previewTrailing: NSLayoutConstraint?
     private var hudPaneConstraints: [NSLayoutConstraint] = []
+    private var quickContainer: NSView?
+    private let quickTextView = NSTextView()
+    private var quickTask: Task<Void, Never>?
+    private var quickEscMonitor: Any?
     /// Guards the toolbar popups while we programmatically sync them.
     var isSyncingToolbar = false
     private var autosaveTask: Task<Void, Never>?
@@ -289,6 +293,15 @@ final class EditorWindowController: NSWindowController {
         guard let base = MarkdownPipeline.slideStartOffset(slide, in: text) else { return }
         let baseLine = MarkdownEditing.lineNumber(at: base, in: text)
         let offset = MarkdownEditing.utf16Offset(ofLine: baseLine + max(0, line - 1), in: text)
+        if presentationMode {
+            // Clicking the slide while presenting should open the editor
+            // right at that source line, not silently move a hidden caret.
+            showQuickEdit()
+            quickTextView.setSelectedRange(NSRange(location: offset, length: 0))
+            quickTextView.scrollRangeToVisible(NSRange(location: offset, length: 1))
+            window?.makeFirstResponder(quickTextView)
+            return
+        }
         textView.setSelectedRange(NSRange(location: offset, length: 0))
         textView.scrollRangeToVisible(NSRange(location: offset, length: 1))
         window?.makeFirstResponder(textView)
@@ -554,6 +567,112 @@ final class EditorWindowController: NSWindowController {
         preview.evaluateJavaScript("Reveal.slide(\(index))", completionHandler: nil)
     }
 
+    // MARK: - quick edit while presenting (⌘E)
+
+    func togglePresentationQuickEdit() {
+        guard presentationMode else { return }
+        if let box = quickContainer, !box.isHidden {
+            hideQuickEdit()
+        } else {
+            showQuickEdit()
+        }
+    }
+
+    private func showQuickEdit() {
+        guard let host = previewPane, let panel = hud else { return }
+        if quickContainer == nil {
+            let box = NSView()
+            box.wantsLayer = true
+            box.layer?.backgroundColor = NSColor.textBackgroundColor.cgColor
+            box.layer?.cornerRadius = 8
+            box.layer?.masksToBounds = true
+            box.translatesAutoresizingMaskIntoConstraints = false
+
+            quickTextView.isRichText = false
+            quickTextView.allowsUndo = true
+            quickTextView.font = NSFont.monospacedSystemFont(ofSize: 12, weight: .regular)
+            quickTextView.textColor = .textColor
+            quickTextView.backgroundColor = .textBackgroundColor
+            quickTextView.insertionPointColor = .textColor
+            quickTextView.textContainerInset = NSSize(width: 10, height: 12)
+            quickTextView.isVerticallyResizable = true
+            quickTextView.isHorizontallyResizable = false
+            quickTextView.textContainer?.widthTracksTextView = true
+            quickTextView.delegate = self
+
+            let scroll = NSScrollView()
+            scroll.translatesAutoresizingMaskIntoConstraints = false
+            scroll.documentView = quickTextView
+            scroll.hasVerticalScroller = true
+            scroll.drawsBackground = false
+            scroll.borderType = .noBorder
+            box.addSubview(scroll)
+
+            let hint = NSTextField(labelWithString: L10n.t("演讲中编辑 · 修改会自动同步（Esc 收起）", "Editing while presenting · changes sync live (Esc to close)"))
+            hint.font = .systemFont(ofSize: 11)
+            hint.textColor = .secondaryLabelColor
+            hint.translatesAutoresizingMaskIntoConstraints = false
+            box.addSubview(hint)
+
+            host.addSubview(box, positioned: .above, relativeTo: nil)
+            NSLayoutConstraint.activate([
+                box.leadingAnchor.constraint(equalTo: host.leadingAnchor, constant: 16),
+                box.topAnchor.constraint(equalTo: host.topAnchor, constant: 16),
+                box.bottomAnchor.constraint(equalTo: host.bottomAnchor, constant: -16),
+                box.trailingAnchor.constraint(equalTo: panel.leadingAnchor, constant: -12),
+                scroll.leadingAnchor.constraint(equalTo: box.leadingAnchor),
+                scroll.trailingAnchor.constraint(equalTo: box.trailingAnchor),
+                scroll.topAnchor.constraint(equalTo: box.topAnchor),
+                scroll.bottomAnchor.constraint(equalTo: hint.topAnchor, constant: -6),
+                hint.leadingAnchor.constraint(equalTo: box.leadingAnchor, constant: 10),
+                hint.bottomAnchor.constraint(equalTo: box.bottomAnchor, constant: -6),
+            ])
+            quickTextView.frame = NSRect(x: 0, y: 0, width: 600, height: 600)
+            quickContainer = box
+        }
+        quickContainer?.isHidden = false
+        quickTextView.string = textView.string
+        if let offset = MarkdownPipeline.slideStartOffset(hud?.index ?? 0, in: quickTextView.string) {
+            quickTextView.setSelectedRange(NSRange(location: offset, length: 0))
+            quickTextView.scrollRangeToVisible(NSRange(location: offset, length: 1))
+        }
+        window?.makeFirstResponder(quickTextView)
+        quickEscMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard let self else { return event }
+            if event.keyCode == 53 { // Esc closes the editor, not the talk
+                self.hideQuickEdit()
+                return nil
+            }
+            return event
+        }
+    }
+
+    private func hideQuickEdit() {
+        quickContainer?.isHidden = true
+        if let monitor = quickEscMonitor {
+            NSEvent.removeMonitor(monitor)
+            quickEscMonitor = nil
+        }
+        window?.makeFirstResponder(preview)
+    }
+
+    func debugQuickEditInfo() -> String {
+        "qeOpen=\(quickContainer?.isHidden == false) qeLen=\(quickTextView.string.count) slide=\(hud?.index ?? -1)"
+    }
+
+    func debugQuickEditAppend(_ extra: String) {
+        guard quickContainer != nil else { return }
+        quickTextView.string += extra
+        commitQuickEdit(quickTextView.string)
+    }
+
+    private func commitQuickEdit(_ text: String) {
+        guard text != textView.string else { return }
+        let slide = hud?.index ?? currentCursorSlideIndex()
+        applyTextReplacementPreservingCaret(text)
+        updateHUD(index: slide, forceNotes: false)
+    }
+
     // MARK: - outline
 
     private func rebuildOutline() {
@@ -603,7 +722,7 @@ final class EditorWindowController: NSWindowController {
     /// Completion source for frontmatter keys/values (Esc triggers it).
     func textView(_ textView: NSTextView, completions words: [String],
                   forPartialWordRange charRange: NSRange,
-                  indexOfSelectedItem index: UnsafeMutablePointer<Int>) -> [String] {
+                  indexOfSelectedItem index: UnsafeMutablePointer<Int>?) -> [String] {
         guard textView === self.textView else { return words }
         let themes = DeckTemplates.themes().map(\.id)
         let transitions = DeckTemplates.transitions.map(\.id)
@@ -612,7 +731,7 @@ final class EditorWindowController: NSWindowController {
             caretOffset: charRange.location + charRange.length,
             themeIDs: themes,
             transitionIDs: transitions) {
-            index.pointee = -1
+            index?.pointee = -1
             return candidates
         }
         return words
@@ -1051,6 +1170,19 @@ extension EditorWindowController {
 
 
 // MARK: - outline table
+
+extension EditorWindowController: NSTextViewDelegate {
+    func textDidChange(_ notification: Notification) {
+        guard (notification.object as? NSTextView) === quickTextView else { return }
+        quickTask?.cancel()
+        let text = quickTextView.string
+        quickTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 350_000_000)
+            guard !Task.isCancelled, self != nil else { return }
+            self?.commitQuickEdit(text)
+        }
+    }
+}
 
 extension EditorWindowController: NSTableViewDataSource, NSTableViewDelegate {
     func numberOfRows(in tableView: NSTableView) -> Int { outlineItems.count }

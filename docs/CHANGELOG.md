@@ -4,6 +4,14 @@
 
 ## 2026-12-14
 
+### 演讲中编辑内容（⌘E）
+- 演讲界面按 ⌘E 滑出**快编面板**：只覆盖预览区（HUD 的备注/缩略图/计时保持可见），等宽源码、自动滚到当前页
+- 350ms 防抖回写共享缓冲；`applyTextReplacementPreservingCaret` + 屏蔽 slidechanged → **不丢当前页**
+- Esc 只收起编辑器（快编面板的监听注册在演讲总闸之后，优先生效）；再按 Esc 才结束演讲
+- 演讲中点预览任意元素 → 直接打开快编面板并定位到那段源码
+- 菜单文案改为「演讲中编辑内容（⌘E）」
+- 验证：QE_OPEN qeOpen=true → QE_COMMIT contains=true（page 仍 1/6）→ QE_CLOSED presenting=true
+
 ### 修复：控制台缺「下一页」按钮、两框不等宽
 - 「下一页」按钮创建了却没加进按钮行（被 spacer 顶出布局）→ 恢复为 上一页 / 下一页 / 结束演讲
 - 下一页缩略图宽度写死 280pt，与 296pt 的备注框错位 → 改 `equalTo: stack.widthAnchor`，高度按 16:9 自动推导，两框严格等宽

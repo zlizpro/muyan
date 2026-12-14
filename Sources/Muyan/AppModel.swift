@@ -336,6 +336,17 @@ final class AppModel {
         NSApp.activate(ignoringOtherApps: true)
     }
 
+    /// ⌘E: edit the deck from inside the talk.
+    func quickEdit() {
+        if isPresenting, SettingsStore.presentationIntegrated {
+            editorWindow?.togglePresentationQuickEdit()
+            return
+        }
+        let win = ensurePresenterWindow()
+        win.showWindow(nil)
+        win.toggleQuickEdit()
+    }
+
     /// Menu toggle: switch the presenter between fill and windowed mid-talk.
     func presentAgain() {
         let pres = ensurePresenterWindow()
