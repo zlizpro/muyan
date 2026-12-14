@@ -66,6 +66,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
 
+        if ProcessInfo.processInfo.environment["SD_SMOKE_EDIT"] == "1" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    // bold the first line's content, then insert a table
+                    let ns = ed.currentText() as NSString
+                    let target = ns.range(of: "热更新")
+                    if target.location != NSNotFound {
+                        ed.textView.setSelectedRange(target)
+                        ed.boldSelection()
+                    }
+                    let boldOK = ed.currentText().contains("**热更新")
+                    ed.insertTable()
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) {
+                        MainActor.assumeIsolated {
+                            let text = ed.currentText()
+                            print("EDIT_TABLE: \(text.contains("| 列 1 |"))")
+                            print("EDIT_BOLD: \(boldOK)")
+                            print("STATUS: " + ed.debugStatus())
+                            fflush(stdout)
+                        }
+                    }
+                }
+            }
+        }
+
         if let idxStr = ProcessInfo.processInfo.environment["SD_SMOKE_TRANSITION"], let idx = Int(idxStr) {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
                 MainActor.assumeIsolated {
@@ -240,6 +266,49 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         editMenu.addItem(withTitle: L10n.t("粘贴", "Paste"), action: #selector(NSText.paste(_:)), keyEquivalent: "v")
         editMenu.addItem(withTitle: L10n.t("全选", "Select All"), action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
 
+        editMenu.addItem(.separator())
+        let boldItem = editMenu.addItem(withTitle: L10n.t("加粗", "Bold"), action: #selector(boldAction), keyEquivalent: "b")
+        boldItem.target = self
+        let italicItem = editMenu.addItem(withTitle: L10n.t("斜体", "Italic"), action: #selector(italicAction), keyEquivalent: "i")
+        italicItem.target = self
+        let codeItem = editMenu.addItem(withTitle: L10n.t("行内代码", "Inline Code"), action: #selector(codeAction), keyEquivalent: "/")
+        codeItem.target = self
+        let linkItem = editMenu.addItem(withTitle: L10n.t("链接…", "Link…"), action: #selector(linkAction), keyEquivalent: "k")
+        linkItem.target = self
+
+        editMenu.addItem(.separator())
+        let findItem = editMenu.addItem(withTitle: L10n.t("查找…", "Find…"),
+                                        action: #selector(NSTextView.performTextFinderAction(_:)), keyEquivalent: "f")
+        findItem.target = nil
+        findItem.tag = Int(NSFindPanelAction.showFindPanel.rawValue)
+        let findNext = editMenu.addItem(withTitle: L10n.t("查找下一个", "Find Next"),
+                                        action: #selector(NSTextView.performTextFinderAction(_:)), keyEquivalent: "g")
+        findNext.target = nil
+        findNext.tag = Int(NSFindPanelAction.next.rawValue)
+        let findPrev = editMenu.addItem(withTitle: L10n.t("查找上一个", "Find Previous"),
+                                        action: #selector(NSTextView.performTextFinderAction(_:)), keyEquivalent: "G")
+        findPrev.target = nil
+        findPrev.tag = Int(NSFindPanelAction.previous.rawValue)
+
+        // Insert
+        let insertItem = NSMenuItem()
+        mainMenu.addItem(insertItem)
+        let insertMenu = NSMenu(title: L10n.t("插入", "Insert"))
+        insertItem.submenu = insertMenu
+        for (title, sel, key) in [
+            (L10n.t("分页 ---", "Slide Break ---"), #selector(insertSlideBreakAction), ""),
+            (L10n.t("演讲者备注", "Speaker Note"), #selector(insertSpeakerNoteAction), ""),
+            ("-", Selector(("noop")), ""),
+            (L10n.t("图片…", "Image…"), #selector(insertImageAction), ""),
+            (L10n.t("表格", "Table"), #selector(insertTableAction), ""),
+            (L10n.t("公式块", "Math Block"), #selector(insertMathBlockAction), ""),
+            (L10n.t("代码块…", "Code Block…"), #selector(insertCodeBlockAction), ""),
+        ] {
+            if title == "-" { insertMenu.addItem(.separator()); continue }
+            let it = insertMenu.addItem(withTitle: title, action: sel, keyEquivalent: key)
+            it.target = self
+        }
+
         NSApplication.shared.mainMenu = mainMenu
     }
 
@@ -247,6 +316,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc func newDeck() { AppModel.shared.presentNewDeck() }
     @objc func themeSheetAction() { AppModel.shared.presentThemeSheet() }
+
+    // Editing forwards (menu → editor window)
+    @objc func boldAction() { AppModel.shared.editorWindow?.boldSelection() }
+    @objc func italicAction() { AppModel.shared.editorWindow?.italicSelection() }
+    @objc func codeAction() { AppModel.shared.editorWindow?.codeSelection() }
+    @objc func linkAction() { AppModel.shared.editorWindow?.linkSelection() }
+    @objc func insertSlideBreakAction() { AppModel.shared.editorWindow?.insertSlideBreak() }
+    @objc func insertSpeakerNoteAction() { AppModel.shared.editorWindow?.insertSpeakerNote() }
+    @objc func insertImageAction() { AppModel.shared.editorWindow?.insertImage() }
+    @objc func insertTableAction() { AppModel.shared.editorWindow?.insertTable() }
+    @objc func insertMathBlockAction() { AppModel.shared.editorWindow?.insertMathBlock() }
+    @objc func insertCodeBlockAction() { AppModel.shared.editorWindow?.insertCodeBlock() }
     @objc func openSettings() { AppModel.shared.showSettings() }
     @objc func openFolder() { AppModel.shared.openFolder() }
     @objc func save() { AppModel.shared.save() }

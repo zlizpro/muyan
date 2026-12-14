@@ -163,6 +163,33 @@ final class PipelineTests: XCTestCase {
         SettingsStore.defaultSlideNumber = original
     }
 
+    func testMarkdownEditingHelpers() {
+        // wrap selected text
+        let b = MarkdownEditing.bold("hello", range: NSRange(location: 0, length: 5))
+        XCTAssertEqual(b.text, "**hello**")
+        XCTAssertEqual(b.selection.location, 7)
+        // empty selection inserts the pair, caret in the middle
+        let i = MarkdownEditing.italic("ab", range: NSRange(location: 1, length: 0))
+        XCTAssertEqual(i.text, "a**b")
+        XCTAssertEqual(i.selection.location, 2)
+        // link with empty url puts the caret inside the parens
+        let l = MarkdownEditing.link("x", range: NSRange(location: 0, length: 1))
+        XCTAssertEqual(l.text, "[x]()")
+        XCTAssertEqual(l.selection.location, 4)
+        // list continuation
+        XCTAssertEqual(MarkdownEditing.listContinuation(forLine: "- item"), "\n- ")
+        XCTAssertEqual(MarkdownEditing.listContinuation(forLine: "  2. two"), "\n  3. ")
+        XCTAssertEqual(MarkdownEditing.listContinuation(forLine: "- "), "")
+        XCTAssertNil(MarkdownEditing.listContinuation(forLine: "plain"))
+        // word count: latin runs + CJK chars
+        XCTAssertEqual(MarkdownEditing.wordCount("hello world 你好"), 4)
+        XCTAssertEqual(MarkdownEditing.wordCount(""), 0)
+        // templates
+        XCTAssertTrue(MarkdownEditing.table().contains("---|"))
+        XCTAssertTrue(MarkdownEditing.codeBlock(language: "swift").contains("```swift"))
+        XCTAssertEqual(MarkdownEditing.slideBreak(), "\n---\n\n")
+    }
+
     func testEmptySlidesSkipped() {
         let md = "页一\n\n---\n\n---\n\n页二\n"
         let deck = MarkdownPipeline.render(text: md)

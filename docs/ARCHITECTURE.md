@@ -55,8 +55,9 @@ graph TD
 | `MarkdownPipeline.swift` | Markdown→HTML：YAML、`---` 分页、备注/页级 meta、`updateFrontmatter`、`slideIndex` |
 | `RevealJSBridge.swift` | WKWebView 模板（Reveal 4.3.1）+ `load/goto` JS 载荷 + 默认配置 |
 | `PreviewWebView.swift` | 内嵌 deck 视图；资产 staging 与 `loadFileURL`；`push/goToSlide` |
-| `EditorWindowController.swift` | 分栏编辑窗：高亮、防抖渲染、光标跟随、FSEvents、冲突横幅 |
-| `MarkdownTextView/Highlighter.swift` | 文本视图与语法高亮（字体/颜色/段落永不裸删） |
+| `EditorWindowController.swift` | 分栏编辑窗：高亮、防抖渲染、光标跟随、FSEvents、冲突横幅、状态栏、编辑命令（包裹/插入/图片导入） |
+| `MarkdownTextView/Highlighter.swift` | 文本视图（列表续行/缩进/拖图目的地）与语法高亮 |
+| `MarkdownEditing.swift` | 纯文本编辑函数：包裹、列表续行、表格/公式/代码模板、字数统计 |
 | `EditorStyle.swift` | 编辑器调色板（浅/深）、字体构建、段落样式 |
 | `EditorToolbar.swift` | 原生工具栏：新建/打开/主题▾/动画▾/观众窗/演讲者 |
 | `DeckTemplates.swift` | 起步模板 ×4、主题元数据与说明、动画清单、主题发现 |

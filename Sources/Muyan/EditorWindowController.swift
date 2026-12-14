@@ -17,6 +17,10 @@ final class EditorWindowController: NSWindowController {
     private var jumpOverride: Int?
     /// Set when a transition change should self-demonstrate on next render.
     private var demoNextRender = false
+    private let statusLabel = NSTextField(labelWithString: "")
+    private var lastSlideCount = 1
+    private var cachedWordCount = 0
+    private var isDirty = false
     /// Guards the toolbar popups while we programmatically sync them.
     var isSyncingToolbar = false
     private var autosaveTask: Task<Void, Never>?
@@ -72,6 +76,11 @@ final class EditorWindowController: NSWindowController {
         textView.onSelectionChange = { [weak self] in
             self?.selectionMoved()
         }
+        textView.usesFindBar = true
+        textView.registerForDraggedTypes([.fileURL])
+        textView.onDropImages = { [weak self] urls in
+            self?.importImages(urls)
+        }
 
         scroll.documentView = textView
         scroll.hasVerticalScroller = true
@@ -80,12 +89,18 @@ final class EditorWindowController: NSWindowController {
 
         let left = NSView()
         left.addSubview(scroll)
+        statusLabel.font = NSFont.monospacedDigitSystemFont(ofSize: 10.5, weight: .regular)
+        statusLabel.textColor = .secondaryLabelColor
+        statusLabel.translatesAutoresizingMaskIntoConstraints = false
+        left.addSubview(statusLabel)
         scroll.translatesAutoresizingMaskIntoConstraints = false
         NSLayoutConstraint.activate([
             scroll.topAnchor.constraint(equalTo: left.topAnchor),
-            scroll.bottomAnchor.constraint(equalTo: left.bottomAnchor),
+            scroll.bottomAnchor.constraint(equalTo: statusLabel.topAnchor, constant: -4),
             scroll.leadingAnchor.constraint(equalTo: left.leadingAnchor),
             scroll.trailingAnchor.constraint(equalTo: left.trailingAnchor),
+            statusLabel.leadingAnchor.constraint(equalTo: left.leadingAnchor, constant: 12),
+            statusLabel.bottomAnchor.constraint(equalTo: left.bottomAnchor, constant: -6),
         ])
 
         let right = NSView()
@@ -139,6 +154,7 @@ final class EditorWindowController: NSWindowController {
         // Setting .string parks the caret at EOF — start at the top so the
         // preview opens on slide 1 and cursor-follow begins from there.
         textView.setSelectedRange(NSRange(location: 0, length: 0))
+        isDirty = false
         renderToPreview()
         updateWindowTitle()
         syncToolbarToDocument()
@@ -163,6 +179,9 @@ final class EditorWindowController: NSWindowController {
         demoNextRender = false
         previewSlideIndex = idx
         preview.push(deck: deck, jumpTo: idx, demo: demo)
+        lastSlideCount = max(1, deck.slides.count)
+        cachedWordCount = MarkdownEditing.wordCount(textView.string)
+        updateStatusBar()
     }
 
     /// Slide index under the caret, clamped to the rendered deck.
@@ -178,6 +197,7 @@ final class EditorWindowController: NSWindowController {
         selectionTask = Task { [weak self] in
             try? await Task.sleep(nanoseconds: 120_000_000)
             guard !Task.isCancelled, let self else { return }
+            self.updateStatusBar()
             // A pending render with its own jump target owns the preview.
             guard self.jumpOverride == nil else { return }
             let idx = self.currentCursorSlideIndex()
@@ -190,6 +210,8 @@ final class EditorWindowController: NSWindowController {
     func currentText() -> String { textView.string }
 
     /// Smoke diagnostics: editor geometry (font/layout sanity).
+    func debugStatus() -> String { statusLabel.stringValue }
+
     func debugLayoutInfo() -> String {
         let clip = scrollView.contentView
         let frames = splitView.subviews.map { "[\(Int($0.frame.origin.x)),\(Int($0.frame.width))]" }.joined()
@@ -258,6 +280,7 @@ final class EditorWindowController: NSWindowController {
     // MARK: - text editing pipeline
 
     private func onTextChanged() {
+        isDirty = true
         MarkdownHighlighter.apply(to: textView)
         renderTask?.cancel()
         renderTask = Task { [weak self] in
@@ -280,7 +303,9 @@ final class EditorWindowController: NSWindowController {
         guard let doc = AppModel.shared.document else { return }
         doc.text = textView.string
         doc.save()
+        isDirty = false
         updateWindowTitle()
+        updateStatusBar()
     }
 
     private func updateWindowTitle() {
@@ -289,6 +314,136 @@ final class EditorWindowController: NSWindowController {
             return
         }
         window?.title = L10n.t("幕演 — \(doc.fileURL.lastPathComponent)", "Muyan — \(doc.fileURL.lastPathComponent)")
+    }
+
+    // MARK: - status bar
+
+    func updateStatusBar() {
+        let total = max(1, lastSlideCount)
+        let page = min(currentCursorSlideIndex() + 1, total)
+        let state: String
+        if !SettingsStore.autosave {
+            state = L10n.t("自动保存关闭", "Autosave off")
+        } else if isDirty {
+            state = L10n.t("未保存…", "Unsaved…")
+        } else {
+            state = L10n.t("已保存", "Saved")
+        }
+        statusLabel.stringValue = L10n.t(
+            "第 \(page)/\(total) 页 · \(cachedWordCount) 字 · \(state)",
+            "Slide \(page)/\(total) · \(cachedWordCount) words · \(state)")
+    }
+
+    // MARK: - editing commands (menu / shortcuts)
+
+    @discardableResult
+    private func insertAtCaret(_ text: String) -> Int {
+        let range = textView.selectedRange()
+        if textView.shouldChangeText(in: range, replacementString: text) {
+            textView.textStorage?.replaceCharacters(in: range, with: text)
+            textView.didChangeText()
+        }
+        let caret = range.location + (text as NSString).length
+        textView.setSelectedRange(NSRange(location: caret, length: 0))
+        return range.location
+    }
+
+    private func applyWrap(_ result: MarkdownEditing.WrapResult) {
+        applyTextReplacement(result.text)
+        textView.setSelectedRange(result.selection)
+    }
+
+    @objc func boldSelection() {
+        applyWrap(MarkdownEditing.bold(textView.string, range: textView.selectedRange()))
+    }
+
+    @objc func italicSelection() {
+        applyWrap(MarkdownEditing.italic(textView.string, range: textView.selectedRange()))
+    }
+
+    @objc func codeSelection() {
+        applyWrap(MarkdownEditing.code(textView.string, range: textView.selectedRange()))
+    }
+
+    @objc func linkSelection() {
+        applyWrap(MarkdownEditing.link(textView.string, range: textView.selectedRange()))
+    }
+
+    @objc func insertSlideBreak() {
+        insertAtCaret(MarkdownEditing.slideBreak())
+    }
+
+    @objc func insertSpeakerNote() {
+        let label = L10n.t("备注：", "Notes: ")
+        let text = "\n<!-- \(label) -->\n"
+        let start = insertAtCaret(text)
+        let caret = start + 1 + 5 + (label as NSString).length
+        textView.setSelectedRange(NSRange(location: caret, length: 0))
+    }
+
+    @objc func insertTable() {
+        insertAtCaret(MarkdownEditing.table())
+    }
+
+    @objc func insertMathBlock() {
+        let start = insertAtCaret(MarkdownEditing.mathBlock())
+        textView.setSelectedRange(NSRange(location: start + 4, length: 0))
+    }
+
+    @objc func insertCodeBlock() {
+        guard let window else { return }
+        let alert = NSAlert()
+        alert.messageText = L10n.t("代码语言", "Code language")
+        alert.informativeText = L10n.t("留空则不标注语言。", "Leave empty for a plain fence.")
+        alert.addButton(withTitle: L10n.t("插入", "Insert"))
+        alert.addButton(withTitle: L10n.t("取消", "Cancel"))
+        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 220, height: 24))
+        field.placeholderString = "swift / python / …"
+        alert.accessoryView = field
+        alert.beginSheetModal(for: window) { [weak self] resp in
+            guard resp == .alertFirstButtonReturn, let self else { return }
+            let lang = field.stringValue.trimmingCharacters(in: .whitespaces)
+            let start = self.insertAtCaret(MarkdownEditing.codeBlock(language: lang))
+            let fence = "```" + lang + "\n"
+            self.textView.setSelectedRange(NSRange(location: start + (fence as NSString).length, length: 0))
+        }
+    }
+
+    @objc func insertImage() {
+        guard let window else { return }
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.image]
+        panel.allowsMultipleSelection = true
+        panel.beginSheetModal(for: window) { [weak self] resp in
+            guard resp == .OK else { return }
+            self?.importImages(panel.urls)
+        }
+    }
+
+    /// Copy images into <deck>/assets and insert markdown links at the caret.
+    func importImages(_ urls: [URL]) {
+        guard let doc = AppModel.shared.document else { return }
+        let fm = FileManager.default
+        let assets = doc.folderURL.appendingPathComponent("assets", isDirectory: true)
+        try? fm.createDirectory(at: assets, withIntermediateDirectories: true)
+        var snippets: [String] = []
+        for url in urls {
+            let base = url.deletingPathExtension().lastPathComponent
+            let ext = url.pathExtension
+            var name = url.lastPathComponent
+            var dest = assets.appendingPathComponent(name)
+            var i = 1
+            while fm.fileExists(atPath: dest.path) {
+                name = "\(base)-\(i).\(ext)"
+                dest = assets.appendingPathComponent(name)
+                i += 1
+            }
+            if (try? fm.copyItem(at: url, to: dest)) != nil {
+                snippets.append(MarkdownEditing.imageMarkdown(path: "assets/" + name))
+            }
+        }
+        guard !snippets.isEmpty else { return }
+        insertAtCaret("\n" + snippets.joined(separator: "\n\n") + "\n")
     }
 
     // MARK: - conflict banner

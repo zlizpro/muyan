@@ -8,8 +8,8 @@
 |---|---|
 | 版本 | 0.1.0（M1） |
 | 更新于 | 2026-12-14 |
-| 单测 | 10/10 通过 |
-| 源码规模 | ~3.9k 行（Sources + Tests，77 个受管文件） |
+| 单测 | 11/11 通过 |
+| 源码规模 | ~4.3k 行（Sources + Tests） |
 | 构建 | `swift build -c release` ✅ · `swift test` ✅ |
 | 交付物 | `~/Applications/Muyan.app`（ad-hoc 签名，arm64） |
 | 仓库 | https://github.com/zlizpro/muyan |
@@ -31,6 +31,12 @@
 | 编辑 | 字号/字体/行高/浅深色外观 | ✅ | EDITOR_FONTS/LINEHEIGHT 探针 |
 | 编辑 | 自动保存（2s 防抖，可关） | ✅ | 探针 + 磁盘检查 |
 | 编辑 | 撤销/重做 | ✅ | 原生 NSTextView |
+| 编辑 | 底部状态栏（页号/字数/保存状态） | ✅ | STATUS 探针 |
+| 编辑 | 查找（⌘F 原生查找条，查找下一个/上一个） | ✅ | 菜单 + usesFindBar |
+| 编辑 | Markdown 快捷键 ⌘B/⌘I/⌘/ /⌘K | ✅ | EDIT_BOLD 探针 + 单测 |
+| 编辑 | 回车自动续列表、空项清除、Tab/Shift-Tab | ✅ | 单测 listContinuation |
+| 编辑 | 插入菜单（分页/备注/图片/表格/公式/代码块） | ✅ | EDIT_TABLE 探针 |
+| 编辑 | 拖拽图片 → assets/ + 相对路径 | ✅ | 代码路径（人工可验） |
 | 预览 | Reveal 4.3.1 内嵌渲染，零 CDN | ✅ | SMOKE scripts 列表 |
 | 预览 | 光标跟随（编辑哪页显示哪页） | ✅ | cur 探针 3 场景 |
 | 预览 | 公式（KaTeX 本地）/ 代码高亮 / 表格 / 删除线 | ✅ | katexCount/hljsClasses/tableCount |
