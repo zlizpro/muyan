@@ -150,6 +150,38 @@ final class AppModel {
         NSApplication.shared.activate(ignoringOtherApps: true)
     }
 
+    // MARK: - three-window sync
+
+    /// Presenter deck moved: mirror the page in the audience window.
+    func presenterMoved(to index: Int) {
+        audienceWindow?.goTo(index)
+    }
+
+    /// Notes pane edited in the presenter window: rewrite that slide's
+    /// `<!-- ... -->` comment in the document (body untouched).
+    func applyNote(slideIndex: Int, note: String) {
+        guard let ed = editorWindow else { return }
+        let current = ed.currentText()
+        let updated = MarkdownPipeline.updateNote(in: current, slideIndex: slideIndex, note: note)
+        guard updated != current else { return }
+        ed.applyTextReplacement(updated)
+    }
+
+    /// Quick-edit panel (presenter window) committed new text: push it into
+    /// the shared editor buffer so every window follows.
+    func updateTextFromPresenter(_ text: String) {
+        guard let ed = editorWindow else { return }
+        guard text != ed.currentText() else { return }
+        ed.applyTextReplacement(text)
+    }
+
+    /// Newly rendered deck: hand it to the other windows (they keep their
+    /// own current page; Reveal reload preserves it).
+    func publish(deck: MarkdownDeck) {
+        audienceWindow?.pushDeck(deck)
+        presenterWindow?.pushDeck(deck)
+    }
+
     // MARK: - external changes (FSEvents)
 
     func externalFileChanged() {

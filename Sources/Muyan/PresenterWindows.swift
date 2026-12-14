@@ -6,6 +6,7 @@ import WebKit
 @MainActor
 final class AudienceWindowController: NSWindowController {
     private let web = PreviewWebView()
+    private var currentIndex = 0
 
     init() {
         let window = NSWindow(
@@ -37,18 +38,45 @@ final class AudienceWindowController: NSWindowController {
         web.push(deck: document.deck)
         window?.title = L10n.t("幕演 — 观众窗 — \(document.fileURL.lastPathComponent)", "Muyan — Audience — \(document.fileURL.lastPathComponent)")
     }
+
+    /// New deck content (keeps the audience's current page).
+    func pushDeck(_ deck: MarkdownDeck) {
+        web.push(deck: deck, jumpTo: currentIndex)
+    }
+
+    /// Presenter moved: mirror the page (no re-render, no notes).
+    func goTo(_ index: Int) {
+        currentIndex = index
+        web.goToSlide(index)
+    }
+
+    /// Smoke hook: current slide index inside the audience webview.
+    func debugIndex(_ completion: @escaping (String) -> Void) {
+        web.evaluateJavaScript("JSON.stringify(window.Muyan ? Muyan.current : 'none')") { result, _ in
+            completion((result as? String) ?? "err")
+        }
+    }
 }
 
 /// Presenter window: master control. Left = the running deck (keyboard
-/// focus), right = next-slide preview + notes + timer + controls.
+/// focus), right = editable notes + next-slide notes + timer + controls.
 @MainActor
-final class PresenterWindowController: NSWindowController, WKScriptMessageHandler {
+final class PresenterWindowController: NSWindowController, NSTextViewDelegate {
     private let deckView = PreviewWebView()
     private let notesLabel = NSTextView()
+    private let nextNotesLabel = NSTextField(wrappingLabelWithString: "")
+    private let pageLabel = NSTextField(labelWithString: "1/1")
     private let timerLabel = NSTextField(labelWithString: "00:00")
     private var timerStart = Date()
     private var timer: Timer?
     private var currentSlideIndex = 0
+    private var totalSlides = 1
+    private var noteTask: Task<Void, Never>?
+    private var quickTask: Task<Void, Never>?
+    private var quickContainer: NSView?
+    private let quickEditor = NSTextView()
+    private var quickVisible = false
+    private var escMonitor: Any?
 
     init() {
         let window = NSWindow(
@@ -68,21 +96,25 @@ final class PresenterWindowController: NSWindowController, WKScriptMessageHandle
         deckView.autoresizingMask = [.width, .height]
         left.addSubview(deckView)
         deckView.frame = left.bounds
+        deckView.onSlideChanged = { [weak self] h, _ in
+            self?.handleSlideChanged(h)
+        }
 
         let right = NSView()
         right.wantsLayer = true
         let panel = NSStackView()
         panel.orientation = .vertical
         panel.alignment = .leading
-        panel.spacing = 12
+        panel.spacing = 10
         panel.translatesAutoresizingMaskIntoConstraints = false
 
-        let title = NSTextField(labelWithString: L10n.t("NOTES · 当前页", "NOTES · Current slide"))
+        let title = NSTextField(labelWithString: L10n.t("NOTES · 当前页（可直接编辑）", "NOTES · Current slide (editable)"))
         title.font = .systemFont(ofSize: 11, weight: .semibold)
         title.textColor = .secondaryLabelColor
 
         notesLabel.font = .systemFont(ofSize: 14)
-        notesLabel.isEditable = false
+        notesLabel.isEditable = true
+        notesLabel.delegate = self
         notesLabel.drawsBackground = false
         notesLabel.setFrameSize(NSSize(width: 340, height: 200))
         let notesScroll = NSScrollView()
@@ -90,8 +122,19 @@ final class PresenterWindowController: NSWindowController, WKScriptMessageHandle
         notesScroll.hasVerticalScroller = true
         notesScroll.borderType = .bezelBorder
 
+        nextNotesLabel.font = .systemFont(ofSize: 11)
+        nextNotesLabel.textColor = .secondaryLabelColor
+        nextNotesLabel.preferredMaxLayoutWidth = 340
+
         timerLabel.font = .monospacedDigitSystemFont(ofSize: 22, weight: .medium)
         timerLabel.textColor = NSColor(red: 0.25, green: 0.8, blue: 0.55, alpha: 1)
+
+        pageLabel.font = .monospacedDigitSystemFont(ofSize: 13, weight: .regular)
+        pageLabel.textColor = .secondaryLabelColor
+
+        let statusRow = NSStackView(views: [timerLabel, pageLabel])
+        statusRow.orientation = .horizontal
+        statusRow.spacing = 12
 
         let buttons = NSStackView(views: [
             NSButton(title: L10n.t("上一页 ←", "← Prev"), target: self, action: #selector(prevSlide)),
@@ -103,7 +146,8 @@ final class PresenterWindowController: NSWindowController, WKScriptMessageHandle
 
         panel.addArrangedSubview(title)
         panel.addArrangedSubview(notesScroll)
-        panel.addArrangedSubview(timerLabel)
+        panel.addArrangedSubview(nextNotesLabel)
+        panel.addArrangedSubview(statusRow)
         panel.addArrangedSubview(buttons)
 
         right.addSubview(panel)
@@ -113,6 +157,7 @@ final class PresenterWindowController: NSWindowController, WKScriptMessageHandle
             panel.trailingAnchor.constraint(equalTo: right.trailingAnchor, constant: -14),
             notesScroll.widthAnchor.constraint(equalToConstant: 340),
             notesScroll.heightAnchor.constraint(equalToConstant: 220),
+            nextNotesLabel.widthAnchor.constraint(equalToConstant: 340),
             buttons.leadingAnchor.constraint(equalTo: panel.leadingAnchor),
         ])
 
@@ -126,6 +171,11 @@ final class PresenterWindowController: NSWindowController, WKScriptMessageHandle
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
+
+    override func showWindow(_ sender: Any?) {
+        super.showWindow(sender)
+        window?.makeFirstResponder(deckView)
+    }
 
     // MARK: - actions
 
@@ -144,21 +194,170 @@ final class PresenterWindowController: NSWindowController, WKScriptMessageHandle
 
     func reload(document: Document) {
         deckView.push(deck: document.deck)
+        totalSlides = max(1, document.deck.slides.count)
         window?.title = L10n.t("幕演 — 演讲者窗 — \(document.fileURL.lastPathComponent)", "Muyan — Presenter — \(document.fileURL.lastPathComponent)")
-        updateNotes(for: document)
+        updatePageLabel()
+        refreshNotesFromDocument()
     }
 
-    private func updateNotes(for document: Document) {
-        let slides = document.deck.slides
-        guard currentSlideIndex < slides.count else {
+    /// New deck content from the editor (keeps the presenter's page).
+    func pushDeck(_ deck: MarkdownDeck) {
+        totalSlides = max(1, deck.slides.count)
+        deckView.push(deck: deck, jumpTo: currentSlideIndex)
+        updatePageLabel()
+        // Don't stomp the notes box while the presenter is typing into it.
+        if window?.firstResponder !== notesLabel {
+            refreshNotesFromDocument()
+        }
+    }
+
+    // MARK: - slide sync
+
+    private func handleSlideChanged(_ h: Int) {
+        guard h != currentSlideIndex else { return }
+        currentSlideIndex = h
+        updatePageLabel()
+        refreshNotesFromDocument()
+        AppModel.shared.presenterMoved(to: h)
+    }
+
+    private func updatePageLabel() {
+        pageLabel.stringValue = "\(min(currentSlideIndex + 1, totalSlides))/\(totalSlides)"
+    }
+
+    private func refreshNotesFromDocument() {
+        guard let doc = AppModel.shared.document else { return }
+        let slides = doc.deck.slides
+        guard slides.indices.contains(currentSlideIndex) else {
             notesLabel.string = ""
+            nextNotesLabel.stringValue = ""
             return
         }
         notesLabel.string = slides[currentSlideIndex].notes.joined(separator: "\n")
-        if let next = slides.indices.contains(currentSlideIndex + 1) ? slides[currentSlideIndex + 1].notes : nil,
-           !next.isEmpty {
-            notesLabel.string += L10n.t("\n\n— 下一页备注 —\n", "\n\n— Next slide notes —\n") + next.joined(separator: "\n")
+        if slides.indices.contains(currentSlideIndex + 1) {
+            let next = slides[currentSlideIndex + 1].notes.joined(separator: "\n")
+            nextNotesLabel.stringValue = next.isEmpty
+                ? ""
+                : L10n.t("下一页：", "Next slide: ") + next
+        } else {
+            nextNotesLabel.stringValue = ""
         }
+    }
+
+    // MARK: - notes editing (write-back)
+
+    func textDidChange(_ notification: Notification) {
+        if (notification.object as? NSTextView) === quickEditor {
+            quickTask?.cancel()
+            let text = quickEditor.string
+            quickTask = Task { [weak self] in
+                try? await Task.sleep(nanoseconds: 350_000_000)
+                guard !Task.isCancelled, self != nil else { return }
+                AppModel.shared.updateTextFromPresenter(text)
+            }
+            return
+        }
+        guard (notification.object as? NSTextView) === notesLabel else { return }
+        noteTask?.cancel()
+        let index = currentSlideIndex
+        let text = notesLabel.string
+        noteTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 400_000_000)
+            guard !Task.isCancelled, self != nil else { return }
+            AppModel.shared.applyNote(slideIndex: index, note: text)
+        }
+    }
+
+    // MARK: - quick-edit panel (⌘E)
+
+    func toggleQuickEdit() {
+        if quickVisible { hideQuickEdit() } else { showQuickEdit() }
+    }
+
+    private func buildQuickPanel() {
+        guard let content = window?.contentView else { return }
+        let container = NSView()
+        container.wantsLayer = true
+        container.layer?.backgroundColor = NSColor(calibratedWhite: 0.09, alpha: 0.97).cgColor
+        container.frame = NSRect(x: 0, y: 0,
+                                 width: max(360, content.bounds.width * 0.46),
+                                 height: content.bounds.height)
+        container.autoresizingMask = [.height, .maxXMargin]
+
+        quickEditor.isRichText = false
+        quickEditor.allowsUndo = true
+        quickEditor.font = NSFont.monospacedSystemFont(ofSize: 12, weight: .regular)
+        quickEditor.textColor = NSColor(calibratedWhite: 0.92, alpha: 1)
+        quickEditor.backgroundColor = .clear
+        quickEditor.insertionPointColor = .white
+        quickEditor.textContainerInset = NSSize(width: 10, height: 12)
+        quickEditor.isVerticallyResizable = true
+        quickEditor.isHorizontallyResizable = false
+        quickEditor.textContainer?.widthTracksTextView = true
+        quickEditor.delegate = self
+
+        let scroll = NSScrollView(frame: container.bounds)
+        scroll.autoresizingMask = [.width, .height]
+        scroll.documentView = quickEditor
+        scroll.hasVerticalScroller = true
+        scroll.drawsBackground = false
+        quickEditor.frame = scroll.bounds
+        container.addSubview(scroll)
+        container.isHidden = true
+        content.addSubview(container, positioned: .above, relativeTo: nil)
+        quickContainer = container
+    }
+
+    private func showQuickEdit() {
+        if quickContainer == nil { buildQuickPanel() }
+        guard let container = quickContainer else { return }
+        container.isHidden = false
+        quickVisible = true
+        quickEditor.string = AppModel.shared.editorWindow?.currentText() ?? ""
+        if let off = MarkdownPipeline.slideStartOffset(currentSlideIndex, in: quickEditor.string) {
+            quickEditor.setSelectedRange(NSRange(location: off, length: 0))
+            quickEditor.scrollRangeToVisible(NSRange(location: off, length: 1))
+        }
+        window?.makeFirstResponder(quickEditor)
+        escMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard let self else { return event }
+            if event.keyCode == 53 { // Esc
+                self.hideQuickEdit()
+                return nil
+            }
+            return event
+        }
+    }
+
+    private func hideQuickEdit() {
+        quickContainer?.isHidden = true
+        quickVisible = false
+        if let monitor = escMonitor {
+            NSEvent.removeMonitor(monitor)
+            escMonitor = nil
+        }
+        window?.makeFirstResponder(deckView)
+    }
+
+    // MARK: - smoke hooks
+
+    func debugMove(to index: Int) {
+        deckView.evaluateJavaScript("Reveal.slide(\(index))", completionHandler: nil)
+    }
+
+    func debugQuickTest() {
+        toggleQuickEdit()
+        quickEditor.string += "\n\nQUICK-TEST 面板"
+        textDidChange(Notification(name: NSText.didChangeNotification, object: quickEditor))
+    }
+
+    func debugSetNotes(_ text: String) {
+        notesLabel.string = text
+        textDidChange(Notification(name: NSText.didChangeNotification, object: notesLabel))
+    }
+
+    func debugInfo() -> String {
+        "page=\(pageLabel.stringValue) idx=\(currentSlideIndex) notes=\(notesLabel.string.count)"
     }
 
     // MARK: - timer
@@ -172,11 +371,5 @@ final class PresenterWindowController: NSWindowController, WKScriptMessageHandle
                 self.timerLabel.stringValue = String(format: "%02d:%02d", secs / 60, secs % 60)
             }
         }
-    }
-
-    // MARK: - sync (slidechanged bridge)
-
-    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
-        // reserved (M2 three-window bridge)
     }
 }

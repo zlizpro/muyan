@@ -159,6 +159,99 @@ public enum MarkdownPipeline {
         return lines.joined(separator: "\n")
     }
 
+    /// UTF-16 offset of the first line of slide `index` (for the quick-edit
+    /// panel to scroll to the running page). nil when out of range.
+    public static func slideStartOffset(_ index: Int, in text: String) -> Int? {
+        let normalized = text.replacingOccurrences(of: "\r\n", with: "\n")
+        let lines = normalized.components(separatedBy: "\n")
+        func isSep(_ line: String) -> Bool {
+            let t = line.trimmingCharacters(in: .whitespaces)
+            return t.first == "-" && t.count >= 3 && t.allSatisfy { $0 == "-" }
+        }
+        var starts: [Int] = []
+        var pos = 0
+        for line in lines {
+            starts.append(pos)
+            pos += (line as NSString).length + 1
+        }
+        var bodyStart = 0
+        if lines.first == "---", let close = lines.indices.dropFirst().first(where: { lines[$0] == "---" }) {
+            bodyStart = close + 1
+        }
+        var found = 0
+        var startLine = bodyStart
+        var hasContent = false
+        for li in bodyStart..<lines.count {
+            if isSep(lines[li]) {
+                if hasContent {
+                    if found == index { return starts[startLine] }
+                    found += 1
+                }
+                hasContent = false
+                startLine = li + 1
+            } else if !lines[li].trimmingCharacters(in: .whitespaces).isEmpty {
+                hasContent = true
+            }
+        }
+        if hasContent, found == index { return starts[startLine] }
+        return nil
+    }
+
+    /// Set (or clear, when `note` is empty) the speaker note of one slide.
+    /// Replaces the first single-line `<!-- ... -->` comment inside that
+    /// slide's group, or appends one; the rest of the document is untouched.
+    public static func updateNote(in text: String, slideIndex: Int, note: String) -> String {
+        let normalized = text.replacingOccurrences(of: "\r\n", with: "\n")
+        var lines = normalized.components(separatedBy: "\n")
+
+        func isSeparatorLine(_ line: String) -> Bool {
+            let t = line.trimmingCharacters(in: .whitespaces)
+            return t.first == "-" && t.count >= 3 && t.allSatisfy { $0 == "-" }
+        }
+        var bodyStart = 0
+        if lines.first == "---", let close = lines.indices.dropFirst().first(where: { lines[$0] == "---" }) {
+            bodyStart = close + 1
+        }
+
+        // Collect non-empty slide groups (same rules as render()).
+        var groups: [Range<Int>] = []
+        var start = bodyStart
+        var hasContent = false
+        for li in bodyStart..<lines.count {
+            if isSeparatorLine(lines[li]) {
+                if hasContent { groups.append(start..<li) }
+                start = li + 1
+                hasContent = false
+            } else if !lines[li].trimmingCharacters(in: .whitespaces).isEmpty {
+                hasContent = true
+            }
+        }
+        if hasContent { groups.append(start..<lines.count) }
+
+        guard groups.indices.contains(slideIndex) else { return text }
+        let range = groups[slideIndex]
+        let trimmedNote = note.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        var commentLine: Int?
+        for li in range where lines[li].contains("<!--") && lines[li].contains("-->") {
+            commentLine = li
+            break
+        }
+
+        if let li = commentLine {
+            if trimmedNote.isEmpty {
+                lines.remove(at: li)
+            } else if let open = lines[li].range(of: "<!--"), let close = lines[li].range(of: "-->") {
+                lines[li] = String(lines[li][..<open.upperBound])
+                    + " " + trimmedNote + " "
+                    + String(lines[li][close.lowerBound...])
+            }
+        } else if !trimmedNote.isEmpty {
+            lines.insert(contentsOf: ["", "<!-- \(trimmedNote) -->"], at: range.upperBound)
+        }
+        return lines.joined(separator: "\n")
+    }
+
     /// 0-based slide index containing a UTF-16 offset — mirrors render()'s
     /// split rules exactly: YAML frontmatter ignored, `---` lines split,
     /// empty groups produce no slide. Used by the editor's cursor-follows-

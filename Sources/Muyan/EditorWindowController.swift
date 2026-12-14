@@ -179,6 +179,7 @@ final class EditorWindowController: NSWindowController {
         demoNextRender = false
         previewSlideIndex = idx
         preview.push(deck: deck, jumpTo: idx, demo: demo)
+        AppModel.shared.publish(deck: deck)
         lastSlideCount = max(1, deck.slides.count)
         cachedWordCount = MarkdownEditing.wordCount(textView.string)
         updateStatusBar()

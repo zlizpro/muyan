@@ -66,6 +66,54 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
 
+        if ProcessInfo.processInfo.environment["SD_SMOKE_PRESENTER"] == "1" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                MainActor.assumeIsolated {
+                    AppModel.shared.ensurePresenterWindow().showWindow(nil)
+                    AppModel.shared.ensureAudienceWindow().showWindow(nil)
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) {
+                MainActor.assumeIsolated {
+                    AppModel.shared.presenterWindow?.debugMove(to: 2)
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
+                MainActor.assumeIsolated {
+                    AppModel.shared.presenterWindow?.debugMove(to: 1)
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.8) {
+                MainActor.assumeIsolated {
+                    AppModel.shared.presenterWindow?.debugSetNotes("SYNC-TEST 备注")
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5.2) {
+                MainActor.assumeIsolated {
+                    let p = AppModel.shared.presenterWindow?.debugInfo() ?? "nil"
+                    let text = AppModel.shared.editorWindow?.currentText() ?? ""
+                    print("PRESENTER: " + p)
+                    print("NOTE_WRITTEN_BACK: \(text.contains("SYNC-TEST 备注"))")
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5.4) {
+                MainActor.assumeIsolated {
+                    AppModel.shared.presenterWindow?.debugQuickTest()
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 7.2) {
+                MainActor.assumeIsolated {
+                    let text = AppModel.shared.editorWindow?.currentText() ?? ""
+                    print("QUICK_WRITTEN_BACK: \(text.contains("QUICK-TEST 面板"))")
+                    AppModel.shared.audienceWindow?.debugIndex { idx in
+                        print("AUDIENCE: " + idx)
+                        fflush(stdout)
+                        exit(0)
+                    }
+                }
+            }
+        }
+
         if ProcessInfo.processInfo.environment["SD_SMOKE_EDIT"] == "1" {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
                 MainActor.assumeIsolated {
@@ -247,6 +295,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         audienceItem.target = self
         let presenterItem = viewMenu.addItem(withTitle: L10n.t("演讲者窗", "Presenter Window"), action: #selector(openPresenterWindow), keyEquivalent: "p")
         presenterItem.target = self
+        let quickItem = viewMenu.addItem(withTitle: L10n.t("演讲者快编面板（⌘E）", "Presenter Quick Edit (⌘E)"), action: #selector(quickEditAction), keyEquivalent: "e")
+        quickItem.target = self
         let themeItem = viewMenu.addItem(withTitle: L10n.t("主题与动画…", "Theme & Transition…"), action: #selector(themeSheetAction), keyEquivalent: "T")
         themeItem.target = self
         viewMenu.addItem(.separator())
@@ -316,6 +366,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc func newDeck() { AppModel.shared.presentNewDeck() }
     @objc func themeSheetAction() { AppModel.shared.presentThemeSheet() }
+    @objc func quickEditAction() {
+        let win = AppModel.shared.ensurePresenterWindow()
+        win.showWindow(nil)
+        win.toggleQuickEdit()
+    }
 
     // Editing forwards (menu → editor window)
     @objc func boldAction() { AppModel.shared.editorWindow?.boldSelection() }
@@ -341,14 +396,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 extension AppModel {
     func ensureAudienceWindow() -> AudienceWindowController {
         if audienceWindow == nil {
-            audienceWindow = AudienceWindowController()
+            let win = AudienceWindowController()
+            audienceWindow = win
+            if let doc = document { win.reload(document: doc) }
         }
         return audienceWindow!
     }
 
     func ensurePresenterWindow() -> PresenterWindowController {
         if presenterWindow == nil {
-            presenterWindow = PresenterWindowController()
+            let win = PresenterWindowController()
+            presenterWindow = win
+            if let doc = document { win.reload(document: doc) }
         }
         return presenterWindow!
     }

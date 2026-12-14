@@ -4,13 +4,21 @@ import WebKit
 
 /// WKWebView hosting the Reveal.js deck. Loads the template once, then
 /// pushes re-renders through `Muyan.load` (current index preserved).
-final class PreviewWebView: WKWebView, WKNavigationDelegate {
+final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHandler {
     private var pageReady = false
     private var pendingDeck: (deck: MarkdownDeck, jumpTo: Int?, demo: Bool)?
     private var configured = false
+    /// Fired on Reveal `slidechanged` (h, v) — three-window sync source.
+    var onSlideChanged: ((Int, Int) -> Void)?
 
     convenience init() {
-        self.init(frame: .zero, configuration: WKWebViewConfiguration())
+        let config = WKWebViewConfiguration()
+        let controller = WKUserContentController()
+        config.userContentController = controller
+        self.init(frame: .zero, configuration: config)
+        // Weak proxy: the content controller retains its handlers; a direct
+        // `add(self)` would form a retain cycle through the configuration.
+        controller.add(WeakScriptMessageHandler(self), name: "slidechanged")
     }
 
     override init(frame frameRect: NSRect, configuration wkWebViewConfiguration: WKWebViewConfiguration) {
@@ -69,11 +77,30 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate {
         }
     }
 
+    func userContentController(_ userContentController: WKUserContentController,
+                               didReceive message: WKScriptMessage) {
+        guard message.name == "slidechanged", let body = message.body as? [String: Any] else { return }
+        let h = (body["h"] as? NSNumber)?.intValue ?? 0
+        let v = (body["v"] as? NSNumber)?.intValue ?? 0
+        onSlideChanged?(h, v)
+    }
+
     func webView(_ webview: WKWebView, didFinish navigation: WKNavigation!) {
         pageReady = true
         if let pending = pendingDeck {
             pendingDeck = nil
             push(deck: pending.deck, jumpTo: pending.jumpTo, demo: pending.demo)
         }
+    }
+}
+
+
+/// Breaks the WKUserContentController → handler retain cycle.
+private final class WeakScriptMessageHandler: NSObject, WKScriptMessageHandler {
+    private weak var target: WKScriptMessageHandler?
+    init(_ target: WKScriptMessageHandler) { self.target = target }
+    func userContentController(_ controller: WKUserContentController,
+                               didReceive message: WKScriptMessage) {
+        target?.userContentController(controller, didReceive: message)
     }
 }

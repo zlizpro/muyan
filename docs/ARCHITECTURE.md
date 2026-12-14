@@ -73,6 +73,9 @@ graph TD
 3. **外部改动→编辑**：FSEvents（300ms 防抖）→ 比对磁盘/缓冲 → 干净则静默重载，脏则冲突横幅
 4. **主题应用**：工具栏/面板 → `updateFrontmatter` 只改头两行 → 走正常编辑管线（可撤销、自动保存）
 5. **主题发现**：扫描 `~/Library/Application Support/Muyan/reveal/theme/*.css` → 未知文件生成通用卡片
+6. **三窗同步**：演讲者窗 `slidechanged`（WKScriptMessage 桥）→ `AppModel.presenterMoved` → 观众窗 `goto`；渲染完成时 `publish(deck)` 推给观众/演讲者（必须显式 `jumpTo` 保页）
+7. **备注回写**：暂停 NOTES 编辑 400ms → `updateNote` 只改该页注释 → 走编辑器管线
+8. **快编面板**：⌘E 浮层全文档编辑 → 350ms 防抖 → `updateTextFromPresenter` → 编辑器整替 → 三窗跟随
 
 ## 固定决策（不要回退）
 

@@ -4,6 +4,13 @@
 
 ## 2026-12-14
 
+### M2 · 三窗正式化
+- 事件级同步：PreviewWebView 挂 `slidechanged` 消息桥（弱引用 handler 防环）；演讲者换页 → 观众窗 `goto`（验证：PRESENTER page=2/6 → AUDIENCE [1,0]）
+- 备注双向编辑：演讲者窗 NOTES 可直接写，400ms 防抖回写该页 `<!-- … -->`（新增 `MarkdownPipeline.updateNote`；验证：NOTE_WRITTEN_BACK=true）
+- ⌘E 快编面板：演讲者窗内滑出全文档等宽编辑器（深色浮层，自动滚到当前页；350ms 防抖同步回编辑器；Esc 收起并回焦 deck）（验证：QUICK_WRITTEN_BACK=true）
+- 演讲者窗控制条：页号 `2/6`、计时器、上一页/下一页；窗口打开即加载当前文档
+- 踩坑：向其他窗口推送新 deck 时必须显式带 `jumpTo`，否则重载回第 1 页（模板 `current` 在 destroy/init 期间会被旧事件污染）
+
 ### 编辑器增强 · 第一梯队
 - 底部状态栏：第 N/M 页 · 字数 · 保存状态（验证：STATUS 探针「第 2/6 页 · 190 字 · 未保存…」）
 - 查找：⌘F 原生查找条、⌘G/⇧⌘G 下一个/上一个（Edit 菜单接 performTextFinderAction）

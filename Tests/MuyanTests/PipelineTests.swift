@@ -190,6 +190,54 @@ final class PipelineTests: XCTestCase {
         XCTAssertEqual(MarkdownEditing.slideBreak(), "\n---\n\n")
     }
 
+    func testUpdateNote() {
+        let md = """
+        ---
+        theme: black
+        ---
+
+        # A
+        text a
+
+        <!-- 旧备注 -->
+
+        ---
+        ## B
+        text b
+        """
+        // replace existing comment on slide 0
+        let replaced = MarkdownPipeline.updateNote(in: md, slideIndex: 0, note: "新备注")
+        XCTAssertTrue(replaced.contains("<!-- 新备注 -->"))
+        XCTAssertFalse(replaced.contains("旧备注"))
+        XCTAssertEqual(MarkdownPipeline.render(text: replaced).slides.count, 2)
+        // append when missing (slide 1)
+        let appended = MarkdownPipeline.updateNote(in: md, slideIndex: 1, note: "B 的备注")
+        XCTAssertTrue(appended.contains("<!-- B 的备注 -->"))
+        // clear on empty
+        let cleared = MarkdownPipeline.updateNote(in: md, slideIndex: 0, note: "")
+        XCTAssertFalse(cleared.contains("旧备注"))
+        // other slide untouched
+        XCTAssertTrue(replaced.contains("text b"))
+        XCTAssertTrue(replaced.contains("theme: black"))
+    }
+
+    func testSlideStartOffset() {
+        let md = """
+        ---
+        theme: black
+        ---
+        # A
+        body a
+        ---
+        ## B
+        body b
+        """
+        let ns = md as NSString
+        XCTAssertEqual(MarkdownPipeline.slideStartOffset(0, in: md), ns.range(of: "# A").location)
+        XCTAssertEqual(MarkdownPipeline.slideStartOffset(1, in: md), ns.range(of: "## B").location)
+        XCTAssertNil(MarkdownPipeline.slideStartOffset(5, in: md))
+    }
+
     func testEmptySlidesSkipped() {
         let md = "页一\n\n---\n\n---\n\n页二\n"
         let deck = MarkdownPipeline.render(text: md)
