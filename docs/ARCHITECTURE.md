@@ -1,0 +1,86 @@
+# 架构
+
+## 总览
+
+```mermaid
+graph TD
+    subgraph Editor["编辑面（写作）"]
+        TV["MarkdownTextView\nNSTextView + 语法高亮"]
+        HL["MarkdownHighlighter\n字体/颜色/段落每轮重绘"]
+        ST["EditorStyle\n浅色纸感 / 深色"]
+        SB["StatusBar / Toolbar\n页号 · 字数 · 主题/动画"]
+    end
+
+    subgraph Core["核心管线"]
+        PIPE["MarkdownPipeline\nYams + cmark-gfm\n分页 / 备注 / meta"]
+        IDX["slideIndex(forUTF16Offset:)\n光标→页号映射"]
+        BR["RevealJSBridge\n模板 HTML + load/goto JS 载荷"]
+    end
+
+    subgraph Render["放映面（WKWebView）"]
+        PRE["PreviewWebView\n编辑窗右侧"]
+        AUD["观众窗（全屏被动）"]
+        PRES["演讲者窗（备注/下一页/计时）"]
+    end
+
+    FS["FileWatcher\nFSEvents 目录监听"]
+    SET["SettingsStore\nUserDefaults muyan.*"]
+    TH["ThemeSheet / NewDeckSheet\n主题·动画·模板选择"]
+    DOC["AppModel + Document\n当前文件/书签/三窗协调"]
+
+    TV -- "300ms 防抖" --> PIPE
+    TV -- "选区变化 120ms" --> IDX
+    IDX -- "goto(i)" --> BR
+    PIPE -- "slides[]/config" --> BR
+    BR --> PRE
+    BR --> AUD
+    BR --> PRES
+    FS -- "外部改动" --> DOC
+    DOC -- "冲突策略" --> TV
+    ST --> HL
+    HL --> TV
+    SB -- "applyTheme" --> PIPE
+    TH --> BR
+    TH -- "updateFrontmatter" --> TV
+    SET --> ST
+    SET --> TH
+```
+
+## 模块职责
+
+| 文件 | 职责 |
+|---|---|
+| `main.swift` / `AppDelegate.swift` | 入口、菜单、快捷键、冒烟钩子（SD_SMOKE*） |
+| `AppModel.swift` | 全局状态：当前 Document、三窗协调、打开/保存/冲突、新建/主题面板入口 |
+| `MarkdownPipeline.swift` | Markdown→HTML：YAML、`---` 分页、备注/页级 meta、`updateFrontmatter`、`slideIndex` |
+| `RevealJSBridge.swift` | WKWebView 模板（Reveal 4.3.1）+ `load/goto` JS 载荷 + 默认配置 |
+| `PreviewWebView.swift` | 内嵌 deck 视图；资产 staging 与 `loadFileURL`；`push/goToSlide` |
+| `EditorWindowController.swift` | 分栏编辑窗：高亮、防抖渲染、光标跟随、FSEvents、冲突横幅 |
+| `MarkdownTextView/Highlighter.swift` | 文本视图与语法高亮（字体/颜色/段落永不裸删） |
+| `EditorStyle.swift` | 编辑器调色板（浅/深）、字体构建、段落样式 |
+| `EditorToolbar.swift` | 原生工具栏：新建/打开/主题▾/动画▾/观众窗/演讲者 |
+| `DeckTemplates.swift` | 起步模板 ×4、主题元数据与说明、动画清单、主题发现 |
+| `NewDeckSheet.swift` / `ThemeSheet.swift` | 新建面板 / 当前文档主题面板（均带实时预览） |
+| `SettingsWindow.swift` | 设置（通用/编辑器/主题管理） |
+| `SettingsStore.swift` / `L10n.swift` | 偏好持久化 / 中英双语 |
+| `FileWatcher.swift` + `FSEventsShim/` | 目录级 FSEvents（C trampoline，sinceNow） |
+
+## 关键数据流
+
+1. **编辑→预览**：输入 300ms → `MarkdownPipeline.render` → `loadCall(jumpTo:)` → `Muyan.load()`（destroy→重建 DOM→initialize→落在光标页）
+2. **光标→预览**：选区变化 120ms → `slideIndex` → `Muyan.goto(i)`（不重渲染）
+3. **外部改动→编辑**：FSEvents（300ms 防抖）→ 比对磁盘/缓冲 → 干净则静默重载，脏则冲突横幅
+4. **主题应用**：工具栏/面板 → `updateFrontmatter` 只改头两行 → 走正常编辑管线（可撤销、自动保存）
+5. **主题发现**：扫描 `~/Library/Application Support/Muyan/reveal/theme/*.css` → 未知文件生成通用卡片
+
+## 固定决策（不要回退）
+
+| 决策 | 原因 |
+|---|---|
+| Reveal.js 静态渲染，不上 Vite/Node | 离线、体积、启动速度 |
+| 资产 stage 到 App Support + `loadFileURL` | `loadHTMLString` 下 file:// 子资源被拦 |
+| 数学用 `RevealMath.KaTeX` + 本地 `katex/dist` | 默认 MathJax2 会拉 CDN |
+| 编辑器永不跟随主题 | 写作面 ≠ 放映面；字体/颜色必须始终可读 |
+| 高亮器每轮重绘 字体+颜色+段落 | 裸删属性会回退系统字体/黑色文字 |
+| 配置只写 frontmatter | 非破坏、可撤销、文件自解释 |
+| 模板不原地替换 | 会吃掉正文；模板只在新建/插页 |

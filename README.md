@@ -40,6 +40,15 @@ bash Scripts/build_app.sh   # 打 .app 到 ~/Applications
 窗口顶部工具栏从左到右：**新建 · 打开 ｜ 主题 ▾ · 动画 ▾｜ 观众窗 · 演讲者窗**。
 主题/动画下拉对当前文档**即时生效**（只改 frontmatter，可撤销）；⌘⇧T 打开带实时预览的大面板。
 
+## 文档
+
+- Wiki 索引：[docs/WIKI.md](docs/WIKI.md)
+- 架构与数据流：[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- 路线图：[docs/ROADMAP.md](docs/ROADMAP.md)
+- 进度仪表盘：[docs/PROGRESS.md](docs/PROGRESS.md)
+- 更新日志：[docs/CHANGELOG.md](docs/CHANGELOG.md)
+- 维护规则：[docs/MAINTENANCE.md](docs/MAINTENANCE.md)
+
 ## 本地化
 
 界面支持**简体中文 / English**，默认跟随系统语言；可在 设置 → 通用 → 语言 里覆盖（跟随系统 / 简体中文 / English，切换后重启生效）。模板内容、菜单、工具栏、面板、提示语全部双语。

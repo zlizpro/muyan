@@ -1,0 +1,35 @@
+# 幕演（Muyan）Wiki
+
+> 本地优先的 Markdown 幻灯片 App · macOS · 纯 Swift + WKWebView 内嵌 Reveal.js
+> 零 Node、零浏览器、完全离线。Slides are just Markdown.
+
+## 快速索引
+
+| 文档 | 内容 |
+|---|---|
+| [ARCHITECTURE.md](ARCHITECTURE.md) | 架构图、模块职责、数据流、关键决策 |
+| [ROADMAP.md](ROADMAP.md) | 三梯队功能 backlog（带状态勾选） |
+| [PROGRESS.md](PROGRESS.md) | 项目仪表盘：里程碑、功能矩阵、指标 |
+| [CHANGELOG.md](CHANGELOG.md) | 按时间的功能/修复记录 |
+| [MAINTENANCE.md](MAINTENANCE.md) | 文档更新规则（每完成一项必须同步） |
+
+## 这是什么
+
+- 写 `slides.md`，`---` 分页，`<!-- 备注 -->` 是演讲者备注
+- 左边写、右边实时播；`⌘F` 观众窗、`⌘P` 演讲者窗（备注/下一页/计时器）
+- 11 套 Reveal 主题 + 6 种换页动画，支持导入第三方主题 CSS
+- 编辑器（写作面）与主题（放映面）彻底分离：编辑器永远是等宽 + 浅色纸感/深色
+
+## 技术指纹
+
+- Swift 6 / AppKit / SwiftPM，macOS 14+，arm64
+- 渲染：swift-cmark-gfm（Markdown→HTML）+ Yams（frontmatter）+ Reveal.js 4.3.1（vendor 进 bundle）
+- 热更新：NSTextView 300ms 防抖 + FSEvents 目录监听（双源）
+- 光标跟随预览：`---` 分页索引器 → `Reveal.slide(i)`
+- 配置：UserDefaults（`muyan.*`）；主题资产镜像到 `~/Library/Application Support/Muyan/reveal/`
+
+## 当前状态
+
+- 最新里程碑：**M1 完成**（编辑 + 预览 + 热更新全链路验证）
+- 单测：10/10；源码 ~3.9k 行
+- 详见 [PROGRESS.md](PROGRESS.md)

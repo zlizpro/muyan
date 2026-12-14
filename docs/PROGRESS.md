@@ -1,0 +1,57 @@
+# 进度
+
+> 每次完成一项功能/修复，必须同步更新：本文件的「功能矩阵」与「指标」、[CHANGELOG.md](CHANGELOG.md)、[ROADMAP.md](ROADMAP.md) 的勾选框。
+
+## 快照
+
+| 项 | 值 |
+|---|---|
+| 版本 | 0.1.0（M1） |
+| 更新于 | 2026-12-14 |
+| 单测 | 10/10 通过 |
+| 源码规模 | ~3.9k 行（Sources + Tests，77 个受管文件） |
+| 构建 | `swift build -c release` ✅ · `swift test` ✅ |
+| 交付物 | `~/Applications/Muyan.app`（ad-hoc 签名，arm64） |
+| 仓库 | https://github.com/zlizpro/muyan |
+
+## 里程碑进度
+
+| 里程碑 | 状态 | 备注 |
+|---|---|---|
+| M1 编辑壳 | ✅ 完成 | 分栏/高亮/渲染/FSEvents/预览全链路验证 |
+| M2 三窗正式化 | ⬜ 未开始 | 同步、备注双向、⌘E 快编面板 |
+| M3 打磨 | ⬜ 未开始 | |
+| M4 分发 | ⬜ 未开始 | |
+
+## 功能矩阵
+
+| 模块 | 功能 | 状态 | 验证方式 |
+|---|---|---|---|
+| 编辑 | Markdown 语法高亮（标题/分隔/注释/围栏/行内码） | ✅ | 目测 + 字体探针 |
+| 编辑 | 字号/字体/行高/浅深色外观 | ✅ | EDITOR_FONTS/LINEHEIGHT 探针 |
+| 编辑 | 自动保存（2s 防抖，可关） | ✅ | 探针 + 磁盘检查 |
+| 编辑 | 撤销/重做 | ✅ | 原生 NSTextView |
+| 预览 | Reveal 4.3.1 内嵌渲染，零 CDN | ✅ | SMOKE scripts 列表 |
+| 预览 | 光标跟随（编辑哪页显示哪页） | ✅ | cur 探针 3 场景 |
+| 预览 | 公式（KaTeX 本地）/ 代码高亮 / 表格 / 删除线 | ✅ | katexCount/hljsClasses/tableCount |
+| 预览 | 换页动画自演示（demo flip） | ✅ | demoRan + loop 采样 |
+| 联动 | FSEvents 外部热更新 + 冲突横幅 | ✅ | total 6→7 实测 |
+| 主题 | 11 内置主题 + 发现导入的 CSS | ✅ | THEMES 列表含 custom |
+| 主题 | 工具栏主题/动画即选即用 | ✅ | TOOLBAR_THEME 落盘 |
+| 主题 | 主题/动画说明文案 | ✅ | GENERAL_POPUPS |
+| 新建 | ⌘N 面板：4 模板 + 色卡 + 实时预览 | ✅ | sheet 挂载探针 |
+| 设置 | ⌘, 通用/编辑器/主题管理 | ✅ | SETTINGS_TABS |
+| 本地化 | 中/英，跟随系统 + 手动覆盖 | ✅ | en/zh 双跑对比 |
+| 窗口 | 观众窗（全屏）/ 演讲者窗（备注/计时） | 🟡 基础版 | 随 M2 正式化 |
+| 分发 | .app 打包 + ad-hoc 签名 + 文档类型注册 | ✅ | plutil + open -a 验证 |
+
+## 已知坑（简表，详见 docs/ARCHITECTURE 与 skill）
+
+1. FSEvents `sinceWhen` 必须 SinceNow
+2. `loadHTMLString` 无法加载 file:// 子资源 → App Support + `loadFileURL`
+3. `RevealMath` 默认是 MathJax2（CDN）→ 用 `.KaTeX`
+4. NSTextView 裸删 font/颜色属性 → 系统字体/黑字回退
+5. `slidechanged` 监听必须先挂再跳页
+6. `textView.string =` 光标落 EOF → 重置到 0
+7. 插件脚本每轮 initialize 重复注入 → 快照 diff 清理
+8. 裸二进制与 .app 的 UserDefaults 域不同

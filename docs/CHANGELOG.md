@@ -1,0 +1,42 @@
+# 更新日志
+
+格式：按日期倒序；每条写「做了什么 + 如何验证」。完成即记录，不做事后补写。
+
+## 2026-12-14
+
+### 文档体系
+- 建立 `docs/`（Wiki 索引 / 架构 / 路线图 / 进度 / 维护规则 / 本文件）
+- 仓库创建：https://github.com/zlizpro/muyan（private，main）
+
+### UI 可读性
+- 页码格式下拉改为说明式（3/6 · 当前页/总页数 等）+ tooltip（验证：GENERAL_POPUPS）
+- 11 套主题加一句风格说明（Black · 深色 · 白字 等），下拉/列表/色卡/tooltip 同步（验证：GENERAL_POPUPS）
+- 修复：语言下拉行因锚点未命中静默未插入（验证：GENERAL_LABELS 含 语言）
+
+### 本地化
+- `L10n.t(zh, en)` 运行时双语；设置→通用→语言（跟随系统/中文/English，重启生效）
+- 全量替换 ~119 处 UI 文案；模板与动画名称双语（验证：en/zh 双跑 SETTINGS_TABS/WINDOWS）
+
+### 设置
+- 重做设置窗（普通 NSTabView，页签 通用/编辑器/主题；修复类名当标题的问题）
+- 编辑器设置：字体家族、字号 11–20、行高 1.0–1.8、浅/深外观、自动保存（验证：Menlo@15 + dark + 1.5× 探针）
+- 主题管理：内置/导入列表、导入 CSS、URL 导入、打开目录、删除导入、应用到当前文档
+
+### 主题导入
+- 主题改为目录扫描（`~/Library/Application Support/Muyan/reveal/theme/*.css`），未知 CSS 自动成卡
+- 资产同步改为覆盖式拷贝（不删用户导入的主题）（验证：custom-test.css 全链路）
+
+### 编辑器修复与体验
+- 换页动画选择后自演示翻页（demoRan 验证）
+- 编辑器浅色纸感 + 修复换主题后黑字黑底（高亮必须回刷基础字体/颜色）
+- 预览跟随光标：`slideIndex` 索引器 + `goto` + 渲染 `jumpTo`（cur 3 场景验证）
+- 修复 `slidechanged` 监听顺序、初始光标落在 EOF、插件脚本重复注入
+
+### 命名与工程
+- SlideDeck → **幕演 / Muyan**（bundle `dev.muyan.app`，App Support 迁移）
+- Info.plist 注册 .md 文档类型；修复 open 事件早于窗口创建的冷启动时序
+
+### 基础（M1）
+- SwiftPM 工程、FSEvents C shim（SDK27 回调签名）、cmark-gfm/Yams 管线
+- Reveal 4.3.1 + KaTeX 全量 vendor；`loadFileURL` 资产 staging
+- 三窗骨架（编辑/观众/演讲者）、工具栏、示例 deck、10 项单测
