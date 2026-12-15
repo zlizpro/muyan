@@ -1,8 +1,12 @@
 # 幕演（Muyan）
 
+[English](README.en.md) | 简体中文
+
 **本地优先的 macOS Markdown 演示 App**：内置 Markdown 编辑器 + Reveal.js 实时预览 + 集成演讲者界面 + 观众窗。纯 Swift 实现，零 Node、零浏览器依赖，资源全部内嵌，首次启动即可完全离线使用。
 
 > 当前版本：**v0.4.0**（macOS 14+ · Apple Silicon arm64）
+
+> **本项目使用 Hermes + deepseek-flash 编程工具开发（Hermes Agent + DeepSeek Flash）。** 欢迎感兴趣的朋友一起来增加新的功能、完善程序——欢迎提交 Issue 和 Pull Request！
 
 ## 功能亮点
 
@@ -56,6 +60,7 @@
 | 公式/图表 | KaTeX 0.16.11、Mermaid 10.9.1、highlight.js |
 | 其他 | FSEvents（C shim）、SkyLight 私有 API（桌面/显示器移动，dlsym 容错降级） |
 | 分发 | SwiftPM release binary + 手工 .app bundle + ad-hoc 签名 + DMG（hdiutil） |
+| AI 编程工具 | **Hermes Agent + deepseek-flash (DeepSeek Flash)** |
 
 运行期**不访问网络**（背景 iframe 功能除外，由用户在文档中显式指定）。
 
@@ -143,6 +148,15 @@ docs/                        ARCHITECTURE / CHANGELOG / PROGRESS / ROADMAP 等
 - 更新日志：[docs/CHANGELOG.md](docs/CHANGELOG.md)
 - 路线图：[docs/ROADMAP.md](docs/ROADMAP.md)
 - 第三方组件声明：[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
+
+## 参与贡献
+
+欢迎感兴趣的朋友一起来增加新功能、完善程序！无论是功能建议、Bug 反馈、文档改进、UI 打磨、测试还是 Pull Request 都非常欢迎。
+
+1. Fork 本仓库并创建功能分支
+2. 提交 PR 前先跑 `swift test`
+3. 较大的改动建议先开 Issue 讨论
+4. 提交即表示你的贡献以本项目的 MIT License 授权
 
 ## License
 
