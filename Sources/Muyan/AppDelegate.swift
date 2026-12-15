@@ -94,14 +94,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let newItem = fileMenu.addItem(withTitle: L10n.t("新建幻灯片…", "New Presentation…"), action: #selector(newDeck), keyEquivalent: "n")
         newItem.target = self
         fileMenu.addItem(.separator())
-        let openItem = fileMenu.addItem(withTitle: L10n.t("打开目录…", "Open Folder…"), action: #selector(openFolder), keyEquivalent: "o")
+        let openItem = fileMenu.addItem(withTitle: L10n.t("打开文件或目录…", "Open File or Folder…"), action: #selector(openFolder), keyEquivalent: "o")
         openItem.target = self
         let recentItem = fileMenu.addItem(withTitle: L10n.t("打开最近", "Open Recent"), action: nil, keyEquivalent: "")
         let recent = NSMenu(title: L10n.t("打开最近", "Open Recent"))
         recent.delegate = self
         recentItem.submenu = recent
         recentMenu = recent
-        let templatesItem = fileMenu.addItem(withTitle: L10n.t("用户模板目录…", "User Templates Folder…"), action: #selector(openTemplatesFolder), keyEquivalent: "")
+        let templatesItem = fileMenu.addItem(withTitle: L10n.t("打开用户模板目录…", "Open User Templates Folder…"), action: #selector(openTemplatesFolder), keyEquivalent: "")
         templatesItem.target = self
         fileMenu.addItem(.separator())
         let saveItem = fileMenu.addItem(withTitle: L10n.t("保存", "Save"), action: #selector(save), keyEquivalent: "s")
@@ -117,52 +117,57 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         mainMenu.addItem(viewItem)
         let viewMenu = NSMenu(title: L10n.t("显示", "View"))
         viewItem.submenu = viewMenu
+        // --- Layout / view modes ---
         let splitItem = viewMenu.addItem(withTitle: L10n.t("切换分栏 (编辑 | 预览)", "Toggle Split (Editor | Preview)"), action: #selector(toggleSplit), keyEquivalent: "\\")
         splitItem.target = self
-        let focusItem = viewMenu.addItem(withTitle: L10n.t("焦点到预览（翻页键）", "Focus Preview (Arrow Keys)"), action: #selector(focusPreview), keyEquivalent: ".")
         let outlineItem = viewMenu.addItem(withTitle: L10n.t("页面大纲", "Outline"), action: #selector(toggleOutlineAction), keyEquivalent: "O")
         outlineItem.target = self
         let zenItem = viewMenu.addItem(withTitle: L10n.t("专注模式", "Focus Mode"), action: #selector(toggleFocusAction), keyEquivalent: "D")
         zenItem.target = self
+        let focusItem = viewMenu.addItem(withTitle: L10n.t("焦点到预览（翻页键）", "Focus Preview (Arrow Keys)"), action: #selector(focusPreview), keyEquivalent: ".")
         focusItem.target = self
         viewMenu.addItem(.separator())
-        let startItem = viewMenu.addItem(withTitle: L10n.t("开始演讲（⌘⏎）", "Start Presenting (⌘⏎)"), action: #selector(startPresentationAction), keyEquivalent: "\r")
+
+        // --- Presenting ---
+        let startItem = viewMenu.addItem(withTitle: L10n.t("开始演讲", "Start Presenting"), action: #selector(startPresentationAction), keyEquivalent: "\r")
         startItem.keyEquivalentModifierMask = [.command]
         startItem.target = self
-        let endItem = viewMenu.addItem(withTitle: L10n.t("结束演讲（Esc）", "End Talk (Esc)"), action: #selector(endPresentationAction), keyEquivalent: "")
+        let endItem = viewMenu.addItem(withTitle: L10n.t("结束演讲", "End Talk"), action: #selector(endPresentationAction), keyEquivalent: "")
         endItem.target = self
-        let audienceItem = viewMenu.addItem(withTitle: L10n.t("观众窗（全屏放映）", "Audience Window (Fullscreen)"), action: #selector(openAudienceWindow), keyEquivalent: "f")
-        audienceItem.target = self
-        let moveAudienceItem = viewMenu.addItem(withTitle: L10n.t("将观众窗移到", "Move Audience Window to"), action: nil, keyEquivalent: "")
-        let spaceMenu = NSMenu(title: L10n.t("将观众窗移到", "Move Audience Window to"))
-        spaceMenu.delegate = self
-        audienceSpaceMenu = spaceMenu
-        moveAudienceItem.submenu = spaceMenu
-        let audFillItem = viewMenu.addItem(withTitle: L10n.t("切换观众窗全屏", "Toggle Audience Fullscreen"), action: #selector(toggleAudienceFullscreen), keyEquivalent: "")
-        audFillItem.target = self
-        let editorItem = viewMenu.addItem(withTitle: L10n.t("编辑器窗口", "Editor Window"), action: #selector(showEditorAction), keyEquivalent: "0")
-        editorItem.target = self
-        let closePresenterItem = viewMenu.addItem(withTitle: L10n.t("关闭演讲者窗", "Close Presenter Window"), action: #selector(closePresenterAction), keyEquivalent: "")
-        closePresenterItem.target = self
-        let toggleAudienceItem = viewMenu.addItem(withTitle: L10n.t("打开 / 关闭观众窗", "Toggle Audience Window"), action: #selector(toggleAudienceAction), keyEquivalent: "")
-        toggleAudienceItem.target = self
-        let presenterItem = viewMenu.addItem(withTitle: L10n.t("演讲者窗", "Presenter Window"), action: #selector(openPresenterWindow), keyEquivalent: "p")
-        presenterItem.target = self
-        let independentItem = viewMenu.addItem(withTitle: L10n.t("使用独立演讲者窗", "Use Separate Presenter Window"), action: #selector(toggleIndependentPresenterAction), keyEquivalent: "")
-        independentItem.target = self
-        independentItem.state = SettingsStore.presentationIntegrated ? .off : .on
-        let fillItem = viewMenu.addItem(withTitle: L10n.t("演讲者窗铺满本机屏", "Fill Screen with Presenter"), action: #selector(togglePresenterFillAction), keyEquivalent: "")
-        fillItem.target = self
-        fillItem.state = SettingsStore.presenterFill ? .on : .off
-        presenterFillItem = fillItem
-        presenterItem.target = self
-        let slideEditItem = viewMenu.addItem(withTitle: L10n.t("编辑当前页（⇧⌘E）", "Edit Current Slide (⇧⌘E)"), action: #selector(editSlideAction), keyEquivalent: "E")
-        slideEditItem.target = self
-        let quickItem = viewMenu.addItem(withTitle: L10n.t("演讲中编辑内容（⌘E）", "Edit Content While Presenting (⌘E)"), action: #selector(quickEditAction), keyEquivalent: "e")
-        quickItem.target = self
+        let editSlideItem = viewMenu.addItem(withTitle: L10n.t("编辑当前页", "Edit Current Slide"), action: #selector(editSlideAction), keyEquivalent: "e")
+        editSlideItem.target = self
         let themeItem = viewMenu.addItem(withTitle: L10n.t("主题与动画…", "Theme & Transition…"), action: #selector(themeSheetAction), keyEquivalent: "T")
         themeItem.target = self
         viewMenu.addItem(.separator())
+
+        // --- Audience window (submenu keeps legacy/advanced options out of the main list) ---
+        let audienceRoot = viewMenu.addItem(withTitle: L10n.t("观众窗", "Audience"), action: nil, keyEquivalent: "")
+        let audienceMenu = NSMenu(title: L10n.t("观众窗", "Audience"))
+        audienceRoot.submenu = audienceMenu
+
+        let toggleAudienceItem = audienceMenu.addItem(withTitle: L10n.t("打开 / 关闭观众窗", "Toggle Audience Window"), action: #selector(toggleAudienceAction), keyEquivalent: "")
+        toggleAudienceItem.target = self
+        let audFillItem = audienceMenu.addItem(withTitle: L10n.t("切换全屏", "Toggle Fullscreen"), action: #selector(toggleAudienceFullscreen), keyEquivalent: "")
+        audFillItem.target = self
+        let moveAudienceItem = audienceMenu.addItem(withTitle: L10n.t("移到…", "Move to…"), action: nil, keyEquivalent: "")
+        let spaceMenu = NSMenu(title: L10n.t("移到…", "Move to…"))
+        spaceMenu.delegate = self
+        audienceSpaceMenu = spaceMenu
+        moveAudienceItem.submenu = spaceMenu
+
+        audienceMenu.addItem(.separator())
+        let independentItem = audienceMenu.addItem(withTitle: L10n.t("使用独立演讲者窗", "Use Separate Presenter Window"), action: #selector(toggleIndependentPresenterAction), keyEquivalent: "")
+        independentItem.target = self
+        independentItem.state = SettingsStore.presentationIntegrated ? .off : .on
+        let fillItem = audienceMenu.addItem(withTitle: L10n.t("独立演讲者窗铺满本机屏", "Fill Screen with Separate Presenter"), action: #selector(togglePresenterFillAction), keyEquivalent: "")
+        fillItem.target = self
+        fillItem.state = SettingsStore.presenterFill ? .on : .off
+        presenterFillItem = fillItem
+        viewMenu.addItem(.separator())
+
+        // --- Window / refresh ---
+        let editorItem = viewMenu.addItem(withTitle: L10n.t("编辑器窗口", "Editor Window"), action: #selector(showEditorAction), keyEquivalent: "0")
+        editorItem.target = self
         let reloadItem = viewMenu.addItem(withTitle: L10n.t("重新渲染", "Re-render"), action: #selector(reload), keyEquivalent: "r")
         reloadItem.target = self
 
@@ -258,10 +263,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func toggleOutlineAction() { AppModel.shared.editorWindow?.toggleOutline() }
     @objc func toggleFocusAction() { AppModel.shared.editorWindow?.toggleFocusMode() }
     @objc func editSlideAction() { AppModel.shared.editCurrentSlide() }
-
-    @objc func quickEditAction() {
-        AppModel.shared.quickEdit()
-    }
 
     // Editing forwards (menu → editor window)
     // MARK: - recent files menu

@@ -133,6 +133,7 @@
 | 演示 | HUD/提纲响应式 | ✅ | 1060 宽 → HUD280、提纲隐藏；1280 → HUD320、提纲168 |
 | 本地化 | 设置内切换语言即时生效 | ✅ | LANG_EN present=▶ Present / LANG_ZH present=▶ 开始演讲 |
 | 导出 | PNG+PDF 回归 | ✅ | EXPORT_IMAGES 6 files / EXPORT_PDF pages=6 bytes=950583 |
+| UI | 菜单整理（去重、观众窗子菜单） | ✅ | 显示菜单 14 项 + 观众窗子菜单 6 项，AX 验证 |
 | UI | 白天模式硬编码黑块 | ✅ 已修 | 顶栏/面包屑/胶囊/舞台自适应 |
 | UI | HUD 面板 cgColor 快照（深色发白） | ✅ 已修 | viewDidChangeEffectiveAppearance 重算 |
 | UI | P2 渲染缩略图/语法分色细化 | ⬜ 待定 | 需离屏渲染与视觉确认，按反馈决定 |
