@@ -4,7 +4,7 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-DEST="${1:-$HOME/Applications}"
+DEST="${1:-/Applications}"
 PROJ="$(pwd)"
 
 echo "==> swift build -c release"

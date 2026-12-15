@@ -4,6 +4,10 @@
 
 ## 2026-12-15
 
+### 安装位置改为 /Applications
+- `Scripts/build_app.sh` 默认目标从 `~/Applications` 改为 `/Applications`，系统「应用程序」文件夹里可直接看到（之前装在用户目录 Applications，Finder 侧栏「应用程序」看不到）
+- 旧 `~/Applications/Muyan.app` 移入废纸篓；重新注册 LaunchServices 并启动验证：进程 `/Applications/Muyan.app`，欢迎窗正常
+
 ### 应用图标（Assets/AppIcon.icns）
 - 新图标：深灰圆角方底（参考 Presenter-Dark.icns）+ 青蓝渐变叠层幻灯片与播放三角、支架、右上 ✦ 星芒（参考 AppIcon.icns 的青色系）
 - 生成脚本 `Scripts/make_icon.py`（PIL 绘制 3x 超采样 → 10 档 iconset → `iconutil`），1024 预览在 `build/AppIcon-1024.png`
