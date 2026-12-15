@@ -4,6 +4,13 @@
 
 ## 2026-12-15
 
+### 修复：打开新 PDF 后 HUD「下一页」缩略图仍是旧文件
+- 原因：`PresentationHUD` 用 `deckLoaded` 只推一次 nextView；切换文档（新 PDF/Markdown）后 `update(deck:)` 仅 `goToSlide(target)`，nextView 仍持有旧 deck
+- 修复：新增 `invalidateDeck()`；`EditorWindowController.reloadDocument()` 与 `renderToPreview()` 在 deck 更新时失效缓存并在演讲中立刻 `updateHUD` → 新 deck 重新 push 到 nextView；顺带修复 Markdown 文档切换/实时编辑时下一页缩略图滞后
+- 验证（SD_SMOKE_PDFNEXTHUD）：打开 PDF A（3 页红）→ next `{h:1,total:3,col:252,67,70}`；结束并打开 PDF B（2 页蓝）→ next `{h:1,total:2,col:0,144,255}`
+
+## 2026-12-15
+
 ### 修复：PDF 页面预览/下一页缩略图黑屏
 - 原因：`.pdf-slide` 用 `position:absolute; inset:0` 脱离文档流，Reveal 的 `section` 在 `top:0; padding:0` 下高度塌陷为 0 → 图片可见但高度 0（整块显示黑底），下一页缩略图同样黑屏
 - 修复：`.reveal .slides section:has(.pdf-slide){ height:100% !important; }`，`.pdf-slide` 改为 `position:relative; width:100%; height:100%`

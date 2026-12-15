@@ -2304,5 +2304,51 @@ extension AppDelegate {
             }
         }
 
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_PDFNEXTHUD"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            func makePDF(_ path: String, pages: Int, color: NSColor) {
+                try? FileManager.default.removeItem(atPath: path)
+                let pdf = PDFDocument()
+                for i in 0..<pages {
+                    let img = NSImage(size: NSSize(width: 1280, height: 720))
+                    img.lockFocus(); color.setFill(); NSRect(x: 0, y: 0, width: 1280, height: 720).fill(); img.unlockFocus()
+                    if let p = PDFPage(image: img) { pdf.insert(p, at: i) }
+                }
+                pdf.write(to: URL(fileURLWithPath: path))
+            }
+            makePDF("/tmp/muyan_pdf_a.pdf", pages: 3, color: .systemRed)
+            makePDF("/tmp/muyan_pdf_b.pdf", pages: 2, color: .systemBlue)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath("/tmp/muyan_pdf_a.pdf") } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.6) { MainActor.assumeIsolated { AppModel.shared.startPresentation() } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.6) {
+                MainActor.assumeIsolated {
+                    AppModel.shared.editorWindow?.debugHUDNextView { a in
+                        print("PDFNEXT_A: \(a)")
+                        AppModel.shared.endPresentation()
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                            MainActor.assumeIsolated {
+                                AppModel.shared.openPath("/tmp/muyan_pdf_b.pdf")
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) {
+                                    MainActor.assumeIsolated {
+                                        AppModel.shared.startPresentation()
+                                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                                            MainActor.assumeIsolated {
+                                                AppModel.shared.editorWindow?.debugHUDNextView { b in
+                                                    print("PDFNEXT_B: \(b)")
+                                                    AppModel.shared.endPresentation()
+                                                    exit(0)
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
     }
 }

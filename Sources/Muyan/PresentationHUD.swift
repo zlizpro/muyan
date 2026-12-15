@@ -464,6 +464,15 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         }
     }
 
+    /// Force the next-slide thumbnail to reload the deck (new document / re-render).
+    func invalidateDeck() { deckLoaded = false }
+
+    func debugNextView(_ completion: @escaping (String) -> Void) {
+        nextView.evaluateJavaScript("(function(){var ind=Reveal.getIndices();var img=document.querySelector('.slide.present img, section.present img');var col='';if(img){var c=document.createElement('canvas');c.width=1;c.height=1;var x=c.getContext('2d');x.drawImage(img,0,0,1,1);var d=x.getImageData(0,0,1,1).data;col=d[0]+','+d[1]+','+d[2];}return JSON.stringify({h:ind.h,total:Reveal.getTotalSlides(),img:img?img.src.length:0,col:col});})()") { result, _ in
+            completion((result as? String) ?? "err")
+        }
+    }
+
     func update(deck: MarkdownDeck, index: Int, forceNotes: Bool) {
         self.index = index
         total = max(1, deck.slides.count)

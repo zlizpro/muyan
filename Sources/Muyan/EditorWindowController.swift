@@ -1148,6 +1148,11 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
 
     func debugHUDTools() -> String { hud?.debugToolSummary() ?? "no-hud" }
 
+    func debugHUDNextView(_ completion: @escaping (String) -> Void) {
+        guard let hud else { completion("no-hud"); return }
+        hud.debugNextView(completion)
+    }
+
     func debugTimerState() -> String { hud?.debugTimerState() ?? "no-hud" }
     func debugPauseTimer() { hud?.debugTogglePause() }
     func debugResetTimer() { hud?.debugResetTimer() }
@@ -1521,6 +1526,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             textView.string = ""
             return
         }
+        hud?.invalidateDeck()
         if doc.isPDF {
             textView.isEditable = false
             textView.string = ""
@@ -1581,6 +1587,10 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         previewSlideIndex = idx
         preview.push(deck: deck, jumpTo: idx, demo: demo)
         AppModel.shared.publish(deck: deck)
+        if let hud {
+            hud.invalidateDeck()
+            if presentationMode { updateHUD(index: idx, forceNotes: false) }
+        }
         lastSlideCount = max(1, deck.slides.count)
         lastSlideNotes = deck.slides.map { !$0.notes.isEmpty }
         updatePreviewInfo(page: previewSlideIndex + 1)
