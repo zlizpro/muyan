@@ -6,6 +6,7 @@ import WebKit
 /// pushes re-renders through `Muyan.load` (current index preserved).
 final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHandler {
     private var pageReady = false
+    private var editPreview = false
     private var pendingDeck: (deck: MarkdownDeck, jumpTo: Int?, demo: Bool, clean: Bool)?
     private var configured = false
     /// Debug label so probe output can be attributed to a window.
@@ -55,6 +56,18 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
             return
         }
         loadFileURL(staged.template, allowingReadAccessTo: staged.dir)
+    }
+
+    /// Editing preview shows all fragments (so text isn't invisible while
+    /// writing); presenting mode switches this off for real step-by-step reveal.
+    func setEditingPreview(_ on: Bool) {
+        editPreview = on
+        applyEditPreview()
+    }
+
+    private func applyEditPreview() {
+        guard pageReady else { return }
+        evaluateJavaScript("window.Muyan && Muyan.setEditingPreview(\(editPreview ? "true" : "false"))", completionHandler: nil)
     }
 
     /// Push a freshly parsed deck; keeps the current slide index.
@@ -108,6 +121,7 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
 
     func webView(_ webview: WKWebView, didFinish navigation: WKNavigation!) {
         pageReady = true
+        applyEditPreview()
         if let pending = pendingDeck {
             pendingDeck = nil
             push(deck: pending.deck, jumpTo: pending.jumpTo, demo: pending.demo, clean: pending.clean)

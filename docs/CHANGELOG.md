@@ -4,6 +4,14 @@
 
 ## 2026-12-15
 
+### 修复：编辑预览里 `<span class="fragment">` 内容不可见
+- 原因：Reveal 默认把 `.fragment` 设为 opacity:0 / visibility:hidden，等放映时逐步显示；编辑状态下用户只看到空白
+- 修复：Reveal 模板新增 `html.muyan-edit-preview .reveal .fragment { opacity:1 !important; visibility:visible !important; transform:none !important; }`；编辑预览开启该 class，进入演讲/观众窗/HUD 缩略图保持真实 fragment 行为
+- `PreviewWebView.setEditingPreview(_:)` 在 didFinish 和模式切换时应用；编辑器预览与 HUD「下一页」缩略图开启，演讲中关闭
+- 验证（SD_SMOKE_FRAG）：编辑状态 `preview:true op:[1/visible,1/visible]`；关闭后 0.4s 采样 `0/hidden/fragment` 恢复逐条出现
+
+## 2026-12-15
+
 ### 图片排版：6 种布局加到 `/` 菜单与速查表
 - RevealCatalog 新增「图片排版」分类：图片居中放大、左文右图、两张图并排、三图/四图网格、图片+图注、图片铺满背景
 - `/` 菜单新增「图片排版 ▸」子菜单；选中插入 HTML 骨架（flex/grid/figure），光标定位到图片路径占位

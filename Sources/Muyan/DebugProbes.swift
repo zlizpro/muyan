@@ -1467,5 +1467,34 @@ extension AppDelegate {
             }
         }
 
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_FRAG"] == "1" {
+            let tmp = "/tmp/muyan_frag.md"
+            try? "# Frag\n\n<span class=\"fragment\">第一段文字</span>\n<span class=\"fragment\" data-fragment-index=\"1\">第二段</span>\n".write(toFile: tmp, atomically: true, encoding: .utf8)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                MainActor.assumeIsolated { AppModel.shared.openPath(tmp) }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    ed.debugEval("JSON.stringify({preview: document.documentElement.classList.contains('muyan-edit-preview'), op: Array.from(document.querySelectorAll('.fragment')).map(e => getComputedStyle(e).opacity + '/' + getComputedStyle(e).visibility)})") { result in
+                        print("FRAG_EDIT: \(result ?? "nil")")
+                        // Presenting mode switches the override off; fragments follow Reveal again.
+                        AppModel.shared.editorWindow?.debugEval("(Muyan.setEditingPreview(false), 'toggled')") { _ in
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                                MainActor.assumeIsolated {
+                                    AppModel.shared.editorWindow?.debugEval("JSON.stringify({cls: document.documentElement.className, op: Array.from(document.querySelectorAll('.fragment')).map(e => getComputedStyle(e).opacity + '/' + getComputedStyle(e).visibility + '/' + e.className)})") { r2 in
+                                        print("FRAG_PLAY: \(r2 ?? "nil")")
+                                        fflush(stdout)
+                                        exit(0)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
     }
 }

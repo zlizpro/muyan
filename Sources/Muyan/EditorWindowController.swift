@@ -413,6 +413,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         NSLayoutConstraint.activate(canvasConstraints)
         preview.probeTag = "editor"
         preview.configure()
+        preview.setEditingPreview(true)
         preview.onSourceClick = { [weak self] line, _, slide in
             self?.jumpToSourceLine(line, slide: slide)
         }
@@ -1580,6 +1581,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     func enterPresentationMode() {
         guard !presentationMode, let sv = splitView else { return }
         presentationMode = true
+        preview.setEditingPreview(false)
         useCanvasLayout(false)
         suppressedMode = editorMode
         editorMode = .split
@@ -1674,6 +1676,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     func exitPresentationModeKeepingTalk() {
         guard presentationMode else { return }
         presentationMode = false
+        preview.setEditingPreview(true)
         headerBar?.isHidden = false
         presentZoomStrip?.isHidden = true
         hud?.isHidden = true
@@ -1694,6 +1697,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     func exitPresentationMode(lastSlide: Int) {
         guard presentationMode else { return }
         presentationMode = false
+        preview.setEditingPreview(true)
         headerBar?.isHidden = false
         presentZoomStrip?.isHidden = true
         hud?.isHidden = true

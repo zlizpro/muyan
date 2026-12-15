@@ -104,6 +104,7 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         nextTitle.textColor = .secondaryLabelColor
 
         nextView.configure()
+        nextView.setEditingPreview(true)
         nextView.translatesAutoresizingMaskIntoConstraints = false
         let nextBox = NSView()
         nextBoxView = nextBox
