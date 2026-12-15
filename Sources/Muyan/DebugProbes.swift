@@ -1500,8 +1500,8 @@ extension AppDelegate {
         if ProcessInfo.processInfo.environment["SD_SMOKE_CLICKADV"] == "1" {
             let tmp = "/tmp/muyan_clickadv.md"
             try? "# Frag\n\n<span class=\"fragment\">第一段</span>\n<span class=\"fragment\" data-fragment-index=\"1\">第二段</span>\n".write(toFile: tmp, atomically: true, encoding: .utf8)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath(tmp) } }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { MainActor.assumeIsolated { AppModel.shared.startPresentation() } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath(tmp); print("LEGACY_OPENED \(AppModel.shared.document != nil)") } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { MainActor.assumeIsolated { print("LEGACY_CALLING_START"); AppModel.shared.startPresentation(); print("LEGACY_STARTED") } }
             DispatchQueue.main.asyncAfter(deadline: .now() + 3.4) {
                 MainActor.assumeIsolated {
                     AppModel.shared.editorWindow?.debugEval("JSON.stringify({adv: Muyan.clickAdvance, edit: document.documentElement.classList.contains('muyan-edit-preview'), visible: document.querySelectorAll('.fragment.visible').length})") { r in
@@ -1526,8 +1526,8 @@ extension AppDelegate {
         if ProcessInfo.processInfo.environment["SD_SMOKE_FRAGSYNC"] == "1" {
             let tmp = "/tmp/muyan_fragsync.md"
             try? "# Frag\n\n<span class=\"fragment\">第一段</span>\n<span class=\"fragment\" data-fragment-index=\"1\">第二段</span>\n".write(toFile: tmp, atomically: true, encoding: .utf8)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath(tmp) } }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { MainActor.assumeIsolated { AppModel.shared.startPresentation() } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath(tmp); print("LEGACY_OPENED \(AppModel.shared.document != nil)") } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { MainActor.assumeIsolated { print("LEGACY_CALLING_START"); AppModel.shared.startPresentation(); print("LEGACY_STARTED") } }
             DispatchQueue.main.asyncAfter(deadline: .now() + 3.5) {
                 MainActor.assumeIsolated {
                     AppModel.shared.editorWindow?.debugEval("document.querySelectorAll('.fragment.visible').length") { r0 in
@@ -1733,8 +1733,8 @@ extension AppDelegate {
         if ProcessInfo.processInfo.environment["SD_SMOKE_INK"] == "1" {
             let tmp = "/tmp/muyan_ink.md"
             try? "# Ink\n\nbody\n".write(toFile: tmp, atomically: true, encoding: .utf8)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath(tmp) } }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { MainActor.assumeIsolated { AppModel.shared.startPresentation() } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath(tmp); print("LEGACY_OPENED \(AppModel.shared.document != nil)") } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { MainActor.assumeIsolated { print("LEGACY_CALLING_START"); AppModel.shared.startPresentation(); print("LEGACY_STARTED") } }
             DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
                 MainActor.assumeIsolated {
                     guard let ed = AppModel.shared.editorWindow else { return }
@@ -1764,8 +1764,8 @@ extension AppDelegate {
         if ProcessInfo.processInfo.environment["SD_SMOKE_INKSTYLE"] == "1" {
             let tmp = "/tmp/muyan_inkstyle.md"
             try? "# Ink\n\nbody\n".write(toFile: tmp, atomically: true, encoding: .utf8)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath(tmp) } }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { MainActor.assumeIsolated { AppModel.shared.startPresentation() } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath(tmp); print("LEGACY_OPENED \(AppModel.shared.document != nil)") } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { MainActor.assumeIsolated { print("LEGACY_CALLING_START"); AppModel.shared.startPresentation(); print("LEGACY_STARTED") } }
             DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
                 MainActor.assumeIsolated {
                     guard let ed = AppModel.shared.editorWindow else { return }
@@ -1792,8 +1792,8 @@ extension AppDelegate {
         if ProcessInfo.processInfo.environment["SD_SMOKE_LASERTRAIL"] == "1" {
             let tmp = "/tmp/muyan_laser.md"
             try? "# Laser\n\nbody\n".write(toFile: tmp, atomically: true, encoding: .utf8)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath(tmp) } }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { MainActor.assumeIsolated { AppModel.shared.startPresentation() } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath(tmp); print("LEGACY_OPENED \(AppModel.shared.document != nil)") } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { MainActor.assumeIsolated { print("LEGACY_CALLING_START"); AppModel.shared.startPresentation(); print("LEGACY_STARTED") } }
             DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
                 MainActor.assumeIsolated {
                     guard let ed = AppModel.shared.editorWindow else { return }
@@ -1845,6 +1845,276 @@ extension AppDelegate {
                             } else { print("VERTEXPORT_PDF_FAIL") }
                             fflush(stdout)
                             exit(0)
+                        }
+                    }
+                }
+            }
+        }
+
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_AUDIT"] == "1" {
+            let src = """
+            ---
+            theme: black
+            autoSlide: 0
+            ---
+
+            # S1
+
+            <span class="fragment fade-up">A</span>
+            <span class="fragment zoom-in" data-fragment-index="1">B</span>
+
+            ---
+
+            <!-- .slide: data-auto-animate -->
+            ## S2
+
+            <pre><code data-trim data-line-numbers="1-2|3" class="language-swift">let a = 1
+            let b = 2
+            print(a + b)
+            </code></pre>
+
+            <div data-id="box" style="width:40px;height:40px;background:red"></div>
+
+            --
+
+            <!-- .slide: data-auto-animate -->
+            ### S2v
+
+            <div data-id="box" style="width:200px;height:80px;background:blue"></div>
+
+            ---
+
+            <!-- .slide: data-background-transition="fade" -->
+            ## S3 zebra
+            """
+            let tmp = "/tmp/muyan_audit.md"
+            try? src.write(toFile: tmp, atomically: true, encoding: .utf8)
+            let deck = MarkdownPipeline.render(text: src)
+            print("AUDIT_PARSE: count=\(deck.slides.count) vertical=\(deck.slides.map { $0.vertical }) aa=\(deck.slides.map { $0.meta["data-auto-animate"] != nil }) bgt=\(deck.slides.last?.meta["data-background-transition"] ?? "nil")")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath(tmp) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.3) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    let dom = """
+                    (function(){
+                      var top = document.querySelectorAll('#slides > section').length;
+                      var nested = document.querySelectorAll('#slides > section > section').length;
+                      var aa = document.querySelectorAll('section[data-auto-animate]').length;
+                      var bgt = document.querySelectorAll('section[data-background-transition="fade"]').length;
+                      var code = document.querySelectorAll('code[data-line-numbers]').length;
+                      var frag = document.querySelectorAll('.fragment.visible').length;
+                      var edit = document.documentElement.classList.contains('muyan-edit-preview');
+                      var plugins = [Reveal.hasPlugin('search'), Reveal.hasPlugin('zoom'), Reveal.hasPlugin('math'), Reveal.hasPlugin('highlight')];
+                      return JSON.stringify({top:top,nested:nested,aa:aa,bgt:bgt,code:code,frag:frag,edit:edit,plugins:plugins,total:Reveal.getTotalSlides()});
+                    })()
+                    """
+                    ed.debugEval(dom) { r in
+                        print("AUDIT_EDIT_DOM: \(r ?? "nil")")
+                        AppModel.shared.startPresentation()
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                            MainActor.assumeIsolated {
+                                @MainActor func snap(_ tag: String, _ then: @escaping () -> Void) {
+                                    let js = "JSON.stringify({h:Reveal.getIndices().h,v:Reveal.getIndices().v,f:Reveal.getIndices().f,vis:document.querySelectorAll('.fragment.visible').length})"
+                                    ed.debugEval(js) { e in
+                                        AppModel.shared.audienceWindow?.debugEval(js) { a in
+                                            print("AUDIT_\(tag): editor=\(e ?? "nil") audience=\(a ?? "nil")")
+                                            then()
+                                        }
+                                    }
+                                }
+                                snap("START") {
+                                    AppModel.shared.advancePresentation()
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { MainActor.assumeIsolated {
+                                        snap("STEP1") {
+                                            AppModel.shared.advancePresentation()
+                                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { MainActor.assumeIsolated {
+                                                snap("STEP2") {
+                                                    AppModel.shared.advancePresentation()
+                                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { MainActor.assumeIsolated {
+                                                        snap("STEP3_NEXT_SLIDE") {
+                                                            AppModel.shared.advancePresentation()
+                                                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { MainActor.assumeIsolated {
+                                                                snap("STEP4_VERTICAL") {
+                                                                    AppModel.shared.advancePresentation()
+                                                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { MainActor.assumeIsolated {
+                                                                        snap("STEP5_S3") {
+                                                                            AppModel.shared.toggleBlackout()
+                                                                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { MainActor.assumeIsolated {
+                                                                                ed.debugEval("String(document.documentElement.classList.contains('muyan-blackout'))") { b1 in
+                                                                                    AppModel.shared.audienceWindow?.debugEval("String(document.documentElement.classList.contains('muyan-blackout'))") { b2 in
+                                                                                        print("AUDIT_BLACKOUT: editor=\(b1 ?? "nil") audience=\(b2 ?? "nil")")
+                                                                                        AppModel.shared.toggleBlackout()
+                                                                                        AppModel.shared.toggleLaser()
+                                                                                        AppModel.shared.presenterLaserMoved(x: 0.3, y: 0.3, on: true)
+                                                                                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { MainActor.assumeIsolated {
+                                                                                            AppModel.shared.audienceWindow?.debugEval("JSON.stringify({n:Muyan.laserTrail.length, disp:document.getElementById('muyan-laser').style.display})") { l in
+                                                                                                print("AUDIT_LASER: \(l ?? "nil")")
+                                                                                                AppModel.shared.toggleLaser()
+                                                                                                AppModel.shared.toggleInk()
+                                                                                                AppModel.shared.setInkColor("#32d74b")
+                                                                                                AppModel.shared.setInkWidth(8)
+                                                                                                AppModel.shared.presenterInkSegment(x0: 0.1, y0: 0.1, x1: 0.5, y1: 0.5, color: "#32d74b", width: 8)
+                                                                                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { MainActor.assumeIsolated {
+                                                                                                    AppModel.shared.audienceWindow?.debugEval("(function(){var c=document.getElementById('muyan-ink');var d=c.getContext('2d').getImageData(Math.floor(c.width*0.3),Math.floor(c.height*0.3),1,1).data;return d[0]+','+d[1]+','+d[2]+','+d[3];})()") { px in
+                                                                                                        print("AUDIT_INK_PIXEL: \(px ?? "nil")")
+                                                                                                        AppModel.shared.clearInk()
+                                                                                                        AppModel.shared.toggleInk()
+                                                                                                        AppModel.shared.toggleLaser()
+                                                                                                        AppModel.shared.endPresentation()
+                                                                                                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { MainActor.assumeIsolated {
+                                                                                                            ed.debugEval("String(document.documentElement.classList.contains('muyan-edit-preview'))") { e2 in
+                                                                                                                print("AUDIT_END: editPreview=\(e2 ?? "nil") audienceVisible=\(AppModel.shared.audienceWindow?.window?.isVisible ?? false)")
+                                                                                                                fflush(stdout)
+                                                                                                                exit(0)
+                                                                                                            }
+                                                                                                        }}
+                                                                                                    }
+                                                                                                }}
+                                                                                            }
+                                                                                        }}
+                                                                                    }
+                                                                                }
+                                                                            }}
+                                                                        }
+                                                                    }}
+                                                                }
+                                                            }}
+                                                        }
+                                                    }}
+                                                }
+                                            }}
+                                        }
+                                    }}
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_LEGACY2"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            print("LEGACY_BLOCK_START")
+            UserDefaults.standard.set(false, forKey: "muyan.presentationIntegrated")
+            let src = "# L1\n\n<span class=\"fragment\">F1</span>\n<span class=\"fragment\">F2</span>\n\n---\n\n# L2\n\n--\n\n## L2v\n"
+            let tmp = "/tmp/muyan_legacy.md"
+            try? src.write(toFile: tmp, atomically: true, encoding: .utf8)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath(tmp); print("LEGACY_OPENED \(AppModel.shared.document != nil)") } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { MainActor.assumeIsolated { print("LEGACY_CALLING_START"); AppModel.shared.startPresentation(); print("LEGACY_STARTED") } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.6) { MainActor.assumeIsolated { if AppModel.shared.audienceWindow?.window?.isVisible != true { AppModel.shared.toggleAudienceWindow() } } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.5) {
+                MainActor.assumeIsolated {
+                    guard let pw = AppModel.shared.presenterWindow else { print("LEGACY_NO_PRESENTER"); exit(1) }
+                    let js = "JSON.stringify({h:Reveal.getIndices().h,v:Reveal.getIndices().v,f:Reveal.getIndices().f,vis:document.querySelectorAll('.slide.present .fragment.visible, section.present .fragment.visible').length})"
+                    @MainActor func snap(_ tag: String, _ then: @escaping () -> Void) {
+                        pw.debugEval(js) { p in
+                            if let aud = AppModel.shared.audienceWindow {
+                                aud.debugEval(js) { a in
+                                    print("LEGACY_\(tag): presenter=\(p ?? "nil") audience=\(a ?? "nil")")
+                                    then()
+                                }
+                            } else {
+                                print("LEGACY_\(tag): presenter=\(p ?? "nil") audience=nil")
+                                then()
+                            }
+                        }
+                    }
+                    snap("START") {
+                        AppModel.shared.advancePresentation()
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { MainActor.assumeIsolated {
+                            snap("STEP1") {
+                                AppModel.shared.advancePresentation()
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { MainActor.assumeIsolated {
+                                    snap("STEP2") {
+                                        AppModel.shared.advancePresentation()
+                                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { MainActor.assumeIsolated {
+                                            snap("STEP3_L2") {
+                                                AppModel.shared.advancePresentation()
+                                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { MainActor.assumeIsolated {
+                                                    snap("STEP4_L2v") {
+                                                        AppModel.shared.toggleBlackout()
+                                                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { MainActor.assumeIsolated {
+                                                            pw.debugEval("String(document.documentElement.classList.contains('muyan-blackout'))") { b1 in
+                                                                AppModel.shared.audienceWindow?.debugEval("String(document.documentElement.classList.contains('muyan-blackout'))") { b2 in
+                                                                    print("LEGACY_BLACKOUT: presenter=\(b1 ?? "nil") audience=\(b2 ?? "nil")")
+                                                                    AppModel.shared.toggleBlackout()
+                                                                    AppModel.shared.toggleLaser()
+                                                                    AppModel.shared.presenterLaserMoved(x: 0.4, y: 0.4, on: true)
+                                                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { MainActor.assumeIsolated {
+                                                                        pw.debugEval("String(Muyan.laserOn)") { l1 in
+                                                                            AppModel.shared.audienceWindow?.debugEval("document.getElementById('muyan-laser').style.display") { l2 in
+                                                                                print("LEGACY_LASER: presenter=\(l1 ?? "nil") audience=\(l2 ?? "nil")")
+                                                                                AppModel.shared.toggleInk()
+                                                                                pw.debugEval("String(Muyan.inkMode)") { i1 in
+                                                                                    print("LEGACY_INK: presenter=\(i1 ?? "nil")")
+                                                                                    AppModel.shared.endPresentation()
+                                                                                    UserDefaults.standard.set(true, forKey: "muyan.presentationIntegrated")
+                                                                                    fflush(stdout)
+                                                                                    exit(0)
+                                                                                }
+                                                                            }
+                                                                        }
+                                                                    }}
+                                                                }
+                                                            }
+                                                        }}
+                                                    }
+                                                }}
+                                            }
+                                        }}
+                                    }
+                                }}
+                            }
+                        }}
+                    }
+                }
+            }
+        }
+
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_AUDIT2"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let src = "# F\n\n$x^2+y^2$\n\n<span class=\"fragment fade-up\">a</span>\n\n---\n\n# G\n\nzebra\n"
+            let tmp = "/tmp/muyan_audit2.md"
+            try? src.write(toFile: tmp, atomically: true, encoding: .utf8)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath(tmp) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.3) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    let js = "(function(){var f=document.querySelector('.fragment');var cs=f?getComputedStyle(f):null;return JSON.stringify({katex:document.querySelectorAll('.katex').length, fragOpacity:cs?cs.opacity:'none', fragVis:cs?cs.visibility:'none'});})()"
+                    ed.debugEval(js) { r in
+                        print("AUDIT2_EDIT: \(r ?? "nil")")
+                        AppModel.shared.startPresentation()
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                            MainActor.assumeIsolated {
+                                AppModel.shared.audienceWindow?.debugEval("(function(){var s=document.querySelector('.slides');s.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:50,clientY:50}));return 'clicked';})()") { c in
+                                    print("AUDIT2_AUD_CLICK: \(c ?? "nil")")
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                                        MainActor.assumeIsolated {
+                                            let st = "JSON.stringify({vis:document.querySelectorAll('.slide.present .fragment.visible, section.present .fragment.visible').length,f:Reveal.getIndices().f})"
+                                            ed.debugEval(st) { e in
+                                                AppModel.shared.audienceWindow?.debugEval(st) { a in
+                                                    print("AUDIT2_AFTER: editor=\(e ?? "nil") audience=\(a ?? "nil")")
+                                                    ed.openSlideSearch()
+                                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                                                        MainActor.assumeIsolated {
+                                                            let srch = "JSON.stringify({input:document.querySelectorAll('input').length, search:Reveal.hasPlugin('search'), katex:Reveal.hasPlugin('katex')})"
+                                                            ed.debugEval(srch) { sres in
+                                                                print("AUDIT2_SEARCH: \(sres ?? "nil")")
+                                                                AppModel.shared.endPresentation()
+                                                                exit(0)
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }

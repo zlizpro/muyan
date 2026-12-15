@@ -4,6 +4,18 @@
 
 ## 2026-12-15
 
+### 全面核查 + 独立演讲者窗同步修复
+- 新增 SD_SMOKE_AUDIT（集成模式全链路）：解析 count=4 / vertical / auto-animate / background-transition；DOM top=3 nested=2 aa=2 bgt=1；编辑预览 fragment 计算样式 opacity=1、edit class=true；演讲 START → STEP1/2 fragment 同步 → STEP3 进入 S2 → STEP4 垂直 S2v(h1,v1) → STEP5 S3(h2,v0)；黑屏、激光、画笔像素、结束复位全部一致
+- 新增 SD_SMOKE_AUDIT2：KaTeX `.katex`=1、math 插件 id 为 katex（非 math）、编辑预览 fragment 可见；观众窗 DOM 点击推进成功（双方 vis=1/f=0）；搜索插件打开出现输入框且 search/katex 插件存在
+- 新增 SD_SMOKE_LEGACY2（独立演讲者窗）并修复缺口：PresenterWindowController
+  - deckView 开启 clickAdvance、接 onFragmentChanged/onClickAdvance/onLaserMoved/onInkSegment/onInkClear/onInkRedraw
+  - 补 setBlackout/setLaser/setInk/clearInk/setInkStyle/advance/debugEval
+  - AppModel.advancePresentation 按 integrated 开关路由到 editorWindow 或 presenterWindow；
+    黑屏/激光/画笔/颜色粗细/退出复位同时作用于 presenterWindow；笔记/快速编辑聚焦时 L/P/B/Z 不触发
+- 重跑 SD_SMOKE_FRAGSYNC / P0 / P1B / P2 / INK / INKSTYLE / LASERTRAIL / VERTEXPORT 均通过（历史提交已验）
+
+## 2026-12-15
+
 ### 演示打磨：激光笔拖尾 + 垂直页导出回归
 - 模板新增 `#muyan-laser-trail` canvas 与 `Muyan.laserTrail`（最近 12 点渐隐红晕，随移动重绘）；`laserAt` 同步画拖尾；关闭激光/鼠标离开清空；观众窗同路径重绘
 - 验证（SD_SMOKE_LASERTRAIL）：观众窗 {n:3,px:115}；关闭后 {n:0,disp:none}

@@ -233,6 +233,10 @@ final class AppModel {
         editorWindow?.setInk(false)
         editorWindow?.clearInkAll()
         editorWindow?.setInkStyle(color: inkColor, width: inkWidth)
+        presenterWindow?.setLaser(false)
+        presenterWindow?.setInk(false)
+        presenterWindow?.clearInk()
+        presenterWindow?.setInkStyle(color: inkColor, width: inkWidth)
         onPresentationChange?(true)
         NotificationCenter.default.addObserver(self, selector: #selector(screenParametersChanged),
                                                name: NSApplication.didChangeScreenParametersNotification, object: nil)
@@ -374,6 +378,10 @@ final class AppModel {
         editorWindow?.setLaser(false)
         editorWindow?.setInk(false)
         editorWindow?.clearInkAll()
+        presenterWindow?.setBlackout(false)
+        presenterWindow?.setLaser(false)
+        presenterWindow?.setInk(false)
+        presenterWindow?.clearInk()
         audienceWindow?.setBlackout(false)
         audienceWindow?.setLaser(false)
         audienceWindow?.clearInk()
@@ -408,6 +416,7 @@ final class AppModel {
             if let chars = event.charactersIgnoringModifiers?.lowercased(),
                !event.modifierFlags.contains(.command),
                self.editorWindow?.isEditorFocused() != true,
+               self.presenterWindow?.isTextEditing() != true,
                self.isPresenting {
                 if chars == "b" { self.toggleBlackout(); return nil }
                 if chars == "l" { self.toggleLaser(); return nil }
@@ -726,6 +735,7 @@ final class AppModel {
         guard isPresenting else { return }
         isBlackedOut.toggle()
         editorWindow?.setBlackout(isBlackedOut)
+        presenterWindow?.setBlackout(isBlackedOut)
         audienceWindow?.setBlackout(isBlackedOut)
     }
 
@@ -733,6 +743,7 @@ final class AppModel {
         guard isPresenting else { return }
         isLaserOn.toggle()
         editorWindow?.setLaser(isLaserOn)
+        presenterWindow?.setLaser(isLaserOn)
         if !isLaserOn { audienceWindow?.laserAt(0, 0, false) }
     }
 
@@ -740,10 +751,12 @@ final class AppModel {
         guard isPresenting else { return }
         isInkOn.toggle()
         editorWindow?.setInk(isInkOn)
+        presenterWindow?.setInk(isInkOn)
     }
 
     func clearInk() {
         editorWindow?.clearInkAll()
+        presenterWindow?.clearInk()
         audienceWindow?.clearInk()
     }
 
@@ -771,12 +784,14 @@ final class AppModel {
         inkColor = hex
         UserDefaults.standard.set(hex, forKey: "muyan.inkColor")
         editorWindow?.setInkStyle(color: hex, width: nil)
+        presenterWindow?.setInkStyle(color: hex, width: inkWidth)
     }
 
     func setInkWidth(_ width: Double) {
         inkWidth = width
         UserDefaults.standard.set(width, forKey: "muyan.inkWidth")
         editorWindow?.setInkStyle(color: nil, width: width)
+        presenterWindow?.setInkStyle(color: inkColor, width: width)
     }
 
     /// Fragment-only step inside the current slide: mirror to the audience.
@@ -788,7 +803,11 @@ final class AppModel {
     /// clicking the presenter preview or the HUD Next button.
     func advancePresentation() {
         guard isPresenting else { return }
-        editorWindow?.advancePresentation()
+        if SettingsStore.presentationIntegrated {
+            editorWindow?.advancePresentation()
+        } else {
+            presenterWindow?.advance()
+        }
     }
 
     /// Notes pane edited in the presenter window: rewrite that slide's

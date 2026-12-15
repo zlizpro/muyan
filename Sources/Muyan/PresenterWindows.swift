@@ -337,6 +337,21 @@ final class PresenterWindowController: NSWindowController, NSTextViewDelegate, N
         deckView.onSlideChanged = { [weak self] h, _ in
             self?.handleSlideChanged(h)
         }
+        deckView.onFragmentChanged = { h, f in
+            AppModel.shared.presenterFragmentMoved(slide: h, fragment: f)
+        }
+        deckView.onClickAdvance = {
+            AppModel.shared.advancePresentation()
+        }
+        deckView.onLaserMoved = { x, y, on in
+            AppModel.shared.presenterLaserMoved(x: x, y: y, on: on)
+        }
+        deckView.onInkSegment = { x0, y0, x1, y1, color, width in
+            AppModel.shared.presenterInkSegment(x0: x0, y0: y0, x1: x1, y1: y1, color: color, width: width)
+        }
+        deckView.onInkClear = { AppModel.shared.presenterClearInk() }
+        deckView.onInkRedraw = { json in AppModel.shared.presenterInkRedraw(json: json) }
+        deckView.setClickAdvance(true)
 
         let right = NSView()
         right.wantsLayer = true
@@ -437,6 +452,23 @@ final class PresenterWindowController: NSWindowController, NSTextViewDelegate, N
     override func showWindow(_ sender: Any?) {
         super.showWindow(sender)
         window?.makeFirstResponder(deckView)
+    }
+
+    func advance() {
+        deckView.evaluateJavaScript("Reveal.next()", completionHandler: nil)
+    }
+
+    func setBlackout(_ on: Bool) { deckView.setBlackout(on) }
+    func setLaser(_ on: Bool) { deckView.setLaser(on) }
+    func setInk(_ on: Bool) { deckView.setInk(on) }
+    func clearInk() { deckView.clearInk(broadcast: false) }
+    func setInkStyle(color: String, width: Double) { deckView.setInkStyle(color: color, width: width) }
+    func isTextEditing() -> Bool { window?.firstResponder is NSTextView }
+
+    func debugEval(_ js: String, completion: @escaping (String) -> Void) {
+        deckView.evaluateJavaScript(js) { result, _ in
+            completion((result as? String) ?? "\(result ?? "nil")")
+        }
     }
 
     // MARK: - actions
