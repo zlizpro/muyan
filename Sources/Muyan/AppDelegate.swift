@@ -177,7 +177,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         inkWidthRoot.submenu = inkWidthMenu
         let undoInkItem = viewMenu.addItem(withTitle: L10n.t("撤销上一笔批注（演讲中按 Z）", "Undo Last Stroke (Z while presenting)"), action: #selector(undoInkAction), keyEquivalent: "")
         undoInkItem.target = self
-        let clearInkItem = viewMenu.addItem(withTitle: L10n.t("清除批注", "Clear Annotations"), action: #selector(clearInkAction), keyEquivalent: "")
+        let clearInkItem = viewMenu.addItem(withTitle: L10n.t("清除全部批注", "Clear All Annotations"), action: #selector(clearInkAction), keyEquivalent: "")
         clearInkItem.target = self
         let autoSlideRoot = viewMenu.addItem(withTitle: L10n.t("整份自动轮播", "Auto-Advance Deck"), action: nil, keyEquivalent: "")
         let autoSlideMenu = NSMenu(title: L10n.t("整份自动轮播", "Auto-Advance Deck"))

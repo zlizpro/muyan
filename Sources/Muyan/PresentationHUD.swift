@@ -20,6 +20,9 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
     var onToggleOverview: (() -> Void)?
     var onToggleInk: (() -> Void)?
     var onToggleLaser: (() -> Void)?
+    var onInkBrush: ((String) -> Void)?
+    var onUndoInk: (() -> Void)?
+    var onClearPageInk: (() -> Void)?
 
     private let notes = NSTextField()
     private let nextView: PreviewWebView = {
@@ -41,6 +44,11 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
     private var pauseButton: NSButton?
     private var resetButton: NSButton?
     private var targetButton: NSButton?
+    private var inkBar: NSStackView?
+    private var inkBrushLabel: NSTextField?
+    private var inkBrushPopup: NSPopUpButton?
+    private var inkUndoButton: NSButton?
+    private var inkClearPageButton: NSButton?
     private weak var nextBoxView: NSView?
     private let pageLabel = NSTextField(labelWithString: "1/1")
     private let timerLabel = NSTextField(labelWithString: "00:00")
@@ -118,6 +126,42 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         toolRow.spacing = 6
         let headerRow = NSStackView(views: [title, titleSpacer, moveBtn])
         headerRow.orientation = .horizontal
+
+        // Contextual brush bar: visible only while the ink tool is active.
+        let brushLabel = NSTextField(labelWithString: L10n.t("笔刷", "Brush"))
+        brushLabel.font = .systemFont(ofSize: 11, weight: .semibold)
+        brushLabel.textColor = .secondaryLabelColor
+        inkBrushLabel = brushLabel
+        let brushPopup = NSPopUpButton(frame: .zero, pullsDown: false)
+        brushPopup.controlSize = .small
+        brushPopup.font = .systemFont(ofSize: 11)
+        for (title, id) in [(L10n.t("圆珠笔", "Pen"), "pen"), (L10n.t("荧光笔", "Highlighter"), "highlighter")] {
+            brushPopup.addItem(withTitle: title)
+            brushPopup.lastItem?.representedObject = id
+        }
+        brushPopup.target = self
+        brushPopup.action = #selector(inkBrushChanged(_:))
+        brushPopup.toolTip = L10n.t("笔刷类型（圆珠笔 / 荧光笔）", "Brush type (pen / highlighter)")
+        inkBrushPopup = brushPopup
+        let brushSpacer = NSView()
+        brushSpacer.setContentHuggingPriority(.init(1), for: .horizontal)
+        let inkUndo = NSButton(title: L10n.t("撤销", "Undo"), target: self, action: #selector(inkUndoPressed))
+        inkUndo.bezelStyle = .rounded
+        inkUndo.controlSize = .small
+        inkUndo.font = .systemFont(ofSize: 11)
+        inkUndo.toolTip = L10n.t("撤销上一笔（Z）", "Undo last stroke (Z)")
+        inkUndoButton = inkUndo
+        let inkClear = NSButton(title: L10n.t("清除本页", "Clear Page"), target: self, action: #selector(inkClearPagePressed))
+        inkClear.bezelStyle = .rounded
+        inkClear.controlSize = .small
+        inkClear.font = .systemFont(ofSize: 11)
+        inkClear.toolTip = L10n.t("清除当前页全部批注", "Clear annotations on this slide")
+        inkClearPageButton = inkClear
+        let bar = NSStackView(views: [brushLabel, brushPopup, brushSpacer, inkUndo, inkClear])
+        bar.orientation = .horizontal
+        bar.spacing = 6
+        bar.isHidden = true
+        inkBar = bar
 
         pageLabel.font = .monospacedDigitSystemFont(ofSize: 22, weight: .semibold)
         pageLabel.textColor = .labelColor
@@ -206,7 +250,7 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         let buttons = NSStackView(views: [prev, next, buttonSpacer, end])
         buttons.orientation = .horizontal
 
-        let stack = NSStackView(views: [headerRow, statusRow, toolRow, notes, nextTitle, nextBox, buttons])
+        let stack = NSStackView(views: [headerRow, statusRow, toolRow, inkBar!, notes, nextTitle, nextBox, buttons])
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = 8
@@ -221,6 +265,7 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
             headerRow.widthAnchor.constraint(equalTo: stack.widthAnchor),
             statusRow.widthAnchor.constraint(equalTo: stack.widthAnchor),
             toolRow.widthAnchor.constraint(equalTo: stack.widthAnchor),
+            inkBar!.widthAnchor.constraint(equalTo: stack.widthAnchor),
             notes.widthAnchor.constraint(equalTo: stack.widthAnchor),
             notes.heightAnchor.constraint(equalToConstant: 150),
             nextBox.widthAnchor.constraint(equalTo: stack.widthAnchor),
@@ -262,6 +307,19 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         overviewButton?.image = NSImage(systemSymbolName: "rectangle.grid.2x2", accessibilityDescription: nil)
         overviewButton?.toolTip = L10n.t("总览（O）", "Overview (O)")
         inkButton?.title = L10n.t("画笔", "Ink")
+        inkBrushLabel?.stringValue = L10n.t("笔刷", "Brush")
+        let currentBrush = AppModel.shared.inkBrush
+        inkBrushPopup?.removeAllItems()
+        for (title, id) in [(L10n.t("圆珠笔", "Pen"), "pen"), (L10n.t("荧光笔", "Highlighter"), "highlighter")] {
+            inkBrushPopup?.addItem(withTitle: title)
+            inkBrushPopup?.lastItem?.representedObject = id
+        }
+        inkBrushPopup?.selectItem(withTitle: currentBrush == "highlighter" ? L10n.t("荧光笔", "Highlighter") : L10n.t("圆珠笔", "Pen"))
+        inkBrushPopup?.toolTip = L10n.t("笔刷类型（圆珠笔 / 荧光笔）", "Brush type (pen / highlighter)")
+        inkUndoButton?.title = L10n.t("撤销", "Undo")
+        inkUndoButton?.toolTip = L10n.t("撤销上一笔（Z）", "Undo last stroke (Z)")
+        inkClearPageButton?.title = L10n.t("清除本页", "Clear Page")
+        inkClearPageButton?.toolTip = L10n.t("清除当前页全部批注", "Clear annotations on this slide")
         inkButton?.image = NSImage(systemSymbolName: "pencil.tip", accessibilityDescription: nil)
         inkButton?.toolTip = L10n.t("画笔批注（P）", "Ink annotation (P)")
         laserButton?.title = L10n.t("激光", "Laser")
@@ -276,10 +334,32 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
 
     @objc private func overviewTapped() { onToggleOverview?() }
     @objc private func inkTapped() { onToggleInk?() }
+
+    @objc private func inkBrushChanged(_ sender: NSPopUpButton) {
+        if let id = sender.selectedItem?.representedObject as? String { onInkBrush?(id) }
+    }
+
+    @objc private func inkUndoPressed() { onUndoInk?() }
+
+    @objc private func inkClearPagePressed() { onClearPageInk?() }
+
+    func setInkBrush(_ id: String) {
+        if let items = inkBrushPopup?.itemArray {
+            for (i, item) in items.enumerated() where (item.representedObject as? String) == id {
+                inkBrushPopup?.selectItem(at: i)
+                return
+            }
+        }
+    }
+
+    func setInkBrushEnabled(_ on: Bool) {
+        inkBar?.isHidden = !on
+    }
     @objc private func laserTapped() { onToggleLaser?() }
 
     func setInkActive(_ on: Bool) {
         inkButton?.state = on ? .on : .off
+        inkBar?.isHidden = !on
         inkButton?.toolTip = on ? L10n.t("画笔：正在批注（P 关闭）", "Ink on (P to stop)")
                                 : L10n.t("画笔批注（P）", "Ink annotation (P)")
     }
@@ -303,7 +383,7 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         [overviewButton, inkButton, laserButton, blackoutButton].compactMap { b in
             guard let b else { return nil }
             return "\(b.title):\(Int(b.frame.width))x\(Int(b.frame.height)):state\(b.state.rawValue)"
-        }.joined(separator: " | ")
+        }.joined(separator: " | ") + " | inkBarHidden=\(inkBar?.isHidden ?? true) brush=\(inkBrushPopup?.selectedItem?.representedObject ?? "")"
     }
 
     func setMoveAvailable(_ available: Bool) {

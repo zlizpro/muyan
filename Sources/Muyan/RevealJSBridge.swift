@@ -135,6 +135,7 @@ enum RevealJSBridge {
           inkLast: null,
           inkColor: '#ff3b30',
           inkWidth: 4,
+          inkBrush: 'pen',
           laserTrail: [],
           remoteNav: false,
           remoteNavBound: false,
@@ -223,7 +224,7 @@ enum RevealJSBridge {
                   ev.preventDefault();
                   this.inkDown = true;
                   this.inkLast = pt(ev);
-                  this.inkCurrent = { color: this.inkColor, width: this.inkWidth, segs: [] };
+                  this.inkCurrent = { color: this.inkColor, width: this.inkWidth, brush: this.inkBrush, segs: [] };
                   this.inkList().push(this.inkCurrent);
                 });
                 c.addEventListener('mousemove', (ev) => {
@@ -231,11 +232,11 @@ enum RevealJSBridge {
                   const p = pt(ev);
                   const seg = [this.inkLast[0], this.inkLast[1], p[0], p[1]];
                   this.inkCurrent.segs.push(seg);
-                  this.drawInk(seg[0], seg[1], seg[2], seg[3], this.inkCurrent.color, this.inkCurrent.width);
+                  this.drawInk(seg[0], seg[1], seg[2], seg[3], this.inkCurrent.color, this.inkCurrent.width, this.inkCurrent.brush);
                   if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.ink) {
                     window.webkit.messageHandlers.ink.postMessage({
                       x0: seg[0], y0: seg[1], x1: seg[2], y1: seg[3],
-                      color: this.inkCurrent.color, width: this.inkCurrent.width
+                      color: this.inkCurrent.color, width: this.inkCurrent.width, brush: this.inkCurrent.brush
                     });
                   }
                   this.inkLast = p;
@@ -255,17 +256,22 @@ enum RevealJSBridge {
               }
             }
           },
-          drawInk(x0, y0, x1, y1, color, width) {
+          drawInk(x0, y0, x1, y1, color, width, brush) {
             const ctx = this.inkContext();
             if (!ctx) return;
             const c = document.getElementById('muyan-ink');
+            const hi = brush === 'highlighter';
+            ctx.save();
+            ctx.globalAlpha = hi ? 0.35 : 1;
             ctx.strokeStyle = color || '#ff3b30';
-            ctx.lineWidth = width || 4;
+            ctx.lineWidth = hi ? Math.max(8, (width || 4) * 3) : (width || 4);
             ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
             ctx.beginPath();
             ctx.moveTo(x0 * c.width, y0 * c.height);
             ctx.lineTo(x1 * c.width, y1 * c.height);
             ctx.stroke();
+            ctx.restore();
           },
           redrawInk() {
             const ctx = this.inkContext();
@@ -277,13 +283,14 @@ enum RevealJSBridge {
               const color = stroke.color || '#ff3b30';
               const width = stroke.width || 4;
               for (const seg of segs) {
-                this.drawInk(seg[0], seg[1], seg[2], seg[3], color, width);
+                this.drawInk(seg[0], seg[1], seg[2], seg[3], color, width, stroke.brush || 'pen');
               }
             }
           },
-          setInkStyle(color, width) {
+          setInkStyle(color, width, brush) {
             if (color) this.inkColor = color;
             if (width) this.inkWidth = width;
+            if (brush) this.inkBrush = brush;
           },
           undoInk(broadcast) {
             const list = this.inkList();
@@ -306,6 +313,15 @@ enum RevealJSBridge {
             this.redrawInk();
             if (!this.remoteNav && window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.inkRedraw) {
               window.webkit.messageHandlers.inkRedraw.postMessage({ slide: this.currentFlat(), strokes: this.inkList() });
+            }
+          },
+          clearPageInk(broadcast) {
+            const k = this.inkKey();
+            this.inkBySlide[k] = [];
+            this.inkCurrent = null;
+            this.redrawInk();
+            if (broadcast && window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.inkRedraw) {
+              window.webkit.messageHandlers.inkRedraw.postMessage({ slide: this.currentFlat(), strokes: [] });
             }
           },
           clearInk(broadcast) {
@@ -414,6 +430,15 @@ enum RevealJSBridge {
               window.webkit.messageHandlers.probe.postMessage({ ev: 'hide', jumpTo: jumpTo });
             }
             deck.innerHTML = '';
+            // Annotations are ephemeral (never written into the markdown):
+            // a live re-render starts with clean canvases.
+            this.inkBySlide = {};
+            this.inkCurrent = null;
+            try {
+              const inkC = document.getElementById('muyan-ink');
+              const inkCtx = inkC ? inkC.getContext('2d') : null;
+              if (inkCtx) inkCtx.clearRect(0, 0, inkC.width, inkC.height);
+            } catch (e) {}
             const theme = document.getElementById('sd-theme');
             if (theme) theme.remove();
             const t = (config && config.theme) ? String(config.theme) : 'black';

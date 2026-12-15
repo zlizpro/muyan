@@ -27,7 +27,7 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
     /// Fired when fragments inside a slide change (click / arrow reveal).
     var onFragmentChanged: ((_ slide: Int, _ fragment: Int) -> Void)?
     var onLaserMoved: ((_ x: Double, _ y: Double, _ on: Bool) -> Void)?
-    var onInkSegment: ((_ x0: Double, _ y0: Double, _ x1: Double, _ y1: Double, _ color: String, _ width: Double) -> Void)?
+    var onInkSegment: ((_ x0: Double, _ y0: Double, _ x1: Double, _ y1: Double, _ color: String, _ width: Double, _ brush: String) -> Void)?
     var onInkClear: (() -> Void)?
     var onInkRedraw: ((_ slide: Int, _ strokesJSON: String) -> Void)?
     var onNav: ((_ action: String) -> Void)?
@@ -151,16 +151,23 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
         evaluateJavaScript("window.Muyan && Muyan.laserAt(\(x), \(y), \(on ? "true" : "false"))", completionHandler: nil)
     }
 
-    func drawInk(x0: Double, y0: Double, x1: Double, y1: Double, color: String = "#ff3b30", width: Double = 4) {
+    func drawInk(x0: Double, y0: Double, x1: Double, y1: Double, color: String = "#ff3b30", width: Double = 4, brush: String = "pen") {
         guard pageReady else { return }
         let safeColor = color.replacingOccurrences(of: "'", with: "")
-        evaluateJavaScript("window.Muyan && Muyan.drawInk(\(x0), \(y0), \(x1), \(y1), '\(safeColor)', \(width))", completionHandler: nil)
+        let safeBrush = brush.replacingOccurrences(of: "'", with: "")
+        evaluateJavaScript("window.Muyan && Muyan.drawInk(\(x0), \(y0), \(x1), \(y1), '\(safeColor)', \(width), '\(safeBrush)')", completionHandler: nil)
     }
 
-    func setInkStyle(color: String, width: Double) {
+    func setInkStyle(color: String, width: Double, brush: String) {
         guard pageReady else { return }
         let safeColor = color.replacingOccurrences(of: "'", with: "")
-        evaluateJavaScript("window.Muyan && Muyan.setInkStyle('\(safeColor)', \(width))", completionHandler: nil)
+        let safeBrush = brush.replacingOccurrences(of: "'", with: "")
+        evaluateJavaScript("window.Muyan && Muyan.setInkStyle('\(safeColor)', \(width), '\(safeBrush)')", completionHandler: nil)
+    }
+
+    func clearPageInk(broadcast: Bool = true) {
+        guard pageReady else { return }
+        evaluateJavaScript("window.Muyan && Muyan.clearPageInk(\(broadcast ? "true" : "false"))", completionHandler: nil)
     }
 
     func setInkStrokes(_ json: String, slide: Int) {
@@ -235,7 +242,8 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
             let y1 = (body["y1"] as? NSNumber)?.doubleValue ?? 0
             let color = (body["color"] as? String) ?? "#ff3b30"
             let width = (body["width"] as? NSNumber)?.doubleValue ?? 4
-            onInkSegment?(x0, y0, x1, y1, color, width)
+            let brush = (body["brush"] as? String) ?? "pen"
+            onInkSegment?(x0, y0, x1, y1, color, width, brush)
         case "nav":
             if let action = body["action"] as? String {
                 onNav?(action)

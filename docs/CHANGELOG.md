@@ -4,6 +4,15 @@
 
 ## 2026-12-15
 
+### 画笔工具完善：笔刷类型 + 上下文工具条 + 清除本页
+- 新增笔刷类型 `pen`（圆珠笔：实色圆头）与 `highlighter`（荧光笔：0.35 alpha、3 倍笔画宽度），笔画对象记录 brush，预览重绘/观众窗同步都按笔画样式还原；偏好持久化 `muyan.inkBrush`
+- HUD 开启画笔时显示上下文工具条：笔刷下拉（圆珠笔/荧光笔）、撤销（Z）、清除本页；关闭画笔或黑屏自动隐藏
+- 新增按页清除 `clearPageInk`（HUD 清除本页）广播空 strokes 给观众窗；显示菜单原「清除批注」改名「清除全部批注」
+- 模板 `load()` 重置 `inkBySlide` 并清空画布：演示过程中重渲染/退出演讲都不会残留笔迹；批注始终不写入 .md 文件
+- 验证（SD_SMOKE_BRUSH）：初始 inkBarHidden=true；开画笔后显示 brush=highlighter；荧光笔画一笔 preview/audience 有像素；清除本页后 preview strokes=0、audience alpha=0、md 文件内容未变
+
+## 2026-12-15
+
 ### 修复：画笔批注按页面隔离
 - 原因：批注笔迹存在全局 `inkStrokes`，画布又覆盖整个窗口，翻页后上一页笔迹仍残留
 - 修复：模板改为 `inkBySlide` 按扁平页索引 `s<flat>` 存储；`inkList()` 取当前页笔迹

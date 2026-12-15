@@ -1438,7 +1438,7 @@ extension AppDelegate {
                                                 AppModel.shared.toggleInk()
                                                 ed.debugEval("String(Muyan.inkMode)") { m in
                                                     print("P2_INK: previewOn=\(m ?? "nil")")
-                                                    AppModel.shared.presenterInkSegment(x0: 0.1, y0: 0.1, x1: 0.5, y1: 0.5, color: "#ff3b30", width: 4)
+                                                    AppModel.shared.presenterInkSegment(x0: 0.1, y0: 0.1, x1: 0.5, y1: 0.5, color: "#ff3b30", width: 4, brush: "pen")
                                                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
                                                         MainActor.assumeIsolated {
                                                             AppModel.shared.audienceWindow?.debugEval("(function(){var c=document.getElementById('muyan-ink');var d=c.getContext('2d').getImageData(Math.floor(c.width*0.3),Math.floor(c.height*0.3),1,1).data;return String(d[3]);})()") { a in
@@ -1512,7 +1512,7 @@ extension AppDelegate {
                     AppModel.shared.setInkWidth(8)
                     ed.debugEval("(function(){return JSON.stringify({c:Muyan.inkColor,w:Muyan.inkWidth});})()") { r in
                         print("INKSTYLE_PREVIEW: \(r ?? "nil")")
-                        AppModel.shared.presenterInkSegment(x0: 0.1, y0: 0.1, x1: 0.5, y1: 0.5, color: "#0a84ff", width: 8)
+                        AppModel.shared.presenterInkSegment(x0: 0.1, y0: 0.1, x1: 0.5, y1: 0.5, color: "#0a84ff", width: 8, brush: "pen")
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
                             MainActor.assumeIsolated {
                                 AppModel.shared.audienceWindow?.debugEval("(function(){var c=document.getElementById('muyan-ink');var d=c.getContext('2d').getImageData(Math.floor(c.width*0.3),Math.floor(c.height*0.3),1,1).data;return d[0]+','+d[1]+','+d[2]+','+d[3];})()") { px in
@@ -1693,7 +1693,7 @@ extension AppDelegate {
                                                                                                 AppModel.shared.toggleInk()
                                                                                                 AppModel.shared.setInkColor("#32d74b")
                                                                                                 AppModel.shared.setInkWidth(8)
-                                                                                                AppModel.shared.presenterInkSegment(x0: 0.1, y0: 0.1, x1: 0.5, y1: 0.5, color: "#32d74b", width: 8)
+                                                                                                AppModel.shared.presenterInkSegment(x0: 0.1, y0: 0.1, x1: 0.5, y1: 0.5, color: "#32d74b", width: 8, brush: "pen")
                                                                                                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { MainActor.assumeIsolated {
                                                                                                     AppModel.shared.audienceWindow?.debugEval("(function(){var c=document.getElementById('muyan-ink');var d=c.getContext('2d').getImageData(Math.floor(c.width*0.3),Math.floor(c.height*0.3),1,1).data;return d[0]+','+d[1]+','+d[2]+','+d[3];})()") { px in
                                                                                                         print("AUDIT_INK_PIXEL: \(px ?? "nil")")
@@ -2011,6 +2011,60 @@ extension AppDelegate {
                                                             }
                                                         }
                                                     }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_BRUSH"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let src = "# B1\n\n---\n\n# B2\n"
+            let tmp = "/tmp/muyan_brush.md"
+            try? src.write(toFile: tmp, atomically: true, encoding: .utf8)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath(tmp) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { MainActor.assumeIsolated { AppModel.shared.startPresentation() } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    print("BRUSH_INITIAL: \(ed.debugHUDTools())")
+                    AppModel.shared.toggleInk()
+                    AppModel.shared.setInkBrush("highlighter")
+                    let beforeText = (try? String(contentsOfFile: tmp, encoding: .utf8)) ?? ""
+                    let drawJS = """
+                    (function(){
+                      Muyan.setInkStyle('#ffd60a', 4, 'highlighter');
+                      var c = document.getElementById('muyan-ink');
+                      var r = c.getBoundingClientRect();
+                      function ev(type, x, y) { c.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true,
+                        clientX: r.left + x * r.width, clientY: r.top + y * r.height })); }
+                      ev('mousedown', 0.2, 0.2); ev('mousemove', 0.3, 0.3); ev('mousemove', 0.4, 0.4); ev('mouseup', 0.4, 0.4);
+                      return JSON.stringify({brush: Muyan.inkBrush, strokes: Muyan.inkList().length, b: Muyan.inkList()[0] ? Muyan.inkList()[0].brush : 'none'});
+                    })()
+                    """
+                    ed.debugEval(drawJS) { dr in
+                        print("BRUSH_DRAW: \(dr ?? "nil")")
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
+                            MainActor.assumeIsolated {
+                                print("BRUSH_AFTER_TOGGLE: \(ed.debugHUDTools())")
+                                AppModel.shared.audienceWindow?.debugEval("(function(){var c=document.getElementById('muyan-ink');var d=c.getContext('2d').getImageData(Math.floor(c.width*0.3),Math.floor(c.height*0.3),1,1).data;return d[0]+','+d[1]+','+d[2]+','+d[3];})()") { px in
+                                    print("BRUSH_AUD_PIXEL: \(px ?? "nil")")
+                                    AppModel.shared.clearPageInk()
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                                        MainActor.assumeIsolated {
+                                            ed.debugEval("JSON.stringify({strokes:Muyan.inkList().length, key:Muyan.inkKey()})") { st in
+                                                AppModel.shared.audienceWindow?.debugEval("(function(){var c=document.getElementById('muyan-ink');var d=c.getContext('2d').getImageData(Math.floor(c.width*0.3),Math.floor(c.height*0.3),1,1).data;return String(d[3]);})()") { apx in
+                                                    let afterText = (try? String(contentsOfFile: tmp, encoding: .utf8)) ?? ""
+                                                    print("BRUSH_CLEAR_PAGE: preview=\(st ?? "nil") audienceAlpha=\(apx ?? "nil") fileUnchanged=\(afterText == beforeText)")
+                                                    AppModel.shared.endPresentation()
+                                                    exit(0)
                                                 }
                                             }
                                         }

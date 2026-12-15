@@ -430,8 +430,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         preview.onLaserMoved = { x, y, on in
             AppModel.shared.presenterLaserMoved(x: x, y: y, on: on)
         }
-        preview.onInkSegment = { x0, y0, x1, y1, color, width in
-            AppModel.shared.presenterInkSegment(x0: x0, y0: y0, x1: x1, y1: y1, color: color, width: width)
+        preview.onInkSegment = { x0, y0, x1, y1, color, width, brush in
+            AppModel.shared.presenterInkSegment(x0: x0, y0: y0, x1: x1, y1: y1, color: color, width: width, brush: brush)
         }
         preview.onInkClear = {
             AppModel.shared.presenterClearInk()
@@ -1048,14 +1048,16 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         preview.undoInk(broadcast: true)
     }
 
-    func setInkStyle(color: String?, width: Double?) {
-        if let color, let width {
-            preview.setInkStyle(color: color, width: width)
-        } else if let color {
-            preview.setInkStyle(color: color, width: AppModel.shared.inkWidth)
-        } else if let width {
-            preview.setInkStyle(color: AppModel.shared.inkColor, width: width)
-        }
+    func setInkStyle(color: String?, width: Double?, brush: String?) {
+        let effectiveBrush = brush ?? AppModel.shared.inkBrush
+        preview.setInkStyle(color: color ?? AppModel.shared.inkColor,
+                            width: width ?? AppModel.shared.inkWidth,
+                            brush: effectiveBrush)
+        hud?.setInkBrush(effectiveBrush)
+    }
+
+    func clearPageInk() {
+        preview.clearPageInk(broadcast: true)
     }
 
     func openSlideSearch() {
@@ -1788,6 +1790,9 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             panel.onBlackout = { AppModel.shared.toggleBlackout() }
             panel.onToggleOverview = { [weak self] in self?.toggleOverviewPresentation() }
             panel.onToggleInk = { AppModel.shared.toggleInk() }
+            panel.onInkBrush = { AppModel.shared.setInkBrush($0) }
+            panel.onUndoInk = { AppModel.shared.undoInk() }
+            panel.onClearPageInk = { AppModel.shared.clearPageInk() }
             panel.onToggleLaser = { AppModel.shared.toggleLaser() }
             panel.spaceLister = { DesktopSpaces.list() }
             panel.displayLister = {
