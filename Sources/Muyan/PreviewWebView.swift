@@ -37,6 +37,7 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
     var onInkRedraw: ((_ slide: Int, _ strokesJSON: String, _ white: Bool) -> Void)?
     var onNav: ((_ action: String) -> Void)?
     var onInkChanged: (() -> Void)?
+    var onPDFLink: ((_ kind: String, _ target: String) -> Void)?
 
     convenience init() {
         let config = WKWebViewConfiguration()
@@ -58,6 +59,7 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
         controller.add(WeakScriptMessageHandler(self), name: "inkRedraw")
         controller.add(WeakScriptMessageHandler(self), name: "nav")
         controller.add(WeakScriptMessageHandler(self), name: "inkChanged")
+        controller.add(WeakScriptMessageHandler(self), name: "pdfLink")
     }
 
     override init(frame frameRect: NSRect, configuration wkWebViewConfiguration: WKWebViewConfiguration) {
@@ -241,6 +243,22 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
         evaluateJavaScript("window.Muyan && Muyan.setInkStrokesForSlide(\(slide), \(json), \(white ? "true" : "false"))", completionHandler: nil)
     }
 
+    func setSearchHighlights(_ rects: [CGRect]) {
+        guard pageReady else { return }
+        let arr: [[String: Any]] = rects.map {
+            ["x": Double($0.minX), "y": Double($0.minY), "w": Double($0.width), "h": Double($0.height), "current": true]
+        }
+        if let data = try? JSONSerialization.data(withJSONObject: arr),
+           let json = String(data: data, encoding: .utf8) {
+            evaluateJavaScript("window.Muyan && Muyan.setSearchHighlights(\(json))", completionHandler: nil)
+        }
+    }
+
+    func clearSearchHighlights() {
+        guard pageReady else { return }
+        evaluateJavaScript("window.Muyan && Muyan.clearSearchHighlights()", completionHandler: nil)
+    }
+
     func undoInk(broadcast: Bool = true) {
         guard pageReady else { return }
         evaluateJavaScript("window.Muyan && Muyan.undoInk(\(broadcast ? "true" : "false"))", completionHandler: nil)
@@ -331,6 +349,10 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
                 let white = (body["white"] as? Bool) ?? false
                 onInkRedraw?(slide, json, white)
             }
+        case "pdfLink":
+            let kind = body["kind"] as? String ?? ""
+            let target = body["target"] as? String ?? ""
+            if !kind.isEmpty { onPDFLink?(kind, target) }
         case "sourceclick":
             let line = (body["line"] as? NSNumber)?.intValue ?? 0
             let col = (body["col"] as? NSNumber)?.intValue ?? 1

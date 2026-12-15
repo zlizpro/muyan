@@ -430,6 +430,9 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         preview.onSlideChanged = { [weak self] h, _ in
             self?.previewSlideChanged(h)
         }
+        preview.onPDFLink = { kind, target in
+            AppModel.shared.handlePDFLink(kind: kind, target: target)
+        }
         preview.onFragmentChanged = { [weak self] h, f in
             guard let self, self.presentationMode else { return }
             AppModel.shared.presenterFragmentMoved(slide: h, fragment: f)
@@ -1261,6 +1264,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     var currentPreviewSlideIndex: Int { previewSlideIndex }
     var presentationTotal: Int { max(1, lastSlideCount) }
     var currentHUDNotes: String { hud?.currentNotesText ?? "" }
+    var currentHUDEmbeddedNotes: String { hud?.currentEmbeddedNotesText ?? "" }
     var currentTimerElapsed: Int { hud?.timerElapsedSeconds ?? 0 }
     var currentTimerRunning: Bool { hud?.timerIsRunning ?? false }
     func toggleTimerPauseFromRemote() { hud?.toggleTimerPauseFromRemote() }
@@ -1271,7 +1275,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         let clamped = min(max(0, page), max(0, doc.deck.slides.count - 1))
         previewSlideIndex = clamped
         if presentationMode {
-            hud?.update(deck: doc.deck, index: clamped, forceNotes: false)
+            let emb = doc.isPDF ? (doc.pdfDeck?.embeddedNotes(at: clamped) ?? "") : ""
+            hud?.update(deck: doc.deck, index: clamped, forceNotes: false, embeddedNote: emb)
         }
         jumpOverride = clamped
         renderToPreview()
@@ -1311,6 +1316,20 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
 
     func debugPDFSearchNextHit() { pdfNavigator?.debugNextHit() }
 
+    func setSearchHighlights(_ rects: [CGRect]) { preview.setSearchHighlights(rects) }
+    func clearSearchHighlights() { preview.clearSearchHighlights() }
+    func clearPDFSearchHighlights() { AppModel.shared.clearPDFSearchHighlights() }
+
+    func jumpToPDFSearchHit(pageIndex: Int, range: NSRange) {
+        jumpPresentationToPage(pageIndex)
+        let rects = AppModel.shared.document?.pdfDeck?.highlightRects(forPage: pageIndex, range: range) ?? []
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) { [weak self] in
+            guard let self, AppModel.shared.document?.isPDF == true,
+                  self.previewSlideIndex == pageIndex else { return }
+            AppModel.shared.broadcastSearchHighlights(rects)
+        }
+    }
+
     func jumpPresentationToPage(_ index: Int) {
         if presentationMode {
             preview.evaluateJavaScript("Reveal.slide(\(index))", completionHandler: nil)
@@ -1327,10 +1346,12 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     func debugHUDNotesEditable() -> Bool { hud?.debugNotesEditable ?? false }
 
     func debugHUDNotesText() -> String { hud?.debugNotesString ?? "" }
+    func debugHUDEmbeddedNotes() -> String { hud?.debugEmbeddedNotes ?? "" }
 
     func refreshPDFHUDForDebug() {
         guard let doc = AppModel.shared.document, let hud else { return }
-        hud.update(deck: doc.deck, index: hud.index, forceNotes: true)
+        let emb = doc.isPDF ? (doc.pdfDeck?.embeddedNotes(at: hud.index) ?? "") : ""
+        hud.update(deck: doc.deck, index: hud.index, forceNotes: true, embeddedNote: emb)
     }
     func debugHUDPageJumpVisible() -> Bool { hud?.debugPageJumpVisible ?? false }
 
@@ -1818,7 +1839,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             updateHeader()
             updateWindowTitle()
             renderToPreview()
-            if let hud { hud.update(deck: doc.deck, index: 0, forceNotes: false) }
+            let emb = doc.isPDF ? (doc.pdfDeck?.embeddedNotes(at: 0) ?? "") : ""
+            if let hud { hud.update(deck: doc.deck, index: 0, forceNotes: false, embeddedNote: emb) }
             pdfNavigator?.refresh()
             syncToolbarToDocument()
             return
@@ -2350,7 +2372,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     private func updateHUD(index: Int, forceNotes: Bool) {
         guard let doc = AppModel.shared.document else { return }
         hud?.setMoveAvailable(AppModel.shared.audienceWindow?.isWindowedDisplay ?? false)
-        hud?.update(deck: doc.deck, index: index, forceNotes: forceNotes)
+        let embedded = doc.isPDF ? (doc.pdfDeck?.embeddedNotes(at: index) ?? "") : ""
+        hud?.update(deck: doc.deck, index: index, forceNotes: forceNotes, embeddedNote: embedded)
     }
 
     func debugResponsiveInfo() -> String {
@@ -3078,8 +3101,9 @@ extension EditorWindowController: NSTableViewDataSource, NSTableViewDelegate {
         if isPDFMode, let pdf = AppModel.shared.document?.pdfDeck, pdfOutlinePages.indices.contains(row) {
             let page = pdfOutlinePages[row]
             let note = (pdf.notesByPage["\(page)"] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            let embedded = pdf.embeddedNotes(at: page)
             cell.configurePDF(title: outlineItems[row].title.isEmpty ? L10n.t("第 \(page + 1) 页", "Page \(page + 1)") : outlineItems[row].title,
-                              pageIndex: page, image: pdf.pageImage(at: page), hasNote: !note.isEmpty)
+                              pageIndex: page, image: pdf.pageImage(at: page), hasNote: !note.isEmpty || !embedded.isEmpty)
             return cell
         }
         let hasNote = lastSlideNotes.indices.contains(row) && lastSlideNotes[row]

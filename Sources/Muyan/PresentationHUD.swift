@@ -32,6 +32,8 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
     var onOpenPDFSearch: (() -> Void)?
 
     private let notes = NSTextField()
+    private let embeddedNotesLabel = NSTextField(labelWithString: "")
+    private var embeddedNotesHeight: NSLayoutConstraint?
     private let nextView: PreviewWebView = {
         let v = PreviewWebView()
         v.probeTag = "hud-thumb"
@@ -252,6 +254,16 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         notes.placeholderString = L10n.t("本页无备注", "No notes on this slide")
         notes.delegate = self
         notes.translatesAutoresizingMaskIntoConstraints = false
+        embeddedNotesLabel.font = .systemFont(ofSize: 11.5)
+        embeddedNotesLabel.textColor = .secondaryLabelColor
+        embeddedNotesLabel.isSelectable = true
+        embeddedNotesLabel.usesSingleLineMode = false
+        embeddedNotesLabel.lineBreakMode = .byWordWrapping
+        embeddedNotesLabel.maximumNumberOfLines = 4
+        embeddedNotesLabel.cell?.wraps = true
+        embeddedNotesLabel.cell?.isScrollable = false
+        embeddedNotesLabel.translatesAutoresizingMaskIntoConstraints = false
+        embeddedNotesLabel.isHidden = true
 
         let nextTitle = NSTextField(labelWithString: L10n.t("下一页", "Next slide"))
         nextTitleLabel = nextTitle
@@ -289,7 +301,7 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         let buttons = NSStackView(views: [prev, next, buttonSpacer, end])
         buttons.orientation = .horizontal
 
-        let stack = NSStackView(views: [headerRow, statusRow, toolRow, inkBar!, notes, nextTitle, nextBox, buttons])
+        let stack = NSStackView(views: [headerRow, statusRow, toolRow, inkBar!, notes, embeddedNotesLabel, nextTitle, nextBox, buttons])
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = 8
@@ -307,6 +319,7 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
             inkBar!.widthAnchor.constraint(equalTo: stack.widthAnchor),
             notes.widthAnchor.constraint(equalTo: stack.widthAnchor),
             notes.heightAnchor.constraint(equalToConstant: 150),
+            embeddedNotesLabel.widthAnchor.constraint(equalTo: stack.widthAnchor),
             nextBox.widthAnchor.constraint(equalTo: stack.widthAnchor),
             nextBox.heightAnchor.constraint(equalTo: nextBox.widthAnchor, multiplier: 9.0 / 16.0),
             nextView.leadingAnchor.constraint(equalTo: nextBox.leadingAnchor),
@@ -316,6 +329,9 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
             buttons.widthAnchor.constraint(equalTo: stack.widthAnchor),
 
         ])
+        let embHeight = embeddedNotesLabel.heightAnchor.constraint(equalToConstant: 0)
+        embHeight.isActive = true
+        embeddedNotesHeight = embHeight
         // Panel hugs its content; no dead space at the bottom.
         heightAnchor.constraint(equalTo: stack.heightAnchor, constant: 24).isActive = true
     }
@@ -402,9 +418,15 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
     }
 
     var debugNotesEditable: Bool { notes.isEditable }
+    var debugEmbeddedNotes: String { embeddedNotesLabel.stringValue }
     var debugNotesString: String { notes.stringValue }
     var debugPageJumpVisible: Bool { !(pageJumpButton?.isHidden ?? true) }
     var currentNotesText: String { notes.stringValue }
+    var currentEmbeddedNotesText: String {
+        let prefix = L10n.t("PDF 注释：", "PDF note: ")
+        let raw = embeddedNotesLabel.stringValue
+        return raw.hasPrefix(prefix) ? String(raw.dropFirst(prefix.count)) : raw
+    }
     var timerElapsedSeconds: Int { elapsedSeconds }
     var timerIsRunning: Bool { timerRunning }
     func toggleTimerPauseFromRemote() { toggleTimerPause() }
@@ -549,7 +571,7 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         }
     }
 
-    func update(deck: MarkdownDeck, index: Int, forceNotes: Bool) {
+    func update(deck: MarkdownDeck, index: Int, forceNotes: Bool, embeddedNote: String = "") {
         self.index = index
         total = max(1, deck.slides.count)
         pageLabel.stringValue = "\(min(index + 1, total))/\(total)"
@@ -560,6 +582,10 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
             let attributes: [NSAttributedString.Key: Any] = [:]
             _ = attributes
             notes.stringValue = text
+            let trimmedEmbedded = embeddedNote.trimmingCharacters(in: .whitespacesAndNewlines)
+            embeddedNotesLabel.stringValue = trimmedEmbedded.isEmpty ? "" : L10n.t("PDF 注释：", "PDF note: ") + trimmedEmbedded
+            embeddedNotesLabel.isHidden = trimmedEmbedded.isEmpty
+            embeddedNotesHeight?.constant = trimmedEmbedded.isEmpty ? 0 : 64
         }
         let target = min(index + 1, total - 1)
         if deckLoaded {

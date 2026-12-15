@@ -41,6 +41,14 @@ enum RevealJSBridge {
           .reveal .slides section:has(.pdf-slide) { padding: 0 !important; top: 0 !important; height: 100% !important; }
           .pdf-slide { position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: #000; }
           .pdf-slide img { width: 100%; height: 100%; object-fit: contain; display: block; }
+          #muyan-pdf-links, #muyan-pdf-highlights { position: fixed; inset: 0; pointer-events: none; }
+          #muyan-pdf-links { z-index: 99995; }
+          #muyan-pdf-highlights { z-index: 99994; }
+          .muyan-pdf-link { position: fixed; pointer-events: auto; cursor: pointer; border-radius: 4px; }
+          .muyan-pdf-link:hover { background: rgba(10,132,255,.18); }
+          html.muyan-ink-on .muyan-pdf-link { pointer-events: none; }
+          .muyan-pdf-hl { position: fixed; background: rgba(255,214,10,.38); border-radius: 2px; pointer-events: none; }
+          .muyan-pdf-hl.current { background: rgba(255,149,0,.58); box-shadow: 0 0 0 1px rgba(255,149,0,.9); }
           #muyan-whiteboard { position: fixed; inset: 0; background: #fff; z-index: 99996; display: none; pointer-events: none; }
           html.muyan-whitecanvas #muyan-whiteboard { display: block; }
           #muyan-ink { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 99997; display: block; pointer-events: none; }
@@ -59,6 +67,8 @@ enum RevealJSBridge {
         <div class="reveal" id="deck">
           <div class="slides" id="slides"></div>
         </div>
+        <div id="muyan-pdf-links"></div>
+        <div id="muyan-pdf-highlights"></div>
         <div id="muyan-whiteboard"></div>
         <canvas id="muyan-ink"></canvas>
         <canvas id="muyan-laser-trail"></canvas>
@@ -71,6 +81,9 @@ enum RevealJSBridge {
         <script src="plugin/search/search.js"></script>
         <script src="mermaid/mermaid.min.js"></script>
         <script>
+        window.addEventListener('resize', function () {
+          if (window.Muyan && window.Muyan.layoutPDFOverlays) window.Muyan.layoutPDFOverlays();
+        });
         document.addEventListener('click', function (ev) {
           // Ink / annotation mode: clicks draw instead of navigating.
           if (window.Muyan && window.Muyan.inkMode) return;
@@ -218,6 +231,62 @@ enum RevealJSBridge {
           inkBySlide: {},
           inkRedoBySlide: {},
           whiteCanvas: false,
+          searchHighlights: [],
+          layoutPDFOverlays() {
+            const rootLinks = document.getElementById('muyan-pdf-links');
+            const rootHl = document.getElementById('muyan-pdf-highlights');
+            if (!rootLinks || !rootHl) return;
+            rootLinks.innerHTML = '';
+            rootHl.innerHTML = '';
+            const slide = document.querySelector('section.present .pdf-slide');
+            if (!slide) return;
+            const img = slide.querySelector('img');
+            if (img && (!img.complete || !img.naturalWidth)) {
+              if (!img._muyanOverlayBound) {
+                img._muyanOverlayBound = true;
+                img.addEventListener('load', () => { if (window.Muyan) window.Muyan.layoutPDFOverlays(); }, { once: true });
+              }
+              return;
+            }
+            const fr = this.inkFrame();
+            let links = [];
+            try { links = JSON.parse(slide.getAttribute('data-links') || '[]'); } catch (e) {}
+            for (const l of links) {
+              const a = document.createElement('a');
+              a.href = '#';
+              a.className = 'muyan-pdf-link';
+              a.style.left = (fr.x + l.x * fr.w) + 'px';
+              a.style.top = (fr.y + l.y * fr.h) + 'px';
+              a.style.width = (l.w * fr.w) + 'px';
+              a.style.height = (l.h * fr.h) + 'px';
+              a.addEventListener('click', (ev) => {
+                ev.preventDefault();
+                ev.stopPropagation();
+                if (window.Muyan.inkMode) return;
+                if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.pdfLink) {
+                  window.webkit.messageHandlers.pdfLink.postMessage({ kind: l.kind, target: String(l.target) });
+                }
+              });
+              rootLinks.appendChild(a);
+            }
+            for (const r of (this.searchHighlights || [])) {
+              const div = document.createElement('div');
+              div.className = 'muyan-pdf-hl' + (r.current ? ' current' : '');
+              div.style.left = (fr.x + r.x * fr.w) + 'px';
+              div.style.top = (fr.y + r.y * fr.h) + 'px';
+              div.style.width = (r.w * fr.w) + 'px';
+              div.style.height = (r.h * fr.h) + 'px';
+              rootHl.appendChild(div);
+            }
+          },
+          setSearchHighlights(rects) {
+            this.searchHighlights = Array.isArray(rects) ? rects : [];
+            this.layoutPDFOverlays();
+          },
+          clearSearchHighlights() {
+            this.searchHighlights = [];
+            this.layoutPDFOverlays();
+          },
           inkCurrent: null,
 
           flatToIndices(i) {
@@ -418,6 +487,7 @@ enum RevealJSBridge {
           },
           onSlideChangedInk() {
             this.redrawInk();
+            this.layoutPDFOverlays();
             if (!this.remoteNav && window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.inkRedraw) {
               window.webkit.messageHandlers.inkRedraw.postMessage({ slide: this.currentFlat(), strokes: this.inkList(), white: this.whiteCanvas });
             }
@@ -697,6 +767,7 @@ enum RevealJSBridge {
               try { Reveal.configure({ transition: this._restoreTransition || 'slide' }); } catch (e) {}
               requestAnimationFrame(() => {
                 deck.style.visibility = 'visible';
+                window.Muyan.layoutPDFOverlays();
                 if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.probe) {
                   window.webkit.messageHandlers.probe.postMessage({ ev: 'show', h: (Reveal.getIndices().h || 0) });
                 }

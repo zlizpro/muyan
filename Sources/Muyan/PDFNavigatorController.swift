@@ -126,7 +126,10 @@ final class PDFNavigatorController: NSObject, NSTableViewDataSource, NSTableView
         panel.makeFirstResponder(searchField)
     }
 
-    func hide() { panel.orderOut(nil) }
+    func hide() {
+        editor?.clearPDFSearchHighlights()
+        panel.orderOut(nil)
+    }
 
     func refresh() {
         let doc = AppModel.shared.document
@@ -165,6 +168,7 @@ final class PDFNavigatorController: NSObject, NSTableViewDataSource, NSTableView
     }
 
     @objc private func searchChanged() {
+        editor?.clearPDFSearchHighlights()
         let isReturn = NSApp.currentEvent?.type == .keyDown
             && (NSApp.currentEvent?.keyCode == 36 || NSApp.currentEvent?.keyCode == 76)
         query = searchField.stringValue
@@ -185,7 +189,7 @@ final class PDFNavigatorController: NSObject, NSTableViewDataSource, NSTableView
         guard hits.indices.contains(index) else { return }
         currentHitIndex = index
         refresh()
-        editor?.jumpPresentationToPage(hits[index].pageIndex)
+        editor?.jumpToPDFSearchHit(pageIndex: hits[index].pageIndex, range: hits[index].range)
     }
 
     func updateSelection(_ index: Int) {
@@ -220,7 +224,8 @@ final class PDFNavigatorController: NSObject, NSTableViewDataSource, NSTableView
             cell.configureResult(pageIndex: hit.pageIndex, snippet: hit.snippet, image: pdf?.pageImage(at: hit.pageIndex))
         } else {
             let note = (pdf?.notesByPage["\(row)"] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-            cell.configure(index: row, image: pdf?.pageImage(at: row), hasNote: !note.isEmpty)
+            let embedded = pdf?.embeddedNotes(at: row) ?? ""
+            cell.configure(index: row, image: pdf?.pageImage(at: row), hasNote: !note.isEmpty || !embedded.isEmpty)
         }
         return cell
     }
@@ -232,6 +237,7 @@ final class PDFNavigatorController: NSObject, NSTableViewDataSource, NSTableView
         if isSearching {
             jump(toHit: row)
         } else {
+            editor?.clearPDFSearchHighlights()
             editor?.jumpPresentationToPage(row)
         }
     }

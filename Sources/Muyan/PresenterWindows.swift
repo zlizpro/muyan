@@ -43,6 +43,7 @@ final class AudienceWindowController: NSWindowController, NSWindowDelegate {
             AppModel.shared.audienceNav(action)
         }
         web.onClickAdvance = { AppModel.shared.advancePresentation() }
+        web.onPDFLink = { kind, target in AppModel.shared.handlePDFLink(kind: kind, target: target) }
         if let doc = AppModel.shared.document {
             web.push(deck: doc.deck)
         }
@@ -67,6 +68,8 @@ final class AudienceWindowController: NSWindowController, NSWindowDelegate {
     func drawInk(x0: Double, y0: Double, x1: Double, y1: Double, color: String, width: Double, brush: String) { web.drawInk(x0: x0, y0: y0, x1: x1, y1: y1, color: color, width: width, brush: brush) }
     func setInkStrokes(_ json: String, slide: Int, white: Bool = false) { web.setInkStrokes(json, slide: slide, white: white) }
     func applyInkMap(_ json: String) { web.setInkMap(json) }
+    func setSearchHighlights(_ rects: [CGRect]) { web.setSearchHighlights(rects) }
+    func clearSearchHighlights() { web.clearSearchHighlights() }
 
     func debugEval(_ js: String, completion: @escaping (String) -> Void) {
         web.evaluateJavaScript(js) { result, _ in completion((result as? String) ?? "\(result ?? "nil")") }

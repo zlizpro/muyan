@@ -207,7 +207,7 @@ docs/                        ARCHITECTURE / CHANGELOG / PROGRESS / ROADMAP / PDF
 
 - 仅支持 macOS 14+、Apple Silicon（arm64）
 - ad-hoc 签名，未做 Apple 开发者公证（首次启动需右键打开）
-- PDF 演示当前不支持：PDF 内部链接/表单/内嵌视频/JS 动作、演讲时局部缩放平移、扫描件 OCR、PDF 内嵌 `/Text` 注释读取、搜索命中在页面上的高亮框（这些已纳入 P4–P7 计划）
+- PDF 演示当前不支持：表单/内嵌视频/JS 动作、演讲时局部缩放平移、扫描件 OCR（这些已纳入 P5–P7 计划）
 - PDF 仅支持无密码可打开的文档；加密/损坏 PDF 会提示无法打开
 - 白画布笔迹暂不写入「导出带批注 PDF」；仅导出幻灯片层笔迹
 - 手机遥控为局域网 HTTP + 4 位口令（无 TLS/设备配对记忆），仅用于可信局域网

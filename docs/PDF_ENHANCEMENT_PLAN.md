@@ -222,7 +222,7 @@
 
 > 估算按单人开发、含实现+自测+探针+构建验证。可并行度低，按依赖顺序推进。
 
-### P4 · v0.5「PDF 交互与检索」— 约 3–4 个工作日
+### P4 · v0.5「PDF 交互与检索」— 约 3–4 个工作日 ✅ 已完成（2026-12-15）
 目标：让 PDF 像真正的交互文档一样可点、可搜、可读注释。
 
 | 任务 | 内容 | 依赖 |
@@ -233,6 +233,12 @@
 | P4-4 | 搜索命中范围 `ranges` + PDFSelection 矩形归一化 + 预览/观众高亮层 + 当前命中橙色 | — |
 | P4-5 | 探针 `SD_SMOKE_PDFLINKS` / `PDFNOTEEMBED` / `PDFHIGHLIGHT` + 回归 18 单测 + 构建安装 | P4-1…4 |
 | **验收节点** | 链接测试 PDF 内外链可用；内嵌备注只读显示；搜索高亮双窗同步；源 PDF 字节不变 | |
+
+### P4 完成记录
+- **P4-1/2 链接**：`PDFDeck` 解析 `PDFAnnotation`（`PDFActionGoTo` / `PDFActionGoTo.destination.page` / `PDFAnnotationLink.destination` / `PDFActionURL` / `annotation.url`），归一化为页面矩形并写入 `.pdf-slide` 的 `data-links`；模板固定覆盖层 `#muyan-pdf-links` 按页面内容矩形定位透明链接热区，点击通过 `pdfLink` message 回传；内链走 `jumpToSlide`/`jumpPresentationToPage`，外链 `NSWorkspace.open`；观众窗与主预览都支持点击
+- **P4-3 内嵌 `/Text` 注释**：`PDFDeck.embeddedNotes(at:)` 读取 PDF 文本注释；HUD 备注框下方新增只读「PDF 注释：…」区域；侧边栏/导航面板备注圆点同时考虑旁车备注与内嵌注释；手机遥控 `notes` 拼接 `[PDF] ...`
+- **P4-4 搜索高亮**：`SearchHit` 携带 `range`；`highlightRects(forPage:range:)` 用 `PDFSelection.selectionsByLine()` 归一化矩形；模板 `#muyan-pdf-highlights` 用页面内容矩形定位（黄色半透明，当前命中橙色）；`jumpToPDFSearchHit` 跳页后双窗广播高亮；翻页/清空搜索/结束时清除
+- **验证**：SD_SMOKE_P4：内嵌注释 `内嵌注释内容 P4`；搜索 2 命中 ranges `{0,3}`；HUD `PDF 注释：内嵌注释内容 P4`；高亮 preview/audience 各 1 个（宽度按各自页面渲染比例）；清空后 0。SD_SMOKE_P4LINK（原生 PDF GoTo 链接）：2 个链接，点击内链后 Reveal h=2。单测 18/18
 
 ### P5 · v0.55「画面交互与导出增强」— 约 4–6 个工作日
 目标：可缩放/平移，白画布也可导出。

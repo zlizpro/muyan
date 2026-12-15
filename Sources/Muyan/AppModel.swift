@@ -855,6 +855,10 @@ final class AppModel {
 
     func remoteStateJSON() -> String {
         let total = max(1, editorWindow?.presentationTotal ?? document?.deck.slides.count ?? 0)
+        let sideNote = editorWindow?.currentHUDNotes ?? ""
+        let embNote = editorWindow?.currentHUDEmbeddedNotes ?? ""
+        let combinedNotes = [sideNote, embNote.isEmpty ? "" : "[PDF] " + embNote]
+            .filter { !$0.isEmpty }.joined(separator: "\n")
         let payload: [String: Any] = [
             "presenting": isPresenting,
             "slide": min(lastPresentedIndex + 1, total),
@@ -862,7 +866,7 @@ final class AppModel {
             "black": isBlackedOut,
             "white": isWhitedOut,
             "whiteCanvas": isWhiteCanvasOn,
-            "notes": editorWindow?.currentHUDNotes ?? "",
+            "notes": combinedNotes,
             "elapsed": editorWindow?.currentTimerElapsed ?? 0,
             "timerRunning": editorWindow?.currentTimerRunning ?? false,
         ]
@@ -1125,6 +1129,25 @@ final class AppModel {
                 try? json.write(to: url, atomically: true, encoding: .utf8)
             }
         }
+    }
+
+    func handlePDFLink(kind: String, target: String) {
+        if kind == "page", let idx = Int(target), idx >= 0 {
+            if isPresenting { editorWindow?.jumpPresentationToPage(idx) }
+            else { editorWindow?.jumpToSlide(idx) }
+        } else if kind == "url", let url = URL(string: target) {
+            NSWorkspace.shared.open(url)
+        }
+    }
+
+    func broadcastSearchHighlights(_ rects: [CGRect]) {
+        editorWindow?.setSearchHighlights(rects)
+        audienceWindow?.setSearchHighlights(rects)
+    }
+
+    func clearPDFSearchHighlights() {
+        editorWindow?.clearSearchHighlights()
+        audienceWindow?.clearSearchHighlights()
     }
 
     func togglePDFThumbnails() {

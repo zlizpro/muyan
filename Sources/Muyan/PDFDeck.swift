@@ -15,6 +15,16 @@ final class PDFDeck {
     struct SearchHit: Equatable {
         let pageIndex: Int
         let snippet: String
+        let range: NSRange
+    }
+
+    struct LinkInfo {
+        let x: Double
+        let y: Double
+        let w: Double
+        let h: Double
+        let kind: String   // "page" | "url"
+        let target: String
     }
 
     let url: URL
@@ -29,6 +39,7 @@ final class PDFDeck {
     private let pdfDocument: PDFDocument
     private var thumbnailCache: [Int: NSImage] = [:]
     private var pageTexts: [String]?
+    private var embeddedNotesCache: [Int: String] = [:]
 
     /// Lazily renders a small navigator thumbnail (long edge 360px); avoids
     /// touching every page up front for very long PDFs.
@@ -102,7 +113,20 @@ final class PDFDeck {
             ]
             let src = (comps.string ?? "").replacingOccurrences(of: "&", with: "&amp;")
             let alt = "PDF page \(index + 1)"
-            pages.append("<div class=\"pdf-slide\"><img data-src=\"\(src)\" alt=\"\(alt)\"></div>")
+            let links = PDFDeck.links(forPage: page, pageIndex: index, pdf: pdf)
+            var linkAttr = ""
+            if !links.isEmpty,
+               let data = try? JSONSerialization.data(withJSONObject: links.map { d -> [String: Any] in
+                   ["x": d.x, "y": d.y, "w": d.w, "h": d.h, "kind": d.kind, "target": d.target]
+               }),
+               let json = String(data: data, encoding: .utf8) {
+                let escaped = json.replacingOccurrences(of: "&", with: "&amp;")
+                    .replacingOccurrences(of: "\"", with: "&quot;")
+                    .replacingOccurrences(of: "<", with: "&lt;")
+                    .replacingOccurrences(of: ">", with: "&gt;")
+                linkAttr = " data-links=\"\(escaped)\""
+            }
+            pages.append("<div class=\"pdf-slide\"\(linkAttr)><img data-src=\"\(src)\" alt=\"\(alt)\"></div>")
         }
         self.pageHTML = pages
         self.pdfDocument = pdf
@@ -134,7 +158,7 @@ final class PDFDeck {
                 var snippet = ns.substring(with: NSRange(location: start, length: end - start))
                 snippet = snippet.replacingOccurrences(of: "\n", with: " ")
                     .trimmingCharacters(in: .whitespacesAndNewlines)
-                hits.append(SearchHit(pageIndex: pageIndex, snippet: snippet))
+                hits.append(SearchHit(pageIndex: pageIndex, snippet: snippet, range: r))
                 if hits.count >= limit { return hits }
                 let next = r.location + r.length
                 if next >= ns.length { break }
@@ -142,6 +166,73 @@ final class PDFDeck {
             }
         }
         return hits
+    }
+
+    /// Embedded `/Text` sticky-note annotations on a page (read-only).
+    func embeddedNotes(at pageIndex: Int) -> String {
+        if let cached = embeddedNotesCache[pageIndex] { return cached }
+        guard let page = pdfDocument.page(at: pageIndex) else { return "" }
+        var parts: [String] = []
+        for note in page.annotations {
+            let type = (note.type ?? "").lowercased()
+            guard type == "text" else { continue }
+            let text = (note.contents ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            if !text.isEmpty { parts.append(text) }
+        }
+        let joined = parts.joined(separator: "\n\n")
+        embeddedNotesCache[pageIndex] = joined
+        return joined
+    }
+
+    /// Parse link annotations into normalized page rectangles (top-left origin).
+    private static func links(forPage page: PDFPage, pageIndex: Int, pdf: PDFDocument) -> [LinkInfo] {
+        let box = page.bounds(for: .mediaBox)
+        guard box.width > 0, box.height > 0 else { return [] }
+        var out: [LinkInfo] = []
+        for ann in page.annotations {
+            var kind = ""
+            var target = ""
+            if let goto = ann.action as? PDFActionGoTo, let destPage = goto.destination.page {
+                let idx = pdf.index(for: destPage)
+                if idx != NSNotFound { kind = "page"; target = String(idx) }
+            } else if let linkAnn = ann as? PDFAnnotationLink, let destPage = linkAnn.destination?.page {
+                let idx = pdf.index(for: destPage)
+                if idx != NSNotFound { kind = "page"; target = String(idx) }
+            } else if let urlAction = ann.action as? PDFActionURL, let url = urlAction.url {
+                kind = "url"; target = url.absoluteString
+            } else if let url = ann.url {
+                kind = "url"; target = url.absoluteString
+            }
+            guard !kind.isEmpty else { continue }
+            let b = ann.bounds
+            let x = Double((b.minX - box.minX) / box.width)
+            let w = Double(b.width / box.width)
+            let y = Double(1 - (b.maxY - box.minY) / box.height)
+            let h = Double(b.height / box.height)
+            guard w > 0.001, h > 0.001, x > -0.05, x < 1.05, y > -0.05, y < 1.05 else { continue }
+            out.append(LinkInfo(x: max(0, x), y: max(0, y), w: min(1, w), h: min(1, h), kind: kind, target: target))
+        }
+        // Internal page links first so keyboard/mouse targeting is deterministic.
+        return out.filter { $0.kind == "page" } + out.filter { $0.kind != "page" }
+    }
+
+    /// Convert a search hit's text range to normalized highlight rectangles.
+    func highlightRects(forPage pageIndex: Int, range: NSRange) -> [CGRect] {
+        guard let page = pdfDocument.page(at: pageIndex),
+              let selection = page.selection(for: range) else { return [] }
+        let box = page.bounds(for: .mediaBox)
+        guard box.width > 0, box.height > 0 else { return [] }
+        var out: [CGRect] = []
+        for line in selection.selectionsByLine() {
+            let b = line.bounds(for: page)
+            guard b.width > 0, b.height > 0 else { continue }
+            let x = (b.minX - box.minX) / box.width
+            let w = b.width / box.width
+            let y = 1 - ((b.maxY - box.minY) / box.height)
+            let h = b.height / box.height
+            out.append(CGRect(x: x, y: y, width: w, height: h))
+        }
+        return out
     }
 
     /// Flatten PDFKit bookmarks into ordered page targets.

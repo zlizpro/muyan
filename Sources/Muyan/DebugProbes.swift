@@ -3070,5 +3070,121 @@ extension AppDelegate {
             }
         }
 
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_P4"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let pdfURL = URL(fileURLWithPath: "/tmp/muyan_p4.pdf")
+            try? FileManager.default.removeItem(at: pdfURL)
+            let data = NSMutableData()
+            if let consumer = CGDataConsumer(data: data as CFMutableData) {
+                var box = CGRect(x: 0, y: 0, width: 612, height: 792)
+                if let ctx = CGContext(consumer: consumer, mediaBox: &box, nil) {
+                    let texts = ["关键词 第一页 Alpha", "关键词 第二页 Beta", "第三页 Gamma"]
+                    for t in texts {
+                        ctx.beginPDFPage(nil)
+                        NSGraphicsContext.saveGraphicsState()
+                        NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: false)
+                        NSString(string: t).draw(at: NSPoint(x: 60, y: 620), withAttributes: [
+                            .font: NSFont.systemFont(ofSize: 26), .foregroundColor: NSColor.black
+                        ])
+                        NSGraphicsContext.restoreGraphicsState()
+                        ctx.endPDFPage()
+                    }
+                    ctx.closePDF()
+                }
+            }
+            if let doc = PDFDocument(data: data as Data) {
+                if let p0 = doc.page(at: 0), let p2 = doc.page(at: 2) {
+                    let link = PDFAnnotation(bounds: CGRect(x: 50, y: 500, width: 220, height: 50), forType: .link, withProperties: nil)
+                    link.action = PDFActionGoTo(destination: PDFDestination(page: p2, at: .zero))
+                    p0.addAnnotation(link)
+                    let urlAnn = PDFAnnotation(bounds: CGRect(x: 50, y: 420, width: 220, height: 50), forType: .link, withProperties: nil)
+                    urlAnn.action = PDFActionURL(url: URL(string: "https://example.com")!)
+                    p0.addAnnotation(urlAnn)
+                    let note = PDFAnnotation(bounds: CGRect(x: 50, y: 340, width: 24, height: 24), forType: .text, withProperties: nil)
+                    note.contents = "内嵌注释内容 P4"
+                    p0.addAnnotation(note)
+                }
+                doc.write(to: pdfURL)
+            }
+
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath(pdfURL.path) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.2) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow, let doc = AppModel.shared.document, let pdf = doc.pdfDeck else { return }
+                    let html = doc.deck.slides[0].html
+                    print("P4_LINKS_HTML: hasData=\(html.contains("data-links")) hasPage=\(html.contains("&quot;page&quot;")) hasURL=\(html.contains("example.com"))")
+                    let emb = pdf.embeddedNotes(at: 0)
+                    print("P4_EMBED_NOTE: [\(emb)]")
+                    let hits = pdf.search("关键词")
+                    print("P4_HITS: n=\(hits.count) pages=\(hits.map { $0.pageIndex }) ranges=\(hits.map { NSStringFromRange($0.range) })")
+                    ed.debugEval("(function(){var l=document.querySelector('#muyan-pdf-links .muyan-pdf-link'); if(l){l.click(); return 'clicked';} return 'none';})()") { clickRes in
+                        print("P4_LINK_CLICK: \(clickRes ?? "nil")")
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                            MainActor.assumeIsolated {
+                                ed.debugEval("String(Reveal.getIndices().h)") { h in
+                                    print("P4_AFTER_LINK_H: \(h ?? "nil")")
+                                    AppModel.shared.startPresentation()
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
+                                        MainActor.assumeIsolated {
+                                            print("P4_HUD_EMBED: [\(ed.debugHUDEmbeddedNotes())]")
+                                            if let hit = hits.first {
+                                                ed.jumpToPDFSearchHit(pageIndex: hit.pageIndex, range: hit.range)
+                                            }
+                                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                                                MainActor.assumeIsolated {
+                                                    let js = "JSON.stringify({n:document.querySelectorAll('.muyan-pdf-hl').length, w:(document.querySelector('.muyan-pdf-hl')||{}).style ? document.querySelector('.muyan-pdf-hl').style.width : '', h:Reveal.getIndices().h})"
+                                                    ed.debugEval(js) { pe in
+                                                        AppModel.shared.audienceWindow?.debugEval(js) { pa in
+                                                            print("P4_HL: preview=\(pe ?? "nil") audience=\(pa ?? "nil")")
+                                                            ed.clearPDFSearchHighlights()
+                                                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                                                                MainActor.assumeIsolated {
+                                                                    ed.debugEval("String(document.querySelectorAll('.muyan-pdf-hl').length)") { cleared in
+                                                                        print("P4_HL_CLEAR: \(cleared ?? "nil")")
+                                                                        AppModel.shared.endPresentation()
+                                                                        exit(0)
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_P4LINK"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath("/tmp/muyan_p4_raw.pdf") } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.2) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    ed.debugEval("String(document.querySelectorAll('#muyan-pdf-links .muyan-pdf-link').length)") { n in
+                        print("P4LINK_COUNT: \(n ?? "nil")")
+                        ed.debugEval("(function(){var l=document.querySelector('#muyan-pdf-links .muyan-pdf-link'); if(l){l.click(); return 'clicked';} return 'none';})()") { c in
+                            print("P4LINK_CLICK: \(c ?? "nil")")
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
+                                MainActor.assumeIsolated {
+                                    ed.debugEval("String(Reveal.getIndices().h)") { h in
+                                        print("P4LINK_AFTER_H: \(h ?? "nil")")
+                                        exit(0)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
     }
 }

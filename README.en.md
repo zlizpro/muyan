@@ -207,7 +207,7 @@ Contributions of all kinds are welcome — bug reports, feature ideas, documenta
 
 - macOS 14+ / Apple Silicon (arm64) only
 - Ad-hoc signed, not notarized (first launch needs right-click → Open)
-- PDF decks currently do not support: internal PDF links/forms/embedded video/JS actions, in-presentation zoom & pan, OCR for scanned PDFs, embedded `/Text` sticky-note reading, search-highlight boxes over the page image (planned for P4–P7)
+- PDF decks currently do not support: forms/embedded video/JS actions, in-presentation zoom & pan, OCR for scanned PDFs (planned for P5–P7)
 - Encrypted PDFs are not supported; damaged/encrypted PDFs show an error
 - White-canvas strokes are not included in "Export Annotated PDF…" (slide-layer ink only)
 - Phone remote is LAN HTTP with a 4-digit code (no TLS / trusted-device memory); trusted networks only
