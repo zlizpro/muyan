@@ -172,6 +172,7 @@ final class AppModel {
     private var escMonitor: Any?
     private var presenterScreen: NSScreen?
     private var lastPresentedIndex = 0
+    private(set) var screenObserverInstalled = false
 
     /// One click: presenter window on this screen + fullscreen audience on
     /// another screen. Single-display machines get the presenter window only.
@@ -191,6 +192,9 @@ final class AppModel {
         }
         isPresenting = true
         onPresentationChange?(true)
+        NotificationCenter.default.addObserver(self, selector: #selector(screenParametersChanged),
+                                               name: NSApplication.didChangeScreenParametersNotification, object: nil)
+        screenObserverInstalled = true
 
         var screens = NSScreen.screens
         // Test hook: force the single-display path on a multi-monitor Mac.
@@ -261,8 +265,24 @@ final class AppModel {
             }
         }
         installEscMonitor()
-        NotificationCenter.default.addObserver(self, selector: #selector(screenParametersChanged),
-                                               name: NSApplication.didChangeScreenParametersNotification, object: nil)
+    }
+
+    /// Move the audience window to a specific physical display: external
+    /// displays get borderless fullscreen, the editor's own display gets the
+    /// local floating window.
+    func moveAudience(toDisplayID id: UInt32) {
+        guard let screen = DesktopSpaces.screen(forDisplayID: id) else { return }
+        let ac = ensureAudienceWindow()
+        let editorScreen = editorWindow?.window?.screen
+        let page = max(lastPresentedIndex, editorWindow?.presentationIndex ?? ac.currentPageIndex)
+        if screen !== editorScreen {
+            ac.present(on: screen)
+        } else {
+            ac.leavePresentationStyle()
+            ac.presentWindowed(on: screen)
+        }
+        ac.goTo(page)
+        editorWindow?.refreshHUDMoveButton()
     }
 
     /// Displays hot-plug: move the audience to an attached external screen
@@ -304,6 +324,7 @@ final class AppModel {
             escMonitor = nil
         }
         NotificationCenter.default.removeObserver(self, name: NSApplication.didChangeScreenParametersNotification, object: nil)
+        screenObserverInstalled = false
         audienceWindow?.leavePresentationStyle()
         audienceWindow?.close()
         presenterWindow?.applyFill(false, screen: nil)
@@ -385,6 +406,8 @@ final class AppModel {
 
     /// Nothing left on screen: quietly restore the editor (no extra closes).
     private func finishPresentation() {
+        NotificationCenter.default.removeObserver(self, name: NSApplication.didChangeScreenParametersNotification, object: nil)
+        screenObserverInstalled = false
         isPresenting = false
         onPresentationChange?(false)
         if let monitor = escMonitor {

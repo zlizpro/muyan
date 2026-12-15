@@ -15,6 +15,30 @@ enum DesktopSpaces {
         let isCurrent: Bool
     }
 
+    struct Display: Identifiable {
+        let id: UInt32
+        let label: String
+        let isCurrent: Bool
+        let isEditorScreen: Bool
+    }
+
+    static func displayID(of screen: NSScreen) -> UInt32 {
+        (screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value ?? 0
+    }
+
+    /// The physical displays currently attached, marking where the audience
+    /// window and the editor live.
+    static func displays(audienceScreen: NSScreen?, editorScreen: NSScreen?) -> [Display] {
+        NSScreen.screens.map { s in
+            Display(id: displayID(of: s), label: s.localizedName,
+                    isCurrent: s === audienceScreen, isEditorScreen: s === editorScreen)
+        }
+    }
+
+    static func screen(forDisplayID id: UInt32) -> NSScreen? {
+        NSScreen.screens.first(where: { displayID(of: $0) == id })
+    }
+
     private typealias MainConnectionIDFn = @convention(c) () -> UInt32
     private typealias CopyDisplaySpacesFn = @convention(c) (UInt32) -> Unmanaged<CFArray>?
     private typealias MoveWindowsFn = @convention(c) (UInt32, CFArray, UInt64) -> Void

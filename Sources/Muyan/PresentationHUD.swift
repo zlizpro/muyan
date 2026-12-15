@@ -13,7 +13,9 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
     var onEnd: (() -> Void)?
     var onNoteChanged: ((_ note: String) -> Void)?
     var spaceLister: (() -> [DesktopSpaces.Space])?
+    var displayLister: (() -> [DesktopSpaces.Display])?
     var onMoveAudienceToSpace: ((UInt64) -> Void)?
+    var onMoveAudienceToDisplay: ((UInt32) -> Void)?
 
     private let notes = NSTextField()
     private let nextView: PreviewWebView = {
@@ -51,11 +53,11 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         title.textColor = .secondaryLabelColor
         let titleSpacer = NSView()
         titleSpacer.setContentHuggingPriority(.init(1), for: .horizontal)
-        let moveBtn = NSButton(title: L10n.t("⇥ 桌面…", "⇥ Desktop…"), target: self, action: #selector(showMoveMenu(_:)))
+        let moveBtn = NSButton(title: L10n.t("⇥ 移动…", "⇥ Move…"), target: self, action: #selector(showMoveMenu(_:)))
         moveBtn.bezelStyle = .rounded
         moveBtn.controlSize = .small
         moveBtn.font = .systemFont(ofSize: 11, weight: .medium)
-        moveBtn.toolTip = L10n.t("选择把观众窗移到哪个桌面", "Choose which desktop the audience window moves to")
+        moveBtn.toolTip = L10n.t("把观众窗移到某块显示器或某个桌面", "Move the audience window to a display or desktop")
         moveSpaceButton = moveBtn
         let headerRow = NSStackView(views: [title, titleSpacer, moveBtn])
         headerRow.orientation = .horizontal
@@ -167,8 +169,27 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
     }
 
     @objc private func showMoveMenu(_ sender: NSButton) {
-        let menu = NSMenu(title: L10n.t("移到桌面", "Move to Desktop"))
+        let menu = NSMenu(title: L10n.t("移动观众窗到", "Move Audience Window to"))
+        let displays = displayLister?() ?? []
+        if displays.count > 0 {
+            let header = NSMenuItem(title: L10n.t("显示器", "Displays"), action: nil, keyEquivalent: "")
+            header.isEnabled = false
+            menu.addItem(header)
+            for d in displays {
+                var title = d.label
+                if d.isCurrent { title += L10n.t("（观众窗在此）", " (audience)") }
+                else if d.isEditorScreen { title += L10n.t("（主窗口）", " (presenter)") }
+                let item = NSMenuItem(title: title, action: #selector(displayChosen(_:)), keyEquivalent: "")
+                item.target = self
+                item.representedObject = NSNumber(value: d.id)
+                menu.addItem(item)
+            }
+            menu.addItem(.separator())
+        }
         let spaces = spaceLister?() ?? []
+        let spaceHeader = NSMenuItem(title: L10n.t("当前显示的桌面", "Desktops on This Display"), action: nil, keyEquivalent: "")
+        spaceHeader.isEnabled = false
+        if !spaces.isEmpty { menu.addItem(spaceHeader) }
         for space in spaces {
             let suffix = space.isCurrent ? L10n.t("（当前）", " (current)") : ""
             let item = NSMenuItem(title: space.label + suffix,
@@ -188,6 +209,11 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
     @objc private func spaceChosen(_ item: NSMenuItem) {
         guard let n = item.representedObject as? NSNumber else { return }
         onMoveAudienceToSpace?(n.uint64Value)
+    }
+
+    @objc private func displayChosen(_ item: NSMenuItem) {
+        guard let n = item.representedObject as? NSNumber else { return }
+        onMoveAudienceToDisplay?(n.uint32Value)
     }
 
     private func refreshColors() {

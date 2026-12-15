@@ -85,6 +85,66 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
 
+        if ProcessInfo.processInfo.environment["SD_SMOKE_SCREENPLUG"] == "1" {
+            UserDefaults.standard.set(true, forKey: "muyan.presentationIntegrated")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                MainActor.assumeIsolated { AppModel.shared.openPath(URL(fileURLWithPath: "sample/slides.md").path) }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
+                MainActor.assumeIsolated { AppModel.shared.startPresentation() }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
+                MainActor.assumeIsolated {
+                    let ac = AppModel.shared.audienceWindow
+                    print("PLUG_BEFORE: observer=\(AppModel.shared.screenObserverInstalled) \(ac?.debugFillState() ?? "-") screen=\(ac?.window?.screen?.localizedName ?? "-") frame=\(ac?.window?.frame ?? .zero)")
+                    NotificationCenter.default.post(name: NSApplication.didChangeScreenParametersNotification, object: nil)
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4.2) {
+                MainActor.assumeIsolated {
+                    let ac = AppModel.shared.audienceWindow
+                    let scr = ac?.window?.screen
+                    print("PLUG_AFTER: \(ac?.debugFillState() ?? "-") screen=\(scr?.localizedName ?? "-") frame=\(ac?.window?.frame ?? .zero) screenFrame=\(scr?.frame ?? .zero) match=\(ac?.window?.frame == scr?.frame)")
+                    if let d = DesktopSpaces.displays(audienceScreen: nil, editorScreen: AppModel.shared.editorWindow?.window?.screen).first(where: { $0.isEditorScreen }) {
+                        AppModel.shared.moveAudience(toDisplayID: d.id)
+                    }
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5.4) {
+                MainActor.assumeIsolated {
+                    let ac = AppModel.shared.audienceWindow
+                    print("PLUG_BACK: \(ac?.debugFillState() ?? "-") screen=\(ac?.window?.screen?.localizedName ?? "-") frame=\(ac?.window?.frame ?? .zero)")
+                    fflush(stdout)
+                    exit(0)
+                }
+            }
+        }
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_DISPLAYS"] == "1" {
+            UserDefaults.standard.set(true, forKey: "muyan.presentationIntegrated")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                MainActor.assumeIsolated { AppModel.shared.openPath(URL(fileURLWithPath: "sample/slides.md").path) }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
+                MainActor.assumeIsolated { AppModel.shared.startPresentation() }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.2) {
+                MainActor.assumeIsolated {
+                    let ds = DesktopSpaces.displays(audienceScreen: AppModel.shared.audienceWindow?.window?.screen,
+                                                    editorScreen: AppModel.shared.editorWindow?.window?.screen)
+                    print("DISPLAYS: \(ds.map { "\($0.label)[id=\($0.id),aud=\($0.isCurrent),ed=\($0.isEditorScreen)]" }.joined(separator: " | ")) observer=\(AppModel.shared.screenObserverInstalled)")
+                    if let d = ds.first {
+                        AppModel.shared.moveAudience(toDisplayID: d.id)
+                        print("DISPLAYS_MOVE: \(AppModel.shared.audienceWindow?.debugFillState() ?? "-") audScreen=\(AppModel.shared.audienceWindow?.window?.screen?.localizedName ?? "-")")
+                    }
+                    let spaces = DesktopSpaces.list()
+                    print("DISPLAYS_SPACES: \(spaces.map { "\($0.label)" }.joined(separator: ","))")
+                    fflush(stdout)
+                    exit(0)
+                }
+            }
+        }
+
         if ProcessInfo.processInfo.environment["SD_SMOKE_AUDFILL"] == "1" {
             UserDefaults.standard.set(true, forKey: "muyan.presentationIntegrated")
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
@@ -1478,9 +1538,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         AppModel.shared.moveAudience(toSpaceID: n.uint64Value)
     }
 
+    @objc func moveAudienceToDisplay(_ item: NSMenuItem) {
+        guard let n = item.representedObject as? NSNumber else { return }
+        AppModel.shared.moveAudience(toDisplayID: n.uint32Value)
+    }
+
     private func fillAudienceSpaceMenu(_ menu: NSMenu) {
         menu.removeAllItems()
+        let displays = DesktopSpaces.displays(audienceScreen: AppModel.shared.audienceWindow?.window?.screen,
+                                              editorScreen: AppModel.shared.editorWindow?.window?.screen)
+        if !displays.isEmpty {
+            let header = NSMenuItem(title: L10n.t("显示器", "Displays"), action: nil, keyEquivalent: "")
+            header.isEnabled = false
+            menu.addItem(header)
+            for d in displays {
+                var title = d.label
+                if d.isCurrent { title += L10n.t("（观众窗在此）", " (audience)") }
+                else if d.isEditorScreen { title += L10n.t("（主窗口）", " (presenter)") }
+                let item = menu.addItem(withTitle: title, action: #selector(moveAudienceToDisplay(_:)), keyEquivalent: "")
+                item.target = self
+                item.representedObject = NSNumber(value: d.id)
+            }
+            menu.addItem(.separator())
+        }
         let spaces = DesktopSpaces.list()
+        if !spaces.isEmpty {
+            let header = NSMenuItem(title: L10n.t("当前显示的桌面", "Desktops on This Display"), action: nil, keyEquivalent: "")
+            header.isEnabled = false
+            menu.addItem(header)
+        }
         if spaces.isEmpty {
             let empty = menu.addItem(withTitle: L10n.t("（没有可用桌面）", "(No desktops)"), action: nil, keyEquivalent: "")
             empty.isEnabled = false

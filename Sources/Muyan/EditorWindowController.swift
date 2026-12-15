@@ -1045,7 +1045,12 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             }
             panel.onEnd = { AppModel.shared.endPresentation() }
             panel.spaceLister = { DesktopSpaces.list() }
+            panel.displayLister = {
+                DesktopSpaces.displays(audienceScreen: AppModel.shared.audienceWindow?.window?.screen,
+                                       editorScreen: AppModel.shared.editorWindow?.window?.screen)
+            }
             panel.onMoveAudienceToSpace = { id in AppModel.shared.moveAudience(toSpaceID: id) }
+            panel.onMoveAudienceToDisplay = { id in AppModel.shared.moveAudience(toDisplayID: id) }
             panel.onNoteChanged = { [weak self] note in
                 guard let self, let index = self.hud?.index else { return }
                 AppModel.shared.applyNote(slideIndex: index, note: note)
