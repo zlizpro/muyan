@@ -3409,5 +3409,41 @@ extension AppDelegate {
             DispatchQueue.main.asyncAfter(deadline: .now() + 20) { MainActor.assumeIsolated { print("REMOTEPAIR_TOKENS_AFTER: \(AppModel.shared.remoteTrustedTokens.count)"); exit(0) } }
         }
 
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_AUDIENCE_RESTORE"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath("/tmp/muyan_pdf_test.pdf") } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.6) { MainActor.assumeIsolated { AppModel.shared.startPresentation() } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.6) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    AppModel.shared.advancePresentation()
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                        MainActor.assumeIsolated {
+                            let aw = AppModel.shared.audienceWindow?.window
+                            print("AR_START: hudBtn=[\(ed.debugAudienceHUDTitle())] presenting=\(AppModel.shared.isPresenting) audVisible=\(aw?.isVisible ?? false) audPage=\(AppModel.shared.audienceWindow?.currentPageIndex ?? -1) title=\(aw?.title ?? "")")
+                            AppModel.shared.audienceWindow?.close()
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                                MainActor.assumeIsolated {
+                                    let aw2 = AppModel.shared.audienceWindow?.window
+                                    print("AR_CLOSED: presenting=\(AppModel.shared.isPresenting) audVisible=\(aw2?.isVisible ?? false) audPage=\(AppModel.shared.audienceWindow?.currentPageIndex ?? -1)")
+                                    ed.debugClickAudienceHUD()
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                                        MainActor.assumeIsolated {
+                                            let aw3 = AppModel.shared.audienceWindow?.window
+                                            let titled = aw3?.styleMask.contains(.titled) ?? false
+                                            print("AR_RESTORED: presenting=\(AppModel.shared.isPresenting) audVisible=\(aw3?.isVisible ?? false) audPage=\(AppModel.shared.audienceWindow?.currentPageIndex ?? -1) titled=\(titled) title=\(aw3?.title ?? "")")
+                                            AppModel.shared.endPresentation()
+                                            exit(0)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
     }
 }

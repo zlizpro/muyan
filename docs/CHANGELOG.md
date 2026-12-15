@@ -4,6 +4,13 @@
 
 ## 2026-12-15
 
+### v0.5.1 · 观众窗误关闭恢复
+- 演讲 HUD 顶部新增可见「观众窗」按钮（显示/隐藏）
+- 修复 toggleAudienceWindow：演讲期间重开观众窗时恢复当前页、黑/白屏、白画布、笔迹与文档；单屏恢复为 16:9 本窗，外接屏恢复为无边框全屏；关闭观众窗不结束演讲
+- 验证 SD_SMOKE_AUDIENCE_RESTORE：hudBtn=[观众窗] close 后 presenting=true visible=false → 点击按钮恢复 visible=true audPage=1 titled=true；单测 18/18
+
+## 2026-12-15
+
 ### P8 · 打磨与发布 v0.5.0
 - 版本号升级 0.5.0（build_app.sh / README 中英文 / PROGRESS）
 - 新增 docs/RELEASE_v0.5.0.md 发布说明（中英）

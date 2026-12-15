@@ -14,6 +14,7 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
     var onNoteChanged: ((_ note: String) -> Void)?
     var spaceLister: (() -> [DesktopSpaces.Space])?
     var displayLister: (() -> [DesktopSpaces.Display])?
+    var onToggleAudience: (() -> Void)?
     var onMoveAudienceToSpace: ((UInt64) -> Void)?
     var onMoveAudienceToDisplay: ((UInt32) -> Void)?
     var onBlackout: (() -> Void)?
@@ -41,6 +42,7 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
     }()
     private var editSlideButton: NSButton?
     private var moveSpaceButton: NSButton?
+    private var audienceButton: NSButton?
     private var titleLabel: NSTextField?
     private var nextTitleLabel: NSTextField?
     private var prevButton: NSButton?
@@ -142,7 +144,13 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         toolRow.orientation = .horizontal
         toolRow.distribution = .fillEqually
         toolRow.spacing = 6
-        let headerRow = NSStackView(views: [title, titleSpacer, moveBtn])
+        let audBtn = NSButton(title: L10n.t("观众窗", "Audience"), target: self, action: #selector(audienceTapped))
+        audBtn.bezelStyle = .rounded
+        audBtn.controlSize = .small
+        audBtn.font = .systemFont(ofSize: 11, weight: .medium)
+        audBtn.toolTip = L10n.t("开启 / 关闭观众窗（误关闭后可从这里恢复）", "Show / hide the audience window (restore if closed by accident)")
+        audienceButton = audBtn
+        let headerRow = NSStackView(views: [title, titleSpacer, audBtn, moveBtn])
         headerRow.orientation = .horizontal
 
         // Contextual brush bar: visible only while the ink tool is active.
@@ -487,6 +495,11 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
     func setMoveAvailable(_ available: Bool) {
         moveSpaceButton?.isHidden = !available
     }
+
+    @objc private func audienceTapped() { onToggleAudience?() }
+
+    var debugAudienceTitle: String { audienceButton?.title ?? "" }
+    func debugClickAudience() { audienceTapped() }
 
     @objc private func showMoveMenu(_ sender: NSButton) {
         let menu = NSMenu(title: L10n.t("移动观众窗到", "Move Audience Window to"))

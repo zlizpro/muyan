@@ -556,16 +556,40 @@ final class AppModel {
     }
 
     /// Toggle the projector window; Audience is click-through on purpose.
+    /// Closing it never ends the talk; reopening during a talk restores the
+    /// live page and visual state (single display -> local 16:9 window,
+    /// external display -> borderless fullscreen).
     func toggleAudienceWindow() {
         if audienceWindow?.window?.isVisible == true {
             audienceWindow?.close()
             return
         }
+        let ac = ensureAudienceWindow()
         let editorScreen = editorWindow?.window?.screen ?? NSScreen.main
-        let target = NSScreen.screens.first(where: { $0 !== editorScreen }) ?? NSScreen.main
-        if let target {
-            ensureAudienceWindow().present(on: target)
+        if isPresenting {
+            var screens = NSScreen.screens
+            if ProcessInfo.processInfo.environment["SD_FORCE_SINGLE"] == "1", let first = screens.first {
+                screens = [first]
+            }
+            if screens.count >= 2, let audienceScreen = screens.first(where: { $0 !== editorScreen }) {
+                ac.present(on: audienceScreen)
+            } else if let sameScreen = editorScreen ?? NSScreen.main {
+                ac.leavePresentationStyle()
+                ac.presentWindowed(on: sameScreen)
+            }
+            let page = max(lastPresentedIndex, editorWindow?.presentationIndex ?? ac.currentPageIndex)
+            ac.goTo(max(0, page))
+            ac.setBlackout(isBlackedOut)
+            ac.setWhiteout(isWhitedOut)
+            ac.setWhiteCanvas(isWhiteCanvasOn)
+            if !isLaserOn { ac.laserAt(0, 0, false) }
+            if let savedInk = loadSavedInkJSON() { ac.applyInkMap(savedInk) }
+            if let doc = document { ac.pushDeck(doc.deck) }
+        } else {
+            let target = NSScreen.screens.first(where: { $0 !== editorScreen }) ?? NSScreen.main
+            if let target { ac.present(on: target) }
         }
+        NSApp.activate(ignoringOtherApps: true)
     }
 
     private static func centeredFrame(for window: NSWindow, on screen: NSScreen) -> NSRect {

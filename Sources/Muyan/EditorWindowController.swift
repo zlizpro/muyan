@@ -1409,6 +1409,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
 
     func debugHUDNotesText() -> String { hud?.debugNotesString ?? "" }
     func debugHUDEmbeddedNotes() -> String { hud?.debugEmbeddedNotes ?? "" }
+    func debugAudienceHUDTitle() -> String { hud?.debugAudienceTitle ?? "" }
+    func debugClickAudienceHUD() { hud?.debugClickAudience() }
 
     func refreshPDFHUDForDebug() {
         guard let doc = AppModel.shared.document, let hud else { return }
@@ -2247,6 +2249,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             panel.onPrev = { [weak self] in self?.retreatPresentation() }
             panel.onNext = { [weak self] in self?.advancePresentation() }
             panel.onEnd = { AppModel.shared.endPresentation() }
+            panel.onToggleAudience = { AppModel.shared.toggleAudienceWindow() }
             panel.onBlackout = { AppModel.shared.toggleBlackout() }
             panel.onWhiteout = { AppModel.shared.toggleWhiteout() }
             panel.onToggleWhiteCanvas = { AppModel.shared.toggleWhiteCanvas() }
