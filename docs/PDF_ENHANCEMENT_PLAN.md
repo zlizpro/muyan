@@ -277,12 +277,12 @@
 - **P6-5**：`PDFSchemeHandler` NSCache 128MB/80 张、PDFDeck 缩略图/文本/OCR 懒加载保留；300 页压力基准（`docs/PERF.md`）作为后续可选测量项，未在本轮跑完
 - **验证（SD_SMOKE_PDFOCR）**：扫描图片 PDF（page.string 为空）→ 后台 OCR 完成：`OCR_TEXT [SCANNED KEYWORD OCR TEST]`，`search("SCANNED") hits=1 isOCR=true page=0`，旁车 `muyan-ocr.json` 存在且 `loaded=1`，进度清空；**SD_SMOKE_PDFLAZY**：4 页 PDF 初始 `img src 分布=1100`（仅当前页±1有 src），`jumpToSlide(3)` 后 `0011`；单测 18/18
 
-### P7 · v0.65「远程配对与安全」— 约 3–4 个工作日
+### P7 · v0.65「远程配对与安全」— 约 3–4 个工作日 ✅ 已完成（2026-12-15）
 目标：手机遥控从一次性口令升级为可信设备。
 
 | 任务 | 内容 | 依赖 |
 |---|---|---|
-| P7-1 | 6 位配对码 + token 颁发/校验 + localStorage + Keychain 存储 | — |
+| P7-1 | 6 位配对码 + token 颁发/校验 + localStorage + UserDefaults 存储（ad-hoc 重建不触发 Keychain 弹窗） | — |
 | P7-2 | 手机配对页 + 自动重连 + 设备列表（查看/移除）+ 服务端 401/403 策略 | P7-1 |
 | P7-3 | 双端状态/动作扩展（可选：计时目标、备注同步已有；Wi-Fi 断线提示/重连状态） | P7-1 |
 | P7-4 | 探针/脚本：curl 配对→token 访问→移除后 401；手机端手动验收 | P7-1…3 |

@@ -1,19 +1,23 @@
 import Foundation
 import Network
 
-/// Tiny LAN remote for presentations: serves a phone-friendly control page and
-/// JSON state on a local TCP port. Intended for trusted local networks only.
+/// Tiny LAN remote for presentations: serves a phone-friendly control page,
+/// pairing page, JSON state and an SSE state stream on a local TCP port.
+/// Phones pair once with a 6-digit code and keep a device token (localStorage).
 final class RemoteControlServer: @unchecked Sendable {
     private let queue = DispatchQueue(label: "dev.muyan.remote")
     private var listener: NWListener?
     private let port: UInt16
 
-    /// Returns current presentation state JSON (called from the server queue).
+    /// Current 6-digit pairing code shown on the Mac.
+    var pairingCode: String = ""
+    /// Tokens of paired phones.
+    var trustedTokens: Set<String> = []
+    /// Called when pairing adds a token (for Keychain persistence).
+    var onTokensChanged: (([String]) -> Void)?
+
     var stateProvider: (() -> String)?
-    /// Handles "/api/<action>" paths (next/prev/back/black/white/start/end/whitecanvas).
     var actionHandler: ((String) -> Void)?
-    /// Optional 4-digit access code required as ?k= on every request.
-    var accessCode: String = ""
 
     init(port: UInt16 = 8765) {
         self.port = port
@@ -54,49 +58,84 @@ final class RemoteControlServer: @unchecked Sendable {
                 return
             }
             let text = String(decoding: buf, as: UTF8.self)
-            let first = text.split(separator: "\r\n", maxSplits: 1).first.map(String.init) ?? ""
+            let head = text.components(separatedBy: "\r\n\r\n").first ?? text
+            let lines = head.components(separatedBy: "\r\n")
+            let first = lines.first ?? ""
             let parts = first.split(separator: " ")
-            let path = parts.count > 1 ? String(parts[1]) : "/"
-            self.respond(path: path, conn: conn)
+            let target = parts.count > 1 ? String(parts[1]) : "/"
+            let cookieHeader = lines.first(where: { $0.lowercased().hasPrefix("cookie:") }) ?? ""
+            self.respond(target: target, cookieHeader: cookieHeader, conn: conn)
         }
     }
 
-    private func respond(path: String, conn: NWConnection) {
-        let pieces = path.split(separator: "?", maxSplits: 1, omittingEmptySubsequences: false)
+    private func queryParams(_ query: String) -> [String: String] {
+        var out: [String: String] = [:]
+        for pair in query.split(separator: "&") {
+            let kv = pair.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
+            let key = String(kv.first ?? "").removingPercentEncoding ?? String(kv.first ?? "")
+            let val = kv.count > 1 ? (String(kv[1]).removingPercentEncoding ?? String(kv[1])) : ""
+            out[key] = val
+        }
+        return out
+    }
+
+    private func respond(target: String, cookieHeader: String, conn: NWConnection) {
+        let pieces = target.split(separator: "?", maxSplits: 1, omittingEmptySubsequences: false)
         let pathOnly = String(pieces.first ?? "/")
         let query = pieces.count > 1 ? String(pieces[1]) : ""
-        let token = query.split(separator: "&").map { String($0) }
-            .first(where: { $0.hasPrefix("k=") })?.dropFirst(2) ?? ""
-        if !accessCode.isEmpty && String(token) != accessCode {
-            if pathOnly.hasPrefix("/api/") {
-                send(status: "403 Forbidden", body: "{\"error\":\"forbidden\"}", contentType: "application/json", conn: conn)
-            } else {
-                send(status: "403 Forbidden", body: "<html><body style='font-family:-apple-system;padding:24px'><h2>遥控口令不正确</h2><p>请使用幕演弹窗里带 ?k= 口令的完整链接。</p></body></html>", contentType: "text/html; charset=utf-8", conn: conn)
-            }
+        let params = queryParams(query)
+
+        if pathOnly == "/" {
+            send(html: RemoteControlServer.page, conn: conn)
             return
         }
+
+        if pathOnly == "/api/pair" {
+            guard let code = params["code"], !pairingCode.isEmpty, code == pairingCode else {
+                send(status: "403 Forbidden", body: "{\"error\":\"invalid_code\"}", contentType: "application/json", conn: conn)
+                return
+            }
+            let token = UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased()
+            trustedTokens.insert(token)
+            onTokensChanged?(Array(trustedTokens))
+            send(status: "200 OK", body: "{\"token\":\"\(token)\"}", contentType: "application/json", conn: conn)
+            return
+        }
+
+        guard pathOnly.hasPrefix("/api/") else {
+            send(status: "404 Not Found", body: "{}", contentType: "application/json", conn: conn)
+            return
+        }
+
+        // Authorization: device token via ?t= (localStorage) or cookie.
+        var token = params["t"]
+        if token == nil || token?.isEmpty == true {
+            if let range = cookieHeader.range(of: "muyan_token=") {
+                let rest = cookieHeader[range.upperBound...]
+                token = String(rest.split(separator: ";").first ?? "")
+            }
+        }
+        let authorized = token.map { trustedTokens.contains($0) } ?? false
+        guard authorized else {
+            send(status: "401 Unauthorized", body: "{\"error\":\"unauthorized\"}", contentType: "application/json", conn: conn)
+            return
+        }
+
         if pathOnly == "/api/events" {
             streamEvents(conn: conn)
             return
         }
-        if pathOnly.hasPrefix("/api/") {
-            let action = String(pathOnly.dropFirst(5))
-            if action != "state" {
-                actionHandler?(action)
-            }
-            // Give main-thread actions a moment to take effect before reading state.
-            queue.asyncAfter(deadline: .now() + (action == "state" ? 0 : 0.08)) { [weak self] in
-                let json = self?.stateProvider?() ?? "{}"
-                self?.send(json: json, conn: conn)
-            }
-            return
+        let action = String(pathOnly.dropFirst(5))
+        if action != "state" {
+            actionHandler?(action)
         }
-        let html = RemoteControlServer.page.replacingOccurrences(of: "__TOKEN__", with: accessCode)
-        send(html: html, conn: conn)
+        queue.asyncAfter(deadline: .now() + (action == "state" ? 0 : 0.08)) { [weak self] in
+            let json = self?.stateProvider?() ?? "{}"
+            self?.send(status: "200 OK", body: json, contentType: "application/json", conn: conn)
+        }
     }
 
-    /// Server-Sent Events stream: pushes state every ~350ms so the phone page
-    /// updates without polling.
+    /// Server-Sent Events stream: pushes state every ~350ms.
     private func streamEvents(conn: NWConnection) {
         let header = "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-cache\r\nConnection: keep-alive\r\nAccess-Control-Allow-Origin: *\r\n\r\n"
         conn.send(content: Data(header.utf8), completion: .contentProcessed { [weak self] error in
@@ -121,12 +160,8 @@ final class RemoteControlServer: @unchecked Sendable {
         send(response: "HTTP/1.1 \(status)\r\nContent-Type: \(contentType)\r\nContent-Length: \(Data(body.utf8).count)\r\nConnection: close\r\n\r\n\(body)", conn: conn)
     }
 
-    private func send(json: String, conn: NWConnection) {
-        send(response: "HTTP/1.1 200 OK\r\nContent-Type: application/json; charset=utf-8\r\nAccess-Control-Allow-Origin: *\r\nContent-Length: \(Data(json.utf8).count)\r\nConnection: close\r\n\r\n\(json)", conn: conn)
-    }
-
     private func send(html: String, conn: NWConnection) {
-        send(response: "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: \(Data(html.utf8).count)\r\nConnection: close\r\n\r\n\(html)", conn: conn)
+        send(status: "200 OK", body: html, contentType: "text/html; charset=utf-8", conn: conn)
     }
 
     private func send(response: String, conn: NWConnection) {
@@ -142,44 +177,86 @@ final class RemoteControlServer: @unchecked Sendable {
     h1{font-size:19px;margin:0 0 8px;font-weight:600}
     #state{font-size:14px;color:#a1a1aa;margin-bottom:16px;min-height:20px}
     #notes{font-size:15px;line-height:1.45;white-space:pre-wrap;background:#1c1c1e;border-radius:12px;padding:12px;margin-bottom:14px;color:#e5e5ea;min-height:22px}
-    #timer{font-variant-numeric:tabular-nums}
     .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
     button{appearance:none;border:0;border-radius:14px;background:#2c2c2e;color:#fff;font-size:18px;font-weight:600;padding:20px 10px;min-height:76px;}
     button:active{background:#3a3a3c}
     .primary{background:#0a84ff}.danger{background:#ff453a}.wide{grid-column:1/-1}
+    #pairView{display:none;max-width:360px;margin:40px auto;text-align:center}
+    #pairView p{color:#a1a1aa;font-size:14px;line-height:1.5}
+    #code{font-size:32px;letter-spacing:8px;text-align:center;width:220px;padding:12px;border-radius:12px;border:1px solid #3a3a3c;background:#1c1c1e;color:#fff;margin:14px 0}
+    #pairErr{color:#ff453a;min-height:20px;margin-top:10px;font-size:14px}
     </style></head><body>
-    <h1>幕演 · 手机遥控</h1><div id="state">连接中…</div>
-    <div id="notes">本页无备注</div>
-    <div class="grid">
-      <button class="primary" onclick="act('prev')">◀ 上一页</button>
-      <button class="primary" onclick="act('next')">下一页 ▶</button>
-      <button onclick="act('back')">↩ 返回上页</button>
-      <button onclick="act('whitecanvas')">白画布</button>
-      <button onclick="act('timer')">⏯ 计时</button>
-      <button onclick="act('black')">黑屏 / 恢复</button>
-      <button onclick="act('white')">白屏 / 恢复</button>
-      <button class="wide danger" onclick="act('end')">结束演讲</button>
+    <div id="pairView">
+      <h1>配对幕演遥控</h1>
+      <p>在 Mac 的「手机遥控」弹窗中查看 6 位配对码并输入：</p>
+      <input id="code" inputmode="numeric" maxlength="6" placeholder="000000">
+      <button class="primary wide" onclick="pair()">配对并连接</button>
+      <div id="pairErr"></div>
+    </div>
+    <div id="ctrl" style="display:none">
+      <h1>幕演 · 手机遥控</h1><div id="state">连接中…</div>
+      <div id="notes">本页无备注</div>
+      <div class="grid">
+        <button class="primary" onclick="act('prev')">◀ 上一页</button>
+        <button class="primary" onclick="act('next')">下一页 ▶</button>
+        <button onclick="act('back')">↩ 返回上页</button>
+        <button onclick="act('whitecanvas')">白画布</button>
+        <button onclick="act('timer')">⏯ 计时</button>
+        <button onclick="act('black')">黑屏 / 恢复</button>
+        <button onclick="act('white')">白屏 / 恢复</button>
+        <button class="wide danger" onclick="act('end')">结束演讲</button>
+      </div>
     </div>
     <script>
-    const K='__TOKEN__';
-    function url(a){return '/api/'+a+'?k='+encodeURIComponent(K);}
-    function act(a){fetch(url(a)).then(r=>r.json()).then(show).catch(()=>{});}
+    var token = localStorage.getItem('muyan_token') || '';
+    var K = new URLSearchParams(location.search).get('k') || '';
+    var es = null;
+    function apiUrl(a){ return '/api/'+a+'?t='+encodeURIComponent(token); }
+    function showPair(){ document.getElementById('ctrl').style.display='none'; document.getElementById('pairView').style.display='block'; if(es){es.close(); es=null;} }
+    function showControl(){ document.getElementById('pairView').style.display='none'; document.getElementById('ctrl').style.display='block'; connect(); }
+    function pairWith(code){
+      return fetch('/api/pair?code='+encodeURIComponent(code)).then(function(r){
+        if(!r.ok) throw new Error('bad');
+        return r.json();
+      }).then(function(j){
+        token=j.token; localStorage.setItem('muyan_token', token); showControl();
+      });
+    }
+    function pair(){
+      document.getElementById('pairErr').textContent='';
+      pairWith(document.getElementById('code').value.trim()).catch(function(){
+        document.getElementById('pairErr').textContent='配对码不正确，请重试';
+      });
+    }
     function fmt(sec){sec=Math.max(0,sec|0);var m=Math.floor(sec/60);var s=sec%60;return (m<10?'0':'')+m+':'+(s<10?'0':'')+s;}
     function show(s){
-      var el=document.getElementById('state');
-      var nt=document.getElementById('notes');
+      var el=document.getElementById('state'); var nt=document.getElementById('notes');
       if(!s.presenting){el.textContent='当前未在演讲';nt.textContent='';return;}
-      el.innerHTML='第 '+(s.slide||0)+' / '+(s.total||0)+' 页 · <span id="timer">'+(s.timerRunning?'▶ ':'⏸ ')+fmt(s.elapsed||0)+'</span>'+
+      el.innerHTML='第 '+(s.slide||0)+' / '+(s.total||0)+' 页 · <span>'+(s.timerRunning?'▶ ':'⏸ ')+fmt(s.elapsed||0)+'</span>'+
         (s.black?' · 黑屏':(s.white?' · 白屏':''))+(s.whiteCanvas?' · 白画布':'');
       nt.textContent=(s.notes && s.notes.length)?s.notes:'本页无备注';
     }
-    function poll(){fetch(url('state')).then(r=>r.json()).then(show).catch(()=>{});}
-    try{
-      var es=new EventSource(url('events'));
-      es.onmessage=function(ev){try{show(JSON.parse(ev.data));}catch(e){}};
-      es.onerror=function(){};
-    }catch(e){}
-    poll();
+    function handleAuth(r){
+      if(r.status===401){ localStorage.removeItem('muyan_token'); token=''; showPair(); return null; }
+      return r.ok ? r.json() : null;
+    }
+    function act(a){ fetch(apiUrl(a)).then(handleAuth).then(function(s){if(s) show(s);}).catch(function(){}); }
+    function poll(){ fetch(apiUrl('state')).then(handleAuth).then(function(s){if(s) show(s);}).catch(function(){}); }
+    function connect(){
+      if(es){ es.close(); es=null; }
+      poll();
+      try {
+        es=new EventSource(apiUrl('events'));
+        es.onmessage=function(ev){ try{ show(JSON.parse(ev.data)); }catch(e){} };
+        es.onerror=function(){};
+      } catch(e){}
+    }
+    function init(){
+      if(!token && K){ pairWith(K).catch(function(){ showPair(); }); }
+      else if(token){ showControl(); }
+      else { showPair(); }
+    }
+    init();
     </script></body></html>
     """
 }

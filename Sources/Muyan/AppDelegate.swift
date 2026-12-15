@@ -150,6 +150,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let whiteCanvasItem = viewMenu.addItem(withTitle: L10n.t("白画布（演讲中按 ⌃⇧K）", "White Canvas (⌃⇧K while presenting)"), action: #selector(toggleWhiteCanvasAction), keyEquivalent: "")
         whiteCanvasItem.target = self
         let remoteItem = viewMenu.addItem(withTitle: L10n.t("手机遥控…（局域网）", "Phone Remote… (LAN)"), action: #selector(toggleRemoteAction(_:)), keyEquivalent: "")
+        let pairedItem = viewMenu.addItem(withTitle: L10n.t("已配对遥控设备…", "Paired Remote Devices…"), action: #selector(showPairedDevicesAction), keyEquivalent: "")
+        pairedItem.target = self
         remoteItem.target = self
         let crossfadeItem = viewMenu.addItem(withTitle: L10n.t("跨页淡入（0.4s）", "Crossfade Slides (0.4s)"), action: #selector(toggleCrossfadeAction(_:)), keyEquivalent: "")
         crossfadeItem.target = self
@@ -688,6 +690,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func pdfThumbnailsAction() { AppModel.shared.togglePDFThumbnails() }
 
     @objc func pdfSearchAction() { AppModel.shared.showPDFSearch() }
+
+    @objc func showPairedDevicesAction() { AppModel.shared.showPairedRemoteDevices() }
 
     @objc func rerunPDFOCRAction() { AppModel.shared.rerunPDFOCR() }
     @objc func openAudienceWindow() { AppModel.shared.ensureAudienceWindow().showWindow(nil) }

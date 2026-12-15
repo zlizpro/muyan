@@ -3367,5 +3367,47 @@ extension AppDelegate {
             }
         }
 
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_PAIRSTORE"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let orig = RemotePairingStore.loadTokens()
+            let t = "probe-\(UUID().uuidString.prefix(8))"
+            let added = RemotePairingStore.addToken(t, to: orig)
+            let loaded = RemotePairingStore.loadTokens()
+            let removed = RemotePairingStore.removeToken(t, from: loaded)
+            let final = RemotePairingStore.loadTokens()
+            print("PAIRSTORE: added=\(added.contains(t)) loaded=\(loaded.contains(t)) removed=\(!removed.contains(t)) final=\(!final.contains(t))")
+            RemotePairingStore.saveTokens(orig)
+            exit(0)
+        }
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_REMOTEPAIR"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+                MainActor.assumeIsolated {
+                    AppModel.shared.openPath("/tmp/muyan_pdf_test.pdf")
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
+                        MainActor.assumeIsolated {
+                            AppModel.shared.startPresentation()
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                                MainActor.assumeIsolated {
+                                    let ok = AppModel.shared.startRemoteControl(showAlert: false, port: 18765, accessCode: "123456")
+                                    print("REMOTEPAIR_READY: ok=\(ok) code=\(AppModel.shared.remoteAccessCode) tokens=\(AppModel.shared.remoteTrustedTokens.count)")
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 12) {
+                MainActor.assumeIsolated {
+                    let tokens = AppModel.shared.remoteTrustedTokens
+                    for t in tokens { AppModel.shared.removeRemoteTrustedToken(t) }
+                    print("REMOTEPAIR_REMOVED: n=\(tokens.count) left=\(AppModel.shared.remoteTrustedTokens.count)")
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 20) { MainActor.assumeIsolated { print("REMOTEPAIR_TOKENS_AFTER: \(AppModel.shared.remoteTrustedTokens.count)"); exit(0) } }
+        }
+
     }
 }

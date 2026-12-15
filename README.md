@@ -64,7 +64,9 @@
 - 窗口可自由移动桌面、切换全屏、退出/恢复
 
 ### 手机遥控（局域网）
-- 显示菜单 →「手机遥控…（局域网）」开启，弹窗显示局域网 URL、4 位口令与二维码（手机扫码直达）
+- 显示菜单 →「手机遥控…（局域网）」开启，弹窗显示局域网 URL、**6 位配对码**与二维码（扫码首次自动配对；也可以打开 `http://<局域网IP>:8765` 手动输入配对码）
+- 配对成功后手机会保存设备 token（localStorage），之后再次打开免输入；Mac 显示菜单 →「已配对遥控设备…」可查看并移除设备（移除后该设备需重新配对）
+- 待配对页面/错误配对码返回 401/403；接口仅接受已配对 token（`?t=`），旧 `?k=` 不再直接授权 API
 - 手机浏览器页面：上一页 / 下一页 / 返回上页 / 白画布 / 计时暂停继续 / 黑屏 / 白屏 / 结束演讲；实时显示页码、备注与计时
 - **实时推送**：`/api/events`（SSE，约 350ms 推送状态）；动作接口 `/api/next` `/prev` `/back` `/black` `/white` `/whitecanvas` `/timer` `/end` `/start`
 - 口令校验 `?k=`：无口令或口令错误返回 403；仅用于可信局域网
@@ -161,7 +163,8 @@ Sources/
     ├── PDFSchemeHandler.swift               muyan-pdf:// 按需渲染 + NSCache
     ├── PDFInkExporter.swift                 导出带批注 PDF（保留矢量 + 叠加笔迹）
     ├── PDFNavigatorController.swift         PDF 悬浮缩略图面板 + 全文搜索
-    ├── RemoteControlServer.swift            局域网 HTTP/SSE 手机遥控服务
+    ├── RemoteControlServer.swift            局域网 HTTP/SSE 手机遥控服务（配对/设备 token）
+  ├── RemotePairingStore.swift             已配对遥控设备 token 持久化
     ├── PointerSettingsWindowController.swift 自定义激光/指针外观编辑器
     ├── RevealCatalog.swift                  速查表目录（fragment/背景/Auto-Animate/代码行等）
     ├── RevealHelpWindow.swift               速查表窗口（⌘/）
@@ -210,5 +213,5 @@ docs/                        ARCHITECTURE / CHANGELOG / PROGRESS / ROADMAP / PDF
 - ad-hoc 签名，未做 Apple 开发者公证（首次启动需右键打开）
 - PDF 演示当前不支持：表单/内嵌视频/JS 动作（后续可选增强）
 - PDF 仅支持无密码可打开的文档；加密/损坏 PDF 会提示无法打开
-- 手机遥控为局域网 HTTP + 4 位口令（无 TLS/设备配对记忆），仅用于可信局域网
+- 手机遥控为局域网 HTTP（无 TLS），依靠 6 位配对码换设备 token（存 UserDefaults），仅用于可信局域网；移除设备即时失效
 - 不实现多设备 Multiplex；背景 iframe 需要联网

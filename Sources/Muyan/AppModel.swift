@@ -256,6 +256,7 @@ final class AppModel {
     private var pointerSettingsWindow: PointerSettingsWindowController?
     private var remotePort: UInt16 = 8765
     private(set) var remoteAccessCode = ""
+    private(set) var remoteTrustedTokens: [String] = []
     private(set) var isLaserOn = false
     private(set) var isInkOn = false
     private(set) var inkColor = "#ff3b30"
@@ -942,6 +943,12 @@ final class AppModel {
                     MainActor.assumeIsolated { self?.handleRemoteAction(action) }
                 }
             }
+            server.onTokensChanged = { [weak self] tokens in
+                RemotePairingStore.saveTokens(tokens)
+                DispatchQueue.main.async {
+                    MainActor.assumeIsolated { self?.remoteTrustedTokens = tokens }
+                }
+            }
             remoteServer = server
         }
         let code: String
@@ -950,10 +957,13 @@ final class AppModel {
         } else if !remoteAccessCode.isEmpty {
             code = remoteAccessCode
         } else {
-            code = String(format: "%04d", Int.random(in: 0...9999))
+            code = String(format: "%06d", Int.random(in: 0...999999))
         }
         remoteAccessCode = code
-        remoteServer?.accessCode = code
+        let tokens = RemotePairingStore.loadTokens()
+        remoteTrustedTokens = tokens
+        remoteServer?.pairingCode = code
+        remoteServer?.trustedTokens = Set(tokens)
         do {
             try remoteServer?.start()
             isRemoteControlOn = true
@@ -964,9 +974,10 @@ final class AppModel {
         if showAlert {
             let ip = lanIPv4() ?? "127.0.0.1"
             let url = "http://\(ip):\(port)/?k=\(code)"
+            let pairedCount = RemotePairingStore.loadTokens().count
             let a = NSAlert()
             a.messageText = L10n.t("手机遥控已开启", "Phone Remote On")
-            a.informativeText = L10n.t("在同一 Wi-Fi 下的手机浏览器打开（或扫描二维码）：\n\(url)\n\n口令：\(code) · 仅用于可信局域网。", "Open on a phone browser on the same Wi-Fi (or scan the QR code):\n\(url)\n\nCode: \(code) · Trusted local network only.")
+            a.informativeText = L10n.t("在同一 Wi-Fi 下的手机浏览器打开（或扫描二维码）：\n\(url)\n\n6 位配对码：\(code)（首次打开链接自动配对，或打开 http://\(ip):\(port) 手动输入）\n已配对设备：\(pairedCount) 台 · 仅用于可信局域网。", "Open on a phone browser on the same Wi-Fi (or scan the QR code):\n\(url)\n\n6-digit pairing code: \(code) (first open auto-pairs, or open http://\(ip):\(port) and enter it)\nPaired devices: \(pairedCount) · Trusted local network only.")
             if let qr = makeQRImage(from: url) {
                 let iv = NSImageView(image: qr)
                 iv.frame = NSRect(x: 0, y: 0, width: 150, height: 150)
@@ -980,6 +991,44 @@ final class AppModel {
             }
         }
         return true
+    }
+
+    func removeRemoteTrustedToken(_ token: String) {
+        let tokens = RemotePairingStore.removeToken(token, from: RemotePairingStore.loadTokens())
+        remoteTrustedTokens = tokens
+        remoteServer?.trustedTokens = Set(tokens)
+    }
+
+    func showPairedRemoteDevices() {
+        let tokens = RemotePairingStore.loadTokens()
+        remoteTrustedTokens = tokens
+        if tokens.isEmpty {
+            let a = NSAlert()
+            a.messageText = L10n.t("已配对遥控设备", "Paired Remote Devices")
+            a.informativeText = L10n.t("暂无已配对设备。开启手机遥控后，手机通过 6 位配对码连接。", "No paired devices yet. Start Phone Remote and pair a phone with the 6-digit code.")
+            a.runModal()
+            return
+        }
+        let popup = NSPopUpButton(frame: NSRect(x: 0, y: 4, width: 320, height: 28), pullsDown: false)
+        for t in tokens {
+            popup.addItem(withTitle: L10n.t("设备 …\(String(t.suffix(6)))", "Device …\(String(t.suffix(6)))"))
+            popup.lastItem?.representedObject = t
+        }
+        let acc = NSView(frame: NSRect(x: 0, y: 0, width: 320, height: 64))
+        let label = NSTextField(labelWithString: L10n.t("选择要移除的设备：", "Select a device to remove:"))
+        label.frame = NSRect(x: 0, y: 38, width: 320, height: 18)
+        acc.addSubview(label)
+        acc.addSubview(popup)
+        let a = NSAlert()
+        a.messageText = L10n.t("已配对遥控设备", "Paired Remote Devices")
+        a.informativeText = L10n.t("共 \(tokens.count) 台设备已配对。移除后该设备需要重新输入 6 位配对码。", "\(tokens.count) paired device(s). Removing a device forces it to pair again with the 6-digit code.")
+        a.accessoryView = acc
+        a.addButton(withTitle: L10n.t("移除所选", "Remove Selected"))
+        a.addButton(withTitle: L10n.t("关闭", "Close"))
+        if a.runModal() == .alertFirstButtonReturn,
+           let t = popup.selectedItem?.representedObject as? String {
+            removeRemoteTrustedToken(t)
+        }
     }
 
     func stopRemoteControl(showAlert: Bool = true) {

@@ -4,6 +4,14 @@
 
 ## 2026-12-15
 
+### P7 · 手机遥控可信设备配对
+- 6 位配对码 + `/api/pair` 颁发随机 token；API 只认已配对 token（无/错 401/403）；旧 `?k=` 不再直接授权
+- 手机端单页含配对视图 + 控制视图；localStorage 免再次输入；扫码首次自动配对；401 自动回到配对页；SSE 自动重连
+- `RemotePairingStore` 持久化可信 token（UserDefaults `muyan.remoteTokens`，避免 ad-hoc 重建 Keychain 弹窗）；显示菜单「已配对遥控设备…」查看/移除
+- 验证：SD_SMOKE_REMOTEPAIR curl 配对/401/403/SSE/移除失效 + SD_SMOKE_PAIRSTORE；单测 18/18
+
+## 2026-12-15
+
 ### P6 · 扫描件 OCR + 大 PDF 懒加载
 - 新增 PDFOCRService（Vision，zh-Hans/en-US），后台逐页识别无文本层页；<pdf>.muyan-ocr.json 缓存（mtime/size 校验）；PDFDeck.search 回退 OCR，SearchHit.isOCR；预览信息栏显示 OCR n/N；菜单「重新运行 PDF OCR」
 - PDF 页面图片改为 data-muyan-src，模板 Muyan.loadPDFPageImages 仅加载当前页 ±1 并释放远处页面的 src

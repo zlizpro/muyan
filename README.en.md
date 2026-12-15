@@ -69,7 +69,9 @@ A **local-first macOS presentation app** with a built-in Markdown editor, live R
 - **Directly operable**: left click / tap = next, right click = previous; arrow keys, Space, PageUp/PageDown, Home/End; all input is forwarded to the main presenter so editor, HUD and audience stay in sync
 
 ### Phone remote (LAN)
-- View menu → "Phone Remote… (LAN)": shows a LAN URL, a 4-digit access code and a QR code (scan to open directly)
+- View menu → "Phone Remote… (LAN)": shows a LAN URL, a **6-digit pairing code** and a QR code (first scan auto-pairs; or open `http://<LAN-IP>:8765` and type the code)
+- After pairing the phone keeps a device token in localStorage and reconnects without re-entering; View → "Paired Remote Devices…" lists and removes devices (removal revokes access immediately)
+- Unpaired requests / wrong codes get 401/403; APIs only accept paired tokens (`?t=`), the old `?k=` no longer authorizes APIs
 - Phone browser page: Previous / Next / Go Back / White Canvas / Timer pause-resume / Black / White / End Presentation; live page number, speaker notes and timer
 - **Live push**: `/api/events` (SSE, ~350ms state pushes); actions `/api/next` `/prev` `/back` `/black` `/white` `/whitecanvas` `/timer` `/end` `/start`
 - Access code `?k=` required; missing/wrong code returns 403; trusted local network only
