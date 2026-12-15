@@ -436,8 +436,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         preview.onInkClear = {
             AppModel.shared.presenterClearInk()
         }
-        preview.onInkRedraw = { json in
-            AppModel.shared.presenterInkRedraw(json: json)
+        preview.onInkRedraw = { slide, json in
+            AppModel.shared.presenterInkRedraw(slide: slide, json: json)
         }
         AppModel.shared.onPresentationChange = { [weak self] presenting in
             self?.updatePresentItem(presenting: presenting)

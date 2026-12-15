@@ -4,6 +4,15 @@
 
 ## 2026-12-15
 
+### 修复：画笔批注按页面隔离
+- 原因：批注笔迹存在全局 `inkStrokes`，画布又覆盖整个窗口，翻页后上一页笔迹仍残留
+- 修复：模板改为 `inkBySlide` 按扁平页索引 `s<flat>` 存储；`inkList()` 取当前页笔迹
+- 翻页 `Reveal slidechanged` → `Muyan.onSlideChangedInk()`：预览重绘当前页并发 `inkRedraw {slide, strokes}`；观众窗 `setInkStrokesForSlide(slide, strokes)` 按页保存并重绘
+- 撤销 `undoInk` 只撤当前页最后一笔，并带 slide 同步观众窗；清除批注清空全部页
+- 验证（SD_SMOKE_INKPERPAGE）：第 1 页画一笔 preview/audience alpha=255；翻到第 2 页双方 strokes=0 alpha=0；翻回第 1 页双方 strokes=1 alpha=255；撤销后双方 strokes=0 alpha=0
+
+## 2026-12-15
+
 ### 开源许可证
 - 新增根目录 `LICENSE`：MIT License（Copyright © 2026 zlizpro）
 - README 增加 License 区块并移除“未附自定义 LICENSE”说明；`docs/RELEASE_v0.4.0.md` 同步补充 License 说明

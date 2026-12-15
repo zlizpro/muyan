@@ -29,7 +29,7 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
     var onLaserMoved: ((_ x: Double, _ y: Double, _ on: Bool) -> Void)?
     var onInkSegment: ((_ x0: Double, _ y0: Double, _ x1: Double, _ y1: Double, _ color: String, _ width: Double) -> Void)?
     var onInkClear: (() -> Void)?
-    var onInkRedraw: ((_ strokesJSON: String) -> Void)?
+    var onInkRedraw: ((_ slide: Int, _ strokesJSON: String) -> Void)?
     var onNav: ((_ action: String) -> Void)?
 
     convenience init() {
@@ -163,9 +163,9 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
         evaluateJavaScript("window.Muyan && Muyan.setInkStyle('\(safeColor)', \(width))", completionHandler: nil)
     }
 
-    func setInkStrokes(_ json: String) {
+    func setInkStrokes(_ json: String, slide: Int) {
         guard pageReady else { return }
-        evaluateJavaScript("window.Muyan && Muyan.setInkStrokes(\(json))", completionHandler: nil)
+        evaluateJavaScript("window.Muyan && Muyan.setInkStrokesForSlide(\(slide), \(json))", completionHandler: nil)
     }
 
     func undoInk(broadcast: Bool = true) {
@@ -246,7 +246,8 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
             if let strokes = body["strokes"],
                let data = try? JSONSerialization.data(withJSONObject: strokes),
                let json = String(data: data, encoding: .utf8) {
-                onInkRedraw?(json)
+                let slide = (body["slide"] as? NSNumber)?.intValue ?? 0
+                onInkRedraw?(slide, json)
             }
         case "sourceclick":
             let line = (body["line"] as? NSNumber)?.intValue ?? 0

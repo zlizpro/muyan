@@ -1949,5 +1949,79 @@ extension AppDelegate {
             }
         }
 
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_INKPERPAGE"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let src = "# P1\n\n---\n\n# P2\n"
+            let tmp = "/tmp/muyan_inkperpage.md"
+            try? src.write(toFile: tmp, atomically: true, encoding: .utf8)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath(tmp) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { MainActor.assumeIsolated { AppModel.shared.startPresentation() } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    let drawJS = """
+                    (function(){
+                      Muyan.setInk(true); Muyan.setInkStyle('#ff3b30', 8);
+                      var c = document.getElementById('muyan-ink');
+                      var r = c.getBoundingClientRect();
+                      function ev(type, x, y) { c.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true,
+                        clientX: r.left + x * r.width, clientY: r.top + y * r.height })); }
+                      ev('mousedown', 0.2, 0.2); ev('mousemove', 0.3, 0.3); ev('mousemove', 0.4, 0.4); ev('mousemove', 0.5, 0.5); ev('mouseup', 0.5, 0.5);
+                      return JSON.stringify({strokes: Muyan.inkList().length, key: Muyan.inkKey()});
+                    })()
+                    """
+                    let stateJS = """
+                    (function(){
+                      var c = document.getElementById('muyan-ink');
+                      var d = c ? c.getContext('2d').getImageData(Math.floor(c.width*0.3), Math.floor(c.height*0.3), 1, 1).data : [0,0,0,0];
+                      return JSON.stringify({h: Reveal.getIndices().h, key: Muyan.inkKey(), strokes: Muyan.inkList().length, alpha: d[3]});
+                    })()
+                    """
+                    let audStateJS = "(function(){var c=document.getElementById('muyan-ink');var d=c.getContext('2d').getImageData(Math.floor(c.width*0.3),Math.floor(c.height*0.3),1,1).data;return JSON.stringify({h:Reveal.getIndices().h,strokes:(Muyan.inkBySlide[Muyan.inkKey()]||[]).length,alpha:d[3]});})()"
+                    @MainActor func snap(_ tag: String, _ then: @escaping () -> Void) {
+                        ed.debugEval(stateJS) { e in
+                            AppModel.shared.audienceWindow?.debugEval(audStateJS) { a in
+                                print("INKPER_\(tag): preview=\(e ?? "nil") audience=\(a ?? "nil")")
+                                then()
+                            }
+                        }
+                    }
+                    ed.debugEval(drawJS) { dr in
+                        print("INKPER_DRAW: \(dr ?? "nil")")
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                            MainActor.assumeIsolated {
+                                snap("AFTER_DRAW_S1") {
+                                    AppModel.shared.advancePresentation()
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                                        MainActor.assumeIsolated {
+                                            snap("ON_S2") {
+                                                AppModel.shared.audienceNav("prev")
+                                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                                                    MainActor.assumeIsolated {
+                                                        snap("BACK_S1") {
+                                                            AppModel.shared.undoInk()
+                                                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                                                                MainActor.assumeIsolated {
+                                                                    snap("UNDO_S1") {
+                                                                        AppModel.shared.endPresentation()
+                                                                        exit(0)
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
     }
 }

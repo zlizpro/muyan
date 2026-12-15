@@ -684,8 +684,8 @@ final class AppModel {
         audienceWindow?.clearInk()
     }
 
-    func presenterInkRedraw(json: String) {
-        audienceWindow?.setInkStrokes(json)
+    func presenterInkRedraw(slide: Int, json: String) {
+        audienceWindow?.setInkStrokes(json, slide: slide)
     }
 
     func undoInk() {
