@@ -4,6 +4,14 @@
 
 ## 2026-12-15
 
+### HUD 增加「⇥ 本桌面」按钮
+- 演讲控制面板标题栏右侧新增 `⇥ 本桌面` 按钮（仅单屏浮窗模式显示）：一键把观众窗移到当前桌面
+- 双屏/全屏无边框观众窗时该按钮自动隐藏
+- 坑：`NSWindow.StyleMask.borderless` 是空集合，`styleMask.contains(.borderless)` 恒为 true → 用 `contains(.titled)` 判断是否普通窗口
+- 验证：`moveHidden=false moveFrame=(227,-7,75,27) windowedAud=true`；点击路径 `SINGLEAUD_MOVED visible=true behavior=4`
+
+## 2026-12-15
+
 ### 观众窗归属单个桌面（Space）
 - 单屏观众浮窗不再 `canJoinAllSpaces`（以前会同时出现在每个桌面）：窗口只属于一个 Space，可在调度中心拖动，或切到目标桌面后用菜单 **显示 → 将观众窗移到当前桌面**
 - 观众窗恢复可见标题栏，方便拖动换桌面

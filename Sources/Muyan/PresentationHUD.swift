@@ -12,6 +12,7 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
     var onNext: (() -> Void)?
     var onEnd: (() -> Void)?
     var onNoteChanged: ((_ note: String) -> Void)?
+    var onMoveAudience: (() -> Void)?
 
     private let notes = NSTextField()
     private let nextView: PreviewWebView = {
@@ -20,6 +21,7 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         return v
     }()
     private var editSlideButton: NSButton?
+    private var moveSpaceButton: NSButton?
     private weak var nextBoxView: NSView?
     private let pageLabel = NSTextField(labelWithString: "1/1")
     private let timerLabel = NSTextField(labelWithString: "00:00")
@@ -48,7 +50,13 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         title.textColor = .secondaryLabelColor
         let titleSpacer = NSView()
         titleSpacer.setContentHuggingPriority(.init(1), for: .horizontal)
-        let headerRow = NSStackView(views: [title])
+        let moveBtn = NSButton(title: L10n.t("⇥ 本桌面", "⇥ This Desktop"), target: self, action: #selector(moveAudienceTapped))
+        moveBtn.bezelStyle = .rounded
+        moveBtn.controlSize = .small
+        moveBtn.font = .systemFont(ofSize: 11, weight: .medium)
+        moveBtn.toolTip = L10n.t("把观众窗移到当前桌面", "Move the audience window to this desktop")
+        moveSpaceButton = moveBtn
+        let headerRow = NSStackView(views: [title, titleSpacer, moveBtn])
         headerRow.orientation = .horizontal
 
         pageLabel.font = .monospacedDigitSystemFont(ofSize: 22, weight: .semibold)
@@ -150,6 +158,15 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
 
     /// Layer colors snapshot the current appearance when assigned — recompute
     /// them so the console follows day / night like the rest of the chrome.
+    var debugMoveHidden: Bool { moveSpaceButton?.isHidden ?? true }
+    var debugMoveFrame: NSRect { moveSpaceButton?.frame ?? .zero }
+
+    func setMoveAvailable(_ available: Bool) {
+        moveSpaceButton?.isHidden = !available
+    }
+
+    @objc private func moveAudienceTapped() { onMoveAudience?() }
+
     private func refreshColors() {
         effectiveAppearance.performAsCurrentDrawingAppearance {
             layer?.backgroundColor = NSColor.windowBackgroundColor.cgColor

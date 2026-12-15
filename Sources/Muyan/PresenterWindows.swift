@@ -45,6 +45,14 @@ final class AudienceWindowController: NSWindowController, NSWindowDelegate {
         }
     }
 
+    /// True while shown as a normal window (single-display mode).
+    var isWindowedDisplay: Bool {
+        guard let w = window else { return false }
+        // Note: .borderless is the empty option set, so "contains(.borderless)"
+        // is always true — test for the titled style instead.
+        return w.styleMask.contains(.titled)
+    }
+
     /// Single-display mode: show the audience view as a normal, movable,
     /// resizable window (not borderless fullscreen, which would bury the
     /// presenter's editor/HUD). Top-right corner, 16:9, clear of the HUD.

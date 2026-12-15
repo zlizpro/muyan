@@ -1044,6 +1044,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
                 self?.preview.evaluateJavaScript("Reveal.next()", completionHandler: nil)
             }
             panel.onEnd = { AppModel.shared.endPresentation() }
+            panel.onMoveAudience = { AppModel.shared.moveAudienceToCurrentSpace() }
             panel.onNoteChanged = { [weak self] note in
                 guard let self, let index = self.hud?.index else { return }
                 AppModel.shared.applyNote(slideIndex: index, note: note)
@@ -1169,8 +1170,11 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
 
     private func updateHUD(index: Int, forceNotes: Bool) {
         guard let doc = AppModel.shared.document else { return }
+        hud?.setMoveAvailable(AppModel.shared.audienceWindow?.isWindowedDisplay ?? false)
         hud?.update(deck: doc.deck, index: index, forceNotes: forceNotes)
     }
+
+    func debugMoveButton() -> String { "moveHidden=\(hud?.debugMoveHidden ?? true) moveFrame=\(hud?.debugMoveFrame ?? .zero) windowedAud=\(AppModel.shared.audienceWindow?.isWindowedDisplay ?? false) audMask=\(AppModel.shared.audienceWindow?.window.map { Int($0.styleMask.rawValue) } ?? -1)" }
 
     func debugHUDInfo() -> String {
         "hud=\(hud != nil && hud?.isHidden == false) splitX=\(Int(splitView.subviews.first?.frame.width ?? -1)) page=\(hud.map { "\($0.index + 1)" } ?? "-") mode=\(presentationMode) previewW=\(Int(preview.frame.width)) hudW=\(Int(hud?.frame.width ?? -1)) paneW=\(Int(previewPane?.frame.width ?? -1))"

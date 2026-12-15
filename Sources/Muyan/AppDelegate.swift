@@ -96,6 +96,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 MainActor.assumeIsolated {
                     let aw = AppModel.shared.audienceWindow?.window
                     print("SINGLEAUD: presenting=\(AppModel.shared.isPresenting) audVisible=\(aw?.isVisible ?? false) audKey=\(aw?.isKeyWindow ?? false) frame=\(aw?.frame ?? .zero) mask=\(aw?.styleMask.rawValue ?? 0) behavior=\(aw?.collectionBehavior.rawValue ?? 0) titleVis=\(aw?.titleVisibility.rawValue ?? -1) editorVisible=\(AppModel.shared.editorWindow?.window?.isVisible ?? false) hud=\(AppModel.shared.editorWindow?.debugHUDInfo() ?? "-")")
+                    print("SINGLEAUD_MOVEUI: \(AppModel.shared.editorWindow?.debugMoveButton() ?? "-")")
                     AppModel.shared.moveAudienceToCurrentSpace()
                     let aw2 = AppModel.shared.audienceWindow?.window
                     print("SINGLEAUD_MOVED: visible=\(aw2?.isVisible ?? false) behavior=\(aw2?.collectionBehavior.rawValue ?? 0)")
