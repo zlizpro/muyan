@@ -27,6 +27,7 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
     var onLaserMoved: ((_ x: Double, _ y: Double, _ on: Bool) -> Void)?
     var onInkSegment: ((_ x0: Double, _ y0: Double, _ x1: Double, _ y1: Double) -> Void)?
     var onInkClear: (() -> Void)?
+    var onInkRedraw: ((_ strokesJSON: String) -> Void)?
 
     convenience init() {
         let config = WKWebViewConfiguration()
@@ -43,6 +44,7 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
         controller.add(WeakScriptMessageHandler(self), name: "laser")
         controller.add(WeakScriptMessageHandler(self), name: "ink")
         controller.add(WeakScriptMessageHandler(self), name: "inkClear")
+        controller.add(WeakScriptMessageHandler(self), name: "inkRedraw")
     }
 
     override init(frame frameRect: NSRect, configuration wkWebViewConfiguration: WKWebViewConfiguration) {
@@ -130,6 +132,16 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
         evaluateJavaScript("window.Muyan && Muyan.drawInk(\(x0), \(y0), \(x1), \(y1), '#ff3b30', 4)", completionHandler: nil)
     }
 
+    func setInkStrokes(_ json: String) {
+        guard pageReady else { return }
+        evaluateJavaScript("window.Muyan && Muyan.setInkStrokes(\(json))", completionHandler: nil)
+    }
+
+    func undoInk(broadcast: Bool = true) {
+        guard pageReady else { return }
+        evaluateJavaScript("window.Muyan && Muyan.undoInk(\(broadcast ? "true" : "false"))", completionHandler: nil)
+    }
+
     private func applyEditPreview() {
         guard pageReady else { return }
         evaluateJavaScript("window.Muyan && Muyan.setEditingPreview(\(editPreview ? "true" : "false"))", completionHandler: nil)
@@ -193,6 +205,12 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
             onInkSegment?(x0, y0, x1, y1)
         case "inkClear":
             onInkClear?()
+        case "inkRedraw":
+            if let strokes = body["strokes"],
+               let data = try? JSONSerialization.data(withJSONObject: strokes),
+               let json = String(data: data, encoding: .utf8) {
+                onInkRedraw?(json)
+            }
         case "sourceclick":
             let line = (body["line"] as? NSNumber)?.intValue ?? 0
             let col = (body["col"] as? NSNumber)?.intValue ?? 1

@@ -4,6 +4,14 @@
 
 ## 2026-12-15
 
+### 演示打磨：批注撤销
+- 模板 Muyan 维护 inkStrokes 笔画历史；新增 redrawInk / undoInk / setInkStrokes；clearInk 清空历史
+- PreviewWebView 新增 inkRedraw 消息（strokes JSON）→ Editor.onInkRedraw → AppModel.presenterInkRedraw → 观众窗 setInkStrokes 重绘
+- 演讲中按 Z 或显示菜单「撤销上一笔批注」；编辑器聚焦时不触发
+- 验证（SD_SMOKE_INK）：2 笔 → Z → 预览 1 笔；观众窗像素 第一笔 255 / 被撤销笔 0
+
+## 2026-12-15
+
 ### Reveal P2：垂直子页、搜索插件、激光笔/画笔批注、右键 fragment
 - 垂直幻灯片：`--` 分隔符；Slide.vertical；MarkdownPipeline 所有分隔符辅助函数支持 `--`；桥接 load 将前一页改造成 Reveal 垂直栈 wrapper（父子 sections）；flatMap 扁平索引 ↔ (h,v)；goto/slidechanged/fragmentchanged/初始跳转全部映射；目录/斜杠命令新增「垂直子页（--）」
 - Search 插件：vendor plugin/search/search.js（reveal.js 4.3.1），模板加载并注册插件（RevealSearch）；编辑菜单「在幻灯片中搜索…（⌃⇧F）」调用 plugin.open() 或派发快捷键

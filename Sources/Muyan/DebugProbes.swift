@@ -1729,5 +1729,36 @@ extension AppDelegate {
             }
         }
 
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_INK"] == "1" {
+            let tmp = "/tmp/muyan_ink.md"
+            try? "# Ink\n\nbody\n".write(toFile: tmp, atomically: true, encoding: .utf8)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath(tmp) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { MainActor.assumeIsolated { AppModel.shared.startPresentation() } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    let setup = "(function(){ Muyan.setInk(true); Muyan.inkStrokes = [[[0.1,0.1,0.5,0.5]],[[0.1,0.7,0.6,0.7]]]; Muyan.redrawInk(); return String(Muyan.inkStrokes.length); })()"
+                    ed.debugEval(setup) { r in
+                        print("INK_SETUP: strokes=\(r ?? "nil")")
+                        ed.undoInk()
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                            MainActor.assumeIsolated {
+                                ed.debugEval("String(Muyan.inkStrokes.length)") { r2 in
+                                    print("INK_AFTER_UNDO_PREVIEW: strokes=\(r2 ?? "nil")")
+                                    let px = "(function(){var c=document.getElementById('muyan-ink');var ctx=c.getContext('2d');var a=ctx.getImageData(Math.floor(c.width*0.3),Math.floor(c.height*0.3),1,1).data[3];var b=ctx.getImageData(Math.floor(c.width*0.3),Math.floor(c.height*0.7),1,1).data[3];return a+','+b;})()"
+                                    AppModel.shared.audienceWindow?.debugEval(px) { r3 in
+                                        print("INK_AUDIENCE_PIXELS: diag,horiz=\(r3)")
+                                        fflush(stdout)
+                                        exit(0)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
     }
 }

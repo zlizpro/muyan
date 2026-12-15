@@ -151,6 +151,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         laserItem.target = self
         let inkItem = viewMenu.addItem(withTitle: L10n.t("画笔批注（演讲中按 P）", "Ink Annotation (P while presenting)"), action: #selector(toggleInkAction), keyEquivalent: "")
         inkItem.target = self
+        let undoInkItem = viewMenu.addItem(withTitle: L10n.t("撤销上一笔批注（演讲中按 Z）", "Undo Last Stroke (Z while presenting)"), action: #selector(undoInkAction), keyEquivalent: "")
+        undoInkItem.target = self
         let clearInkItem = viewMenu.addItem(withTitle: L10n.t("清除批注", "Clear Annotations"), action: #selector(clearInkAction), keyEquivalent: "")
         clearInkItem.target = self
         let autoSlideRoot = viewMenu.addItem(withTitle: L10n.t("整份自动轮播", "Auto-Advance Deck"), action: nil, keyEquivalent: "")
@@ -441,6 +443,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func toggleInkAction() { AppModel.shared.toggleInk() }
 
     @objc func clearInkAction() { AppModel.shared.clearInk() }
+
+    @objc func undoInkAction() { AppModel.shared.undoInk() }
 
     @objc func searchSlidesAction() { AppModel.shared.editorWindow?.openSlideSearch() }
 

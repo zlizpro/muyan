@@ -109,6 +109,8 @@ enum RevealJSBridge {
           inkBound: false,
           inkDown: false,
           inkLast: null,
+          inkStrokes: [],
+          inkCurrent: null,
 
           flatToIndices(i) {
             const m = (this.flatMap || [])[i];
@@ -149,19 +151,30 @@ enum RevealJSBridge {
                   ev.preventDefault();
                   this.inkDown = true;
                   this.inkLast = pt(ev);
+                  this.inkCurrent = [];
+                  this.inkStrokes.push(this.inkCurrent);
                 });
                 c.addEventListener('mousemove', (ev) => {
                   if (!this.inkMode || !this.inkDown || !this.inkLast) return;
                   const p = pt(ev);
-                  this.drawInk(this.inkLast[0], this.inkLast[1], p[0], p[1], '#ff3b30', 4);
+                  const seg = [this.inkLast[0], this.inkLast[1], p[0], p[1]];
+                  if (this.inkCurrent) this.inkCurrent.push(seg);
+                  this.drawInk(seg[0], seg[1], seg[2], seg[3], '#ff3b30', 4);
                   if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.ink) {
                     window.webkit.messageHandlers.ink.postMessage({
-                      x0: this.inkLast[0], y0: this.inkLast[1], x1: p[0], y1: p[1]
+                      x0: seg[0], y0: seg[1], x1: seg[2], y1: seg[3]
                     });
                   }
                   this.inkLast = p;
                 });
-                const up = () => { this.inkDown = false; this.inkLast = null; };
+                const up = () => {
+                  if (this.inkCurrent && this.inkCurrent.length === 0) {
+                    this.inkStrokes.pop();
+                  }
+                  this.inkDown = false;
+                  this.inkLast = null;
+                  this.inkCurrent = null;
+                };
                 c.addEventListener('mouseup', up);
                 c.addEventListener('mouseleave', up);
               }
@@ -179,7 +192,32 @@ enum RevealJSBridge {
             ctx.lineTo(x1 * c.width, y1 * c.height);
             ctx.stroke();
           },
+          redrawInk() {
+            const ctx = this.inkContext();
+            const c = document.getElementById('muyan-ink');
+            if (!ctx || !c) return;
+            ctx.clearRect(0, 0, c.width, c.height);
+            for (const stroke of this.inkStrokes) {
+              for (const seg of stroke) {
+                this.drawInk(seg[0], seg[1], seg[2], seg[3], '#ff3b30', 4);
+              }
+            }
+          },
+          undoInk(broadcast) {
+            if (!this.inkStrokes.length) return;
+            this.inkStrokes.pop();
+            this.redrawInk();
+            if (broadcast && window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.inkRedraw) {
+              window.webkit.messageHandlers.inkRedraw.postMessage({ strokes: this.inkStrokes });
+            }
+          },
+          setInkStrokes(strokes) {
+            this.inkStrokes = Array.isArray(strokes) ? strokes : [];
+            this.redrawInk();
+          },
           clearInk(broadcast) {
+            this.inkStrokes = [];
+            this.inkCurrent = null;
             const ctx = this.inkContext();
             const c = document.getElementById('muyan-ink');
             if (ctx && c) ctx.clearRect(0, 0, c.width, c.height);

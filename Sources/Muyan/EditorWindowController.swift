@@ -436,6 +436,9 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         preview.onInkClear = {
             AppModel.shared.presenterClearInk()
         }
+        preview.onInkRedraw = { json in
+            AppModel.shared.presenterInkRedraw(json: json)
+        }
         AppModel.shared.onPresentationChange = { [weak self] presenting in
             self?.updatePresentItem(presenting: presenting)
         }
@@ -1039,6 +1042,10 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     func clearInkAll() {
         preview.clearInk(broadcast: true)
         hud?.setInkActive(false)
+    }
+
+    func undoInk() {
+        preview.undoInk(broadcast: true)
     }
 
     func openSlideSearch() {

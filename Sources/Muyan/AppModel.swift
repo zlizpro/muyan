@@ -406,6 +406,7 @@ final class AppModel {
                 if chars == "b" { self.toggleBlackout(); return nil }
                 if chars == "l" { self.toggleLaser(); return nil }
                 if chars == "p" { self.toggleInk(); return nil }
+                if chars == "z" { self.undoInk(); return nil }
             }
             return event
         }
@@ -750,6 +751,14 @@ final class AppModel {
 
     func presenterClearInk() {
         audienceWindow?.clearInk()
+    }
+
+    func presenterInkRedraw(json: String) {
+        audienceWindow?.setInkStrokes(json)
+    }
+
+    func undoInk() {
+        editorWindow?.undoInk()
     }
 
     /// Fragment-only step inside the current slide: mirror to the audience.
