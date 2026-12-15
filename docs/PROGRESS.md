@@ -178,6 +178,7 @@
 | 演示 | 笔刷：圆珠笔/荧光笔 + HUD 上下文笔刷条（撤销/清除本页）+ 不落盘 | ✅ | BRUSH：inkBarHidden true→false；高亮笔 audience 像素 255,215,9,147；清除本页后 alpha0，md 未变 |
 | 演示 | 批注旁车 JSON 自动保存/恢复 + 导出含批注 PNG + 导入导出 JSON | ✅ | ANNOT：旁车 s0 写入→重开恢复 1/255→导出 JSON→清除删旁车→导入恢复→PNG 51221B |
 | PDF | 打开 PDF → PDFDeck 图片页 → 集成演讲界面/观众窗/HUD/黑屏/激光/画笔 | ✅ | PDF_OPEN slides=3；PDF_STEP h0→1→2 双窗一致；INK_SIDECAR=true pdfUnchanged=true；BLACK_FROZEN h=2 |
+| PDF | 修复 PDF 页面 section 高度为 0 导致的黑屏/缩略图黑屏 | ✅ | PDFVIEW：section/img 高度 0→645/613；快照像素红色 (253,67,70) |
 | UI | 白天模式硬编码黑块 | ✅ 已修 | 顶栏/面包屑/胶囊/舞台自适应 |
 | UI | HUD 面板 cgColor 快照（深色发白） | ✅ 已修 | viewDidChangeEffectiveAppearance 重算 |
 | UI | P2 渲染缩略图/语法分色细化 | ⬜ 待定 | 需离屏渲染与视觉确认，按反馈决定 |

@@ -2269,5 +2269,40 @@ extension AppDelegate {
             }
         }
 
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_PDFVIEW"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let pdfURL = URL(fileURLWithPath: "/tmp/muyan_pdf_test.pdf")
+            if !FileManager.default.fileExists(atPath: pdfURL.path) {
+                let pdf = PDFDocument()
+                let img = NSImage(size: NSSize(width: 1280, height: 720))
+                img.lockFocus(); NSColor.systemRed.setFill(); NSRect(x: 0, y: 0, width: 1280, height: 720).fill(); img.unlockFocus()
+                if let page = PDFPage(image: img) { pdf.insert(page, at: 0) }
+                pdf.write(to: pdfURL)
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath(pdfURL.path) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.2) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    let js = """
+                    (function(){
+                      var imgs = Array.from(document.querySelectorAll('.pdf-slide img')).map(function(i){var r=i.getBoundingClientRect();return {nw:i.naturalWidth,nh:i.naturalHeight,complete:i.complete,w:Math.round(r.width),h:Math.round(r.height),x:Math.round(r.x),y:Math.round(r.y),disp:getComputedStyle(i).display,vis:getComputedStyle(i).visibility,op:getComputedStyle(i).opacity};});
+                      var secs = Array.from(document.querySelectorAll('#slides > section')).slice(0,2).map(function(s){var r=s.getBoundingClientRect();var cs=getComputedStyle(s);return {cls:s.className,w:Math.round(r.width),h:Math.round(r.height),disp:cs.display,vis:cs.visibility,op:cs.opacity,pad:cs.padding,html:s.innerHTML.slice(0,80)};});
+                      var sl = document.getElementById('slides'); var sr = sl.getBoundingClientRect();
+                      var deck = document.getElementById('deck').getBoundingClientRect();
+                      return JSON.stringify({imgs:imgs, secs:secs, slides:{w:Math.round(sr.width),h:Math.round(sr.height)}, deck:{w:Math.round(deck.width),h:Math.round(deck.height)}, cls:document.documentElement.className});
+                    })()
+                    """
+                    ed.debugEval(js) { r in
+                        print("PDFVIEW: \(r ?? "nil")")
+                        ed.debugSnapshot(URL(fileURLWithPath: "/tmp/pdfview.png")) { ok in
+                            print("PDFVIEW_SNAP: \(ok)")
+                            exit(0)
+                        }
+                    }
+                }
+            }
+        }
+
     }
 }

@@ -37,8 +37,8 @@ enum RevealJSBridge {
           /* Presenter blackout (B key / HUD button) covers the whole webview. */
           html.muyan-blackout body::after { content: ""; position: fixed; inset: 0; background: #000; z-index: 99999; }
           .reveal-4x { }
-          .reveal .slides section:has(.pdf-slide) { padding: 0 !important; top: 0 !important; }
-          .pdf-slide { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: #000; }
+          .reveal .slides section:has(.pdf-slide) { padding: 0 !important; top: 0 !important; height: 100% !important; }
+          .pdf-slide { position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: #000; }
           .pdf-slide img { width: 100%; height: 100%; object-fit: contain; display: block; }
           #muyan-ink { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 99997; display: block; pointer-events: none; }
           html.muyan-ink-on #muyan-ink { pointer-events: auto; cursor: crosshair; }

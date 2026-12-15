@@ -4,6 +4,13 @@
 
 ## 2026-12-15
 
+### 修复：PDF 页面预览/下一页缩略图黑屏
+- 原因：`.pdf-slide` 用 `position:absolute; inset:0` 脱离文档流，Reveal 的 `section` 在 `top:0; padding:0` 下高度塌陷为 0 → 图片可见但高度 0（整块显示黑底），下一页缩略图同样黑屏
+- 修复：`.reveal .slides section:has(.pdf-slide){ height:100% !important; }`，`.pdf-slide` 改为 `position:relative; width:100%; height:100%`
+- 验证（SD_SMOKE_PDFVIEW）：section/img 高度从 0 → 645/613px；快照中心与四周像素为 PDF 页面红色 (253,67,70)，页面真正渲染可见
+
+## 2026-12-15
+
 ### PDF 演示 P0：打开 PDF、复用集成演讲界面 + 观众窗
 - 备份：开发前已创建 `~/Backups/Muyan/Muyan-backup-20261215-1522/`（git bundle + source tar.gz + SHA256SUMS）
 - 方案文档：`docs/PDF_PRESENTATION_PLAN.md`（技术分析/可复用库/架构/风险/验收）+ `docs/PDF_ARCHITECTURE.md`（模块契约/文件清单/测试计划）
