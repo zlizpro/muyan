@@ -115,6 +115,9 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
 
+    /// PDF documents use the same window in a read-only, preview-only layout.
+    private var isPDFMode: Bool { AppModel.shared.document?.isPDF == true }
+
     // MARK: - layout
 
     private func layoutSplit() {
@@ -1378,6 +1381,11 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         editorMode = mode
         modeControl?.selectedSegment = mode.rawValue
         guard !presentationMode else { return }
+        if isPDFMode {
+            leftPane?.isHidden = true
+            previewPane?.isHidden = false
+            return
+        }
         switch mode {
         case .edit:
             leftPane?.isHidden = false
@@ -1429,10 +1437,16 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         lastThemeLabel = parts.theme.isEmpty ? "—" : themeDisplayName(parts.theme)
         lastTransitionLabel = parts.transition.isEmpty ? "—" : parts.transition
         let name = AppModel.shared.document?.fileURL.lastPathComponent ?? "—"
-        frontChips?.stringValue = "📄  \(name)   /   Markdown"
-        frontChips?.toolTip = L10n.t(
-            "主题 \(lastThemeLabel) · 动画 \(lastTransitionLabel) · 页码 \(parts.number.isEmpty ? "默认" : parts.number)",
-            "Theme \(lastThemeLabel) · Transition \(lastTransitionLabel)")
+        if isPDFMode {
+            let pages = AppModel.shared.document?.pdfDeck?.pageCount ?? 0
+            frontChips?.stringValue = "📄  \(name)   /   PDF · \(pages) 页"
+            frontChips?.toolTip = L10n.t("PDF 演示（只读源文件）", "PDF presentation (read-only source)")
+        } else {
+            frontChips?.stringValue = "📄  \(name)   /   Markdown"
+            frontChips?.toolTip = L10n.t(
+                "主题 \(lastThemeLabel) · 动画 \(lastTransitionLabel) · 页码 \(parts.number.isEmpty ? "默认" : parts.number)",
+                "Theme \(lastThemeLabel) · Transition \(lastTransitionLabel)")
+        }
         // Keep the breadcrumb/drag strip visible while presenting so
         // double-clicking the top bar still zooms the window.
         frontBar?.isHidden = false
@@ -1507,6 +1521,23 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             textView.string = ""
             return
         }
+        if doc.isPDF {
+            textView.isEditable = false
+            textView.string = ""
+            leftPane?.isHidden = true
+            previewPane?.isHidden = false
+            previewSlideIndex = 0
+            jumpOverride = 0
+            isDirty = false
+            updateHeader()
+            updateWindowTitle()
+            renderToPreview()
+            if let hud { hud.update(deck: doc.deck, index: 0, forceNotes: false) }
+            syncToolbarToDocument()
+            return
+        }
+        textView.isEditable = true
+        if leftPane?.isHidden == true { leftPane?.isHidden = false }
         textView.string = doc.text
         updateHeader()
         updateFrontBar()
@@ -1529,8 +1560,13 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
 
     func renderToPreview() {
         guard let doc = AppModel.shared.document else { return }
-        let deck = MarkdownPipeline.render(text: textView.string)
-        doc.text = textView.string
+        let deck: MarkdownDeck
+        if doc.isPDF {
+            deck = doc.deck
+        } else {
+            deck = MarkdownPipeline.render(text: textView.string)
+            doc.text = textView.string
+        }
         // Cursor-follows-preview: render, then land on the slide being edited.
         // While presenting, every re-render must land on the slide that is
         // actually on screen — the hidden markdown caret is irrelevant and
@@ -1548,7 +1584,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         lastSlideCount = max(1, deck.slides.count)
         lastSlideNotes = deck.slides.map { !$0.notes.isEmpty }
         updatePreviewInfo(page: previewSlideIndex + 1)
-        cachedWordCount = MarkdownEditing.wordCount(textView.string)
+        cachedWordCount = doc.isPDF ? 0 : MarkdownEditing.wordCount(textView.string)
         rebuildOutline()
         updateFrontBar()
         updateStatusBar()
@@ -1583,6 +1619,14 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
 
     /// Land the editor on a slide (after a talk ends): caret + preview jump.
     func jumpToSlide(_ index: Int) {
+        if isPDFMode {
+            leftPane?.isHidden = true
+            sideView?.isHidden = true
+            previewPane?.isHidden = false
+            previewSlideIndex = index
+            preview.goToSlide(index)
+            return
+        }
         let text = textView.string
         guard let offset = MarkdownPipeline.slideStartOffset(index, in: text) else { return }
         textView.setSelectedRange(NSRange(location: offset, length: 0))
@@ -1754,6 +1798,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
 
     func save() {
         guard let doc = AppModel.shared.document else { return }
+        if doc.isPDF { return }
         if SettingsStore.cleanOnSave {
             let cleaned = MarkdownEditing.cleanup(textView.string)
             if cleaned != textView.string {
@@ -1791,7 +1836,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         useCanvasLayout(false)
         suppressedMode = editorMode
         editorMode = .split
-        leftPane?.isHidden = false
+        leftPane?.isHidden = isPDFMode
         previewPane?.isHidden = false
         headerBar?.isHidden = true
         installPresentZoomStripIfNeeded()
@@ -1801,7 +1846,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         // The outline's fixed width would floor the editor pane at 176pt;
         // collapse it so the preview can truly fill the window.
         savedOutlineVisible = outlineVisible
-        if outlineVisible {
+        if outlineVisible && !isPDFMode {
             // Keep a narrow outline as a live table of contents while talking.
             sideView?.isHidden = false
             outlineWidth?.constant = 168
@@ -1868,7 +1913,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         preview.evaluateJavaScript("Reveal.configure({slideNumber:false})", completionHandler: nil)
         let index = AppModel.shared.isPresenting
             ? AppModel.shared.presentedIndex
-            : currentCursorSlideIndex()
+            : (isPDFMode ? previewSlideIndex : currentCursorSlideIndex())
         updateHUD(index: index, forceNotes: true)
         if AppModel.shared.isPresenting {
             preview.evaluateJavaScript("Reveal.slide(\(index))", completionHandler: nil)
@@ -1897,6 +1942,11 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         useCanvasLayout(true)
         splitView.setPosition(savedSplitX, ofDividerAt: 0)
         restoreSidebarAfterPresentation()
+        if isPDFMode {
+            leftPane?.isHidden = true
+            previewPane?.isHidden = false
+            sideView?.isHidden = true
+        }
         // Keep the deck on the last presented page.
         AppModel.shared.presenterMoved(to: AppModel.shared.presentedIndex)
         updatePresentItem(presenting: true)
@@ -1919,6 +1969,11 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         useCanvasLayout(true)
         splitView.setPosition(savedSplitX, ofDividerAt: 0)
         restoreSidebarAfterPresentation()
+        if isPDFMode {
+            leftPane?.isHidden = true
+            previewPane?.isHidden = false
+            sideView?.isHidden = true
+        }
         jumpToSlide(lastSlide)
         if let m = suppressedMode { suppressedMode = nil; setEditorMode(m, persist: false) }
     }
@@ -1931,6 +1986,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
 
     /// ⌘E while presenting: jump into the live source editor at the current slide.
     func focusEditorForLiveEdit() {
+        if isPDFMode { return }
         if presentationMode {
             let index = hud?.index ?? currentCursorSlideIndex()
             moveEditorCaret(toSlide: index)
@@ -1960,10 +2016,13 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         // Frozen while the page editor is open: the deck waits on the edited
         // slide instead of following stray reload events.
         guard presentationMode, !suppressPreviewSync, Date() >= ignoreSlideEventsUntil else { return }
+        previewSlideIndex = index
         updateHUD(index: index, forceNotes: false)
         updatePreviewInfo(page: index + 1)
-        moveEditorCaret(toSlide: index)
-        selectOutlineRow(index)
+        if !isPDFMode {
+            moveEditorCaret(toSlide: index)
+            selectOutlineRow(index)
+        }
         AppModel.shared.presenterMoved(to: index)
     }
 

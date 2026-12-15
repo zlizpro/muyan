@@ -4,6 +4,18 @@
 
 ## 2026-12-15
 
+### PDF 演示 P0：打开 PDF、复用集成演讲界面 + 观众窗
+- 备份：开发前已创建 `~/Backups/Muyan/Muyan-backup-20261215-1522/`（git bundle + source tar.gz + SHA256SUMS）
+- 方案文档：`docs/PDF_PRESENTATION_PLAN.md`（技术分析/可复用库/架构/风险/验收）+ `docs/PDF_ARCHITECTURE.md`（模块契约/文件清单/测试计划）
+- 新增 `Sources/Muyan/PDFDeck.swift`：PDFKit 打开 PDF，逐页 thumbnail 长边 1600px → PNG data URI → `MarkdownDeck`（`.pdf-slide` 图片页，config 1280×720 margin0 center false transition none）
+- `Document` 增加 `pdfDeck/isPDF`，`deck` 对 PDF 返回 PDFDeck.deck；`save()`/`Editor.save()`/`applyNote`/`externalFileChanged` 对 PDF 只读保护；`openPDF(url:)` + `openFolder/openPath` 支持 `.pdf`；`build_app.sh` Info.plist 增加 PDF 文档类型
+- `EditorWindowController` PDF 模式：隐藏左侧源码/大纲、源码只读置空、预览全宽、页脚 chip 显示「PDF · N 页」；`renderToPreview` 使用 `doc.deck`；进入/退出演讲保持左栏隐藏；`jumpToSlide` PDF 路径直接切页；预览翻页事件跳过源码光标/大纲同步
+- Reveal 模板新增 `.pdf-slide` CSS：全幅居中 `object-fit:contain`、`section:has(.pdf-slide)` 去 padding
+- 复用全部现有能力：HUD/计时/下一页、观众窗同步与双向操作、黑屏冻结、激光、画笔（按页旁车 `<pdf>.muyan-ink.json`）
+- 验证（SD_SMOKE_PDF）：3 页测试 PDF 打开 slides=3、DOM total=3、开始演讲 editor/audience h0→h1→h2 同步、PDF 上画一笔旁车生成且 PDF 字节不变、黑屏冻结 h=2、退出后左栏隐藏、chips 显示 PDF · 3 页；Markdown 回归 AUDIT2 通过；单测 18/18
+
+## 2026-12-15
+
 ### 批注保存与导出：旁车 JSON + 自动恢复 + 导出含批注 PNG
 - 模板新增 `inkChanged` 通知（落笔结束/撤销/清除本页/清除全部）与 `loadInkMap` / `resetInkSilently`
 - 旁车文件 `<deck>.muyan-ink.json`：AppModel `persistAnnotations()` 自动写入（空则删除）；演讲开始前 silent 清空后加载旁车到预览+观众窗；结束演讲 silent 清空界面但保留文件（避免退出误删）

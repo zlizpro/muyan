@@ -2157,5 +2157,117 @@ extension AppDelegate {
             }
         }
 
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_PDF"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let pdfURL = URL(fileURLWithPath: "/tmp/muyan_pdf_test.pdf")
+            let sidecar = "/tmp/muyan_pdf_test.muyan-ink.json"
+            try? FileManager.default.removeItem(atPath: pdfURL.path)
+            try? FileManager.default.removeItem(atPath: sidecar)
+            // Build a 3-page test PDF with PDFKit.
+            let pdf = PDFDocument()
+            let colors: [NSColor] = [.systemRed, .systemGreen, .systemBlue]
+            for i in 0..<3 {
+                let img = NSImage(size: NSSize(width: 1280, height: 720))
+                img.lockFocus()
+                colors[i].setFill()
+                NSRect(x: 0, y: 0, width: 1280, height: 720).fill()
+                let label = "PDF PAGE \(i + 1)" as NSString
+                label.draw(at: NSPoint(x: 420, y: 330), withAttributes: [
+                    .font: NSFont.boldSystemFont(ofSize: 64),
+                    .foregroundColor: NSColor.white
+                ])
+                img.unlockFocus()
+                if let page = PDFPage(image: img) { pdf.insert(page, at: i) }
+            }
+            pdf.write(to: pdfURL)
+            let beforeData = try? Data(contentsOf: pdfURL)
+
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath(pdfURL.path) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow, let doc = AppModel.shared.document else { print("PDF_FAIL no doc"); exit(1) }
+                    print("PDF_OPEN: isPDF=\(doc.isPDF) slides=\(doc.deck.slides.count)")
+                    print("PDF_EDIT_MODE: \(ed.debugModeInfo())")
+                    ed.debugEval("(function(){return JSON.stringify({total:Reveal.getTotalSlides(), imgs:document.querySelectorAll('.pdf-slide img').length, h:Reveal.getIndices().h});})()") { dom in
+                        print("PDF_DOM: \(dom ?? "nil")")
+                        AppModel.shared.startPresentation()
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) {
+                            MainActor.assumeIsolated {
+                                let st = "JSON.stringify({h:Reveal.getIndices().h, v:Reveal.getIndices().v})"
+                                ed.debugEval(st) { e0 in
+                                    AppModel.shared.audienceWindow?.debugEval(st) { a0 in
+                                        print("PDF_START: editor=\(e0 ?? "nil") audience=\(a0 ?? "nil")")
+                                        AppModel.shared.advancePresentation()
+                                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                                            MainActor.assumeIsolated {
+                                                ed.debugEval(st) { e1 in
+                                                    AppModel.shared.audienceWindow?.debugEval(st) { a1 in
+                                                        print("PDF_STEP1: editor=\(e1 ?? "nil") audience=\(a1 ?? "nil")")
+                                                        AppModel.shared.advancePresentation()
+                                                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                                                            MainActor.assumeIsolated {
+                                                                ed.debugEval(st) { e2 in
+                                                                    AppModel.shared.audienceWindow?.debugEval(st) { a2 in
+                                                                        print("PDF_STEP2: editor=\(e2 ?? "nil") audience=\(a2 ?? "nil")")
+                                                                        // Draw an ink stroke on PDF page 3
+                                                                        let drawJS = """
+                                                                        (function(){
+                                                                          Muyan.setInk(true); Muyan.setInkStyle('#ff3b30', 8, 'pen');
+                                                                          var c = document.getElementById('muyan-ink');
+                                                                          var r = c.getBoundingClientRect();
+                                                                          function ev(type, x, y) { c.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true,
+                                                                            clientX: r.left + x * r.width, clientY: r.top + y * r.height })); }
+                                                                          ev('mousedown', 0.2, 0.2); ev('mousemove', 0.35, 0.35); ev('mouseup', 0.35, 0.35);
+                                                                          return 'drawn';
+                                                                        })()
+                                                                        """
+                                                                        ed.debugEval(drawJS) { _ in
+                                                                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                                                                                MainActor.assumeIsolated {
+                                                                                    let afterData = try? Data(contentsOf: pdfURL)
+                                                                                    print("PDF_INK_SIDECAR: exists=\(FileManager.default.fileExists(atPath: sidecar)) pdfUnchanged=\(afterData == beforeData)")
+                                                                                    AppModel.shared.toggleBlackout()
+                                                                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                                                                                        MainActor.assumeIsolated {
+                                                                                            AppModel.shared.advancePresentation() // should be frozen at h=2
+                                                                                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                                                                                                MainActor.assumeIsolated {
+                                                                                                    ed.debugEval(st) { eb in
+                                                                                                        print("PDF_BLACK_FROZEN: editor=\(eb ?? "nil")")
+                                                                                                        AppModel.shared.toggleBlackout()
+                                                                                                        AppModel.shared.endPresentation()
+                                                                                                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                                                                                                            MainActor.assumeIsolated {
+                                                                                                                print("PDF_END: \(ed.debugModeInfo())")
+                                                                                                                fflush(stdout)
+                                                                                                                exit(0)
+                                                                                                            }
+                                                                                                        }
+                                                                                                    }
+                                                                                                }
+                                                                                            }
+                                                                                        }
+                                                                                    }
+                                                                                }
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
     }
 }

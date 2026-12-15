@@ -10,21 +10,28 @@ final class Document {
     var text: String
     private(set) var bookmark: Data?
     var externalModified = 0   // epoch ms of last external change
+    /// Non-nil when this document is a PDF presentation (read-only source).
+    let pdfDeck: PDFDeck?
 
-    init(folderURL: URL, fileURL: URL, text: String, bookmark: Data? = nil) {
+    init(folderURL: URL, fileURL: URL, text: String, bookmark: Data? = nil, pdfDeck: PDFDeck? = nil) {
         self.folderURL = folderURL
         self.fileURL = fileURL
         self.text = text
         self.bookmark = bookmark
+        self.pdfDeck = pdfDeck
     }
 
+    var isPDF: Bool { pdfDeck != nil }
+
     var deck: MarkdownDeck {
-        MarkdownPipeline.render(text: text)
+        if let pdfDeck { return pdfDeck.deck }
+        return MarkdownPipeline.render(text: text)
     }
 
     /// Persist the editor buffer. Returns false when nothing to write.
     @discardableResult
     func save() -> Bool {
+        guard !isPDF else { return false }
         guard fileURL.lastPathComponent != ".DS_Store" else { return false }
         do {
             try text.write(to: fileURL, atomically: true, encoding: .utf8)
@@ -60,9 +67,14 @@ final class AppModel {
         panel.canChooseDirectories = true
         panel.canChooseFiles = true
         panel.allowsMultipleSelection = false
-        panel.title = L10n.t("打开幻灯片目录（含 .md 幻灯片文件）", "Open a folder containing .md slides")
+        panel.title = L10n.t("打开幻灯片（.md 或 .pdf）", "Open slides (.md or .pdf)")
         guard panel.runModal() == .OK, let url = panel.url else { return }
 
+        let bookmark = try? url.bookmarkData(options: .withSecurityScope, includingResourceValuesForKeys: nil, relativeTo: nil)
+        if url.pathExtension.lowercased() == "pdf" {
+            openPDF(url: url, bookmark: bookmark)
+            return
+        }
         let fileURL = url.pathExtension == "md"
             ? url
             : slideFile(in: url)
@@ -75,7 +87,6 @@ final class AppModel {
             return
         }
         let text = String(decoding: data, as: UTF8.self)
-        let bookmark = try? url.bookmarkData(options: .withSecurityScope, includingResourceValuesForKeys: nil, relativeTo: nil)
         open(fileURL: fileURL, folderURL: url, text: text, bookmark: bookmark)
     }
 
@@ -103,11 +114,35 @@ final class AppModel {
         NSApplication.shared.activate(ignoringOtherApps: true)
     }
 
+    /// Open a PDF presentation (read-only source, presented with the same
+    /// integrated console + audience window as Markdown decks).
+    func openPDF(url: URL, bookmark: Data? = nil) {
+        guard let pdf = PDFDeck(url: url) else {
+            NSAlert(error: L10n.t("无法打开 PDF（可能已加密、损坏或为空）",
+                                  "Can't open PDF (encrypted, damaged, or empty).")).runModal()
+            return
+        }
+        RecentFiles.add(url.deletingLastPathComponent().path)
+        welcomeWindow?.close()
+        welcomeWindow = nil
+        editorWindow?.showWindow(nil)
+        document = Document(folderURL: url.deletingLastPathComponent(),
+                            fileURL: url, text: "", bookmark: bookmark, pdfDeck: pdf)
+        editorWindow?.reloadDocument()
+        audienceWindow?.reload(document: document!)
+        editorWindow?.startWatching()
+        NSApplication.shared.activate(ignoringOtherApps: true)
+    }
+
     /// Open by filesystem path (CLI arg / `open -a Muyan`).
     func openPath(_ path: String) {
         let url = URL(fileURLWithPath: path)
         var isDir: ObjCBool = false
         FileManager.default.fileExists(atPath: path, isDirectory: &isDir)
+        if !isDir.boolValue && url.pathExtension.lowercased() == "pdf" {
+            openPDF(url: url)
+            return
+        }
 
         let folder = isDir.boolValue ? url : url.deletingLastPathComponent()
         let file: URL?
@@ -122,6 +157,8 @@ final class AppModel {
     }
 
     func save() {
+        // PDF sources are read-only: never let a text save touch the PDF.
+        if document?.isPDF == true { return }
         // Always go through the editor: it owns the live buffer and applies
         // settings such as save-time cleanup before writing.
         if let ed = editorWindow {
@@ -825,6 +862,7 @@ final class AppModel {
     /// Notes pane edited in the presenter window: rewrite that slide's
     /// `<!-- ... -->` comment in the document (body untouched).
     func applyNote(slideIndex: Int, note: String) {
+        guard document?.isPDF != true else { return }
         guard let ed = editorWindow else { return }
         let current = ed.currentText()
         let updated = MarkdownPipeline.updateNote(in: current, slideIndex: slideIndex, note: note)
@@ -849,7 +887,7 @@ final class AppModel {
     // MARK: - external changes (FSEvents)
 
     func externalFileChanged() {
-        guard let doc = document else { return }
+        guard let doc = document, !doc.isPDF else { return }
         guard let data = try? Data(contentsOf: doc.fileURL) else { return }
         let diskText = String(decoding: data, as: UTF8.self)
         guard diskText != doc.text else { return }  // our own save

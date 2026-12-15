@@ -152,3 +152,14 @@
 
 - [x] 观众窗（本机浮窗 / 本机全屏 / 外接屏）可直接操作：左键/点按=下一页，右键=上一页，键盘方向键/空格/PageUp/PageDown/Home/End 导航；所有操作回传主演讲界面，编辑器预览 + HUD + 观众窗保持同步
 - [x] 外接屏观众窗不再 click-through（`ignoresMouseEvents=false`）
+
+
+## PDF 演示 P0（2026-12-15）
+
+- [x] 备份项目（git bundle + source tar.gz）
+- [x] 方案与架构文档：docs/PDF_PRESENTATION_PLAN.md、docs/PDF_ARCHITECTURE.md
+- [x] PDFDeck（PDFKit 逐页渲染 → Reveal 图片页 deck）
+- [x] 打开 PDF（openPath/openFolder/Info.plist PDF 文档类型）与只读保护
+- [x] PDF 模式编辑器布局（隐藏源码/大纲，预览全宽，chips 显示 PDF · N 页）
+- [x] 复用集成演讲界面、观众窗、HUD、黑屏、激光、画笔旁车批注
+- [x] 探针 SD_SMOKE_PDF + Markdown 回归 AUDIT2 + 18 单测通过
