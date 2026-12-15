@@ -126,7 +126,7 @@ final class PDFDeck {
                     .replacingOccurrences(of: ">", with: "&gt;")
                 linkAttr = " data-links=\"\(escaped)\""
             }
-            pages.append("<div class=\"pdf-slide\"\(linkAttr)><img data-src=\"\(src)\" alt=\"\(alt)\"></div>")
+            pages.append("<div class=\"pdf-slide\"\(linkAttr)><div class=\"pdf-zoom-layer\"><img data-src=\"\(src)\" alt=\"\(alt)\"></div></div>")
         }
         self.pageHTML = pages
         self.pdfDocument = pdf

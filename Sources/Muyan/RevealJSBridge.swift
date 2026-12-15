@@ -39,7 +39,8 @@ enum RevealJSBridge {
           html.muyan-whiteout body::after { content: ""; position: fixed; inset: 0; background: #fff; z-index: 99999; }
           .reveal-4x { }
           .reveal .slides section:has(.pdf-slide) { padding: 0 !important; top: 0 !important; height: 100% !important; }
-          .pdf-slide { position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: #000; }
+          .pdf-slide { position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: #000; overflow: hidden; }
+          .pdf-zoom-layer { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; transform-origin: 50% 50%; will-change: transform; }
           .pdf-slide img { width: 100%; height: 100%; object-fit: contain; display: block; }
           #muyan-pdf-links, #muyan-pdf-highlights { position: fixed; inset: 0; pointer-events: none; }
           #muyan-pdf-links { z-index: 99995; }
@@ -87,6 +88,7 @@ enum RevealJSBridge {
         document.addEventListener('click', function (ev) {
           // Ink / annotation mode: clicks draw instead of navigating.
           if (window.Muyan && window.Muyan.inkMode) return;
+          if (window.Muyan && window.Muyan.suppressClickUntil && Date.now() < window.Muyan.suppressClickUntil) return;
           // While presenting: a click anywhere advances fragments / slides.
           if (window.Muyan && window.Muyan.clickAdvance) {
             if (ev.target && ev.target.closest && ev.target.closest('a')) return;
@@ -232,7 +234,119 @@ enum RevealJSBridge {
           inkRedoBySlide: {},
           whiteCanvas: false,
           searchHighlights: [],
+          zoomScale: 1,
+          zoomPanX: 0,
+          zoomPanY: 0,
+          zoomBound: false,
+          suppressClickUntil: 0,
+          _gestureBase: null,
+          _pan: null,
+          pdfBaseFrame() {
+            const img = document.querySelector('section.present .pdf-slide img');
+            if (!img || !img.naturalWidth) return null;
+            const slide = img.closest('.pdf-slide') || img.parentElement;
+            const sr = slide.getBoundingClientRect();
+            const ar = img.naturalWidth / img.naturalHeight;
+            let w = sr.width, h = w / ar;
+            if (h > sr.height) { h = sr.height; w = h * ar; }
+            return { x: sr.left + (sr.width - w) / 2, y: sr.top + (sr.height - h) / 2,
+                     w: Math.max(1, w), h: Math.max(1, h) };
+          },
+          applyPDFZoom() {
+            const base = this.pdfBaseFrame();
+            const layers = document.querySelectorAll('.pdf-zoom-layer');
+            if (!base) { layers.forEach((l) => { l.style.transform = ''; }); return; }
+            const tx = (this.zoomPanX || 0) * base.w;
+            const ty = (this.zoomPanY || 0) * base.h;
+            const tf = (this.zoomScale === 1) ? '' : ('translate(' + tx + 'px,' + ty + 'px) scale(' + this.zoomScale + ')');
+            layers.forEach((l) => { l.style.transformOrigin = '50% 50%'; l.style.transform = tf; });
+            this.redrawInk();
+            this.layoutPDFOverlays();
+          },
+          setPDFZoom(scale, panX, panY) {
+            this.zoomScale = Math.min(4, Math.max(1, Number(scale) || 1));
+            this.zoomPanX = Number(panX) || 0;
+            this.zoomPanY = Number(panY) || 0;
+            if (this.zoomScale === 1) { this.zoomPanX = 0; this.zoomPanY = 0; }
+            this.applyPDFZoom();
+          },
+          postPDFZoom() {
+            if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.pdfZoom) {
+              window.webkit.messageHandlers.pdfZoom.postMessage({ scale: this.zoomScale, panX: this.zoomPanX, panY: this.zoomPanY });
+            }
+          },
+          zoomAt(focalX, focalY, newScale, post) {
+            const ns = Math.min(4, Math.max(1, newScale));
+            if (ns === 1) {
+              this.zoomScale = 1; this.zoomPanX = 0; this.zoomPanY = 0;
+              this.applyPDFZoom();
+              if (post !== false) this.postPDFZoom();
+              return;
+            }
+            const base = this.pdfBaseFrame();
+            if (!base) return;
+            const cx = base.x + base.w / 2, cy = base.y + base.h / 2;
+            const u = (focalX - cx) / base.w, v = (focalY - cy) / base.h;
+            const limit = Math.max(0.05, (ns - 1) * 0.5 + 0.15);
+            this.zoomScale = ns;
+            this.zoomPanX = Math.max(-limit, Math.min(limit, u * (1 - ns)));
+            this.zoomPanY = Math.max(-limit, Math.min(limit, v * (1 - ns)));
+            this.applyPDFZoom();
+            if (post !== false) this.postPDFZoom();
+          },
+          bindPDFZoom() {
+            if (this.zoomBound) return;
+            this.zoomBound = true;
+            document.addEventListener('wheel', (ev) => {
+              if (!ev.altKey && !ev.ctrlKey && !ev.metaKey) return;
+              if (!document.querySelector('section.present .pdf-slide')) return;
+              ev.preventDefault();
+              const factor = ev.deltaY < 0 ? 1.15 : 1 / 1.15;
+              this.zoomAt(ev.clientX, ev.clientY, this.zoomScale * factor, true);
+            }, { passive: false });
+            document.addEventListener('gesturestart', (ev) => {
+              if (!document.querySelector('section.present .pdf-slide')) return;
+              ev.preventDefault();
+              this._gestureBase = this.zoomScale;
+            });
+            document.addEventListener('gesturechange', (ev) => {
+              if (!document.querySelector('section.present .pdf-slide') || !this._gestureBase) return;
+              ev.preventDefault();
+              this.zoomAt(ev.clientX, ev.clientY, this._gestureBase * ev.scale, false);
+            });
+            document.addEventListener('gestureend', () => {
+              if (this._gestureBase != null) { this._gestureBase = null; this.postPDFZoom(); }
+            });
+            document.addEventListener('mousedown', (ev) => {
+              if (ev.button !== 0 || this.zoomScale <= 1 || this.inkMode || !ev.target.closest) return;
+              if (ev.target.closest('.muyan-pdf-link') || ev.target.closest('a')) return;
+              if (!ev.target.closest('.pdf-slide')) return;
+              const base = this.pdfBaseFrame();
+              if (!base) return;
+              this._pan = { startX: ev.clientX, startY: ev.clientY, panX: this.zoomPanX, panY: this.zoomPanY, baseW: base.w, baseH: base.h, moved: false };
+              ev.preventDefault();
+            });
+            document.addEventListener('mousemove', (ev) => {
+              const p = this._pan;
+              if (!p) return;
+              const dx = ev.clientX - p.startX, dy = ev.clientY - p.startY;
+              if (Math.abs(dx) + Math.abs(dy) > 3) p.moved = true;
+              this.zoomPanX = p.panX + dx / p.baseW;
+              this.zoomPanY = p.panY + dy / p.baseH;
+              this.applyPDFZoom();
+            });
+            document.addEventListener('mouseup', () => {
+              const p = this._pan;
+              if (!p) return;
+              this._pan = null;
+              if (p.moved) {
+                this.suppressClickUntil = Date.now() + 300;
+                this.postPDFZoom();
+              }
+            });
+          },
           layoutPDFOverlays() {
+            this.bindPDFZoom();
             const rootLinks = document.getElementById('muyan-pdf-links');
             const rootHl = document.getElementById('muyan-pdf-highlights');
             if (!rootLinks || !rootHl) return;
@@ -327,13 +441,16 @@ enum RevealJSBridge {
           inkFrame() {
             const img = document.querySelector('section.present .pdf-slide img');
             if (img && img.naturalWidth) {
-              const slide = img.closest('.pdf-slide') || img.parentElement;
-              const sr = slide.getBoundingClientRect();
-              const ar = img.naturalWidth / img.naturalHeight;
-              let w = sr.width, h = w / ar;
-              if (h > sr.height) { h = sr.height; w = h * ar; }
-              return { x: sr.left + (sr.width - w) / 2, y: sr.top + (sr.height - h) / 2,
-                       w: Math.max(1, w), h: Math.max(1, h) };
+              const base = this.pdfBaseFrame();
+              if (base) {
+                const s = this.zoomScale || 1;
+                if (s !== 1 || this.zoomPanX || this.zoomPanY) {
+                  const cx = base.x + base.w / 2 + (this.zoomPanX || 0) * base.w;
+                  const cy = base.y + base.h / 2 + (this.zoomPanY || 0) * base.h;
+                  return { x: cx - base.w * s / 2, y: cy - base.h * s / 2, w: base.w * s, h: base.h * s };
+                }
+                return base;
+              }
             }
             const slides = document.querySelector('.reveal .slides');
             if (slides) {

@@ -6,22 +6,25 @@ import PDFKit
 /// Flattens幕演 ink strokes onto a copy of a PDF (vector source page preserved)
 /// so the exported PDF shows the presenter's annotations in any viewer.
 enum PDFInkExporter {
-    static func export(pdfURL: URL, inkJSON: String?, to destination: URL) -> Bool {
+    static func export(pdfURL: URL, inkJSON: String?, to destination: URL, includeWhiteCanvas: Bool = false) -> Bool {
         guard let doc = PDFDocument(url: pdfURL) else { return false }
-        let strokesBySlide: [String: [[String: Any]]]
+        var strokesBySlide: [Int: [[String: Any]]] = [:]
+        var whiteStrokesBySlide: [Int: [[String: Any]]] = [:]
         if let inkJSON, let data = inkJSON.data(using: .utf8),
            let raw = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
-            var clean: [String: [[String: Any]]] = [:]
             for (k, v) in raw {
-                if let arr = v as? [[String: Any]], !arr.isEmpty { clean[k] = arr }
+                guard let arr = v as? [[String: Any]], !arr.isEmpty else { continue }
+                if k.hasPrefix("s") && k.hasSuffix("w"),
+                   let idx = Int(k.dropFirst().dropLast()) {
+                    whiteStrokesBySlide[idx] = arr
+                } else if k.hasPrefix("s"), let idx = Int(k.dropFirst()) {
+                    strokesBySlide[idx] = arr
+                }
             }
-            strokesBySlide = clean
-        } else {
-            strokesBySlide = [:]
         }
 
         try? FileManager.default.removeItem(at: destination)
-        if strokesBySlide.isEmpty {
+        if strokesBySlide.isEmpty && (!includeWhiteCanvas || whiteStrokesBySlide.isEmpty) {
             return (try? FileManager.default.copyItem(at: pdfURL, to: destination)) != nil
         }
 
@@ -43,10 +46,22 @@ enum PDFInkExporter {
             ctx.drawPDFPage(cgPage)
             ctx.restoreGState()
 
-            if let strokes = strokesBySlide["s\(i)"] {
+            if let strokes = strokesBySlide[i] {
                 draw(strokes: strokes, in: ctx, box: box)
             }
             ctx.endPDFPage()
+
+            if includeWhiteCanvas, let white = whiteStrokesBySlide[i] {
+                let whiteBoxData = withUnsafeBytes(of: box) { Data($0) }
+                let whiteInfo = [kCGPDFContextMediaBox as String: whiteBoxData] as CFDictionary
+                ctx.beginPDFPage(whiteInfo)
+                ctx.saveGState()
+                ctx.setFillColor(CGColor(gray: 1, alpha: 1))
+                ctx.fill(box)
+                ctx.restoreGState()
+                draw(strokes: white, in: ctx, box: box)
+                ctx.endPDFPage()
+            }
         }
         ctx.closePDF()
         return FileManager.default.fileExists(atPath: destination.path)

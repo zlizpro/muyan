@@ -14,6 +14,9 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
     private var laser = false
     private var laserStyle = "laser"
     private var laserCustomJSON = "{}"
+    private var pdfZoomScale: CGFloat = 1
+    private var pdfZoomPanX: CGFloat = 0
+    private var pdfZoomPanY: CGFloat = 0
     private var ink = false
     private var remoteNav = false
     private var navLocked = false
@@ -38,6 +41,7 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
     var onNav: ((_ action: String) -> Void)?
     var onInkChanged: (() -> Void)?
     var onPDFLink: ((_ kind: String, _ target: String) -> Void)?
+    var onPDFZoom: ((_ scale: CGFloat, _ panX: CGFloat, _ panY: CGFloat) -> Void)?
 
     convenience init() {
         let config = WKWebViewConfiguration()
@@ -60,6 +64,7 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
         controller.add(WeakScriptMessageHandler(self), name: "nav")
         controller.add(WeakScriptMessageHandler(self), name: "inkChanged")
         controller.add(WeakScriptMessageHandler(self), name: "pdfLink")
+        controller.add(WeakScriptMessageHandler(self), name: "pdfZoom")
     }
 
     override init(frame frameRect: NSRect, configuration wkWebViewConfiguration: WKWebViewConfiguration) {
@@ -243,6 +248,19 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
         evaluateJavaScript("window.Muyan && Muyan.setInkStrokesForSlide(\(slide), \(json), \(white ? "true" : "false"))", completionHandler: nil)
     }
 
+    func setPDFZoom(_ scale: CGFloat, panX: CGFloat, panY: CGFloat) {
+        pdfZoomScale = scale
+        pdfZoomPanX = panX
+        pdfZoomPanY = panY
+        guard pageReady else { return }
+        applyPDFZoom()
+    }
+
+    private func applyPDFZoom() {
+        guard pageReady else { return }
+        evaluateJavaScript("window.Muyan && Muyan.setPDFZoom(\(pdfZoomScale), \(pdfZoomPanX), \(pdfZoomPanY))", completionHandler: nil)
+    }
+
     func setSearchHighlights(_ rects: [CGRect]) {
         guard pageReady else { return }
         let arr: [[String: Any]] = rects.map {
@@ -353,6 +371,11 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
             let kind = body["kind"] as? String ?? ""
             let target = body["target"] as? String ?? ""
             if !kind.isEmpty { onPDFLink?(kind, target) }
+        case "pdfZoom":
+            let s = (body["scale"] as? NSNumber)?.doubleValue ?? 1
+            let px = (body["panX"] as? NSNumber)?.doubleValue ?? 0
+            let py = (body["panY"] as? NSNumber)?.doubleValue ?? 0
+            onPDFZoom?(CGFloat(s), CGFloat(px), CGFloat(py))
         case "sourceclick":
             let line = (body["line"] as? NSNumber)?.intValue ?? 0
             let col = (body["col"] as? NSNumber)?.intValue ?? 1
@@ -371,6 +394,7 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
         applyWhiteout()
         applyWhiteCanvas()
         applyLaserStyle()
+        applyPDFZoom()
         applyRemoteNav()
         if laser { evaluateJavaScript("window.Muyan && Muyan.setLaser(true)", completionHandler: nil) }
         if ink { evaluateJavaScript("window.Muyan && Muyan.setInk(true)", completionHandler: nil) }

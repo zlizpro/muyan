@@ -247,6 +247,9 @@ final class AppModel {
         "borderWidth": 4, "borderColor": "#ff3b30", "shadow": false,
     ]
     private(set) var isRemoteControlOn = false
+    private(set) var pdfZoomScale: CGFloat = 1
+    private(set) var pdfZoomPanX: CGFloat = 0
+    private(set) var pdfZoomPanY: CGFloat = 0
     private var remoteServer: RemoteControlServer?
     private var pointerSettingsWindow: PointerSettingsWindowController?
     private var remotePort: UInt16 = 8765
@@ -1140,6 +1143,40 @@ final class AppModel {
         }
     }
 
+    // MARK: - PDF zoom & pan
+
+    func setPDFZoom(scale: CGFloat, panX: CGFloat, panY: CGFloat) {
+        let s = min(4, max(1, scale))
+        let px = s == 1 ? 0 : panX
+        let py = s == 1 ? 0 : panY
+        pdfZoomScale = s
+        pdfZoomPanX = px
+        pdfZoomPanY = py
+        editorWindow?.setPDFZoom(s, panX: px, panY: py)
+        audienceWindow?.setPDFZoom(s, panX: px, panY: py)
+        editorWindow?.updatePDFZoomUI(s)
+    }
+
+    func previewPDFZoomChanged(scale: CGFloat, panX: CGFloat, panY: CGFloat) {
+        let s = min(4, max(1, scale))
+        pdfZoomScale = s
+        pdfZoomPanX = s == 1 ? 0 : panX
+        pdfZoomPanY = s == 1 ? 0 : panY
+        audienceWindow?.setPDFZoom(s, panX: pdfZoomPanX, panY: pdfZoomPanY)
+        editorWindow?.updatePDFZoomUI(s)
+    }
+
+    func zoomPDF(by delta: CGFloat) {
+        let next = min(4, max(1, pdfZoomScale + delta))
+        if next == 1 { setPDFZoom(scale: 1, panX: 0, panY: 0) }
+        else { setPDFZoom(scale: next, panX: pdfZoomPanX, panY: pdfZoomPanY) }
+    }
+
+    func resetPDFZoomIfNeeded() {
+        guard pdfZoomScale != 1 || pdfZoomPanX != 0 || pdfZoomPanY != 0 else { return }
+        setPDFZoom(scale: 1, panX: 0, panY: 0)
+    }
+
     func broadcastSearchHighlights(_ rects: [CGRect]) {
         editorWindow?.setSearchHighlights(rects)
         audienceWindow?.setSearchHighlights(rects)
@@ -1161,12 +1198,12 @@ final class AppModel {
     }
 
     /// Export the current PDF with the saved per-page ink strokes flattened on top.
-    func exportAnnotatedPDF(to url: URL) -> Bool {
+    func exportAnnotatedPDF(to url: URL, includeWhiteCanvas: Bool = false) -> Bool {
         guard let doc = document, doc.isPDF else { return false }
         let side = doc.fileURL.deletingPathExtension().appendingPathExtension("muyan-ink.json")
         let ink = (try? String(contentsOf: side, encoding: .utf8))
             ?? (editorWindow?.inkMapJSONSync())
-        return PDFInkExporter.export(pdfURL: doc.fileURL, inkJSON: ink, to: url)
+        return PDFInkExporter.export(pdfURL: doc.fileURL, inkJSON: ink, to: url, includeWhiteCanvas: includeWhiteCanvas)
     }
 
     func exportAnnotations(to url: URL, completion: @escaping (Bool) -> Void) {

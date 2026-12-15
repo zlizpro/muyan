@@ -19,7 +19,8 @@ A **local-first macOS presentation app** with a built-in Markdown editor, live R
 - **PDF auto-reload**: FSEvents watches the file; when the PDF is rebuilt/overwritten, pages are rebuilt while keeping the current page and notes
 - **On-demand rendering & cache**: pages are rendered to PNG on demand via the `muyan-pdf://` custom scheme handler with a global NSCache (128MB / 80 images evicting old pages); adaptive resolution for long PDFs (≤60 pages 1600px / 61–150 pages 1200px / >150 pages 1000px); navigator thumbnails and text extraction are lazy
 - **Reuses all presentation tools**: audience sync, HUD timer and next-slide thumbnail, blackout B / white screen W, laser L, ink P, white canvas ⌃⇧K, crossfade, phone remote
-- **Export**: ink saved per page to `<pdf>.muyan-ink.json` (PDF untouched); "Annotation Files → Export Annotated PDF…" keeps the original vector PDF pages and flattens slide ink on top (white-canvas ink is not mixed in); "Export Current Slide (with ink) as PNG…" works too
+- **Zoom & pan**: ⌘+ / ⌘- / ⌥⌘0 or the preview's `− 100% + 1:1` controls; ⌥/⌘+wheel, trackpad pinch (100–400%), drag to pan when zoomed; ink/links/highlights follow the zoom, audience mirrors it, page changes reset to 100%
+- **Export**: ink saved per page to `<pdf>.muyan-ink.json` (PDF untouched); "Annotation Files → Export Annotated PDF…" keeps the original vector PDF pages and flattens slide ink on top; "Export Annotated PDF (with White Canvas)…" appends pure-white pages with `sNw` strokes after pages that have white-canvas ink; "Export Current Slide (with ink) as PNG…" works too
 
 ### Writing & live preview
 - Built-in Markdown editor: line numbers, syntax highlight, cursor-synced preview, autosave, external-change conflict banner
@@ -207,8 +208,7 @@ Contributions of all kinds are welcome — bug reports, feature ideas, documenta
 
 - macOS 14+ / Apple Silicon (arm64) only
 - Ad-hoc signed, not notarized (first launch needs right-click → Open)
-- PDF decks currently do not support: forms/embedded video/JS actions, in-presentation zoom & pan, OCR for scanned PDFs (planned for P5–P7)
+- PDF decks currently do not support: forms/embedded video/JS actions, OCR for scanned PDFs (planned for P6–P7)
 - Encrypted PDFs are not supported; damaged/encrypted PDFs show an error
-- White-canvas strokes are not included in "Export Annotated PDF…" (slide-layer ink only)
 - Phone remote is LAN HTTP with a 4-digit code (no TLS / trusted-device memory); trusted networks only
 - No multi-device multiplex; background iframes require network access

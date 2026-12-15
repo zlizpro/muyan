@@ -3186,5 +3186,121 @@ extension AppDelegate {
             }
         }
 
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_PDFZOOM"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let pdfURL = URL(fileURLWithPath: "/tmp/muyan_pdf_zoom.pdf")
+            try? FileManager.default.removeItem(at: pdfURL)
+            let pdf = PDFDocument()
+            for i in 0..<2 {
+                let img = NSImage(size: NSSize(width: 1280, height: 720))
+                img.lockFocus(); (i == 0 ? NSColor.systemRed : NSColor.systemBlue).setFill()
+                NSRect(x: 0, y: 0, width: 1280, height: 720).fill(); img.unlockFocus()
+                if let p = PDFPage(image: img) { pdf.insert(p, at: i) }
+            }
+            pdf.write(to: pdfURL)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath(pdfURL.path) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.8) { MainActor.assumeIsolated { AppModel.shared.startPresentation() } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.8) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    let js = "JSON.stringify({scale:Muyan.zoomScale, px:Muyan.zoomPanX, py:Muyan.zoomPanY, tf:(document.querySelector('section.present .pdf-zoom-layer')||{style:{}}).style.transform||'', fw:Math.round(Muyan.inkFrame().w), fh:Math.round(Muyan.inkFrame().h)})"
+                    ed.debugEval(js) { z0 in
+                        print("ZOOM_BASE: preview=\(z0 ?? "nil")")
+                        AppModel.shared.setPDFZoom(scale: 2.0, panX: 0.10, panY: -0.05)
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                            MainActor.assumeIsolated {
+                                ed.debugEval(js) { z1 in
+                                    AppModel.shared.audienceWindow?.debugEval(js) { a1 in
+                                        print("ZOOM_2X: preview=\(z1 ?? "nil") audience=\(a1 ?? "nil") ui=\(ed.debugZoomUI())")
+                                        AppModel.shared.advancePresentation()
+                                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                                            MainActor.assumeIsolated {
+                                                ed.debugEval(js) { z2 in
+                                                    print("ZOOM_AFTER_PAGE: \(z2 ?? "nil") ui=\(ed.debugZoomUI())")
+                                                    AppModel.shared.endPresentation()
+                                                    exit(0)
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_P5EXPORT"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let pdfURL = URL(fileURLWithPath: "/tmp/muyan_p5export.pdf")
+            let side = "/tmp/muyan_p5export.muyan-ink.json"
+            try? FileManager.default.removeItem(at: pdfURL)
+            try? FileManager.default.removeItem(atPath: side)
+            let pdf = PDFDocument()
+            let img = NSImage(size: NSSize(width: 1280, height: 720))
+            img.lockFocus(); NSColor.systemRed.setFill(); NSRect(x: 0, y: 0, width: 1280, height: 720).fill(); img.unlockFocus()
+            if let p = PDFPage(image: img) { pdf.insert(p, at: 0) }
+            pdf.write(to: pdfURL)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath(pdfURL.path) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.8) { MainActor.assumeIsolated { AppModel.shared.startPresentation() } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.8) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    AppModel.shared.toggleInk()
+                    let drawSlide = """
+                    (function(){
+                      Muyan.setInkStyle('#0a84ff', 8, 'pen');
+                      var fr=Muyan.inkFrame(); var c=document.getElementById('muyan-ink');
+                      function ev(t,nx,ny){c.dispatchEvent(new MouseEvent(t,{bubbles:true,cancelable:true,clientX:fr.x+nx*fr.w,clientY:fr.y+ny*fr.h}));}
+                      ev('mousedown',0.2,0.2); ev('mousemove',0.8,0.2); ev('mouseup',0.8,0.2);
+                      return Muyan.inkList().length;
+                    })()
+                    """
+                    ed.debugEval(drawSlide) { _ in
+                        AppModel.shared.toggleWhiteCanvas()
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                            MainActor.assumeIsolated {
+                                let drawWhite = """
+                                (function(){
+                                  Muyan.setInkStyle('#00cc44', 8, 'pen');
+                                  var fr=Muyan.inkFrame(); var c=document.getElementById('muyan-ink');
+                                  function ev(t,nx,ny){c.dispatchEvent(new MouseEvent(t,{bubbles:true,cancelable:true,clientX:fr.x+nx*fr.w,clientY:fr.y+ny*fr.h}));}
+                                  ev('mousedown',0.2,0.5); ev('mousemove',0.8,0.5); ev('mouseup',0.8,0.5);
+                                  return Muyan.inkKey();
+                                })()
+                                """
+                                ed.debugEval(drawWhite) { k in
+                                    print("P5X_KEY: \(k ?? "nil")")
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                                        MainActor.assumeIsolated {
+                                            let out1 = URL(fileURLWithPath: "/tmp/p5_plain.pdf")
+                                            let out2 = URL(fileURLWithPath: "/tmp/p5_white.pdf")
+                                            let ok1 = AppModel.shared.exportAnnotatedPDF(to: out1, includeWhiteCanvas: false)
+                                            let ok2 = AppModel.shared.exportAnnotatedPDF(to: out2, includeWhiteCanvas: true)
+                                            let n1 = PDFDocument(url: out1)?.pageCount ?? -1
+                                            let n2 = PDFDocument(url: out2)?.pageCount ?? -1
+                                            print("P5X_EXPORT: plain=\(ok1) pages=\(n1) white=\(ok2) pages=\(n2)")
+                                            if let out = PDFDocument(url: out2) {
+                                                for i in 0..<out.pageCount {
+                                                    if let page = out.page(at: i), let tiff = page.thumbnail(of: NSSize(width: 1280, height: 720), for: .mediaBox).tiffRepresentation, let rep = NSBitmapImageRep(data: tiff),
+                                                       let png = rep.representation(using: .png, properties: [:]) {
+                                                        try? png.write(to: URL(fileURLWithPath: "/tmp/p5_page\(i+1).png"))
+                                                    }
+                                                }
+                                            }
+                                            AppModel.shared.endPresentation()
+                                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { exit(0) }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
     }
 }

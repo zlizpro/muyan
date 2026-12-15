@@ -219,6 +219,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let annMenu = NSMenu(title: L10n.t("批注文件", "Annotation Files"))
         let annPDF = annMenu.addItem(withTitle: L10n.t("导出带批注 PDF…（PDF 演示）", "Export Annotated PDF… (PDF decks)"), action: #selector(exportAnnotatedPDFAction), keyEquivalent: "")
         annPDF.target = self
+        let annPDFWhite = annMenu.addItem(withTitle: L10n.t("导出带批注 PDF（含白画布）…", "Export Annotated PDF (with White Canvas)…"), action: #selector(exportAnnotatedPDFWhiteAction), keyEquivalent: "")
+        annPDFWhite.target = self
         let annPNG = annMenu.addItem(withTitle: L10n.t("导出当前页（含批注）PNG…", "Export Current Slide (with ink) as PNG…"), action: #selector(exportAnnotatedPNGAction), keyEquivalent: "")
         annPNG.target = self
         let annExport = annMenu.addItem(withTitle: L10n.t("导出批注数据（JSON）…", "Export Annotations (JSON)…"), action: #selector(exportAnnotationsJSONAction), keyEquivalent: "")
@@ -268,6 +270,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         viewMenu.addItem(.separator())
 
         // --- Window / refresh ---
+        let zoomInItem = viewMenu.addItem(withTitle: L10n.t("放大 PDF（⌘+）", "Zoom In PDF (⌘+)"), action: #selector(zoomInPDFAction), keyEquivalent: "+")
+        zoomInItem.target = self
+        let zoomOutItem = viewMenu.addItem(withTitle: L10n.t("缩小 PDF（⌘-）", "Zoom Out PDF (⌘-)"), action: #selector(zoomOutPDFAction), keyEquivalent: "-")
+        zoomOutItem.target = self
+        let zoomResetItem = viewMenu.addItem(withTitle: L10n.t("PDF 实际大小（⌥⌘0）", "Actual Size PDF (⌥⌘0)"), action: #selector(zoomResetPDFAction), keyEquivalent: "0")
+        zoomResetItem.keyEquivalentModifierMask = [.command, .option]
+        zoomResetItem.target = self
         let editorItem = viewMenu.addItem(withTitle: L10n.t("编辑器窗口", "Editor Window"), action: #selector(showEditorAction), keyEquivalent: "0")
         editorItem.target = self
         let reloadItem = viewMenu.addItem(withTitle: L10n.t("重新渲染", "Re-render"), action: #selector(reload), keyEquivalent: "r")
@@ -563,7 +572,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         AppModel.shared.document?.fileURL.deletingPathExtension().lastPathComponent ?? "slides"
     }
 
-    @objc func exportAnnotatedPDFAction() {
+    @objc func exportAnnotatedPDFAction() { exportPDF(includeWhite: false) }
+
+    @objc func exportAnnotatedPDFWhiteAction() { exportPDF(includeWhite: true) }
+
+    private func exportPDF(includeWhite: Bool) {
         guard let doc = AppModel.shared.document, doc.isPDF else {
             let a = NSAlert()
             a.messageText = L10n.t("当前不是 PDF 演示", "Not a PDF deck")
@@ -574,9 +587,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let panel = NSSavePanel()
         panel.title = L10n.t("导出带批注 PDF", "Export Annotated PDF")
         let base = doc.fileURL.deletingPathExtension().lastPathComponent
-        panel.nameFieldStringValue = "\(base)-annotated.pdf"
+        panel.nameFieldStringValue = includeWhite ? "\(base)-annotated-white.pdf" : "\(base)-annotated.pdf"
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        if AppModel.shared.exportAnnotatedPDF(to: url) {
+        if AppModel.shared.exportAnnotatedPDF(to: url, includeWhiteCanvas: includeWhite) {
             NSWorkspace.shared.activateFileViewerSelecting([url])
         } else {
             let a = NSAlert()
@@ -739,6 +752,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc func showEditorAction() { AppModel.shared.showEditorWindow() }
+
+    @objc func zoomInPDFAction() { AppModel.shared.zoomPDF(by: 0.25) }
+    @objc func zoomOutPDFAction() { AppModel.shared.zoomPDF(by: -0.25) }
+    @objc func zoomResetPDFAction() { AppModel.shared.setPDFZoom(scale: 1, panX: 0, panY: 0) }
     @objc func toggleAudienceAction() { AppModel.shared.toggleAudienceWindow() }
 }
 

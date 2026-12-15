@@ -240,7 +240,7 @@
 - **P4-4 搜索高亮**：`SearchHit` 携带 `range`；`highlightRects(forPage:range:)` 用 `PDFSelection.selectionsByLine()` 归一化矩形；模板 `#muyan-pdf-highlights` 用页面内容矩形定位（黄色半透明，当前命中橙色）；`jumpToPDFSearchHit` 跳页后双窗广播高亮；翻页/清空搜索/结束时清除
 - **验证**：SD_SMOKE_P4：内嵌注释 `内嵌注释内容 P4`；搜索 2 命中 ranges `{0,3}`；HUD `PDF 注释：内嵌注释内容 P4`；高亮 preview/audience 各 1 个（宽度按各自页面渲染比例）；清空后 0。SD_SMOKE_P4LINK（原生 PDF GoTo 链接）：2 个链接，点击内链后 Reveal h=2。单测 18/18
 
-### P5 · v0.55「画面交互与导出增强」— 约 4–6 个工作日
+### P5 · v0.55「画面交互与导出增强」— 约 4–6 个工作日 ✅ 已完成（2026-12-15）
 目标：可缩放/平移，白画布也可导出。
 
 | 任务 | 内容 | 依赖 |
@@ -251,6 +251,12 @@
 | P5-4 | `PDFInkExporter` 白画布导出选项 + 菜单项「导出带批注 PDF（含白画布）…」 | — |
 | P5-5 | 探针 `SD_SMOKE_PDFZOOM`、`PDFEXPORT_WHITE` + 回归单测 | P5-1…4 |
 | **验收节点** | 400% 缩放笔迹落点准确、观众同步、翻页重置；含白画布导出页数与内容正确 | |
+
+### P5 完成记录
+- **P5-1/2 缩放平移**：PDF 页包裹 `.pdf-zoom-layer`；模板 JS 状态 `zoomScale 1–4 / zoomPanX / zoomPanY`（页面归一化 pan），`setPDFZoom` 驱动 transform；`inkFrame()` 按缩放/平移返回变换后的页面内容矩形，笔迹重绘、链接热区、搜索高亮全部使用同一坐标自动跟随；⌘+/⌘-/⌥⌘0 菜单、预览左上角 `− 100% + 1:1` 控件、⌥/⌘+滚轮、触控板捏合、放大后拖拽平移（拖拽结束抑制误触翻页）
+- **P5-3 观众窗同步**：`PreviewWebView.setPDFZoom` / `AudienceWindowController.setPDFZoom` 同步 scale/pan；翻页通过 `resetPDFZoomIfNeeded` 自动重置 100%；预览端滚轮/拖拽通过 `pdfZoom` message 回传主窗口再广播观众窗
+- **P5-4 白画布导出**：`PDFInkExporter.export(includeWhiteCanvas:)` 在白画布有 `sNw` 笔迹的页后插入同尺寸纯白页并叠加白画布笔迹；菜单「批注文件 → 导出带批注 PDF（含白画布）…」；默认导出保持不含白画布
+- **验证**：SD_SMOKE_PDFZOOM（2 页 PDF 演示：初始 scale=1 frame 921×518；set 2.0/pan 0.1,-0.05 → preview/audience 均 scale=2、transform 生效、frame 翻倍、UI 200%；翻页后自动重置 100% scale=1）；SD_SMOKE_P5EXPORT（s0 蓝线 y=20% + s0w 绿线 y=50% → 普通导出 1 页；含白画布导出 2 页：页 1 y20 蓝 (59,130,247)/背景红，页 2 纯白/ y50 绿 (92,201,87)）；单测 18/18
 
 ### P6 · v0.6「OCR 与大文档」— 约 5–7 个工作日
 目标：扫描件可搜索，300+ 页大 PDF 首屏快、内存受控。

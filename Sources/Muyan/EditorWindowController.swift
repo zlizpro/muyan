@@ -59,6 +59,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     private var pdfThumbButton: NSButton?
     private var pdfOutlinePages: [Int] = []
     private var savedPillMinWidth: NSLayoutConstraint?
+    private var zoomControls: NSStackView?
+    private var zoomLabel: NSTextField?
     var appearanceButton: NSButton?
     private var quickPopover: NSPopover?
     private var modeControl: NSSegmentedControl?
@@ -381,6 +383,36 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         right.addSubview(info)
         previewInfo = info
 
+        let zOut = NSButton(title: "−", target: self, action: #selector(zoomOutAction))
+        zOut.bezelStyle = .circular
+        zOut.font = .systemFont(ofSize: 14, weight: .semibold)
+        zOut.toolTip = L10n.t("缩小 PDF（⌘-）", "Zoom out PDF (⌘-)")
+        let zLabel = NSTextField(labelWithString: "100%")
+        zLabel.font = .monospacedDigitSystemFont(ofSize: 11, weight: .medium)
+        zLabel.alignment = .center
+        zLabel.widthAnchor.constraint(equalToConstant: 46).isActive = true
+        zoomLabel = zLabel
+        let zIn = NSButton(title: "+", target: self, action: #selector(zoomInAction))
+        zIn.bezelStyle = .circular
+        zIn.font = .systemFont(ofSize: 14, weight: .semibold)
+        zIn.toolTip = L10n.t("放大 PDF（⌘+）", "Zoom in PDF (⌘+)")
+        let zReset = NSButton(title: "1:1", target: self, action: #selector(zoomResetAction))
+        zReset.bezelStyle = .rounded
+        zReset.controlSize = .small
+        zReset.font = .systemFont(ofSize: 11)
+        zReset.toolTip = L10n.t("重置缩放（⌥⌘0）", "Reset zoom (⌥⌘0)")
+        let zStack = NSStackView(views: [zOut, zLabel, zIn, zReset])
+        zStack.orientation = .horizontal
+        zStack.spacing = 4
+        zStack.translatesAutoresizingMaskIntoConstraints = false
+        zStack.isHidden = true
+        right.addSubview(zStack)
+        zoomControls = zStack
+        NSLayoutConstraint.activate([
+            zStack.topAnchor.constraint(equalTo: right.topAnchor, constant: 2),
+            zStack.leadingAnchor.constraint(equalTo: right.leadingAnchor, constant: 12),
+        ])
+
         let stage = NSView()
         stage.wantsLayer = true
         stage.translatesAutoresizingMaskIntoConstraints = false
@@ -432,6 +464,9 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         }
         preview.onPDFLink = { kind, target in
             AppModel.shared.handlePDFLink(kind: kind, target: target)
+        }
+        preview.onPDFZoom = { scale, panX, panY in
+            AppModel.shared.previewPDFZoomChanged(scale: scale, panX: panX, panY: panY)
         }
         preview.onFragmentChanged = { [weak self] h, f in
             guard let self, self.presentationMode else { return }
@@ -711,6 +746,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         appearanceButton?.isHidden = pdf
         pdfThumbButton?.isHidden = !pdf
         pdfThumbButton?.title = L10n.t("缩略图", "Thumbnails")
+        zoomControls?.isHidden = !pdf
+        updatePDFZoomUI(AppModel.shared.pdfZoomScale)
     }
 
     @objc func refreshLocalizedChrome() {
@@ -1315,6 +1352,20 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     }
 
     func debugPDFSearchNextHit() { pdfNavigator?.debugNextHit() }
+
+    @objc private func zoomInAction() { AppModel.shared.zoomPDF(by: 0.25) }
+    @objc private func zoomOutAction() { AppModel.shared.zoomPDF(by: -0.25) }
+    @objc private func zoomResetAction() { AppModel.shared.setPDFZoom(scale: 1, panX: 0, panY: 0) }
+
+    func setPDFZoom(_ scale: CGFloat, panX: CGFloat, panY: CGFloat) {
+        preview.setPDFZoom(scale, panX: panX, panY: panY)
+    }
+
+    func updatePDFZoomUI(_ scale: CGFloat) {
+        zoomLabel?.stringValue = "\(Int((scale * 100).rounded()))%"
+    }
+
+    func debugZoomUI() -> String { "label=\(zoomLabel?.stringValue ?? "")" }
 
     func setSearchHighlights(_ rects: [CGRect]) { preview.setSearchHighlights(rects) }
     func clearSearchHighlights() { preview.clearSearchHighlights() }
@@ -2346,6 +2397,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         // slide instead of following stray reload events.
         guard presentationMode, !suppressPreviewSync, Date() >= ignoreSlideEventsUntil else { return }
         previewSlideIndex = index
+        if isPDFMode { AppModel.shared.resetPDFZoomIfNeeded() }
         pdfNavigator?.updateSelection(index)
         updateHUD(index: index, forceNotes: false)
         updatePreviewInfo(page: index + 1)

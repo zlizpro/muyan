@@ -4,6 +4,14 @@
 
 ## 2026-12-15
 
+### P5 · PDF 缩放平移 + 白画布导出
+- 缩放：`.pdf-zoom-layer` 包裹 PDF 页；模板 Muyan.setPDFZoom / zoomAt / zoomScale(1–4) / 归一化 pan；⌘+/⌘-/⌥⌘0 菜单、预览左上角 `− 100% + 1:1` 控件、⌥/⌘+滚轮、捏合、放大后拖拽平移；笔迹/链接/高亮通过 inkFrame 坐标自动跟随
+- 同步：预览/观众窗 scale+pan 同步（pdfZoom message 回传主窗口广播）；翻页自动重置 100%
+- 白画布导出：PDFInkExporter.export(includeWhiteCanvas:) 追加纯白页 + sNw 笔迹；菜单新增「导出带批注 PDF（含白画布）…」
+- 验证：SD_SMOKE_PDFZOOM（2x 双窗缩放一致、frame 921→1842、翻页重置）；SD_SMOKE_P5EXPORT（2 页导出：页1蓝线/红底，页2白底/绿线）；单测 18/18
+
+## 2026-12-15
+
 ### P4 · PDF 链接 / 内嵌 /Text 注释 / 搜索高亮
 - PDF 链接：解析 GoTo / URL 注释 → data-links + 固定热区覆盖层；内链跳页（计入 Go Back 路径）、外链系统浏览器打开；观众窗可点；画笔模式下禁点
 - 内嵌 PDF 注释：`/Text` 注释只读显示在 HUD 备注框下方「PDF 注释：…」，侧边栏/缩略图备注圆点包含内嵌注释，手机遥控 notes 拼接
