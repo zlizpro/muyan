@@ -4,6 +4,15 @@
 
 ## 2026-12-15
 
+### PDF P1-4 / P1-5：缩略图导航面板 + 导出带笔迹 PDF（矢量）+ 画笔坐标统一
+- 新增 `PDFNavigatorController.swift`：悬浮缩略图面板（页面缩略图/当前页高亮/备注圆点/点击跳页）；入口：显示菜单「PDF 页面缩略图」、HUD 页码 ▾ 菜单「页面缩略图…」
+- `PDFDeck` 缓存 360px 缩略图页图；`notesByPage` 参与缩略图备注标记
+- 新增 `Muyan.inkFrame()`：画笔坐标改为相对当前页实际内容矩形（PDF 的 object-fit contain 区域 / Markdown Reveal 舞台），预览/观众窗/导出一致
+- 新增 `PDFInkExporter.swift`：CoreGraphics 保留原 PDF 矢量页 + 叠加按页笔迹（颜色/粗细/荧光笔透明度）；无笔迹直接复制；菜单「批注文件 → 导出带批注 PDF…（PDF 演示）」
+- 验证：SD_SMOKE_PDFEXPORT（2 页红/绿，蓝线 y=0.25 → 导出页1 y25% 蓝 (59,130,247)、页2 绿）；SD_SMOKE_PDFP1B（缩略图面板 visible rows=3 sel1→2→关闭）；单测 18/18
+
+## 2026-12-15
+
 ### PDF P1：备注 sidecar + PDF 书签/页面跳转
 - `PDFDeck`：`notesByPage` 备注注入 deck（按需构建 slides）；`PDFOutline` 递归读取为 `outlineEntries`（标题/页码/层级）
 - PDF 备注旁车 `<pdf>.muyan-notes.json`：打开自动加载；HUD 备注在 PDF 模式恢复可编辑；`applyNote` PDF 分支写入并保存；PDF 自动重载保留备注

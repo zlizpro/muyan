@@ -182,6 +182,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         clearInkItem.target = self
         let annRoot = viewMenu.addItem(withTitle: L10n.t("批注文件", "Annotation Files"), action: nil, keyEquivalent: "")
         let annMenu = NSMenu(title: L10n.t("批注文件", "Annotation Files"))
+        let annPDF = annMenu.addItem(withTitle: L10n.t("导出带批注 PDF…（PDF 演示）", "Export Annotated PDF… (PDF decks)"), action: #selector(exportAnnotatedPDFAction), keyEquivalent: "")
+        annPDF.target = self
         let annPNG = annMenu.addItem(withTitle: L10n.t("导出当前页（含批注）PNG…", "Export Current Slide (with ink) as PNG…"), action: #selector(exportAnnotatedPNGAction), keyEquivalent: "")
         annPNG.target = self
         let annExport = annMenu.addItem(withTitle: L10n.t("导出批注数据（JSON）…", "Export Annotations (JSON)…"), action: #selector(exportAnnotationsJSONAction), keyEquivalent: "")
@@ -198,6 +200,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             it.representedObject = NSNumber(value: sec)
         }
         autoSlideRoot.submenu = autoSlideMenu
+        let thumbsItem = viewMenu.addItem(withTitle: L10n.t("PDF 页面缩略图", "PDF Page Thumbnails"), action: #selector(pdfThumbnailsAction), keyEquivalent: "")
+        thumbsItem.target = self
         let goBackItem = viewMenu.addItem(withTitle: L10n.t("返回上一页（⌃G）", "Go Back (⌃G)"), action: #selector(goBackPresentationAction), keyEquivalent: "g")
         goBackItem.keyEquivalentModifierMask = [.control]
         goBackItem.target = self
@@ -477,6 +481,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         AppModel.shared.document?.fileURL.deletingPathExtension().lastPathComponent ?? "slides"
     }
 
+    @objc func exportAnnotatedPDFAction() {
+        guard let doc = AppModel.shared.document, doc.isPDF else {
+            let a = NSAlert()
+            a.messageText = L10n.t("当前不是 PDF 演示", "Not a PDF deck")
+            a.informativeText = L10n.t("请先打开一个 PDF 文件。", "Open a PDF first.")
+            a.runModal()
+            return
+        }
+        let panel = NSSavePanel()
+        panel.title = L10n.t("导出带批注 PDF", "Export Annotated PDF")
+        let base = doc.fileURL.deletingPathExtension().lastPathComponent
+        panel.nameFieldStringValue = "\(base)-annotated.pdf"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        if AppModel.shared.exportAnnotatedPDF(to: url) {
+            NSWorkspace.shared.activateFileViewerSelecting([url])
+        } else {
+            let a = NSAlert()
+            a.messageText = L10n.t("导出失败", "Export failed")
+            a.informativeText = L10n.t("无法写出带批注 PDF。", "Could not write annotated PDF.")
+            a.runModal()
+        }
+    }
+
     @objc func exportAnnotatedPNGAction() {
         let panel = NSSavePanel()
         panel.nameFieldStringValue = deckBaseName() + "-annotated.png"
@@ -558,6 +585,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func endPresentationAction() { AppModel.shared.endPresentation() }
 
     @objc func goBackPresentationAction() { AppModel.shared.goBackPresentation() }
+
+    @objc func pdfThumbnailsAction() { AppModel.shared.togglePDFThumbnails() }
     @objc func openAudienceWindow() { AppModel.shared.ensureAudienceWindow().showWindow(nil) }
 
     @objc func moveAudienceToCurrentSpace() { AppModel.shared.moveAudienceToCurrentSpace() }

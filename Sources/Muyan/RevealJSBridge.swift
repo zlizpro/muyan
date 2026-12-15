@@ -210,6 +210,24 @@ enum RevealJSBridge {
             this.redrawInk();
           },
 
+          inkFrame() {
+            const img = document.querySelector('section.present .pdf-slide img');
+            if (img && img.naturalWidth) {
+              const slide = img.closest('.pdf-slide') || img.parentElement;
+              const sr = slide.getBoundingClientRect();
+              const ar = img.naturalWidth / img.naturalHeight;
+              let w = sr.width, h = w / ar;
+              if (h > sr.height) { h = sr.height; w = h * ar; }
+              return { x: sr.left + (sr.width - w) / 2, y: sr.top + (sr.height - h) / 2,
+                       w: Math.max(1, w), h: Math.max(1, h) };
+            }
+            const slides = document.querySelector('.reveal .slides');
+            if (slides) {
+              const r = slides.getBoundingClientRect();
+              if (r.width > 1 && r.height > 1) return { x: r.left, y: r.top, w: r.width, h: r.height };
+            }
+            return { x: 0, y: 0, w: Math.max(1, window.innerWidth), h: Math.max(1, window.innerHeight) };
+          },
           inkContext() {
             const c = document.getElementById('muyan-ink');
             if (!c) return null;
@@ -229,8 +247,8 @@ enum RevealJSBridge {
                 this.inkBound = true;
                 const c = document.getElementById('muyan-ink');
                 const pt = (ev) => {
-                  const r = c.getBoundingClientRect();
-                  return [ (ev.clientX - r.left) / r.width, (ev.clientY - r.top) / r.height ];
+                  const fr = this.inkFrame();
+                  return [ (ev.clientX - fr.x) / fr.w, (ev.clientY - fr.y) / fr.h ];
                 };
                 c.addEventListener('mousedown', (ev) => {
                   if (!this.inkMode) return;
@@ -276,7 +294,7 @@ enum RevealJSBridge {
           drawInk(x0, y0, x1, y1, color, width, brush) {
             const ctx = this.inkContext();
             if (!ctx) return;
-            const c = document.getElementById('muyan-ink');
+            const fr = this.inkFrame();
             const hi = brush === 'highlighter';
             ctx.save();
             ctx.globalAlpha = hi ? 0.35 : 1;
@@ -285,8 +303,8 @@ enum RevealJSBridge {
             ctx.lineCap = 'round';
             ctx.lineJoin = 'round';
             ctx.beginPath();
-            ctx.moveTo(x0 * c.width, y0 * c.height);
-            ctx.lineTo(x1 * c.width, y1 * c.height);
+            ctx.moveTo(fr.x + x0 * fr.w, fr.y + y0 * fr.h);
+            ctx.lineTo(fr.x + x1 * fr.w, fr.y + y1 * fr.h);
             ctx.stroke();
             ctx.restore();
           },

@@ -21,6 +21,12 @@ final class PDFDeck {
 
     private let config: [String: EncodableAny]
     private let pageHTML: [String]
+    private let pageImages: [NSImage?]
+
+    func pageImage(at index: Int) -> NSImage? {
+        guard pageImages.indices.contains(index) else { return nil }
+        return pageImages[index]
+    }
 
     /// Built on demand so edited notes show up immediately in the HUD and
     /// next-slide preview without re-rendering the page bitmaps.
@@ -57,10 +63,13 @@ final class PDFDeck {
         self.config = base.config
 
         var pages: [String] = []
+        var images: [NSImage?] = []
         pages.reserveCapacity(pdf.pageCount)
+        images.reserveCapacity(pdf.pageCount)
         for index in 0..<pdf.pageCount {
             guard let page = pdf.page(at: index) else {
                 pages.append("<div class=\"pdf-slide\"></div>")
+                images.append(nil)
                 continue
             }
             let box = page.bounds(for: .mediaBox)
@@ -81,8 +90,13 @@ final class PDFDeck {
                 ? "<div class=\"pdf-slide\"></div>"
                 : "<div class=\"pdf-slide\"><img src=\"\(dataURI)\" alt=\"\(alt)\"></div>"
             pages.append(html)
+            // Small navigator thumbnail (long edge 360px).
+            let tw = max(1, (w * (360 / max(w, h))).rounded())
+            let th = max(1, (h * (360 / max(w, h))).rounded())
+            images.append(page.thumbnail(of: CGSize(width: tw, height: th), for: .mediaBox))
         }
         self.pageHTML = pages
+        self.pageImages = images
         self.outlineEntries = PDFDeck.readOutline(pdf)
     }
 

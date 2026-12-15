@@ -851,6 +851,20 @@ final class AppModel {
         }
     }
 
+    func togglePDFThumbnails() {
+        guard document?.isPDF == true else { return }
+        editorWindow?.togglePDFThumbnails()
+    }
+
+    /// Export the current PDF with the saved per-page ink strokes flattened on top.
+    func exportAnnotatedPDF(to url: URL) -> Bool {
+        guard let doc = document, doc.isPDF else { return false }
+        let side = doc.fileURL.deletingPathExtension().appendingPathExtension("muyan-ink.json")
+        let ink = (try? String(contentsOf: side, encoding: .utf8))
+            ?? (editorWindow?.inkMapJSONSync())
+        return PDFInkExporter.export(pdfURL: doc.fileURL, inkJSON: ink, to: url)
+    }
+
     func exportAnnotations(to url: URL, completion: @escaping (Bool) -> Void) {
         editorWindow?.inkMapJSON { json in
             if json.isEmpty || json == "{}" {

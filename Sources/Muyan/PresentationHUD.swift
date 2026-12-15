@@ -25,6 +25,7 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
     var onClearPageInk: (() -> Void)?
     var pageJumpProvider: (() -> [(title: String, index: Int)])?
     var onJumpToPage: ((Int) -> Void)?
+    var onOpenThumbnails: (() -> Void)?
 
     private let notes = NSTextField()
     private let nextView: PreviewWebView = {
@@ -566,6 +567,12 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         let items = pageJumpProvider?() ?? []
         guard !items.isEmpty else { return }
         let menu = NSMenu(title: L10n.t("跳转", "Jump"))
+        if onOpenThumbnails != nil {
+            let thumbItem = NSMenuItem(title: L10n.t("页面缩略图…", "Page Thumbnails…"), action: #selector(openThumbnailsChosen), keyEquivalent: "")
+            thumbItem.target = self
+            menu.addItem(thumbItem)
+            menu.addItem(.separator())
+        }
         for item in items {
             if item.index < 0 {
                 menu.addItem(.separator())
@@ -578,6 +585,8 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         }
         menu.popUp(positioning: nil, at: NSPoint(x: 0, y: sender.bounds.height + 4), in: sender)
     }
+
+    @objc private func openThumbnailsChosen() { onOpenThumbnails?() }
 
     @objc private func pageJumpChosen(_ item: NSMenuItem) {
         if let n = item.representedObject as? NSNumber { onJumpToPage?(n.intValue) }

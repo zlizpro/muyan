@@ -37,6 +37,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     private var savedSplitPosition: CGFloat = 576
     var presentToolbarItem: NSToolbarItem?
     private var hud: PresentationHUD?
+    private var pdfNavigator: PDFNavigatorController?
     private var presentationMode = false
     private var suppressPreviewSync = false
     private var ignoreSlideEventsUntil = Date.distantPast
@@ -1078,6 +1079,14 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         preview.inkMapJSON(completion)
     }
 
+    func inkMapJSONSync() -> String? {
+        var out: String?
+        let sem = DispatchSemaphore(value: 0)
+        inkMapJSON { json in out = json; sem.signal() }
+        _ = sem.wait(timeout: .now() + 1.5)
+        return out
+    }
+
     /// Snapshot the preview pane (current page, annotations included) to PNG.
     func snapshotPNG(to url: URL, completion: @escaping (Bool) -> Void) {
         preview.takeSnapshot(with: nil) { image, _ in
@@ -1172,10 +1181,25 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         jumpOverride = clamped
         renderToPreview()
         preview.goToSlide(clamped)
+        pdfNavigator?.refresh()
         if presentationMode {
             AppModel.shared.presenterMoved(to: clamped)
         }
     }
+
+    func togglePDFThumbnails() {
+        guard isPDFMode else { return }
+        if pdfNavigator == nil { pdfNavigator = PDFNavigatorController(editor: self) }
+        pdfNavigator?.toggle()
+    }
+
+    func showPDFThumbnails() {
+        guard isPDFMode else { return }
+        if pdfNavigator == nil { pdfNavigator = PDFNavigatorController(editor: self) }
+        pdfNavigator?.show()
+    }
+
+    func debugPDFThumbsInfo() -> String { pdfNavigator?.debugInfo ?? "none" }
 
     func jumpPresentationToPage(_ index: Int) {
         if presentationMode {
@@ -1577,6 +1601,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             return
         }
         hud?.invalidateDeck()
+        if !doc.isPDF { pdfNavigator?.hide() }
         if doc.isPDF {
             textView.isEditable = false
             textView.string = ""
@@ -1591,6 +1616,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             updateWindowTitle()
             renderToPreview()
             if let hud { hud.update(deck: doc.deck, index: 0, forceNotes: false) }
+            pdfNavigator?.refresh()
             syncToolbarToDocument()
             return
         }
@@ -1688,6 +1714,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             sideView?.isHidden = true
             previewPane?.isHidden = false
             previewSlideIndex = index
+            pdfNavigator?.updateSelection(index)
             preview.goToSlide(index)
             return
         }
@@ -1950,6 +1977,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             }
             panel.pageJumpProvider = { AppModel.shared.pdfJumpMenuItems() }
             panel.onJumpToPage = { [weak self] index in self?.jumpPresentationToPage(index) }
+            panel.onOpenThumbnails = { [weak self] in self?.showPDFThumbnails() }
             hud = panel
         }
         // (Re)establish the split on EVERY entry: exit tears these down, so a
@@ -2084,6 +2112,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         // slide instead of following stray reload events.
         guard presentationMode, !suppressPreviewSync, Date() >= ignoreSlideEventsUntil else { return }
         previewSlideIndex = index
+        pdfNavigator?.updateSelection(index)
         updateHUD(index: index, forceNotes: false)
         updatePreviewInfo(page: index + 1)
         if !isPDFMode {

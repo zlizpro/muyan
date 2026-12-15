@@ -1,0 +1,98 @@
+import AppKit
+import CoreGraphics
+import Foundation
+import PDFKit
+
+/// Flattens幕演 ink strokes onto a copy of a PDF (vector source page preserved)
+/// so the exported PDF shows the presenter's annotations in any viewer.
+enum PDFInkExporter {
+    static func export(pdfURL: URL, inkJSON: String?, to destination: URL) -> Bool {
+        guard let doc = PDFDocument(url: pdfURL) else { return false }
+        let strokesBySlide: [String: [[String: Any]]]
+        if let inkJSON, let data = inkJSON.data(using: .utf8),
+           let raw = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+            var clean: [String: [[String: Any]]] = [:]
+            for (k, v) in raw {
+                if let arr = v as? [[String: Any]], !arr.isEmpty { clean[k] = arr }
+            }
+            strokesBySlide = clean
+        } else {
+            strokesBySlide = [:]
+        }
+
+        try? FileManager.default.removeItem(at: destination)
+        if strokesBySlide.isEmpty {
+            return (try? FileManager.default.copyItem(at: pdfURL, to: destination)) != nil
+        }
+
+        guard let cgDoc = CGPDFDocument(pdfURL as CFURL),
+              let consumer = CGDataConsumer(url: destination as CFURL) else { return false }
+        var firstBox = doc.page(at: 0)?.bounds(for: .mediaBox) ?? CGRect(x: 0, y: 0, width: 1280, height: 720)
+        guard let ctx = CGContext(consumer: consumer, mediaBox: &firstBox, nil) else { return false }
+
+        for i in 0..<doc.pageCount {
+            guard let page = doc.page(at: i), let cgPage = cgDoc.page(at: i + 1) else { continue }
+            let box = page.bounds(for: .mediaBox)
+            let boxData = withUnsafeBytes(of: box) { Data($0) }
+            let info = [kCGPDFContextMediaBox as String: boxData] as CFDictionary
+            ctx.beginPDFPage(info)
+            ctx.saveGState()
+            // Draw the original page (vector content preserved).
+            ctx.translateBy(x: 0, y: box.height)
+            ctx.scaleBy(x: 1, y: -1)
+            ctx.drawPDFPage(cgPage)
+            ctx.restoreGState()
+
+            if let strokes = strokesBySlide["s\(i)"] {
+                draw(strokes: strokes, in: ctx, box: box)
+            }
+            ctx.endPDFPage()
+        }
+        ctx.closePDF()
+        return FileManager.default.fileExists(atPath: destination.path)
+    }
+
+    private static func draw(strokes: [[String: Any]], in ctx: CGContext, box: CGRect) {
+        for stroke in strokes {
+            guard let segs = stroke["segs"] as? [[NSNumber]], !segs.isEmpty else { continue }
+            let hex = stroke["color"] as? String ?? "#ff3b30"
+            let rawWidth = (stroke["width"] as? NSNumber)?.doubleValue ?? 4
+            let brush = stroke["brush"] as? String ?? "pen"
+            let hi = brush == "highlighter"
+            let color = NSColor(hexString: hex) ?? .systemRed
+
+            ctx.saveGState()
+            ctx.setStrokeColor(color.cgColor)
+            ctx.setLineWidth(max(0.8, rawWidth * box.width / 1000.0 * (hi ? 3 : 1)))
+            ctx.setLineCap(.round)
+            ctx.setLineJoin(.round)
+            ctx.setAlpha(hi ? 0.35 : 1)
+            for seg in segs where seg.count >= 4 {
+                let x0 = seg[0].doubleValue
+                let y0 = seg[1].doubleValue
+                let x1 = seg[2].doubleValue
+                let y1 = seg[3].doubleValue
+                let p0 = CGPoint(x: box.minX + x0 * box.width,
+                                 y: box.minY + (1 - y0) * box.height)
+                let p1 = CGPoint(x: box.minX + x1 * box.width,
+                                 y: box.minY + (1 - y1) * box.height)
+                ctx.move(to: p0)
+                ctx.addLine(to: p1)
+            }
+            ctx.strokePath()
+            ctx.restoreGState()
+        }
+    }
+}
+
+private extension NSColor {
+    convenience init?(hexString: String) {
+        var s = hexString.trimmingCharacters(in: .whitespacesAndNewlines)
+        if s.hasPrefix("#") { s.removeFirst() }
+        guard s.count == 6, let v = Int(s, radix: 16) else { return nil }
+        self.init(srgbRed: CGFloat((v >> 16) & 0xff) / 255.0,
+                  green: CGFloat((v >> 8) & 0xff) / 255.0,
+                  blue: CGFloat(v & 0xff) / 255.0,
+                  alpha: 1)
+    }
+}

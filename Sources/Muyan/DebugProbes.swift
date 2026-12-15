@@ -2504,5 +2504,115 @@ extension AppDelegate {
             }
         }
 
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_PDFEXPORT"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let pdfURL = URL(fileURLWithPath: "/tmp/muyan_pdf_export.pdf")
+            let side = "/tmp/muyan_pdf_export.muyan-ink.json"
+            let outURL = URL(fileURLWithPath: "/tmp/muyan_pdf_export_annotated.pdf")
+            try? FileManager.default.removeItem(at: pdfURL)
+            try? FileManager.default.removeItem(atPath: side)
+            try? FileManager.default.removeItem(at: outURL)
+            let pdf = PDFDocument()
+            for (i, color) in [NSColor.systemRed, NSColor.systemGreen].enumerated() {
+                let img = NSImage(size: NSSize(width: 1280, height: 720))
+                img.lockFocus(); color.setFill(); NSRect(x: 0, y: 0, width: 1280, height: 720).fill(); img.unlockFocus()
+                if let p = PDFPage(image: img) { pdf.insert(p, at: i) }
+            }
+            pdf.write(to: pdfURL)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath(pdfURL.path) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.6) { MainActor.assumeIsolated { AppModel.shared.startPresentation() } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.6) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    let draw = """
+                    (function(){
+                      Muyan.setInk(true); Muyan.setInkStyle('#0a84ff', 8, 'pen');
+                      var fr = Muyan.inkFrame();
+                      var c = document.getElementById('muyan-ink');
+                      function ev(type, nx, ny) { c.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true,
+                        clientX: fr.x + nx * fr.w, clientY: fr.y + ny * fr.h })); }
+                      ev('mousedown', 0.2, 0.25); ev('mousemove', 0.5, 0.25); ev('mousemove', 0.8, 0.25); ev('mouseup', 0.8, 0.25);
+                      return JSON.stringify(fr);
+                    })()
+                    """
+                    ed.debugEval(draw) { fr in
+                        print("EXPORT_FRAME: \(fr ?? "nil")")
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) {
+                            MainActor.assumeIsolated {
+                                let json = (try? String(contentsOfFile: side, encoding: .utf8)) ?? "missing"
+                                print("EXPORT_SIDECAR: \(json.prefix(220))")
+                                let ok = AppModel.shared.exportAnnotatedPDF(to: outURL)
+                                print("EXPORT_OK: \(ok)")
+                                if let out = PDFDocument(url: outURL) {
+                                    print("EXPORT_PAGES: \(out.pageCount)")
+                                    for i in 0..<out.pageCount {
+                                        if let page = out.page(at: i), let img = page.thumbnail(of: NSSize(width: 1280, height: 720), for: .mediaBox) as NSImage?,
+                                           let tiff = img.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff),
+                                           let png = rep.representation(using: .png, properties: [:]) {
+                                            try? png.write(to: URL(fileURLWithPath: "/tmp/export_page\(i+1).png"))
+                                        }
+                                    }
+                                }
+                                AppModel.shared.endPresentation()
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { exit(0) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_PDFP1B"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let pdfURL = URL(fileURLWithPath: "/tmp/muyan_pdf_thumbs.pdf")
+            try? FileManager.default.removeItem(at: pdfURL)
+            let pdf = PDFDocument()
+            let colors: [NSColor] = [.systemOrange, .systemPurple, .systemTeal]
+            for (i, c) in colors.enumerated() {
+                let img = NSImage(size: NSSize(width: 1280, height: 720))
+                img.lockFocus(); c.setFill(); NSRect(x: 0, y: 0, width: 1280, height: 720).fill(); img.unlockFocus()
+                if let p = PDFPage(image: img) { pdf.insert(p, at: i) }
+            }
+            pdf.write(to: pdfURL)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath(pdfURL.path) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.8) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    AppModel.shared.startPresentation()
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                        MainActor.assumeIsolated {
+                            AppModel.shared.advancePresentation()
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                                MainActor.assumeIsolated {
+                                    AppModel.shared.togglePDFThumbnails()
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                                        MainActor.assumeIsolated {
+                                            print("THUMBS_OPEN: \(ed.debugPDFThumbsInfo())")
+                                            ed.jumpPresentationToPage(2)
+                                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                                                MainActor.assumeIsolated {
+                                                    print("THUMBS_AFTER_JUMP: \(ed.debugPDFThumbsInfo())")
+                                                    AppModel.shared.togglePDFThumbnails()
+                                                    AppModel.shared.endPresentation()
+                                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                                                        MainActor.assumeIsolated {
+                                                            print("THUMBS_CLOSED: \(ed.debugPDFThumbsInfo())")
+                                                            exit(0)
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
     }
 }
