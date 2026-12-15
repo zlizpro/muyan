@@ -240,6 +240,10 @@ final class AppModel {
     private(set) var isBlackedOut = false
     private(set) var isWhitedOut = false
     private(set) var isWhiteCanvasOn = false
+    private(set) var laserStyle = "laser"
+    private(set) var isRemoteControlOn = false
+    private var remoteServer: RemoteControlServer?
+    private var remotePort: UInt16 = 8765
     private(set) var isLaserOn = false
     private(set) var isInkOn = false
     private(set) var inkColor = "#ff3b30"
@@ -276,6 +280,9 @@ final class AppModel {
         let savedWidth = UserDefaults.standard.double(forKey: "muyan.inkWidth")
         if savedWidth > 0 { inkWidth = savedWidth }
         if let savedBrush = UserDefaults.standard.string(forKey: "muyan.inkBrush") { inkBrush = savedBrush }
+        let savedLaser = UserDefaults.standard.string(forKey: "muyan.laserStyle") ?? "laser"
+        laserStyle = ["laser", "dot", "ring"].contains(savedLaser) ? savedLaser : "laser"
+        editorWindow?.setLaserStyle(laserStyle)
         editorWindow?.setLaser(false)
         editorWindow?.setInk(false)
         editorWindow?.resetInkSilently()
@@ -770,9 +777,128 @@ final class AppModel {
         audienceWindow?.setWhiteCanvas(isWhiteCanvasOn)
     }
 
+    func setLaserStyle(_ id: String) {
+        let valid = ["laser", "dot", "ring"].contains(id) ? id : "laser"
+        laserStyle = valid
+        UserDefaults.standard.set(valid, forKey: "muyan.laserStyle")
+        editorWindow?.setLaserStyle(valid)
+        audienceWindow?.setLaserStyle(valid)
+    }
+
+    func toggleCrossfadeSetting() {
+        editorWindow?.toggleCrossfadeSetting()
+    }
+
+    // MARK: - phone remote (local HTTP control page)
+
+    func remoteStateJSON() -> String {
+        let total = max(1, editorWindow?.presentationTotal ?? document?.deck.slides.count ?? 0)
+        let payload: [String: Any] = [
+            "presenting": isPresenting,
+            "slide": min(lastPresentedIndex + 1, total),
+            "total": total,
+            "black": isBlackedOut,
+            "white": isWhitedOut,
+            "whiteCanvas": isWhiteCanvasOn,
+        ]
+        if let data = try? JSONSerialization.data(withJSONObject: payload),
+           let s = String(data: data, encoding: .utf8) { return s }
+        return "{}"
+    }
+
+    func handleRemoteAction(_ action: String) {
+        switch action {
+        case "start": if !isPresenting { startPresentation() }
+        case "next":
+            if !isPresenting { startPresentation() } else { advancePresentation() }
+        case "prev": if isPresenting { editorWindow?.retreatPresentation() }
+        case "back": goBackPresentation()
+        case "black": toggleBlackout()
+        case "white": toggleWhiteout()
+        case "whitecanvas": toggleWhiteCanvas()
+        case "end": endPresentation()
+        default: break
+        }
+    }
+
+    private func lanIPv4() -> String? {
+        var ifaddr: UnsafeMutablePointer<ifaddrs>?
+        guard getifaddrs(&ifaddr) == 0 else { return nil }
+        defer { freeifaddrs(ifaddr) }
+        var ptr = ifaddr
+        while let cur = ptr {
+            let flags = Int32(cur.pointee.ifa_flags)
+            if let addr = cur.pointee.ifa_addr, addr.pointee.sa_family == UInt8(AF_INET),
+               (flags & IFF_LOOPBACK) == 0 {
+                var host = [CChar](repeating: 0, count: Int(NI_MAXHOST))
+                if getnameinfo(addr, socklen_t(addr.pointee.sa_len), &host, socklen_t(host.count), nil, 0, NI_NUMERICHOST) == 0 {
+                    let ip = String(cString: host)
+                    if !ip.isEmpty { return ip }
+                }
+            }
+            ptr = cur.pointee.ifa_next
+        }
+        return nil
+    }
+
+    func startRemoteControl(showAlert: Bool = true, port: UInt16 = 8765) -> Bool {
+        remotePort = port
+        if remoteServer == nil {
+            let server = RemoteControlServer(port: port)
+            server.stateProvider = { [weak self] in
+                DispatchQueue.main.sync {
+                    MainActor.assumeIsolated { self?.remoteStateJSON() ?? "{}" }
+                }
+            }
+            server.actionHandler = { [weak self] action in
+                DispatchQueue.main.async {
+                    MainActor.assumeIsolated { self?.handleRemoteAction(action) }
+                }
+            }
+            remoteServer = server
+        }
+        do {
+            try remoteServer?.start()
+            isRemoteControlOn = true
+        } catch {
+            isRemoteControlOn = false
+            return false
+        }
+        if showAlert {
+            let ip = lanIPv4() ?? "127.0.0.1"
+            let url = "http://\(ip):\(port)"
+            let a = NSAlert()
+            a.messageText = L10n.t("手机遥控已开启", "Phone Remote On")
+            a.informativeText = L10n.t("在同一 Wi-Fi 下的手机浏览器打开：\n\(url)\n\n仅用于可信局域网，无密码保护。", "Open on a phone browser on the same Wi-Fi:\n\(url)\n\nTrusted local networks only; no password.")
+            a.addButton(withTitle: L10n.t("好", "OK"))
+            a.addButton(withTitle: L10n.t("复制链接", "Copy Link"))
+            if a.runModal() == .alertSecondButtonReturn {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(url, forType: .string)
+            }
+        }
+        return true
+    }
+
+    func stopRemoteControl(showAlert: Bool = true) {
+        remoteServer?.stop()
+        isRemoteControlOn = false
+        if showAlert {
+            let a = NSAlert()
+            a.messageText = L10n.t("手机遥控已停止", "Phone Remote Off")
+            a.runModal()
+        }
+    }
+
+    func toggleRemoteControl() {
+        if isRemoteControlOn { stopRemoteControl() } else { _ = startRemoteControl() }
+    }
+
     func toggleLaser() {
         guard isPresenting, !isBlackedOut, !isWhitedOut else { return }
         isLaserOn.toggle()
+        editorWindow?.setLaserStyle(laserStyle)
+        audienceWindow?.setLaserStyle(laserStyle)
         editorWindow?.setLaser(isLaserOn)
         if !isLaserOn { audienceWindow?.laserAt(0, 0, false) }
     }

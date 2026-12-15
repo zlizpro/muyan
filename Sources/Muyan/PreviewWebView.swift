@@ -12,6 +12,7 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
     private var whiteout = false
     private var whiteCanvas = false
     private var laser = false
+    private var laserStyle = "laser"
     private var ink = false
     private var remoteNav = false
     private var navLocked = false
@@ -141,6 +142,17 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
         laser = on
         guard pageReady else { return }
         evaluateJavaScript("window.Muyan && Muyan.setLaser(\(on ? "true" : "false"))", completionHandler: nil)
+    }
+
+    func setLaserStyle(_ style: String) {
+        laserStyle = style
+        guard pageReady else { return }
+        evaluateJavaScript("window.Muyan && Muyan.setLaserStyle('\(style)')", completionHandler: nil)
+    }
+
+    private func applyLaserStyle() {
+        guard pageReady else { return }
+        evaluateJavaScript("window.Muyan && Muyan.setLaserStyle('\(laserStyle)')", completionHandler: nil)
     }
 
     func setInk(_ on: Bool) {
@@ -332,6 +344,7 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
         applyBlackout()
         applyWhiteout()
         applyWhiteCanvas()
+        applyLaserStyle()
         applyRemoteNav()
         if laser { evaluateJavaScript("window.Muyan && Muyan.setLaser(true)", completionHandler: nil) }
         if ink { evaluateJavaScript("window.Muyan && Muyan.setInk(true)", completionHandler: nil) }

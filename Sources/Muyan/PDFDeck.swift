@@ -47,10 +47,12 @@ final class PDFDeck {
     /// - Parameters:
     ///   - url: PDF file to open.
     ///   - maxDimension: Longest edge of each rendered page bitmap in pixels.
-    init?(url: URL, maxDimension: CGFloat = 1600) {
+    init?(url: URL, maxDimension: CGFloat? = nil) {
         guard let pdf = PDFDocument(url: url), pdf.pageCount > 0 else { return nil }
         self.url = url
         self.pageCount = pdf.pageCount
+        // Memory optimization: adaptive page bitmap resolution for long PDFs.
+        let effectiveDimension: CGFloat = maxDimension ?? (pdf.pageCount > 150 ? 1000 : (pdf.pageCount > 60 ? 1200 : 1600))
 
         // Base config for a borderless image stage (no Reveal padding/margins).
         let base = MarkdownPipeline.render(text: """
@@ -84,7 +86,7 @@ final class PDFDeck {
             let box = page.bounds(for: .mediaBox)
             let w = max(1, box.width)
             let h = max(1, box.height)
-            let scale = maxDimension / max(w, h)
+            let scale = effectiveDimension / max(w, h)
             let size = CGSize(width: max(1, (w * scale).rounded()),
                               height: max(1, (h * scale).rounded()))
             let image = page.thumbnail(of: size, for: .mediaBox)

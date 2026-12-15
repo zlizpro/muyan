@@ -1064,6 +1064,16 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         hud?.setLaserActive(on)
     }
 
+    func setLaserStyle(_ style: String) {
+        preview.setLaserStyle(style)
+    }
+
+    func toggleCrossfadeSetting() {
+        let on = !UserDefaults.standard.bool(forKey: "muyan.crossfade")
+        UserDefaults.standard.set(on, forKey: "muyan.crossfade")
+        renderToPreview()
+    }
+
     func setInk(_ on: Bool) {
         preview.setInk(on)
         hud?.setInkActive(on)
@@ -1207,6 +1217,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
 
     /// Advance one step during a talk: next fragment first, then next slide.
     var currentPreviewSlideIndex: Int { previewSlideIndex }
+    var presentationTotal: Int { max(1, lastSlideCount) }
 
     /// PDF recompiled on disk: rebuild preview/audience keeping the current page.
     func reloadPDFDeck(keeping page: Int) {

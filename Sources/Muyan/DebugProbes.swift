@@ -2823,5 +2823,90 @@ extension AppDelegate {
             }
         }
 
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_P2R"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let md = "/tmp/muyan_p2r.md"
+            try? "# 第一页\n\n内容\n\n---\n\n## 第二页\n\n内容".write(toFile: md, atomically: true, encoding: .utf8)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath(md) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.6) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    ed.debugEval("Reveal.getConfig().transition") { t0 in
+                        print("P2R_TRANSITION_DEFAULT: \(t0 ?? "nil")")
+                        AppModel.shared.toggleCrossfadeSetting()
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                            MainActor.assumeIsolated {
+                                ed.debugEval("String(Reveal.getConfig().transition)") { t1 in
+                                    print("P2R_TRANSITION_FADE: \(t1 ?? "nil")")
+                                    AppModel.shared.toggleCrossfadeSetting()
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                                        MainActor.assumeIsolated {
+                                            ed.debugEval("String(Reveal.getConfig().transition)") { t2 in
+                                                print("P2R_TRANSITION_OFF: \(t2 ?? "nil")")
+                                                AppModel.shared.startPresentation()
+                                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                                                    MainActor.assumeIsolated {
+                                                        let js = "JSON.stringify({cls:document.getElementById('muyan-laser').className, w:getComputedStyle(document.getElementById('muyan-laser')).width})"
+                                                        AppModel.shared.setLaserStyle("dot")
+                                                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                                                            MainActor.assumeIsolated {
+                                                                ed.debugEval(js) { pe in
+                                                                    AppModel.shared.audienceWindow?.debugEval(js) { pa in
+                                                                        print("P2R_LASER_DOT: preview=\(pe ?? "nil") audience=\(pa ?? "nil")")
+                                                                        AppModel.shared.setLaserStyle("ring")
+                                                                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                                                                            MainActor.assumeIsolated {
+                                                                                ed.debugEval(js) { re in
+                                                                                    AppModel.shared.audienceWindow?.debugEval(js) { ra in
+                                                                                        print("P2R_LASER_RING: preview=\(re ?? "nil") audience=\(ra ?? "nil")")
+                                                                                        AppModel.shared.setLaserStyle("laser")
+                                                                                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                                                                                            MainActor.assumeIsolated {
+                                                                                                AppModel.shared.endPresentation()
+                                                                                                exit(0)
+                                                                                            }
+                                                                                        }
+                                                                                    }
+                                                                                }
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_REMOTE_SERVER"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let md = "/tmp/muyan_remote.md"
+            try? "# 第一页\n\n内容\n\n---\n\n## 第二页\n\n内容\n\n---\n\n## 第三页\n\n内容".write(toFile: md, atomically: true, encoding: .utf8)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath(md) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
+                MainActor.assumeIsolated {
+                    AppModel.shared.startPresentation()
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                        MainActor.assumeIsolated {
+                            _ = AppModel.shared.startRemoteControl(showAlert: false, port: 18765)
+                            print("REMOTE_READY: on=\(AppModel.shared.isRemoteControlOn)")
+                            fflush(stdout)
+                        }
+                    }
+                }
+            }
+        }
+
     }
 }

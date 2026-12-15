@@ -11,7 +11,8 @@
 | P2-2 | 白屏 W（观众窗白色幕布，只白观众窗、冻结翻页；HUD「白屏」按钮 / 显示菜单 / W 键；与黑屏互斥） | CURTAIN 白幕 | ✅ |
 | P2-3 | 画笔重做 ⇧Z（按页 redo 栈；HUD 画笔栏「重做」按钮 / 显示菜单 / ⇧Z；撤销/重做同步观众窗与旁车） | DRAW-05 Redo | ✅ |
 | P2-4 | 白画布（每页独立白色画布，独立笔迹层，可切换回当前页） | DRAW-04 White Canvas | ✅ 已完成 |
-| P2-5 | 跨页淡入 / 指针外观 / 远程遥控 | TRANS / POINTER / Remote | ⏳ 待排期 |
+| P2-5 | 跨页淡入 / 激光外观 / 手机遥控 | TRANS / POINTER / Remote | ✅ 已完成 |
+| P2-6 | 大 PDF 内存优化（自适应分辨率） | PRE-02 | ✅ 基础完成（按页数 1600/1200/1000px） |
 
 ## P2-1 PDF 全文搜索
 - `PDFDeck` 初始化时用 `PDFPage.string` 提取每页文本（扫描件无文本层返回空），提供 `search(_:limit:)`：
@@ -42,7 +43,32 @@
 - 旁车 JSON 增加 `s0w` 等白画布键；导出带批注 PDF 只取 `sN`（白画布笔迹不混入 PDF）
 - 验证（SD_SMOKE_WC）：开启后 editor/audience 均 `muyan-whitecanvas`、`wb=block`、`key=s0w`；画一笔 n=1、旁车含 s0w；关闭回到 `key=s0` n=0；再开 n=1；undo 0 → redo 1；快照角落 (255,255,255) 白色
 
-## 下一步（P2 剩余 / P3）
+## P2-5 跨页淡入 / 激光外观 / 手机遥控
+### 跨页淡入
+- 显示菜单新增「跨页淡入（0.4s）」开关（UserDefaults `muyan.crossfade`）；开启后 `RevealJSBridge.loadCall` 强制注入 `transition: fade`（`fade` 0.4s），作用于 Markdown 与 PDF 演示；切换即时重渲染预览
+- 验证：默认 `transition=slide` → 开启 `fade` → 关闭 `slide`
 
-1. 跨页淡入过渡（crossfade）、指针外观（圆点/箭头/高亮等）、远程遥控
-2. 大 PDF 内存优化（按需/渐进式页面渲染）
+### 激光外观（指针外观）
+- 模板新增激光样式 class：`pointer-dot`（18px 黑芯白边圆点）、`pointer-ring`（30px 红色圆环）；默认红色激光
+- 预览与观众窗同步（`PreviewWebView.setLaserStyle` / `AudienceWindowController.setLaserStyle`），设置存 `muyan.laserStyle`
+- 入口：显示菜单 →「激光外观 ▸ 红色激光 / 白色圆点 / 红色圆环」（带勾选状态）
+- 验证：dot → preview/audience 均 `pointer-dot 18px`；ring → 均 `pointer-ring 30px`；默认恢复 14px
+
+### 手机遥控（局域网 HTTP）
+- 新增 `RemoteControlServer.swift`（Network.framework NWListener，无第三方库）：默认端口 8765，提供手机浏览器控制页 `/` 与状态/动作 API：
+  - `/api/state` 返回 `{presenting, slide, total, black, white, whiteCanvas}`
+  - `/api/next` `/prev` `/back` `/black` `/white` `/whitecanvas` `/start` `/end`
+  - 手机页面：上一页/下一页/返回上页/白画布/黑屏/白屏/结束演讲，800ms 轮询状态
+- 入口：显示菜单「手机遥控…（局域网）」；开启后弹窗显示 `http://<局域网IP>:8765` 并可复制链接；再次点击停止
+- 安全提示：仅用于可信局域网，无密码保护
+- 验证：启动演讲后 curl 实测 state slide=1/total=3 → next slide=2 → next slide=3 → prev slide=2 → white=true/false → `/` 返回 HTML → end presenting=false
+
+## P2-6 大 PDF 内存优化
+- `PDFDeck` 自适应页面渲染分辨率：≤60 页 1600px；61–150 页 1200px；>150 页 1000px（缩略图固定 360px）
+- 后续 P3：按需/渐进式页面位图渲染（大文件进一步降内存）
+
+## 下一步（P3）
+
+1. 大 PDF 渐进式/按需渲染与位图缓存淘汰
+2. 远程遥控增强（配对/密码、二维码、备注与计时同步）
+3. 指针编辑器（自定义形状/颜色/大小）

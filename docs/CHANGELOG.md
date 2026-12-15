@@ -4,6 +4,15 @@
 
 ## 2026-12-15
 
+### P2 收尾：跨页淡入 + 激光外观 + 手机遥控 + 大 PDF 自适应分辨率
+- 跨页淡入开关（View 菜单，0.4s fade），loadCall 注入 transition=fade；即时生效
+- 激光外观三档：红色激光 / 白色圆点 18px / 红色圆环 30px；预览+观众窗同步；菜单子项勾选
+- 手机遥控：RemoteControlServer（Network.framework，端口 8765），手机浏览器控制页 + state/next/prev/back/black/white/whitecanvas/end API；View 菜单开启/停止并显示局域网 URL
+- PDFDeck 按页数自适应渲染分辨率（1600/1200/1000）
+- 验证：SD_SMOKE_P2R（slide→fade→slide；dot 18px/ring 30px 双窗一致）；SD_SMOKE_REMOTE_SERVER + curl（state1→next2→next3→prev2→white true/false→HTML→end）；单测 18/18
+
+## 2026-12-15
+
 ### 修复：Markdown 模式顶栏双工具栏重叠
 - 原因：`reloadDocument()` 在 Markdown 分支重新打开原生 `NSToolbar`（`window.toolbar?.isVisible = true`），而窗口内容顶部还有自绘 `headerBar`（文件名/路径、编辑|分屏|预览、☾、✦、开始演讲）；`.fullSizeContentView` 下两者同处窗口顶部互相重叠，导致「新建/打开」「主题/动画」「开始演讲」文字与按钮压在一起
 - 修复：

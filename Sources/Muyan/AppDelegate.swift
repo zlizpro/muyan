@@ -149,6 +149,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         whiteoutItem.target = self
         let whiteCanvasItem = viewMenu.addItem(withTitle: L10n.t("白画布（演讲中按 ⌃⇧K）", "White Canvas (⌃⇧K while presenting)"), action: #selector(toggleWhiteCanvasAction), keyEquivalent: "")
         whiteCanvasItem.target = self
+        let remoteItem = viewMenu.addItem(withTitle: L10n.t("手机遥控…（局域网）", "Phone Remote… (LAN)"), action: #selector(toggleRemoteAction(_:)), keyEquivalent: "")
+        remoteItem.target = self
+        let crossfadeItem = viewMenu.addItem(withTitle: L10n.t("跨页淡入（0.4s）", "Crossfade Slides (0.4s)"), action: #selector(toggleCrossfadeAction(_:)), keyEquivalent: "")
+        crossfadeItem.target = self
+        crossfadeItem.state = UserDefaults.standard.bool(forKey: "muyan.crossfade") ? .on : .off
+        let laserStyleRoot = viewMenu.addItem(withTitle: L10n.t("激光外观", "Laser Style"), action: nil, keyEquivalent: "")
+        let laserStyleMenu = NSMenu(title: L10n.t("激光外观", "Laser Style"))
+        let savedStyle = UserDefaults.standard.string(forKey: "muyan.laserStyle") ?? "laser"
+        for (title, id) in [(L10n.t("红色激光（默认）", "Red Laser (default)"), "laser"),
+                             (L10n.t("白色圆点", "White Dot"), "dot"),
+                             (L10n.t("红色圆环", "Red Ring"), "ring")] {
+            let mi = NSMenuItem(title: title, action: #selector(laserStyleAction(_:)), keyEquivalent: "")
+            mi.target = self
+            mi.representedObject = id
+            mi.state = (savedStyle == id) ? .on : .off
+            laserStyleMenu.addItem(mi)
+        }
+        laserStyleRoot.submenu = laserStyleMenu
         let overviewItem = viewMenu.addItem(withTitle: L10n.t("总览模式（O）", "Overview Mode (O)"), action: #selector(toggleOverviewAction), keyEquivalent: "")
         overviewItem.target = self
         let laserItem = viewMenu.addItem(withTitle: L10n.t("激光笔（演讲中按 L）", "Laser Pointer (L while presenting)"), action: #selector(toggleLaserAction), keyEquivalent: "")
@@ -480,6 +498,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func toggleWhiteoutAction() { AppModel.shared.toggleWhiteout() }
 
     @objc func toggleWhiteCanvasAction() { AppModel.shared.toggleWhiteCanvas() }
+
+    @objc func toggleCrossfadeAction(_ sender: NSMenuItem) {
+        AppModel.shared.toggleCrossfadeSetting()
+        sender.state = UserDefaults.standard.bool(forKey: "muyan.crossfade") ? .on : .off
+    }
+
+    @objc func toggleRemoteAction(_ sender: NSMenuItem) {
+        AppModel.shared.toggleRemoteControl()
+        sender.state = AppModel.shared.isRemoteControlOn ? .on : .off
+    }
+
+    @objc func laserStyleAction(_ sender: NSMenuItem) {
+        guard let id = sender.representedObject as? String else { return }
+        AppModel.shared.setLaserStyle(id)
+        sender.menu?.items.forEach { $0.state = (($0.representedObject as? String) == id) ? .on : .off }
+    }
 
     @objc func toggleOverviewAction() { AppModel.shared.editorWindow?.toggleOverviewPresentation() }
 

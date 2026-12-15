@@ -48,6 +48,10 @@ enum RevealJSBridge {
           #muyan-laser { position: fixed; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%;
             background: #ff3b30; box-shadow: 0 0 12px 4px rgba(255,59,48,.65); pointer-events: none;
             z-index: 100000; display: none; }
+          #muyan-laser.pointer-dot { width: 18px; height: 18px; margin: -9px 0 0 -9px; background: #111;
+            border: 3px solid #fff; box-shadow: 0 0 8px rgba(0,0,0,.45); }
+          #muyan-laser.pointer-ring { width: 30px; height: 30px; margin: -15px 0 0 -15px; background: transparent;
+            border: 4px solid #ff3b30; box-shadow: 0 0 10px rgba(255,59,48,.5); }
           #muyan-laser-trail { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 99999; pointer-events: none; }
         </style>
         </head>
@@ -149,6 +153,12 @@ enum RevealJSBridge {
           inkWidth: 4,
           inkBrush: 'pen',
           laserTrail: [],
+          laserStyle: 'laser',
+          setLaserStyle(style) {
+            this.laserStyle = (style === 'dot' || style === 'ring') ? style : 'laser';
+            const el = document.getElementById('muyan-laser');
+            if (el) el.className = this.laserStyle === 'laser' ? '' : ('pointer-' + this.laserStyle);
+          },
           remoteNav: false,
           remoteNavBound: false,
           navLocked: false,
@@ -697,8 +707,13 @@ enum RevealJSBridge {
     /// `window.Muyan.load(slides, config)` — JSON payloads are escaped
     /// for embedding in a single-quoted JS string literal.
     static func loadCall(deck: MarkdownDeck, jumpTo: Int? = nil, demo: Bool = false, clean: Bool = false) -> String {
+        var config = deck.config
+        if UserDefaults.standard.bool(forKey: "muyan.crossfade"),
+           let fade = MarkdownPipeline.toEncodable(["transition": "fade"])["transition"] {
+            config["transition"] = fade
+        }
         guard let slidesJSON = try? JSONEncoder().encode(deck.slides),
-              let configJSON = try? JSONEncoder().encode(deck.config) else {
+              let configJSON = try? JSONEncoder().encode(config) else {
             return ""
         }
         let s = String(decoding: slidesJSON, as: UTF8.self)

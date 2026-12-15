@@ -60,6 +60,7 @@ final class AudienceWindowController: NSWindowController, NSWindowDelegate {
     func setWhiteout(_ on: Bool) { web.setWhiteout(on) }
     func setWhiteCanvas(_ on: Bool) { web.setWhiteCanvas(on) }
     func setLaser(_ on: Bool) { web.setLaser(on) }
+    func setLaserStyle(_ style: String) { web.setLaserStyle(style) }
     func setInk(_ on: Bool) { web.setInk(on) }
     func clearInk() { web.clearInk(broadcast: false) }
     func laserAt(_ x: Double, _ y: Double, _ on: Bool) { web.laserAt(x, y, on) }
