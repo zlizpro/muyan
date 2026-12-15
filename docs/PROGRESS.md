@@ -188,6 +188,7 @@
 | UI | 修复 Markdown 顶栏自绘 headerBar 与原生 NSToolbar 重叠；新建/打开并入 headerBar | ✅ | HEADER：toolbarVisible=false，header 1280x60 各控件位置无重叠；屏幕 OCR 顶栏文本无重复 |
 | P2 | 跨页淡入 + 激光外观 + 手机遥控 + 大 PDF 自适应分辨率 | ✅ | P2R：slide→fade→slide，dot18px/ring30px 双窗；REMOTE curl：1→2→3→2，white true/false，HTML，end false |
 | P3 | 大 PDF 按需渲染缓存 + 手机遥控口令/二维码/备注计时同步 | ✅ | PDFVIEW scheme 1600px；remote 无口令 403、k=2468 state notes/elapsed、next/timer、页面 token |
+| P3 | P3-3 指针自定义编辑器（形状/颜色/大小/边框/阴影/实时预览） | ✅ | POINTER：40px 绿方形 6px 白边预览/观众一致；面板 visible=true |
 | UI | 白天模式硬编码黑块 | ✅ 已修 | 顶栏/面包屑/胶囊/舞台自适应 |
 | UI | HUD 面板 cgColor 快照（深色发白） | ✅ 已修 | viewDidChangeEffectiveAppearance 重算 |
 | UI | P2 渲染缩略图/语法分色细化 | ⬜ 待定 | 需离屏渲染与视觉确认，按反馈决定 |

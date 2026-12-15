@@ -166,6 +166,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             mi.state = (savedStyle == id) ? .on : .off
             laserStyleMenu.addItem(mi)
         }
+        laserStyleMenu.addItem(.separator())
+        let customPointer = NSMenuItem(title: L10n.t("自定义外观…", "Custom Appearance…"), action: #selector(showPointerSettingsAction), keyEquivalent: "")
+        customPointer.target = self
+        laserStyleMenu.addItem(customPointer)
         laserStyleRoot.submenu = laserStyleMenu
         let overviewItem = viewMenu.addItem(withTitle: L10n.t("总览模式（O）", "Overview Mode (O)"), action: #selector(toggleOverviewAction), keyEquivalent: "")
         overviewItem.target = self
@@ -508,6 +512,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         AppModel.shared.toggleRemoteControl()
         sender.state = AppModel.shared.isRemoteControlOn ? .on : .off
     }
+
+    @objc func showPointerSettingsAction() { AppModel.shared.showPointerSettings() }
 
     @objc func laserStyleAction(_ sender: NSMenuItem) {
         guard let id = sender.representedObject as? String else { return }

@@ -154,10 +154,33 @@ enum RevealJSBridge {
           inkBrush: 'pen',
           laserTrail: [],
           laserStyle: 'laser',
-          setLaserStyle(style) {
-            this.laserStyle = (style === 'dot' || style === 'ring') ? style : 'laser';
+          setLaserStyle(style, custom) {
+            const ok = ['laser', 'dot', 'ring', 'custom'];
+            this.laserStyle = ok.indexOf(style) >= 0 ? style : 'laser';
             const el = document.getElementById('muyan-laser');
-            if (el) el.className = this.laserStyle === 'laser' ? '' : ('pointer-' + this.laserStyle);
+            if (!el) return;
+            el.className = (this.laserStyle === 'dot' || this.laserStyle === 'ring') ? ('pointer-' + this.laserStyle) : '';
+            el.style.width = ''; el.style.height = ''; el.style.margin = '';
+            el.style.background = ''; el.style.backgroundImage = ''; el.style.border = '';
+            el.style.boxShadow = ''; el.style.borderRadius = ''; el.style.boxSizing = '';
+            if (this.laserStyle === 'custom' && custom) {
+              const c = (typeof custom === 'string') ? JSON.parse(custom) : custom;
+              const size = Math.max(4, Number(c.size) || 24);
+              el.style.boxSizing = 'border-box';
+              el.style.width = size + 'px';
+              el.style.height = size + 'px';
+              el.style.margin = (-size / 2) + 'px 0 0 ' + (-size / 2) + 'px';
+              const col = c.color || '#ff3b30';
+              const bw = Math.max(0, Number(c.borderWidth) || 0);
+              el.style.border = bw > 0 ? (bw + 'px solid ' + (c.borderColor || '#ffffff')) : 'none';
+              el.style.borderRadius = (c.shape === 'square') ? '3px' : '50%';
+              if (c.shape === 'ring') { el.style.background = 'transparent'; }
+              else if (c.shape === 'target') {
+                el.style.background = 'transparent';
+                el.style.backgroundImage = 'radial-gradient(circle, ' + col + ' 0 28%, transparent 30%)';
+              } else { el.style.background = col; }
+              el.style.boxShadow = c.shadow ? '0 0 10px 2px rgba(0,0,0,.45)' : '';
+            }
           },
           remoteNav: false,
           remoteNavBound: false,

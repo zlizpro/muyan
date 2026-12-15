@@ -242,8 +242,13 @@ final class AppModel {
     private(set) var isWhitedOut = false
     private(set) var isWhiteCanvasOn = false
     private(set) var laserStyle = "laser"
+    private(set) var laserCustomConfig: [String: Any] = [
+        "shape": "ring", "color": "#ff3b30", "size": 30,
+        "borderWidth": 4, "borderColor": "#ff3b30", "shadow": false,
+    ]
     private(set) var isRemoteControlOn = false
     private var remoteServer: RemoteControlServer?
+    private var pointerSettingsWindow: PointerSettingsWindowController?
     private var remotePort: UInt16 = 8765
     private(set) var remoteAccessCode = ""
     private(set) var isLaserOn = false
@@ -283,8 +288,12 @@ final class AppModel {
         if savedWidth > 0 { inkWidth = savedWidth }
         if let savedBrush = UserDefaults.standard.string(forKey: "muyan.inkBrush") { inkBrush = savedBrush }
         let savedLaser = UserDefaults.standard.string(forKey: "muyan.laserStyle") ?? "laser"
-        laserStyle = ["laser", "dot", "ring"].contains(savedLaser) ? savedLaser : "laser"
-        editorWindow?.setLaserStyle(laserStyle)
+        laserStyle = ["laser", "dot", "ring", "custom"].contains(savedLaser) ? savedLaser : "laser"
+        if let data = UserDefaults.standard.data(forKey: "muyan.pointerCustom"),
+           let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+            laserCustomConfig = obj
+        }
+        applyLaserStyleToWindows()
         editorWindow?.setLaser(false)
         editorWindow?.setInk(false)
         editorWindow?.resetInkSilently()
@@ -779,12 +788,40 @@ final class AppModel {
         audienceWindow?.setWhiteCanvas(isWhiteCanvasOn)
     }
 
+    private func laserCustomJSONString() -> String {
+        if let data = try? JSONSerialization.data(withJSONObject: laserCustomConfig),
+           let s = String(data: data, encoding: .utf8) { return s }
+        return "{}"
+    }
+
+    private func applyLaserStyleToWindows() {
+        let json = laserCustomJSONString()
+        editorWindow?.setLaserStyle(laserStyle, customJSON: json)
+        audienceWindow?.setLaserStyle(laserStyle, customJSON: json)
+    }
+
     func setLaserStyle(_ id: String) {
-        let valid = ["laser", "dot", "ring"].contains(id) ? id : "laser"
+        let valid = ["laser", "dot", "ring", "custom"].contains(id) ? id : "laser"
         laserStyle = valid
         UserDefaults.standard.set(valid, forKey: "muyan.laserStyle")
-        editorWindow?.setLaserStyle(valid)
-        audienceWindow?.setLaserStyle(valid)
+        applyLaserStyleToWindows()
+    }
+
+    func debugPointerPanelVisible() -> Bool { pointerSettingsWindow?.window?.isVisible ?? false }
+
+    func showPointerSettings() {
+        if pointerSettingsWindow == nil { pointerSettingsWindow = PointerSettingsWindowController() }
+        pointerSettingsWindow?.show()
+    }
+
+    func setCustomLaserStyle(_ config: [String: Any]) {
+        laserCustomConfig = config
+        if let data = try? JSONSerialization.data(withJSONObject: config) {
+            UserDefaults.standard.set(data, forKey: "muyan.pointerCustom")
+        }
+        laserStyle = "custom"
+        UserDefaults.standard.set("custom", forKey: "muyan.laserStyle")
+        applyLaserStyleToWindows()
     }
 
     func toggleCrossfadeSetting() {
@@ -931,8 +968,7 @@ final class AppModel {
     func toggleLaser() {
         guard isPresenting, !isBlackedOut, !isWhitedOut else { return }
         isLaserOn.toggle()
-        editorWindow?.setLaserStyle(laserStyle)
-        audienceWindow?.setLaserStyle(laserStyle)
+        applyLaserStyleToWindows()
         editorWindow?.setLaser(isLaserOn)
         if !isLaserOn { audienceWindow?.laserAt(0, 0, false) }
     }

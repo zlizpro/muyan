@@ -8,7 +8,7 @@
 |---|---|---|---|
 | P3-1 | 大 PDF 按需渲染 + 位图缓存淘汰 | `muyan-pdf://` 自定义 scheme + Reveal `data-src` 懒加载 + 128MB/80 张 `NSCache` | ✅ |
 | P3-2 | 手机遥控增强：口令保护 + 二维码 + 备注/计时同步 | 4 位口令 `?k=`、CoreImage 二维码弹窗、状态带 notes/elapsed/timerRunning、手机端显示备注与计时并可暂停/继续 | ✅ |
-| P3-3 | 指针自定义编辑器（形状/颜色/大小） | 目前已有红激光/白圆点/红圆环三档外观；自定义编辑器暂未做 | ⏳ 待排期 |
+| P3-3 | 指针自定义编辑器（形状/颜色/大小/边框/阴影/实时预览） | 显示菜单 → 激光外观 ▸ 自定义外观…；`PointerSettingsWindowController` | ✅ 已完成 |
 | P3-4 | 远程配对（6 位码/可信设备） | 当前为局域网口令；等价能力已通过一次性口令实现 | ⏳ 可选 |
 
 ## P3-1 大 PDF 按需渲染
@@ -31,8 +31,18 @@
   - `?k=2468` state → `slide=1 total=3 notes="备注：手机同步测试" elapsed=1 timerRunning=true`
   - next → slide=2；timer → timerRunning=false；`/` 页面包含 `const K='2468'`
 
+## P3-3 指针自定义编辑器
+- 新增 `PointerSettingsWindowController.swift` + `PointerPreviewView`：
+  - 形状：圆点 / 圆环 / 靶心 / 方形
+  - 颜色、大小 8–80px、边框粗细 0–12px、边框颜色、阴影开关
+  - 实时预览 + 所有改动即时应用到预览与观众窗（保存于 `muyan.pointerCustom` / `muyan.laserStyle=custom`）
+  - 「恢复默认」恢复红色圆环 30px/4px；「完成」关闭面板
+- 模板 JS `Muyan.setLaserStyle(style, custom)` 支持自定义形状内联样式（圆形/圆环/靶心/方形、边框、阴影）
+- 入口：显示菜单 → 激光外观 ▸ 自定义外观…
+- 验证（SD_SMOKE_POINTER）：自定义绿色 40px 方形 6px 白边阴影 → preview/audience 均 `40px×40px rgb(0,255,0) border 6px white radius 3px`；面板 `visible=true`
+
 ## 待排期
 
-1. 自定义指针编辑器（形状/颜色/大小/边框/阴影，实时预览）
-2. 远程可信设备配对/自动重连（长连接 WebSocket 推送）
-3. 更多 PDF 优化：按页释放、缩略图后台生成、超大 PDF 分块
+1. 远程可信设备配对/自动重连（长连接 WebSocket 推送）
+2. 更多 PDF 优化：按页释放、缩略图后台生成、超大 PDF 分块
+3. 自定义指针配置分享/导入导出

@@ -4,6 +4,13 @@
 
 ## 2026-12-15
 
+### P3-3 自定义激光/指针外观编辑器
+- 新增 PointerSettingsWindowController：形状（圆点/圆环/靶心/方形）、颜色、大小 8–80px、边框粗细/颜色、阴影、实时预览、恢复默认
+- 模板 setLaserStyle 支持 custom 内联样式；AppModel 持久化 muyan.pointerCustom / muyan.laserStyle=custom 并同步预览/观众窗
+- 入口：显示菜单 → 激光外观 ▸ 自定义外观…；验证 SD_SMOKE_POINTER（40px 绿方形 6px 白边双窗一致，面板 visible=true）；单测 18/18
+
+## 2026-12-15
+
 ### P3-1 / P3-2：大 PDF 按需渲染缓存 + 手机遥控口令/二维码/备注计时同步
 - 新增 `PDFSchemeHandler.swift`（`muyan-pdf://page/<i>?file=...&w=...`）：按需 PDFPage 渲染 PNG + 全局 NSCache（128MB/80 张）；PDFDeck 改用 `data-src` 懒加载，去掉每页 base64 内联
 - 手机遥控：4 位口令 `?k=` 校验（无/错口令 403）；CoreImage 二维码弹窗；state 增加 notes/elapsed/timerRunning；手机端显示备注+计时，新增 `/api/timer` 与「⏯ 计时」按钮

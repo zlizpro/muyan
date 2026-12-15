@@ -13,6 +13,7 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
     private var whiteCanvas = false
     private var laser = false
     private var laserStyle = "laser"
+    private var laserCustomJSON = "{}"
     private var ink = false
     private var remoteNav = false
     private var navLocked = false
@@ -146,15 +147,16 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
         evaluateJavaScript("window.Muyan && Muyan.setLaser(\(on ? "true" : "false"))", completionHandler: nil)
     }
 
-    func setLaserStyle(_ style: String) {
+    func setLaserStyle(_ style: String, customJSON: String = "{}") {
         laserStyle = style
+        laserCustomJSON = customJSON
         guard pageReady else { return }
-        evaluateJavaScript("window.Muyan && Muyan.setLaserStyle('\(style)')", completionHandler: nil)
+        evaluateJavaScript("window.Muyan && Muyan.setLaserStyle('\(style)', \(customJSON.isEmpty ? "{}" : customJSON))", completionHandler: nil)
     }
 
     private func applyLaserStyle() {
         guard pageReady else { return }
-        evaluateJavaScript("window.Muyan && Muyan.setLaserStyle('\(laserStyle)')", completionHandler: nil)
+        evaluateJavaScript("window.Muyan && Muyan.setLaserStyle('\(laserStyle)', \(laserCustomJSON.isEmpty ? "{}" : laserCustomJSON))", completionHandler: nil)
     }
 
     func setInk(_ on: Bool) {

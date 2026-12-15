@@ -1064,8 +1064,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         hud?.setLaserActive(on)
     }
 
-    func setLaserStyle(_ style: String) {
-        preview.setLaserStyle(style)
+    func setLaserStyle(_ style: String, customJSON: String = "{}") {
+        preview.setLaserStyle(style, customJSON: customJSON)
     }
 
     func toggleCrossfadeSetting() {

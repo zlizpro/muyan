@@ -2908,5 +2908,47 @@ extension AppDelegate {
             }
         }
 
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_POINTER"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let md = "/tmp/muyan_pointer.md"
+            try? "# 指针测试\n\n内容".write(toFile: md, atomically: true, encoding: .utf8)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath(md) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    AppModel.shared.startPresentation()
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                        MainActor.assumeIsolated {
+                            let config: [String: Any] = [
+                                "shape": "square", "color": "#00ff00", "size": 40,
+                                "borderWidth": 6, "borderColor": "#ffffff", "shadow": true,
+                            ]
+                            AppModel.shared.setCustomLaserStyle(config)
+                            let js = "JSON.stringify({w:getComputedStyle(document.getElementById('muyan-laser')).width, h:getComputedStyle(document.getElementById('muyan-laser')).height, bg:getComputedStyle(document.getElementById('muyan-laser')).backgroundColor, bw:getComputedStyle(document.getElementById('muyan-laser')).borderTopWidth, bc:getComputedStyle(document.getElementById('muyan-laser')).borderTopColor, radius:getComputedStyle(document.getElementById('muyan-laser')).borderRadius})"
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                                MainActor.assumeIsolated {
+                                    ed.debugEval(js) { pe in
+                                        AppModel.shared.audienceWindow?.debugEval(js) { pa in
+                                            print("POINTER_CUSTOM: preview=\(pe ?? "nil") audience=\(pa ?? "nil")")
+                                            AppModel.shared.showPointerSettings()
+                                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                                                MainActor.assumeIsolated {
+                                                    print("POINTER_PANEL: visible=\(AppModel.shared.debugPointerPanelVisible())")
+                                                    AppModel.shared.setLaserStyle("laser")
+                                                    AppModel.shared.endPresentation()
+                                                    exit(0)
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
     }
 }
