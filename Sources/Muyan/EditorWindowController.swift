@@ -500,6 +500,22 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         let bar = ZoomHeaderView()
         bar.wantsLayer = true
 
+        let newBtn = NSButton(title: L10n.t("新建", "New"), target: self, action: #selector(toolbarNewDeck))
+        newBtn.image = NSImage(systemSymbolName: "doc.badge.plus", accessibilityDescription: L10n.t("新建", "New"))
+        newBtn.imagePosition = .imageLeading
+        newBtn.imageScaling = .scaleProportionallyDown
+        newBtn.bezelStyle = .rounded
+        newBtn.font = .systemFont(ofSize: 12, weight: .medium)
+        newBtn.toolTip = L10n.t("新建幻灯片（⌘N）", "New presentation (⌘N)")
+        newBtn.translatesAutoresizingMaskIntoConstraints = false
+        let openBtn = NSButton(title: L10n.t("打开", "Open"), target: self, action: #selector(toolbarOpen))
+        openBtn.image = NSImage(systemSymbolName: "folder", accessibilityDescription: L10n.t("打开", "Open"))
+        openBtn.imagePosition = .imageLeading
+        openBtn.imageScaling = .scaleProportionallyDown
+        openBtn.bezelStyle = .rounded
+        openBtn.font = .systemFont(ofSize: 12, weight: .medium)
+        openBtn.toolTip = L10n.t("打开目录、.md 或 .pdf（⌘O）", "Open folder, .md or .pdf (⌘O)")
+        openBtn.translatesAutoresizingMaskIntoConstraints = false
         let title = NSTextField(labelWithString: "")
         title.font = .systemFont(ofSize: 13, weight: .semibold)
         title.textColor = .labelColor
@@ -562,6 +578,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         present.translatesAutoresizingMaskIntoConstraints = false
         presentButton = present
 
+        bar.addSubview(newBtn)
+        bar.addSubview(openBtn)
         bar.addSubview(title)
         bar.addSubview(path)
         bar.addSubview(mode)
@@ -575,7 +593,13 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         bar.addSubview(line)
 
         NSLayoutConstraint.activate([
-            title.leadingAnchor.constraint(equalTo: bar.leadingAnchor, constant: 86),
+            newBtn.leadingAnchor.constraint(equalTo: bar.leadingAnchor, constant: 86),
+            newBtn.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
+            newBtn.heightAnchor.constraint(equalToConstant: 28),
+            openBtn.leadingAnchor.constraint(equalTo: newBtn.trailingAnchor, constant: 6),
+            openBtn.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
+            openBtn.heightAnchor.constraint(equalToConstant: 28),
+            title.leadingAnchor.constraint(equalTo: openBtn.trailingAnchor, constant: 12),
             title.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
             path.leadingAnchor.constraint(equalTo: title.trailingAnchor, constant: 8),
             path.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
@@ -1253,6 +1277,21 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     }
     func debugHUDPageJumpVisible() -> Bool { hud?.debugPageJumpVisible ?? false }
 
+    func debugHeaderLayout() -> String {
+        let tbVisible = window?.toolbar?.isVisible ?? false
+        guard let bar = headerBar else { return "toolbarVisible=\(tbVisible) no-header" }
+        let items: [String] = bar.subviews.compactMap { v in
+            var label = ""
+            if let b = v as? NSButton { label = b.title }
+            else if let t = v as? NSTextField { label = t.stringValue }
+            else if let seg = v as? NSSegmentedControl { label = "SEG" + seg.selectedSegment.description }
+            if label.isEmpty { return nil }
+            let f = v.convert(v.bounds, to: bar)
+            return "\(label)@\(Int(f.minX)),\(Int(f.minY)),\(Int(f.width))x\(Int(f.height))"
+        }
+        return "toolbarVisible=\(tbVisible) barSize=\(Int(bar.bounds.width))x\(Int(bar.bounds.height)) | " + items.joined(separator: " | ")
+    }
+
     func debugPDFChrome() -> String {
         "pdf=\(isPDFMode) preview=[\(previewInfo?.stringValue ?? "")] status=[\(statusLabel.stringValue)] pill=[\(savedPillLabel?.stringValue ?? "")] toolbar=\(window?.toolbar?.isVisible ?? false) index=\(previewSlideIndex)"
     }
@@ -1650,7 +1689,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             return
         }
         textView.isEditable = true
-        if !presentationMode { window?.toolbar?.isVisible = true }
+        window?.toolbar?.isVisible = false
         hud?.setNotesEnabled(true)
         if leftPane?.isHidden == true { leftPane?.isHidden = false }
         textView.string = doc.text

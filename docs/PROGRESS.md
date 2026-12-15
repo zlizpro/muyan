@@ -185,6 +185,7 @@
 | PDF | P1-4 页面缩略图导航面板 + P1-5 导出带笔迹 PDF（矢量）+ 画笔坐标统一 | ✅ | PDFP1B：panel visible rows=3 sel 1→2；PDFEXPORT：页1 y25% 蓝/页2 绿，2页矢量导出成功 |
 | PDF | P2：全文搜索 + 白屏 W + 画笔重做 ⇧Z | ✅ | P2NEW：search hits2 pages[0,1] next h1；whiteout audience=true HUD 恢复 state1；redo undo1→redo2 |
 | PDF | P2-4 白画布（每页独立白色画布 sNw + 观众窗同步） | ✅ | WC：whitecanvas key=s0w；侧车含 s0w；0↔1 切换保留；undo0→redo1；快照白色 |
+| UI | 修复 Markdown 顶栏自绘 headerBar 与原生 NSToolbar 重叠；新建/打开并入 headerBar | ✅ | HEADER：toolbarVisible=false，header 1280x60 各控件位置无重叠；屏幕 OCR 顶栏文本无重复 |
 | UI | 白天模式硬编码黑块 | ✅ 已修 | 顶栏/面包屑/胶囊/舞台自适应 |
 | UI | HUD 面板 cgColor 快照（深色发白） | ✅ 已修 | viewDidChangeEffectiveAppearance 重算 |
 | UI | P2 渲染缩略图/语法分色细化 | ⬜ 待定 | 需离屏渲染与视觉确认，按反馈决定 |

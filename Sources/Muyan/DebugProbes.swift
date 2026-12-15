@@ -2809,5 +2809,19 @@ extension AppDelegate {
             }
         }
 
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_HEADER"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let md = "/tmp/muyan_header_test.md"
+            try? "# 幕演\n\n测试标题\n\n---\n\n## 第二页\n\n内容".write(toFile: md, atomically: true, encoding: .utf8)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath(md) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) {
+                MainActor.assumeIsolated {
+                    print("HEADER: \(AppModel.shared.editorWindow?.debugHeaderLayout() ?? "nil")")
+                    exit(0)
+                }
+            }
+        }
+
     }
 }

@@ -4,6 +4,15 @@
 
 ## 2026-12-15
 
+### 修复：Markdown 模式顶栏双工具栏重叠
+- 原因：`reloadDocument()` 在 Markdown 分支重新打开原生 `NSToolbar`（`window.toolbar?.isVisible = true`），而窗口内容顶部还有自绘 `headerBar`（文件名/路径、编辑|分屏|预览、☾、✦、开始演讲）；`.fullSizeContentView` 下两者同处窗口顶部互相重叠，导致「新建/打开」「主题/动画」「开始演讲」文字与按钮压在一起
+- 修复：
+  - 原生 `NSToolbar` 始终隐藏（PDF 模式此前已隐藏），只保留自绘 headerBar 一条顶栏
+  - 把「新建」「打开」按钮并入自绘 headerBar 左侧（SF Symbol + 文字，⌘N/⌘O tooltip），标题/路径随之后移，与模式分段/右侧按钮互不遮挡
+- 验证（SD_SMOKE_HEADER）：`toolbarVisible=false barSize=1280x60 | 新建@79,9,73x40 | 打开@144,9,76x40 | 新幻灯片标题… | SEG1 | ☀ | ✦ | ▶ 开始演讲`；全屏 OCR 顶栏文字无重复、无重叠
+
+## 2026-12-15
+
 ### P2-4 白画布（每页独立白色画布）
 - 模板：`#muyan-whiteboard` 白色全屏层 + `html.muyan-whitecanvas`；每页双画笔层（`sN` / `sNw`）；`setWhiteCanvas`
 - AppModel `isWhiteCanvasOn` / `toggleWhiteCanvas`；HUD 画笔栏「白画布」按钮、显示菜单、⌃⇧K；观众窗同步 + inkRedraw 带 white 标记
