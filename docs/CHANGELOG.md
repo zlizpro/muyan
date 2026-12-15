@@ -4,6 +4,12 @@
 
 ## 2026-12-15
 
+### 安装包：DMG 构建脚本 + 本机安装
+- 新增 `Scripts/make_dmg.sh`：调用 build_app.sh 生成/安装 `/Applications/Muyan.app`，把 app + Applications 链接打进 `build/Muyan-0.4.0-arm64.dmg`（UDZO），`hdiutil verify` 校验
+- 从 DMG 挂载后拷贝安装到 `/Applications/Muyan.app`：`codesign --verify --deep --strict` 通过，版本 0.4.0，启动进程路径正确
+
+## 2026-12-15
+
 ### 观众窗可直接操作（脱离本机也能掌控演讲）
 - 模板新增 `Muyan.setRemoteNav(true)`：观众窗捕获键盘导航（→/↓/Space/PageDown/Enter/N 下一页；←/↑/PageUp/Backspace/P 上一页；Home/End 首尾页），通过 `nav` 消息回传原生；输入框聚焦时不拦截
 - 模板新增右键（contextmenu）= 上一页（仅 remoteNav 模式），左键继续 = 下一页；触屏点按同样推进
