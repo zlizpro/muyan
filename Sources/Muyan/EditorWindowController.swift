@@ -1159,6 +1159,35 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     func debugSetTimerTarget(_ sec: Int) { hud?.debugSetTimerTarget(sec) }
 
     /// Advance one step during a talk: next fragment first, then next slide.
+    var currentPreviewSlideIndex: Int { previewSlideIndex }
+
+    /// PDF recompiled on disk: rebuild preview/audience keeping the current page.
+    func reloadPDFDeck(keeping page: Int) {
+        guard isPDFMode, let doc = AppModel.shared.document else { return }
+        let clamped = min(max(0, page), max(0, doc.deck.slides.count - 1))
+        previewSlideIndex = clamped
+        if presentationMode {
+            hud?.update(deck: doc.deck, index: clamped, forceNotes: false)
+        }
+        jumpOverride = clamped
+        renderToPreview()
+        preview.goToSlide(clamped)
+        if presentationMode {
+            AppModel.shared.presenterMoved(to: clamped)
+        }
+    }
+
+    func goToPresentationIndex(_ index: Int) {
+        guard presentationMode else { return }
+        preview.evaluateJavaScript("Reveal.slide(\(index))", completionHandler: nil)
+    }
+
+    func debugHUDNotesEditable() -> Bool { hud?.debugNotesEditable ?? false }
+
+    func debugPDFChrome() -> String {
+        "pdf=\(isPDFMode) preview=[\(previewInfo?.stringValue ?? "")] status=[\(statusLabel.stringValue)] pill=[\(savedPillLabel?.stringValue ?? "")] toolbar=\(window?.toolbar?.isVisible ?? false) index=\(previewSlideIndex)"
+    }
+
     func retreatPresentation() {
         guard presentationMode, !AppModel.shared.isBlackedOut else { return }
         preview.evaluateJavaScript("Reveal.prev()", completionHandler: nil)
@@ -1408,6 +1437,11 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
 
     private func updatePreviewInfo(page: Int) {
         let total = max(1, lastSlideCount)
+        if isPDFMode {
+            previewInfo?.stringValue = L10n.t("PDF · 第 \(min(page, total))/\(total) 页 · 只读",
+                                               "PDF · Page \(min(page, total))/\(total) · Read-only")
+            return
+        }
         previewInfo?.stringValue = L10n.t("16:9 · 第 \(min(page, total))/\(total) 页 · ● 实时",
                                            "16:9 · Slide \(min(page, total))/\(total) · ● Live")
     }
@@ -1535,6 +1569,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             previewSlideIndex = 0
             jumpOverride = 0
             isDirty = false
+            window?.toolbar?.isVisible = false
+            hud?.setNotesEnabled(false)
             updateHeader()
             updateWindowTitle()
             renderToPreview()
@@ -1543,6 +1579,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             return
         }
         textView.isEditable = true
+        if !presentationMode { window?.toolbar?.isVisible = true }
+        hud?.setNotesEnabled(true)
         if leftPane?.isHidden == true { leftPane?.isHidden = false }
         textView.string = doc.text
         updateHeader()
@@ -1921,6 +1959,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         window?.toolbar?.isVisible = false
         // One page number only: the HUD owns it while presenting.
         preview.evaluateJavaScript("Reveal.configure({slideNumber:false})", completionHandler: nil)
+        hud?.setNotesEnabled(!isPDFMode)
         let index = AppModel.shared.isPresenting
             ? AppModel.shared.presentedIndex
             : (isPDFMode ? previewSlideIndex : currentCursorSlideIndex())
@@ -2452,6 +2491,15 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     // MARK: - status bar
 
     func updateStatusBar() {
+        if isPDFMode {
+            refreshDiagnostics()
+            let total = max(1, lastSlideCount)
+            let page = min(previewSlideIndex + 1, total)
+            savedPillLabel?.stringValue = "PDF"
+            statusLabel.stringValue = L10n.t("PDF · 第 \(page)/\(total) 页 · 只读源文件",
+                                              "PDF · Page \(page)/\(total) · Read-only source")
+            return
+        }
         refreshDiagnostics()
         let total = max(1, lastSlideCount)
         let page = min(currentCursorSlideIndex() + 1, total)

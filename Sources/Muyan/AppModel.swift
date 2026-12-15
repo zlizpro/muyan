@@ -11,7 +11,9 @@ final class Document {
     private(set) var bookmark: Data?
     var externalModified = 0   // epoch ms of last external change
     /// Non-nil when this document is a PDF presentation (read-only source).
-    let pdfDeck: PDFDeck?
+    var pdfDeck: PDFDeck?
+    var pdfModDate: Date?
+    var pdfFileSize: Int64?
 
     init(folderURL: URL, fileURL: URL, text: String, bookmark: Data? = nil, pdfDeck: PDFDeck? = nil) {
         self.folderURL = folderURL
@@ -19,6 +21,11 @@ final class Document {
         self.text = text
         self.bookmark = bookmark
         self.pdfDeck = pdfDeck
+        if pdfDeck != nil,
+           let attrs = try? FileManager.default.attributesOfItem(atPath: fileURL.path) {
+            self.pdfModDate = attrs[.modificationDate] as? Date
+            self.pdfFileSize = (attrs[.size] as? NSNumber)?.int64Value
+        }
     }
 
     var isPDF: Bool { pdfDeck != nil }
@@ -239,6 +246,7 @@ final class AppModel {
     var onPresentationChange: ((Bool) -> Void)?
     private var escMonitor: Any?
     private var lastPresentedIndex = 0
+    private var previousPresentedIndex: Int?
     private var suppressInkPersistence = false
     private(set) var screenObserverInstalled = false
 
@@ -255,6 +263,7 @@ final class AppModel {
             return
         }
         isPresenting = true
+        previousPresentedIndex = nil
         isBlackedOut = false
         isLaserOn = false
         isInkOn = false
@@ -671,8 +680,17 @@ final class AppModel {
 
     /// Presenter deck moved: mirror the page in the audience window.
     func presenterMoved(to index: Int) {
+        if isPresenting && index != lastPresentedIndex {
+            previousPresentedIndex = lastPresentedIndex
+        }
         lastPresentedIndex = index
         audienceWindow?.goTo(index)
+    }
+
+    /// SlidePilot-style Go Back (⌃G): toggle between current and previously shown page.
+    func goBackPresentation() {
+        guard isPresenting, let prev = previousPresentedIndex, prev != lastPresentedIndex else { return }
+        editorWindow?.goToPresentationIndex(prev)
     }
 
     /// Black screen toggle (B): hides preview and audience until pressed again.
@@ -886,8 +904,27 @@ final class AppModel {
 
     // MARK: - external changes (FSEvents)
 
+    /// PDF recompiled on disk (LaTeX/XeLaTeX etc.): rebuild the image deck and
+    /// keep the current page, like SlidePilot's auto-reload.
+    private func reloadPDFIfChanged(_ doc: Document) {
+        guard let attrs = try? FileManager.default.attributesOfItem(atPath: doc.fileURL.path),
+              let mtime = attrs[.modificationDate] as? Date,
+              let size = (attrs[.size] as? NSNumber)?.int64Value else { return }
+        if mtime == doc.pdfModDate && size == doc.pdfFileSize { return }
+        guard let fresh = PDFDeck(url: doc.fileURL) else { return }
+        let page = isPresenting ? lastPresentedIndex : (editorWindow?.currentPreviewSlideIndex ?? 0)
+        doc.pdfDeck = fresh
+        doc.pdfModDate = mtime
+        doc.pdfFileSize = size
+        editorWindow?.reloadPDFDeck(keeping: page)
+    }
+
     func externalFileChanged() {
-        guard let doc = document, !doc.isPDF else { return }
+        guard let doc = document else { return }
+        if doc.isPDF {
+            reloadPDFIfChanged(doc)
+            return
+        }
         guard let data = try? Data(contentsOf: doc.fileURL) else { return }
         let diskText = String(decoding: data, as: UTF8.self)
         guard diskText != doc.text else { return }  // our own save

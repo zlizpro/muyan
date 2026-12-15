@@ -4,6 +4,18 @@
 
 ## 2026-12-15
 
+### PDF P0 参照 SlidePilot 打磨
+- **PDF 变化自动重载（SlidePilot DOC-08）**：FSEvents 触发 `externalFileChanged` → 比较 mtime/size → 重新 `PDFDeck` 渲染，保留当前页并同步预览/观众窗/HUD（已测 3 页红 → 覆盖为 4 页蓝：total=4、当前页保持 1/4，即页 2）
+- **PDF 专属界面清理**：
+  - 隐藏 Markdown 工具栏（theme/transition 下拉不适用）
+  - 预览信息显示 `PDF · 第 N/M 页 · 只读`（不再显示 16:9 实时）
+  - 状态栏显示 `PDF · 第 N/M 页 · 只读源文件`，右侧 pill 显示 `PDF`，不再显示 0 字/主题/动画
+  - HUD 备注框在 PDF 模式禁用编辑并提示「PDF 备注将在后续版本支持」
+- **返回上一页 Go Back（SlidePilot NAV-03）**：演讲中 ⌃G 或显示菜单「返回上一页」在当前页与上一访问页之间切换（再按返回），支持 PDF 与 Markdown
+- 验证（SD_SMOKE_PDFPOLISH）：打开红 3 页 → status/preview PDF 只读、toolbar=false；覆盖为蓝 4 页并触发 → `{h:1,total:4}`、PDF 第 2/4 页；HUD notes editable=false；演讲推进到 h=2 后 ⌃G → h=1 → 再 ⌃G → h=2
+
+## 2026-12-15
+
 ### 修复：打开新 PDF 后 HUD「下一页」缩略图仍是旧文件
 - 原因：`PresentationHUD` 用 `deckLoaded` 只推一次 nextView；切换文档（新 PDF/Markdown）后 `update(deck:)` 仅 `goToSlide(target)`，nextView 仍持有旧 deck
 - 修复：新增 `invalidateDeck()`；`EditorWindowController.reloadDocument()` 与 `renderToPreview()` 在 deck 更新时失效缓存并在演讲中立刻 `updateHUD` → 新 deck 重新 push 到 nextView；顺带修复 Markdown 文档切换/实时编辑时下一页缩略图滞后

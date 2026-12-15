@@ -198,6 +198,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             it.representedObject = NSNumber(value: sec)
         }
         autoSlideRoot.submenu = autoSlideMenu
+        let goBackItem = viewMenu.addItem(withTitle: L10n.t("返回上一页（⌃G）", "Go Back (⌃G)"), action: #selector(goBackPresentationAction), keyEquivalent: "g")
+        goBackItem.keyEquivalentModifierMask = [.control]
+        goBackItem.target = self
         let editSlideItem = viewMenu.addItem(withTitle: L10n.t("编辑当前页", "Edit Current Slide"), action: #selector(editSlideAction), keyEquivalent: "e")
         editSlideItem.target = self
         let slideSettingsItem = viewMenu.addItem(withTitle: L10n.t("本页设置…", "Slide Settings…"), action: #selector(showSlideSettingsAction), keyEquivalent: "")
@@ -553,6 +556,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func focusPreview() { AppModel.shared.editorWindow?.focusPreview() }
     @objc func startPresentationAction() { AppModel.shared.startPresentation() }
     @objc func endPresentationAction() { AppModel.shared.endPresentation() }
+
+    @objc func goBackPresentationAction() { AppModel.shared.goBackPresentation() }
     @objc func openAudienceWindow() { AppModel.shared.ensureAudienceWindow().showWindow(nil) }
 
     @objc func moveAudienceToCurrentSpace() { AppModel.shared.moveAudienceToCurrentSpace() }

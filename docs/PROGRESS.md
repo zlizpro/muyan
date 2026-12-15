@@ -180,6 +180,7 @@
 | PDF | 打开 PDF → PDFDeck 图片页 → 集成演讲界面/观众窗/HUD/黑屏/激光/画笔 | ✅ | PDF_OPEN slides=3；PDF_STEP h0→1→2 双窗一致；INK_SIDECAR=true pdfUnchanged=true；BLACK_FROZEN h=2 |
 | PDF | 修复 PDF 页面 section 高度为 0 导致的黑屏/缩略图黑屏 | ✅ | PDFVIEW：section/img 高度 0→645/613；快照像素红色 (253,67,70) |
 | PDF | 打开新 PDF 后 HUD 下一页缩略图刷新（invalidateDeck） | ✅ | PDFNEXT_A：total3 col 252,67,70 → PDFNEXT_B：total2 col 0,144,255 |
+| PDF | SlidePilot 式打磨：自动重载保留页码、PDF 只读界面、Go Back ⌃G、备注禁用 | ✅ | POLISH：reload {h:1,total:4}；chrome 只读；notesEditable=false；Back h2→h1→h2 |
 | UI | 白天模式硬编码黑块 | ✅ 已修 | 顶栏/面包屑/胶囊/舞台自适应 |
 | UI | HUD 面板 cgColor 快照（深色发白） | ✅ 已修 | viewDidChangeEffectiveAppearance 重算 |
 | UI | P2 渲染缩略图/语法分色细化 | ⬜ 待定 | 需离屏渲染与视觉确认，按反馈决定 |

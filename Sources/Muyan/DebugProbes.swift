@@ -2350,5 +2350,82 @@ extension AppDelegate {
             }
         }
 
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_PDFPOLISH"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let pdfURL = URL(fileURLWithPath: "/tmp/muyan_pdf_polish.pdf")
+            func makePDF(pages: Int, color: NSColor) {
+                let pdf = PDFDocument()
+                for i in 0..<pages {
+                    let img = NSImage(size: NSSize(width: 1280, height: 720))
+                    img.lockFocus(); color.setFill(); NSRect(x: 0, y: 0, width: 1280, height: 720).fill(); img.unlockFocus()
+                    if let p = PDFPage(image: img) { pdf.insert(p, at: i) }
+                }
+                pdf.write(to: pdfURL)
+            }
+            try? FileManager.default.removeItem(atPath: pdfURL.path)
+            makePDF(pages: 3, color: .systemRed)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath(pdfURL.path) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.8) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    print("POLISH_OPEN: \(ed.debugPDFChrome())")
+                    ed.jumpToSlide(1)
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                        MainActor.assumeIsolated {
+                            makePDF(pages: 4, color: .systemBlue) // simulate recompiled PDF
+                            AppModel.shared.externalFileChanged()
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+                                MainActor.assumeIsolated {
+                                    ed.debugEval("JSON.stringify({h:Reveal.getIndices().h,total:Reveal.getTotalSlides()})") { r in
+                                        print("POLISH_RELOAD: \(r ?? "nil") pages=\(AppModel.shared.document?.pdfDeck?.pageCount ?? -1)")
+                                        print("POLISH_CHROME: \(ed.debugPDFChrome())")
+                                        AppModel.shared.startPresentation()
+                                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                                            MainActor.assumeIsolated {
+                                                print("POLISH_NOTES_EDITABLE: \(ed.debugHUDNotesEditable())")
+                                                AppModel.shared.advancePresentation()
+                                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                                                    MainActor.assumeIsolated {
+                                                        AppModel.shared.advancePresentation()
+                                                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                                                            MainActor.assumeIsolated {
+                                                                let st = "JSON.stringify({h:Reveal.getIndices().h})"
+                                                                ed.debugEval(st) { a in
+                                                                    print("POLISH_BEFORE_BACK: \(a ?? "nil")")
+                                                                    AppModel.shared.goBackPresentation()
+                                                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                                                                        MainActor.assumeIsolated {
+                                                                            ed.debugEval(st) { b in
+                                                                                print("POLISH_BACK1: \(b ?? "nil")")
+                                                                                AppModel.shared.goBackPresentation()
+                                                                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                                                                                    MainActor.assumeIsolated {
+                                                                                        ed.debugEval(st) { c in
+                                                                                            print("POLISH_BACK2: \(c ?? "nil")")
+                                                                                            AppModel.shared.endPresentation()
+                                                                                            exit(0)
+                                                                                        }
+                                                                                    }
+                                                                                }
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
     }
 }

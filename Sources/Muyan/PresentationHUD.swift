@@ -343,6 +343,15 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
 
     @objc private func inkClearPagePressed() { onClearPageInk?() }
 
+    func setNotesEnabled(_ enabled: Bool) {
+        notes.isEditable = enabled
+        notes.placeholderString = enabled
+            ? L10n.t("本页无备注", "No notes on this slide")
+            : L10n.t("PDF 备注将在后续版本支持", "PDF notes coming in a later update")
+    }
+
+    var debugNotesEditable: Bool { notes.isEditable }
+
     func setInkBrush(_ id: String) {
         if let items = inkBrushPopup?.itemArray {
             for (i, item) in items.enumerated() where (item.representedObject as? String) == id {
