@@ -1,87 +1,151 @@
 # 幕演（Muyan）
 
-纯 Swift 的桌面 Markdown 幻灯片 App：内置编辑器、实时 Reveal.js 预览、观众窗、演讲者模式（备注/计时器/快编面板规划中）。零 Node、零浏览器、首启即离线。
+**本地优先的 macOS Markdown 演示 App**：内置 Markdown 编辑器 + Reveal.js 实时预览 + 集成演讲者界面 + 观众窗。纯 Swift 实现，零 Node、零浏览器依赖，资源全部内嵌，首次启动即可完全离线使用。
 
-方案与决策记录：`~/wiki-tech/concepts/Muyan方案.md`。构建技能：`slidedeck-build`。
+> 当前版本：**v0.4.0**（macOS 14+ · Apple Silicon arm64）
 
-## 布局
+## 功能亮点
 
-```
-Sources/
-├── FSEventsShim/   C 封装（SDK 27 新回调签名：eventPaths 为 void*）
-└── Muyan/
-    ├── main.swift / AppDelegate.swift      入口 + 菜单
-    ├── AppModel.swift                      Document + 三窗协调 + 冲突策略
-    ├── MarkdownPipeline.swift                YAML(Yams) + --- 分页 + cmark-gfm→HTML + 备注/页级注释
-    ├── RevealJSBridge.swift                 WKWebView 模板（Reveal 4.3.1）+ 热更新 JS 载荷
-    ├── PreviewWebView.swift                 内嵌 Reveal 的 WKWebView + 资产定位
-    ├── EditorWindowController.swift          分栏编辑窗（NSTextView + 预览 + 冲突提示条）
-    ├── PresenterWindows.swift               观众窗（全屏）+ 演讲者窗（备注/计时器/导航）
-    ├── DeckTemplates.swift                 起步模板 + 11 主题/6 动画清单
-    ├── NewDeckSheet.swift                  新建面板（模板/主题色卡/实时预览）
-    ├── MarkdownTextView.swift               编辑器控件
-    ├── MarkdownHighlighter.swift            md 语法高亮（MiaoYan 性能分级思路）
-    └── FileWatcher.swift                    FSEvents 目录级监听（300ms 防抖）
-Assets/SlideView/reveal/   vendored Reveal.js 4.3.1 + 10 主题 + 插件 + KaTeX（~2.4MB）
-sample/slides.md           示例幻灯片
-Scripts/build_app.sh       release 构建 + .app 打包 + ad-hoc 签名
-```
+### 写作与实时预览
+- 内置 Markdown 编辑器：行号、语法高亮、光标跟随预览、自动保存、外部修改冲突提示
+- 大纲侧栏、全库搜索（⌘⇧F）、演示库模板、新建面板（模板/主题/动画实时预览）
+- 编辑器增强：表格 Tab 导航与格式化、代码围栏自动收尾、斜杠命令 `/`、打字机模式
+- 右键选中文字 →「设为逐条出现 ▸」10 种 fragment 效果，无需手写 HTML
 
-## 开发
+### Reveal 演讲能力
+- **主题与动画**：11 套 Reveal 主题、6 种换页动画，支持导入自定义 CSS 主题
+- **片段动画**：`fragment` 逐条出现、`data-fragment-index`，9 种动效（淡入上移/下移、左右滑入、放大进入、放大强调、删除线、红色高亮、先显后隐）
+- **Auto-Animate**：`data-auto-animate` 跨页元素平滑变形（解析器支持无值布尔属性）
+- **垂直子页**：`--` 分隔二维导航，与扁平页序、大纲、HUD、观众窗保持同步
+- **代码逐行高亮**：`data-line-numbers="1-2|3|4"` 分步高亮
+- **公式与图表**：KaTeX 数学公式、Mermaid 流程图、highlight.js 代码高亮（全部本地）
+- **单页样式**：`<!-- .slide: ... -->` 逐页设置过渡、背景色/图、背景视频、iframe、背景过渡动画、自动翻页
+- **自动播放**：整份 `autoSlide` 或单页 `data-autoslide`
+- **搜索插件**：⌃⇧F 打开 Reveal 搜索，匹配高亮并回车循环跳转
+- **总览与缩放**：HUD 总览按钮 / O；Reveal zoom 插件（Alt+点击）
+- **导出**：PNG 逐页图片、PDF 整份导出（含垂直子页回归）
+
+### 集成演讲者界面（唯一演讲界面）
+- 编辑器窗口即为演讲控制台：左侧提纲 + Markdown、中间预览、右侧 HUD
+- HUD 工具栏一行四等分大按钮：**总览 / 画笔 / 激光 / 黑屏**（图标 + 文字 + 开启态高亮）
+- 页码、计时（⏸ 暂停 / ↺ 重置 / ◎ 目标时长，超时变红）、可编辑备注、下一页缩略图、上一页/下一页/结束演讲
+- **观众窗黑屏（B）**：只让观众窗变黑，本机预览/HUD 保持可见；黑屏期间冻结翻页、键盘、画笔、激光，恢复后回到原页
+- **激光笔（L）**：带渐隐拖尾，同步观众窗
+- **画笔批注（P）**：7 种颜色、3 档粗细，按笔画记忆，**Z 撤销上一笔**，清除批注；观众窗实时镜像
+- 演讲中点击预览画面即可推进片段/翻页
+
+### 观众窗
+- 单屏：右上角 16:9 浮窗（不遮挡编辑器）；多屏：外接屏无边框全屏，支持显示器热插拔与按桌面/显示器移动
+- **可直接操作**：左键/触屏点按下一页，右键上一页；方向键、空格、PageUp/PageDown、Home/End 导航；所有操作回传主演讲界面，编辑器、HUD、观众窗完全同步
+- 窗口可自由移动桌面、切换全屏、退出/恢复
+
+### 其他
+- 简体中文 / English 双语界面，跟随系统语言可覆盖
+- 浅色/深色外观、多种编辑器字号与行高
+- 文件夹级 FSEvents 监听、自动保存、冲突提示横幅
+
+## 技术栈
+
+| 层 | 技术 |
+|---|---|
+| 语言 / 构建 | Swift 6（SwiftPM）、arm64、macOS 14+ |
+| 界面 | AppKit（NSWindow / NSTextView / NSToolbar）、WKWebView |
+| 幻灯片运行时 | Reveal.js 4.3.1（随 App 内嵌，含 highlight / math / notes / zoom / search 插件） |
+| Markdown | cmark-gfm（`swift-cmark-gfm`）+ Yams（YAML frontmatter） |
+| 公式/图表 | KaTeX 0.16.11、Mermaid 10.9.1、highlight.js |
+| 其他 | FSEvents（C shim）、SkyLight 私有 API（桌面/显示器移动，dlsym 容错降级） |
+| 分发 | SwiftPM release binary + 手工 .app bundle + ad-hoc 签名 + DMG（hdiutil） |
+
+运行期**不访问网络**（背景 iframe 功能除外，由用户在文档中显式指定）。
+
+## 安装（DMG）
+
+1. 从 [Releases](../../releases) 下载最新 `Muyan-0.4.0-arm64.dmg`
+2. 打开 DMG，把 **Muyan.app** 拖入 **Applications**
+3. 首次启动若被 Gatekeeper 拦截（本应用为 ad-hoc 签名、未做 Apple 公证），在「应用程序」里**右键 → 打开**，或执行：
 
 ```bash
-swift run          # 开发运行（从工程目录，Assets 相对路径生效）
-swift test         # 管线单测
-bash Scripts/build_app.sh   # 打 .app 到 ~/Applications
+xattr -dr com.apple.quarantine /Applications/Muyan.app
 ```
 
-## 工具栏
+当前 DMG 已带 Applications 快捷方式，拖入即完成安装。
 
-窗口顶部工具栏从左到右：**新建 · 打开 ｜ 主题 ▾ · 动画 ▾｜ 观众窗 · 演讲者窗**。
-主题/动画下拉对当前文档**即时生效**（只改 frontmatter，可撤销）；⌘⇧T 打开带实时预览的大面板。
+## 从源码构建 / 打包
 
-## 文档
+环境要求：macOS 14+、Apple Silicon、Xcode Command Line Tools（Swift 6）。
 
-- Wiki 索引：[docs/WIKI.md](docs/WIKI.md)
-- 架构与数据流：[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
-- 路线图：[docs/ROADMAP.md](docs/ROADMAP.md)
-- 进度仪表盘：[docs/PROGRESS.md](docs/PROGRESS.md)
-- 更新日志：[docs/CHANGELOG.md](docs/CHANGELOG.md)
-- 维护规则：[docs/MAINTENANCE.md](docs/MAINTENANCE.md)
-
-## 本地化
-
-界面支持**简体中文 / English**，默认跟随系统语言；可在 设置 → 通用 → 语言 里覆盖（跟随系统 / 简体中文 / English，切换后重启生效）。模板内容、菜单、工具栏、面板、提示语全部双语。
-
-## 设置（⌘,）
-
-- **通用**：新幻灯片默认主题 / 默认换页动画 / 默认页码格式
-- **编辑器**：字号（实时生效）、自动保存开关
-- **主题管理**：内置 + 导入主题列表、导入 CSS…（可多选）、从 URL 下载、打开主题目录、删除导入主题、双击/按钮应用到当前文档
-
-## 主题与动画
-
-**内置**：Reveal.js 4.3.1 官方全集 —— 11 套主题（beige/black/blood/league/moon/night/serif/simple/sky/solarized/white）+ 6 种换页动画（none/fade/slide/convex/concave/zoom），工具栏直接切换。
-
-**导入第三方主题**：把任意 Reveal 主题 CSS 放进
-
-```
-~/Library/Application Support/Muyan/reveal/theme/你的主题.css
+```bash
+swift run                        # 开发运行
+swift test                       # 单元测试（18 项）
+bash Scripts/build_app.sh        # release 编译 + 打包 + ad-hoc 签名 + 安装到 /Applications
+bash Scripts/make_dmg.sh         # 上一步 + 生成并校验 build/Muyan-0.4.0-arm64.dmg
 ```
 
-重新打开「新建幻灯片」或「主题与动画」面板即出现在列表里（工具栏下拉在下次同步时刷新），选择后写入 frontmatter `theme: 你的主题`。导入的主题不会被应用更新覆盖（覆盖式同步，不删多余文件）。
-
-**动画类**：除 6 种换页动画外，内容级动画开箱即用 —— fragments（`class="fragment fade-up"` 等逐个出现）、`data-auto-animate`（跨页元素自动补间）、`data-background-*` 背景过渡；`transitionSpeed: fast|slow` 可调换页速度。
+- `Scripts/build_app.sh` 生成 `build/Muyan.app` 并复制到 `/Applications/Muyan.app`
+- `Scripts/make_dmg.sh` 额外生成 UDZO 格式 DMG（内含 `Muyan.app` 与 `Applications` 链接）并执行 `hdiutil verify`
 
 ## 快捷键
 
 | 键 | 作用 |
 |---|---|
-| ⌘N | 新建幻灯片（选模板/主题/动画，实时预览） |
-| ⌘O / ⌘S | 打开目录 / 保存 |
-| ⌘\ | 切换分栏 |
-| ⌘. | 焦点到预览（翻页） |
-| F / P | 观众窗（全屏）/ 演讲者窗 |
-| ← → Space | 翻页（预览聚焦时，Reveal 原生） |
-| O / G / F / L / E | 总览 / 网格 / 全屏 / 黑屏 / 白屏（Reveal 原生） |
-| H 或 ? | Reveal 命令速查浮层 |
+| ⌘N / ⌘O / ⌘S | 新建 / 打开 / 保存 |
+| ⌘, | 设置 |
+| ⌘⏎ | 开始 / 结束演讲（演讲界面集成在编辑器窗口内） |
+| Esc | 结束演讲；本机全屏观众窗时先退出全屏 |
+| ⌘0 | 显示编辑器窗口 |
+| ⌘\\ | 切换分栏 |
+| ⌘. | 焦点到预览 |
+| ⌘⇧F | 演示库搜索 |
+| ⌃⇧F | 在幻灯片中搜索（Reveal Search） |
+| O | 总览模式 |
+| B | 观众窗黑屏 / 恢复（黑屏时锁定导航） |
+| L | 激光笔（演讲中） |
+| P | 画笔批注（演讲中） |
+| Z | 撤销上一笔批注（演讲中） |
+| ← → ↑ ↓ / Space / PageUp / PageDown | 翻页（演讲中） |
+| 观众窗内：左键 / 右键 | 下一页 / 上一页 |
+
+## 项目结构
+
+```
+Sources/
+├── FSEventsShim/            FSEvents C 封装（SDK 27 回调签名）
+└── Muyan/
+    ├── main.swift / AppDelegate.swift       入口 + 菜单
+    ├── AppModel.swift                       Document + 演示状态 + 多窗协调
+    ├── MarkdownPipeline.swift               YAML/frontmatter、--- 与 -- 分页、cmark-gfm→HTML
+    ├── RevealJSBridge.swift                 Reveal 模板 + JS 桥（导航/片段/批注/激光/黑屏/搜索）
+    ├── PreviewWebView.swift                 WKWebView 封装（消息桥、远程导航、预览模式）
+    ├── EditorWindowController.swift         分栏编辑器 + 集成演讲者界面
+    ├── PresentationHUD.swift                右侧 HUD（工具栏/计时/备注/下一页）
+    ├── PresenterWindows.swift               观众窗（浮窗/全屏/显示器与桌面/悬停控件）
+    ├── RevealCatalog.swift                  速查表目录（fragment/背景/Auto-Animate/代码行等）
+    ├── RevealHelpWindow.swift               速查表窗口（⌘/）
+    ├── MarkdownTextView.swift / MarkdownEditing.swift / MarkdownHighlighter.swift
+    ├── DeckTemplates.swift / NewDeckSheet.swift / ThemeSheet.swift
+    ├── DesktopSpaces.swift                  桌面枚举与移动（SkyLight）
+    ├── LibrarySearchWindow.swift            全库搜索窗口
+    ├── SettingsWindow.swift / SettingsStore.swift
+    ├── WelcomeWindow.swift / EditorToolbar.swift / EditorStyle.swift
+    ├── FileWatcher.swift / DeckHistory.swift / L10n.swift / DebugProbes.swift
+Assets/SlideView/            Reveal.js 4.3.1 + 主题 + 插件 + KaTeX + Mermaid（内嵌离线）
+Scripts/build_app.sh         release 构建 + .app 打包 + 签名 + 安装
+Scripts/make_dmg.sh          DMG 打包 + 校验
+Tests/                       MarkdownPipeline / 编辑 / 桥接单元测试
+docs/                        ARCHITECTURE / CHANGELOG / PROGRESS / ROADMAP 等
+```
+
+## 文档
+
+- 架构与数据流：[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- 进度仪表盘：[docs/PROGRESS.md](docs/PROGRESS.md)
+- 更新日志：[docs/CHANGELOG.md](docs/CHANGELOG.md)
+- 路线图：[docs/ROADMAP.md](docs/ROADMAP.md)
+- 第三方组件声明：[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
+
+## 已知限制
+
+- 仅支持 macOS 14+、Apple Silicon（arm64）
+- ad-hoc 签名，未做 Apple 开发者公证（首次启动需右键打开）
+- 不实现多设备遥控（Multiplex）；背景 iframe 需要联网
+- 应用未附带自定义 LICENSE（第三方组件许可见 `THIRD_PARTY_NOTICES.md`）
