@@ -80,6 +80,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     private var diagButton: NSButton?
     private var diagnostics: [MarkdownDiagnostic] = []
     private var formatBar: SelectionFormatBar?
+    private var bgPopupTarget: NSObject?
     private var previewToHUDRight: NSLayoutConstraint?
     private var fillConstraints: [NSLayoutConstraint] = []
     private var canvasConstraints: [NSLayoutConstraint] = []
@@ -194,6 +195,12 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         outline.setDraggingSourceOperationMask(.move, forLocal: true)
         outlineTable = outline
         outlineScroll = outlineScrollView
+        let outlineMenu = NSMenu()
+        let slideSettingsItem = NSMenuItem(title: L10n.t("本页设置…", "Slide Settings…"),
+                                           action: #selector(outlineContextSlideSettings(_:)), keyEquivalent: "")
+        slideSettingsItem.target = self
+        outlineMenu.addItem(slideSettingsItem)
+        outline.menu = outlineMenu
 
         // Sidebar: segmented switch between the slide list and a deck tree.
         let side = NSView()
@@ -881,6 +888,136 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             let inWindow = w.convertFromScreen(screenRect)
             let p = root.convert(NSPoint(x: inWindow.minX, y: inWindow.minY), from: nil)
             menu.popUp(positioning: nil, at: NSPoint(x: p.x, y: p.y - 6), in: root)
+        }
+    }
+
+    // MARK: - per-slide transition / background
+
+    @objc private func outlineContextSlideSettings(_ sender: Any?) {
+        let clicked = outlineTable?.clickedRow ?? -1
+        let row = clicked >= 0 ? clicked : (outlineTable?.selectedRow ?? -1)
+        guard outlineItems.indices.contains(row) else { return }
+        showSlideSettings(for: row)
+    }
+
+    func showCurrentSlideSettings() {
+        showSlideSettings(for: currentCursorSlideIndex())
+    }
+
+    private func color(fromHex hex: String) -> NSColor? {
+        var s = hex.trimmingCharacters(in: .whitespaces)
+        if s.hasPrefix("#") { s.removeFirst() }
+        guard s.count == 6, let v = UInt32(s, radix: 16) else { return nil }
+        return NSColor(srgbRed: CGFloat((v >> 16) & 0xff) / 255.0,
+                       green: CGFloat((v >> 8) & 0xff) / 255.0,
+                       blue: CGFloat(v & 0xff) / 255.0, alpha: 1)
+    }
+
+    private func hexString(from color: NSColor) -> String {
+        let rgb = color.usingColorSpace(.sRGB) ?? color
+        return String(format: "#%02x%02x%02x",
+                      Int(round(rgb.redComponent * 255)),
+                      Int(round(rgb.greenComponent * 255)),
+                      Int(round(rgb.blueComponent * 255)))
+    }
+
+    /// Sheet to pick a per-slide transition and background color. Writes
+    /// Reveal attributes via `<!-- .slide: ... -->` at the top of the slide.
+    func showSlideSettings(for index: Int) {
+        guard let window else { return }
+        let deck = MarkdownPipeline.render(text: textView.string)
+        guard deck.slides.indices.contains(index) else { return }
+        let meta = deck.slides[index].meta
+        if presentationMode {
+            // Sheets over the integrated presenter view are awkward; use a
+            // non-blocking alert window instead when a talk is running.
+        }
+
+        let presets: [(String, String)] = [
+            (L10n.t("深蓝", "Navy"), "#0f172a"),
+            (L10n.t("纯黑", "Black"), "#111111"),
+            (L10n.t("纯白", "White"), "#ffffff"),
+            (L10n.t("浅灰", "Light Gray"), "#f3f4f6"),
+            (L10n.t("暗红", "Dark Red"), "#7f1d1d"),
+            (L10n.t("墨绿", "Dark Green"), "#064e3b"),
+            (L10n.t("紫色", "Purple"), "#4c1d95"),
+        ]
+        let customIndex = 1
+
+        let transPopup = NSPopUpButton(frame: NSRect(x: 120, y: 86, width: 220, height: 26))
+        transPopup.addItem(withTitle: L10n.t("跟随全局", "Follow deck setting"))
+        for t in DeckTemplates.transitions { transPopup.addItem(withTitle: t.title) }
+        if let cur = meta["data-transition"],
+           let ti = DeckTemplates.transitions.firstIndex(where: { $0.id == cur }) {
+            transPopup.selectItem(at: ti + 1)
+        }
+
+        let bgPopup = NSPopUpButton(frame: NSRect(x: 120, y: 46, width: 220, height: 26))
+        bgPopup.addItem(withTitle: L10n.t("跟随主题（无背景）", "Follow theme (no background)"))
+        bgPopup.addItem(withTitle: L10n.t("自定义颜色…", "Custom color…"))
+        for (name, _) in presets { bgPopup.addItem(withTitle: "\(name) ") }
+        let well = NSColorWell(frame: NSRect(x: 348, y: 46, width: 44, height: 26))
+        let currentHex = meta["data-background"] ?? "#0f172a"
+        well.color = color(fromHex: currentHex) ?? .black
+        if let bg = meta["data-background"] {
+            if let pi = presets.firstIndex(where: { $0.1.lowercased() == bg.lowercased() }) {
+                bgPopup.selectItem(at: pi + 2)
+            } else {
+                bgPopup.selectItem(at: customIndex)
+            }
+        }
+        well.isEnabled = bgPopup.indexOfSelectedItem == customIndex
+
+        class BgPopupTarget: NSObject {
+            weak var popup: NSPopUpButton?
+            weak var well: NSColorWell?
+            @objc func changed(_ sender: NSPopUpButton) {
+                well?.isEnabled = sender.indexOfSelectedItem == 1
+            }
+        }
+        let target = BgPopupTarget()
+        target.popup = bgPopup
+        target.well = well
+        bgPopup.target = target
+        bgPopup.action = #selector(BgPopupTarget.changed(_:))
+        bgPopupTarget = target
+
+        let accessory = NSView(frame: NSRect(x: 0, y: 0, width: 400, height: 126))
+        let l1 = NSTextField(labelWithString: L10n.t("换页动画", "Transition"))
+        l1.frame = NSRect(x: 0, y: 90, width: 110, height: 18)
+        let l2 = NSTextField(labelWithString: L10n.t("背景颜色", "Background"))
+        l2.frame = NSRect(x: 0, y: 50, width: 110, height: 18)
+        accessory.addSubview(l1); accessory.addSubview(transPopup)
+        accessory.addSubview(l2); accessory.addSubview(bgPopup); accessory.addSubview(well)
+
+        let alert = NSAlert()
+        alert.messageText = L10n.t("本页设置 · 第 \(index + 1) 页", "Slide \(index + 1) Settings")
+        alert.informativeText = L10n.t("只影响当前这一页，写入该页开头的 <!-- .slide: … --> 注释。",
+                                       "Applies only to this slide via a <!-- .slide: … --> comment.")
+        alert.accessoryView = accessory
+        alert.addButton(withTitle: L10n.t("应用", "Apply"))
+        alert.addButton(withTitle: L10n.t("取消", "Cancel"))
+        alert.beginSheetModal(for: window) { [weak self] resp in
+            guard resp == .alertFirstButtonReturn, let self else { return }
+            let transition: String? = transPopup.indexOfSelectedItem == 0
+                ? nil : DeckTemplates.transitions[transPopup.indexOfSelectedItem - 1].id
+            var background: String?
+            switch bgPopup.indexOfSelectedItem {
+            case 0: background = nil
+            case customIndex: background = self.hexString(from: well.color)
+            default:
+                let pi = bgPopup.indexOfSelectedItem - 2
+                background = presets.indices.contains(pi) ? presets[pi].1 : nil
+            }
+            let newText = MarkdownPipeline.updateSlideMeta(
+                slideIndex: index,
+                updates: ["data-transition": transition,
+                          "data-background": background,
+                          "data-background-gradient": nil],
+                in: self.textView.string)
+            guard newText != self.textView.string else { return }
+            self.applyTextReplacementPreservingCaret(newText)
+            self.renderToPreview()
         }
     }
 

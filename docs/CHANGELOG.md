@@ -4,6 +4,15 @@
 
 ## 2026-12-15
 
+### 单页独立动画与背景色
+- 解析器：每页开头的多条 `<!-- .slide: … -->` 注释现在会合并（以前只处理第一条），备注注释可共存
+- 新增 `MarkdownPipeline.updateSlideMeta`：按页设置/清除 `data-transition` / `data-background` / `data-background-gradient`，保留其他页与正文
+- 编辑器 UI：侧栏幻灯片右键「本页设置…」、显示菜单「本页设置…」→ 弹窗选 换页动画（跟随全局/slide/fade/zoom/convex/concave/none）与 背景颜色（跟随主题/自定义色/深蓝/纯黑/纯白/浅灰/暗红/墨绿/紫色）；只写当前页注释并实时刷新预览
+- 修复模板「Reveal 功能总览」渐变+zoom 页：两条 slide 注释现在都生效（SLIDEMETA_TPL zoomSlide=true bgGradient=true）
+- 验证（SD_SMOKE_SLIDEMETA）：多条注释合并、设置/清除属性、其他页与正文保持不变
+
+## 2026-12-15
+
 ### Reveal 速查表 + 一键插入 + 功能总览模板
 - 新增 `RevealCatalog`（16 条 Reveal 写法：分页、备注、fragment、分步编号、单页动画、背景色/图/渐变、两栏/三栏、提示框、行内/块级公式、Mermaid、代码块、frontmatter）与 `⟪cursor⟫` 占位符机制
 - 新增 `RevealHelpWindowController`：帮助 → **Reveal 速查表… ⌘/**，搜索框 + 分类下拉 + 功能/写法两列表格 + 语法预览 + 「插入到编辑器」按钮（双击/回车也可插入），浮动窗口不随失焦消失

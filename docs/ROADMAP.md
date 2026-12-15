@@ -92,3 +92,10 @@
 - [x] 斜杠命令菜单新增 Reveal 项：片段动画、分步编号片段、背景色、背景图、单页换页动画、两栏布局
 - [x] 插入菜单新增「Reveal 功能」子菜单（按分类分组，直接插入骨架，光标落在占位处）
 - [x] 内置模板新增「Reveal 功能总览」（reveal-kit）：一份可运行的示例稿覆盖全部写法
+
+
+## 单页动画与背景（2026-12-15）
+
+- [x] 解析器支持同一页开头多条 `<!-- .slide: … -->` 注释合并（可分行写背景和动画，不再只认第一条）
+- [x] `MarkdownPipeline.updateSlideMeta`：按页合并/移除 `data-transition` / `data-background` / `data-background-gradient`，不影响备注与其他页
+- [x] 侧栏大纲右键 →「本页设置…」/ 显示菜单 →「本页设置…」：弹窗选择换页动画（跟随全局 / slide / fade / zoom / convex / concave / none）和背景颜色（跟随主题 / 自定义色 / 7 个预设），只写入当前页的 `.slide` 注释并实时刷新预览

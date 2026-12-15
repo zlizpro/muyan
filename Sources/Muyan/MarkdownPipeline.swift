@@ -90,28 +90,26 @@ public enum MarkdownPipeline {
 
             var notes: [String] = []
             var meta: [String: String] = [:]
-            if slideLines.first?.hasPrefix("<!--") == true {
-                // MiaoYan pattern: the first line may hold config/meta comments.
-                let firstLine = slideLines.removeFirst()
+            // Leading HTML comments may hold slide attributes and/or notes.
+            // Multiple `.slide:` comments are merged so users can add a
+            // background and a transition as two separate lines.
+            while let firstLine = slideLines.first, firstLine.hasPrefix("<!--") {
                 var ms = firstLine
-                if let close = ms.range(of: "-->") {
-                    let comment = ms[ms.index(ms.startIndex, offsetBy: 4)..<close.lowerBound]
-                        .trimmingCharacters(in: .whitespaces)
-                    ms.removeSubrange(ms.startIndex..<close.upperBound)
-                    if comment.hasPrefix(".slide:") {
-                        meta = Self.parseSlideMeta(String(comment.dropFirst(8)))
-                    } else {
-                        notes = [comment]
-                    }
-                    if !ms.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                        slideLines.insert(ms, at: 0)
-                    }
-                } else {
-                    slideLines.insert(firstLine, at: 0)
+                guard let close = ms.range(of: "-->") else { break }
+                slideLines.removeFirst()
+                let comment = ms[ms.index(ms.startIndex, offsetBy: 4)..<close.lowerBound]
+                    .trimmingCharacters(in: .whitespaces)
+                ms.removeSubrange(ms.startIndex..<close.upperBound)
+                if comment.hasPrefix(".slide:") {
+                    let parsed = Self.parseSlideMeta(String(comment.dropFirst(8)))
+                    for (k, v) in parsed { meta[k] = v }
+                } else if !comment.isEmpty {
+                    notes.append(comment)
                 }
-            } else {
-                meta = [:]
-                notes = []
+                if !ms.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    slideLines.insert(ms, at: 0)
+                    break
+                }
             }
 
             let markdown = slideLines.joined(separator: "\n")
@@ -225,6 +223,46 @@ public enum MarkdownPipeline {
         let hadTrailingNewline = text.hasSuffix("\n")
         while out.hasSuffix("\n") { out.removeLast() }
         return hadTrailingNewline ? out + "\n" : out
+    }
+
+    /// Merge per-slide Reveal attributes (`<!-- .slide: key="value" -->`)
+    /// for one slide. Passing nil/empty for a key removes it. Other comments
+    /// (speaker notes) and the rest of the deck stay untouched.
+    public static func updateSlideMeta(slideIndex: Int, updates: [String: String?], in text: String) -> String {
+        guard let src = slideSource(slideIndex, in: text) else { return text }
+        let lines = src.components(separatedBy: "\n")
+        var meta: [String: String] = [:]
+        var metaLines: [Int] = []
+        var i = 0
+        while i < lines.count {
+            let t = lines[i].trimmingCharacters(in: .whitespaces)
+            guard t.hasPrefix("<!--"), t.hasSuffix("-->") else { break }
+            let inner = String(t.dropFirst(4).dropLast(3)).trimmingCharacters(in: .whitespaces)
+            if inner.hasPrefix(".slide:") {
+                metaLines.append(i)
+                for (k, v) in parseSlideMeta(String(inner.dropFirst(8))) { meta[k] = v }
+            }
+            i += 1
+        }
+        for (k, v) in updates {
+            if let v, !v.isEmpty { meta[k] = v } else { meta.removeValue(forKey: k) }
+        }
+        let metaLine: String? = meta.isEmpty ? nil : "<!-- .slide: " +
+            meta.keys.sorted().map { "\($0)=\"\(meta[$0]!)\"" }.joined(separator: ", ") + " -->"
+        var outLines: [String] = []
+        var inserted = false
+        for (idx, line) in lines.enumerated() {
+            if metaLines.contains(idx) {
+                if let ml = metaLine, !inserted {
+                    outLines.append(ml)
+                    inserted = true
+                }
+                continue
+            }
+            outLines.append(line)
+        }
+        if let ml = metaLine, !inserted { outLines.insert(ml, at: 0) }
+        return replaceSlide(slideIndex, with: outLines.joined(separator: "\n"), in: text)
     }
 
     /// Reorder slides: move group `from` so it sits at index `to` in the new

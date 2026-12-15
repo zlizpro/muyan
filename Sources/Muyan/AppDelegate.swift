@@ -145,6 +145,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         endItem.target = self
         let editSlideItem = viewMenu.addItem(withTitle: L10n.t("编辑当前页", "Edit Current Slide"), action: #selector(editSlideAction), keyEquivalent: "e")
         editSlideItem.target = self
+        let slideSettingsItem = viewMenu.addItem(withTitle: L10n.t("本页设置…", "Slide Settings…"), action: #selector(showSlideSettingsAction), keyEquivalent: "")
+        slideSettingsItem.target = self
         let themeItem = viewMenu.addItem(withTitle: L10n.t("主题与动画…", "Theme & Transition…"), action: #selector(themeSheetAction), keyEquivalent: "T")
         themeItem.target = self
         viewMenu.addItem(.separator())
@@ -404,6 +406,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func showLibrarySearchAction() { AppModel.shared.showLibrarySearch() }
 
     @objc func showRevealHelpAction() { AppModel.shared.showRevealHelp() }
+
+    @objc func showSlideSettingsAction() { AppModel.shared.editorWindow?.showCurrentSlideSettings() }
 
     @objc func insertRevealByIdAction(_ sender: NSMenuItem) {
         guard let id = sender.representedObject as? String else { return }

@@ -1444,5 +1444,28 @@ extension AppDelegate {
             }
         }
 
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_SLIDEMETA"] == "1" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                MainActor.assumeIsolated {
+                    let src = "# A\n\nbody A\n\n---\n\n<!-- .slide: data-transition=\"zoom\" -->\n<!-- .slide: data-background=\"#0f172a\" -->\n\n## B\n\nbody B\n\n---\n\n## C\n"
+                    let deck = MarkdownPipeline.render(text: src)
+                    print("SLIDEMETA_MERGE: slides=\(deck.slides.count) meta1=\(deck.slides[1].meta.sorted { $0.key < $1.key })")
+                    let updated = MarkdownPipeline.updateSlideMeta(slideIndex: 2, updates: ["data-transition": "fade", "data-background": "#111111"], in: src)
+                    let deck2 = MarkdownPipeline.render(text: updated)
+                    print("SLIDEMETA_SET: meta2=\(deck2.slides[2].meta.sorted { $0.key < $1.key })")
+                    let updated2 = MarkdownPipeline.updateSlideMeta(slideIndex: 2, updates: ["data-transition": nil, "data-background": nil], in: updated)
+                    let deck3 = MarkdownPipeline.render(text: updated2)
+                    print("SLIDEMETA_CLEAR: meta2=\(deck3.slides[2].meta.sorted { $0.key < $1.key }) hasComment=\(updated2.contains(".slide:")) bodyIntact=\(updated2.contains("## C"))")
+                    let tpl = DeckTemplates.all.first(where: { $0.id == "reveal-kit" })?.build("white", "slide") ?? ""
+                    let kit = MarkdownPipeline.render(text: tpl)
+                    let zoom = kit.slides.first(where: { $0.meta["data-transition"] == "zoom" })
+                    print("SLIDEMETA_TPL: slides=\(kit.slides.count) zoomSlide=\(zoom != nil) bgGradient=\(zoom?.meta["data-background-gradient"] != nil) bgColor=\(zoom?.meta["data-background"] ?? "nil")")
+                    fflush(stdout)
+                    exit(0)
+                }
+            }
+        }
+
     }
 }
