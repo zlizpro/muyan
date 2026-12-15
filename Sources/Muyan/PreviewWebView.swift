@@ -19,6 +19,8 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
     var onSourceClick: ((_ line: Int, _ col: Int, _ slide: Int) -> Void)?
     /// Fired on any click while click-advance is enabled (presenting).
     var onClickAdvance: (() -> Void)?
+    /// Fired when fragments inside a slide change (click / arrow reveal).
+    var onFragmentChanged: ((_ slide: Int, _ fragment: Int) -> Void)?
 
     convenience init() {
         let config = WKWebViewConfiguration()
@@ -31,6 +33,7 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
         controller.add(WeakScriptMessageHandler(self), name: "sourceclick")
         controller.add(WeakScriptMessageHandler(self), name: "probe")
         controller.add(WeakScriptMessageHandler(self), name: "clickAdvance")
+        controller.add(WeakScriptMessageHandler(self), name: "fragmentchanged")
     }
 
     override init(frame frameRect: NSRect, configuration wkWebViewConfiguration: WKWebViewConfiguration) {
@@ -98,8 +101,8 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
     }
 
     /// Move the deck to a slide without re-rendering (cursor-follow sync).
-    func goToSlide(_ index: Int) {
-        evaluateJavaScript(RevealJSBridge.gotoCall(index), completionHandler: nil)
+    func goToSlide(_ index: Int, fragment: Int = 0) {
+        evaluateJavaScript(RevealJSBridge.gotoCall(index, fragment: fragment), completionHandler: nil)
     }
 
     /// Current `[indexh, total]` as a JSON string (poll-based sync for M1;
@@ -126,6 +129,10 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
             }
         case "clickAdvance":
             onClickAdvance?()
+        case "fragmentchanged":
+            let h = (body["h"] as? NSNumber)?.intValue ?? 0
+            let f = (body["f"] as? NSNumber)?.intValue ?? 0
+            onFragmentChanged?(h, f)
         case "sourceclick":
             let line = (body["line"] as? NSNumber)?.intValue ?? 0
             let col = (body["col"] as? NSNumber)?.intValue ?? 1

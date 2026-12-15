@@ -162,8 +162,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         textView.onFormat = { [weak self] kind in self?.applyFormat(kind) }
         textView.onSlashCommand = { [weak self] in self?.showSlashMenu() }
         preview.onClickAdvance = { [weak self] in
-            guard let self, self.presentationMode else { return }
-            self.preview.evaluateJavaScript("Reveal.next()", completionHandler: nil)
+            self?.advancePresentation()
         }
         scroll.contentView.postsBoundsChangedNotifications = true
         NotificationCenter.default.addObserver(self, selector: #selector(editorDidScroll),
@@ -423,6 +422,10 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         }
         preview.onSlideChanged = { [weak self] h, _ in
             self?.previewSlideChanged(h)
+        }
+        preview.onFragmentChanged = { [weak self] h, f in
+            guard let self, self.presentationMode else { return }
+            AppModel.shared.presenterFragmentMoved(slide: h, fragment: f)
         }
         AppModel.shared.onPresentationChange = { [weak self] presenting in
             self?.updatePresentItem(presenting: presenting)
@@ -986,6 +989,12 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         let row = clicked >= 0 ? clicked : (outlineTable?.selectedRow ?? -1)
         guard outlineItems.indices.contains(row) else { return }
         showSlideSettings(for: row)
+    }
+
+    /// Advance one step during a talk: next fragment first, then next slide.
+    func advancePresentation() {
+        guard presentationMode else { return }
+        preview.evaluateJavaScript("Reveal.next()", completionHandler: nil)
     }
 
     @objc func showCurrentSlideSettings() {

@@ -153,6 +153,7 @@
 | Reveal | 图片排版：6 种布局（/ 菜单 & 速查表） | ✅ | 居中/左文右图/并排/网格/图注/背景，HTML 骨架 + 占位光标 |
 | Reveal | 修复编辑预览 fragment 不可见 | ✅ | 编辑预览强制可见；演讲模式恢复 0/hidden |
 | 演示 | 演讲中点击画面推进片段/翻页 | ✅ | CLICKADV visible 0→1；HUD 下一页/键盘同 Reveal.next() |
+| 演示 | 观众窗同步 fragment 步骤 + 点观众窗也能推进 | ✅ | FRAGSYNC 步骤1/2 双方 visible 一致；fragmentshown/hidden 桥 |
 | UI | 白天模式硬编码黑块 | ✅ 已修 | 顶栏/面包屑/胶囊/舞台自适应 |
 | UI | HUD 面板 cgColor 快照（深色发白） | ✅ 已修 | viewDidChangeEffectiveAppearance 重算 |
 | UI | P2 渲染缩略图/语法分色细化 | ⬜ 待定 | 需离屏渲染与视觉确认，按反馈决定 |

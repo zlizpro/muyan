@@ -687,6 +687,18 @@ final class AppModel {
         audienceWindow?.goTo(index)
     }
 
+    /// Fragment-only step inside the current slide: mirror to the audience.
+    func presenterFragmentMoved(slide: Int, fragment: Int) {
+        audienceWindow?.goToSlide(slide, fragment: fragment)
+    }
+
+    /// A click inside the (local) audience window advances the talk just like
+    /// clicking the presenter preview or the HUD Next button.
+    func advancePresentation() {
+        guard isPresenting else { return }
+        editorWindow?.advancePresentation()
+    }
+
     /// Notes pane edited in the presenter window: rewrite that slide's
     /// `<!-- ... -->` comment in the document (body untouched).
     func applyNote(slideIndex: Int, note: String) {

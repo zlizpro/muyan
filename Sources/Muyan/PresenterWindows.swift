@@ -37,6 +37,8 @@ final class AudienceWindowController: NSWindowController, NSWindowDelegate {
         web.frame = window.contentView!.bounds
         window.contentView!.addSubview(web)
         window.delegate = self
+        web.setClickAdvance(true)
+        web.onClickAdvance = { AppModel.shared.advancePresentation() }
         if let doc = AppModel.shared.document {
             web.push(deck: doc.deck)
         }
@@ -44,6 +46,17 @@ final class AudienceWindowController: NSWindowController, NSWindowDelegate {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
+
+    func goToSlide(_ index: Int, fragment: Int) {
+        currentIndex = index
+        web.goToSlide(index, fragment: fragment)
+    }
+
+    func debugFragmentState(_ completion: @escaping (String) -> Void) {
+        web.evaluateJavaScript("JSON.stringify({idx: Reveal.getIndices(), visible: document.querySelectorAll('.fragment.visible').length})") { result, _ in
+            completion((result as? String) ?? "err")
+        }
+    }
 
     override func showWindow(_ sender: Any?) {
         super.showWindow(sender)

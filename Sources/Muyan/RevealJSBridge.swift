@@ -95,11 +95,11 @@ enum RevealJSBridge {
           },
 
           // Jump to a slide; safe before Reveal is ready (queued as jumpTo).
-          goto(i) {
+          goto(i, f) {
             this.jumpTo = i;
             if (this.reveal) {
               try {
-                Reveal.slide(i);
+                Reveal.slide(i, 0, f || 0);
                 const ind = Reveal.getIndices();
                 this.current = [ind.h || 0, ind.v || 0];
               } catch (e) {}
@@ -198,6 +198,16 @@ enum RevealJSBridge {
             Reveal.initialize(cfg).then(() => {
               this.reveal = Reveal;
               // Listener first: the initial Reveal.slide below must be seen.
+              const postFragmentState = () => {
+                const ind = Reveal.getIndices();
+                if (window.webkit && window.webkit.messageHandlers &&
+                    window.webkit.messageHandlers.fragmentchanged) {
+                  window.webkit.messageHandlers.fragmentchanged.postMessage({ h: ind.h || 0, f: (ind.f == null ? -1 : ind.f) });
+                }
+              };
+              // Reveal 4.3 has no single "fragmentschanged" event; mirror both.
+              Reveal.on('fragmentshown', postFragmentState);
+              Reveal.on('fragmenthidden', postFragmentState);
               Reveal.on('slidechanged', (event) => {
                 this.current = [event.indexh, event.indexv || 0];
                 if (window.webkit && window.webkit.messageHandlers &&
@@ -273,8 +283,8 @@ enum RevealJSBridge {
     }
 
     /// Jump the deck to a slide without re-rendering (cursor-follow sync).
-    static func gotoCall(_ index: Int) -> String {
-        "window.Muyan && window.Muyan.goto(\(index));"
+    static func gotoCall(_ index: Int, fragment: Int = 0) -> String {
+        "window.Muyan && window.Muyan.goto(\(index), \(fragment));"
     }
 
     /// Restore the current slide index after a hot reload.

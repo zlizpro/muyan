@@ -4,6 +4,14 @@
 
 ## 2026-12-15
 
+### 修复：观众窗不同步片段（fragment）变化
+- 原因：观众窗只在 `slidechanged` 时同步页码；片段在**同一页内**变化，没有事件通知，所以观众窗看不到 fragment 出现
+- 修复：Reveal 4.3 没有 fragmentschanged 事件 → 模板同时监听 `fragmentshown` / `fragmenthidden`，把 `Reveal.getIndices()` 的 `h` 与 `f`（含 -1 表示片段全隐藏）通过 `fragmentchanged` 消息发给原生；`PreviewWebView.onFragmentChanged` → `AppModel.presenterFragmentMoved` → 观众窗 `Reveal.slide(h, v, f)`
+- 观众窗（本机浮窗）也开启 clickAdvance：点观众窗画面同样调用 `AppModel.advancePresentation()` → 编辑器预览 `Reveal.next()`
+- 验证（SD_SMOKE_FRAGSYNC）：步骤1 编辑器 visible=1、观众 `{h:0,f:0,visible:1}`；步骤2 编辑器 visible=2、观众 `{f:1,visible:2}`
+
+## 2026-12-15
+
 ### 演讲中点击画面即可推进片段/翻页
 - Reveal 模板：`Muyan.setClickAdvance(true)` 时点击任意位置（链接除外）向原生发 `clickAdvance` 消息；编辑模式仍保留「点击预览元素跳源码行」
 - `PreviewWebView` 新增 `onClickAdvance` 与 `clickAdvance` 消息处理；编辑器进入演讲时开启，退出演讲关闭

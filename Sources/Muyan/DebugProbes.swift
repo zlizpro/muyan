@@ -1522,5 +1522,42 @@ extension AppDelegate {
             }
         }
 
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_FRAGSYNC"] == "1" {
+            let tmp = "/tmp/muyan_fragsync.md"
+            try? "# Frag\n\n<span class=\"fragment\">第一段</span>\n<span class=\"fragment\" data-fragment-index=\"1\">第二段</span>\n".write(toFile: tmp, atomically: true, encoding: .utf8)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath(tmp) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { MainActor.assumeIsolated { AppModel.shared.startPresentation() } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.5) {
+                MainActor.assumeIsolated {
+                    AppModel.shared.editorWindow?.debugEval("document.querySelectorAll('.fragment.visible').length") { r0 in
+                        print("FRAGSYNC_BEFORE: editorVisible=\(r0 ?? "nil")")
+                        AppModel.shared.advancePresentation()
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                            MainActor.assumeIsolated {
+                                AppModel.shared.editorWindow?.debugEval("document.querySelectorAll('.fragment.visible').length") { r1 in
+                                    AppModel.shared.audienceWindow?.debugFragmentState { a1 in
+                                        print("FRAGSYNC_STEP1: editorVisible=\(r1 ?? "nil") audience=\(a1)")
+                                        AppModel.shared.advancePresentation()
+                                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                                            MainActor.assumeIsolated {
+                                                AppModel.shared.editorWindow?.debugEval("document.querySelectorAll('.fragment.visible').length") { r2 in
+                                                    AppModel.shared.audienceWindow?.debugFragmentState { a2 in
+                                                        print("FRAGSYNC_STEP2: editorVisible=\(r2 ?? "nil") audience=\(a2)")
+                                                        fflush(stdout)
+                                                        exit(0)
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
     }
 }
