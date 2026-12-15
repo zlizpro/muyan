@@ -3034,5 +3034,41 @@ extension AppDelegate {
             }
         }
 
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_PDFOUTLINE"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let pdfURL = URL(fileURLWithPath: "/tmp/muyan_pdf_outline.pdf")
+            try? FileManager.default.removeItem(at: pdfURL)
+            let pdf = PDFDocument()
+            for i in 0..<3 {
+                let img = NSImage(size: NSSize(width: 1280, height: 720))
+                img.lockFocus(); NSColor.systemIndigo.setFill(); NSRect(x: 0, y: 0, width: 1280, height: 720).fill(); img.unlockFocus()
+                if let p = PDFPage(image: img) { pdf.insert(p, at: i) }
+            }
+            let root = PDFOutline()
+            for (title, pageIdx) in [("封面", 0), ("第二章", 2)] {
+                if let page = pdf.page(at: pageIdx) {
+                    let c = PDFOutline(); c.label = title; c.destination = PDFDestination(page: page, at: .zero)
+                    root.insertChild(c, at: root.numberOfChildren)
+                }
+            }
+            pdf.outlineRoot = root
+            pdf.write(to: pdfURL)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath(pdfURL.path) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    print("PDFOUTL: \(ed.debugPDFOutlineInfo())")
+                    ed.jumpToSlide(2)
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                        MainActor.assumeIsolated {
+                            print("PDFOUTL_JUMP: \(ed.debugPDFOutlineInfo())")
+                            exit(0)
+                        }
+                    }
+                }
+            }
+        }
+
     }
 }

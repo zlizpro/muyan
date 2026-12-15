@@ -4,6 +4,15 @@
 
 ## 2026-12-15
 
+### PDF 左侧固定侧边栏大纲/页面列表
+- PDF 编辑/预览模式左栏改为固定侧边栏（236pt 区域，splitX≈274）：显示 PDF 书签大纲（有书签时按层级缩进），无书签时回退为「第 N 页」页面列表
+- 侧边栏行显示 PDF 页面缩略图（懒加载 360px）、书签/页码标题、备注圆点；当前页高亮，点击行跳转预览页；PDF 模式禁用拖拽排序
+- 仍保留右上「缩略图」悬浮导航面板（含全文搜索/全部页面）
+- 修复 `jumpToSlide` 在 PDF 模式下仍隐藏左栏的问题；reload/showWindow/setEditorMode/windowDidResize/退出演讲都恢复侧边栏布局
+- 验证（SD_SMOKE_PDFOUTLINE）：2 个书签 PDF → rows=2 pages=[0,2] selected=0 leftHidden=false outlineHidden=false scrollHidden=true splitX=274；jumpToSlide(2) → selected=1 leftHidden=false
+
+## 2026-12-15
+
 ### Markdown 预览模式显示侧边栏大纲
 - `setEditorMode(.preview)` 不再隐藏整个左栏：保留窄侧边栏（236pt 大纲/幻灯片列表），只隐藏 Markdown 源码编辑区与前栏/状态栏
 - 预览模式下点击大纲项直接跳转到对应预览页（不聚焦隐藏的源码编辑器）；可切回 编辑/分屏 恢复源码布局

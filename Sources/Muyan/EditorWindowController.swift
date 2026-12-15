@@ -57,6 +57,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     var presentButton: NSButton?
     var quickButton: NSButton?
     private var pdfThumbButton: NSButton?
+    private var pdfOutlinePages: [Int] = []
     private var savedPillMinWidth: NSLayoutConstraint?
     var appearanceButton: NSButton?
     private var quickPopover: NSPopover?
@@ -689,10 +690,12 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
 
     func windowDidResize(_ notification: Notification) {
         if isPDFMode {
-            leftPane?.isHidden = true
+            leftPane?.isHidden = false
             previewPane?.isHidden = false
-            splitView.adjustSubviews()
+            setPreviewOutlineSidebar(false)
             window?.contentView?.layoutSubtreeIfNeeded()
+            splitView.adjustSubviews()
+            splitView.setPosition(236, ofDividerAt: 0)
             return
         }
         if presentationMode { applyPresentationResponsiveLayout() }
@@ -1331,6 +1334,12 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     }
     func debugHUDPageJumpVisible() -> Bool { hud?.debugPageJumpVisible ?? false }
 
+    func debugPDFOutlineInfo() -> String {
+        let sel = outlineTable?.selectedRow ?? -1
+        let pages = pdfOutlinePages.map(String.init).joined(separator: ",")
+        return "leftHidden=\(leftPane?.isHidden ?? true) outlineHidden=\(outlineScroll?.isHidden ?? true) scrollHidden=\(scrollView.isHidden) rows=\(outlineItems.count) pages=[\(pages)] selected=\(sel) splitX=\(Int(splitView.arrangedSubviews.first?.frame.width ?? 0))"
+    }
+
     func debugMDPreviewState() -> String {
         "mode=\(editorMode.rawValue) leftHidden=\(leftPane?.isHidden ?? true) previewHidden=\(previewPane?.isHidden ?? true) scrollHidden=\(scrollView.isHidden) frontHidden=\(frontBar?.isHidden ?? true) sideHidden=\(sideView?.isHidden ?? true) outlineHidden=\(outlineScroll?.isHidden ?? true) deckHidden=\(deckScroll?.isHidden ?? true) outlineRows=\(outlineItems.count) splitX=\(Int(splitView.bounds.width > 0 ? splitView.arrangedSubviews.first?.frame.width ?? 0 : 0))"
     }
@@ -1588,10 +1597,12 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         modeControl?.selectedSegment = mode.rawValue
         guard !presentationMode else { return }
         if isPDFMode {
-            leftPane?.isHidden = true
+            leftPane?.isHidden = false
             previewPane?.isHidden = false
-            splitView.adjustSubviews()
+            setPreviewOutlineSidebar(false)
             window?.contentView?.layoutSubtreeIfNeeded()
+            splitView.adjustSubviews()
+            splitView.setPosition(236, ofDividerAt: 0)
             return
         }
         switch mode {
@@ -1742,10 +1753,12 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         // the window has its real size or the top of the sidebar gets clipped.
         window?.contentView?.layoutSubtreeIfNeeded()
         if isPDFMode {
-            leftPane?.isHidden = true
+            leftPane?.isHidden = false
             previewPane?.isHidden = false
-            splitView.adjustSubviews()
+            setPreviewOutlineSidebar(false)
             window?.contentView?.layoutSubtreeIfNeeded()
+            splitView.adjustSubviews()
+            splitView.setPosition(236, ofDividerAt: 0)
             return
         }
         splitView.adjustSubviews()
@@ -1791,10 +1804,12 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         if doc.isPDF {
             textView.isEditable = false
             textView.string = ""
-            leftPane?.isHidden = true
+            leftPane?.isHidden = false
             previewPane?.isHidden = false
-            splitView.adjustSubviews()
+            setPreviewOutlineSidebar(false)
             window?.contentView?.layoutSubtreeIfNeeded()
+            splitView.adjustSubviews()
+            splitView.setPosition(236, ofDividerAt: 0)
             previewSlideIndex = 0
             jumpOverride = 0
             isDirty = false
@@ -1899,11 +1914,11 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     /// Land the editor on a slide (after a talk ends): caret + preview jump.
     func jumpToSlide(_ index: Int) {
         if isPDFMode {
-            leftPane?.isHidden = true
-            sideView?.isHidden = true
+            leftPane?.isHidden = false
             previewPane?.isHidden = false
             previewSlideIndex = index
             pdfNavigator?.updateSelection(index)
+            selectPDFOutlineRow(pageIndex: index)
             preview.goToSlide(index)
             return
         }
@@ -2231,9 +2246,11 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         splitView.setPosition(savedSplitX, ofDividerAt: 0)
         restoreSidebarAfterPresentation()
         if isPDFMode {
-            leftPane?.isHidden = true
+            leftPane?.isHidden = false
             previewPane?.isHidden = false
-            sideView?.isHidden = true
+            setPreviewOutlineSidebar(false)
+            splitView.adjustSubviews()
+            splitView.setPosition(236, ofDividerAt: 0)
         }
         // Keep the deck on the last presented page.
         AppModel.shared.presenterMoved(to: AppModel.shared.presentedIndex)
@@ -2258,9 +2275,11 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         splitView.setPosition(savedSplitX, ofDividerAt: 0)
         restoreSidebarAfterPresentation()
         if isPDFMode {
-            leftPane?.isHidden = true
+            leftPane?.isHidden = false
             previewPane?.isHidden = false
-            sideView?.isHidden = true
+            setPreviewOutlineSidebar(false)
+            splitView.adjustSubviews()
+            splitView.setPosition(236, ofDividerAt: 0)
         }
         jumpToSlide(lastSlide)
         if let m = suppressedMode { suppressedMode = nil; setEditorMode(m, persist: false) }
@@ -2311,6 +2330,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         if !isPDFMode {
             moveEditorCaret(toSlide: index)
             selectOutlineRow(index)
+        } else {
+            selectPDFOutlineRow(pageIndex: index)
         }
         AppModel.shared.presenterMoved(to: index)
     }
@@ -2374,6 +2395,26 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     }
 
     private func rebuildOutline() {
+        if isPDFMode, let pdf = AppModel.shared.document?.pdfDeck {
+            outlineItems = []
+            pdfOutlinePages = []
+            if !pdf.outlineEntries.isEmpty {
+                for e in pdf.outlineEntries {
+                    let indent = String(repeating: "  ", count: max(0, e.level))
+                    outlineItems.append((title: indent + e.title, offset: 0))
+                    pdfOutlinePages.append(e.pageIndex)
+                }
+            } else {
+                for i in 0..<pdf.pageCount {
+                    outlineItems.append((title: L10n.t("第 \(i + 1) 页", "Page \(i + 1)"), offset: 0))
+                    pdfOutlinePages.append(i)
+                }
+            }
+            outlineTable?.reloadData()
+            selectPDFOutlineRow(pageIndex: previewSlideIndex)
+            return
+        }
+        pdfOutlinePages = []
         let themeID = frontmatterParts(textView.string).theme.lowercased()
         thumbIsLight = ["white", "beige", "sky", "serif", "simple", "solarized"].contains(themeID)
         outlineItems = MarkdownPipeline.slideTitles(in: textView.string)
@@ -2387,6 +2428,16 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         syncingOutline = true
         table.selectRowIndexes(IndexSet(integer: index), byExtendingSelection: false)
         table.scrollRowToVisible(index)
+        syncingOutline = false
+    }
+
+    private func selectPDFOutlineRow(pageIndex: Int) {
+        guard let table = outlineTable,
+              let row = pdfOutlinePages.firstIndex(of: pageIndex) else { return }
+        if table.selectedRow == row { return }
+        syncingOutline = true
+        table.selectRowIndexes(IndexSet(integer: row), byExtendingSelection: false)
+        table.scrollRowToVisible(row)
         syncingOutline = false
     }
 
@@ -3024,12 +3075,20 @@ extension EditorWindowController: NSTableViewDataSource, NSTableViewDelegate {
             cell = SlideThumbCell()
             cell.identifier = id
         }
+        if isPDFMode, let pdf = AppModel.shared.document?.pdfDeck, pdfOutlinePages.indices.contains(row) {
+            let page = pdfOutlinePages[row]
+            let note = (pdf.notesByPage["\(page)"] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            cell.configurePDF(title: outlineItems[row].title.isEmpty ? L10n.t("第 \(page + 1) 页", "Page \(page + 1)") : outlineItems[row].title,
+                              pageIndex: page, image: pdf.pageImage(at: page), hasNote: !note.isEmpty)
+            return cell
+        }
         let hasNote = lastSlideNotes.indices.contains(row) && lastSlideNotes[row]
         cell.configure(index: row, title: outlineItems[row].title, hasNote: hasNote, light: thumbIsLight)
         return cell
     }
 
     func tableView(_ tableView: NSTableView, pasteboardWriterForRow row: Int) -> NSPasteboardWriting? {
+        if isPDFMode { return nil }
         let item = NSPasteboardItem()
         item.setString(String(row), forType: .init("muyan.slide.row"))
         return item
@@ -3045,6 +3104,7 @@ extension EditorWindowController: NSTableViewDataSource, NSTableViewDelegate {
 
     func tableView(_ tableView: NSTableView, acceptDrop info: NSDraggingInfo,
                    row: Int, dropOperation: NSTableView.DropOperation) -> Bool {
+        if isPDFMode { return false }
         guard let raw = info.draggingPasteboard.string(forType: .init("muyan.slide.row")),
               let from = Int(raw) else { return false }
         var target = row
@@ -3062,7 +3122,13 @@ extension EditorWindowController: NSTableViewDataSource, NSTableViewDelegate {
               let table = outlineTable,
               outlineItems.indices.contains(table.selectedRow) else { return }
         let item = outlineItems[table.selectedRow]
-        if editorMode == .preview && !isPDFMode {
+        if isPDFMode {
+            if pdfOutlinePages.indices.contains(table.selectedRow) {
+                jumpToSlide(pdfOutlinePages[table.selectedRow])
+            }
+            return
+        }
+        if editorMode == .preview {
             let slide = MarkdownPipeline.slideIndex(forUTF16Offset: item.offset, in: textView.string)
             jumpToSlide(slide)
             return
@@ -3078,6 +3144,7 @@ extension EditorWindowController: NSTableViewDataSource, NSTableViewDelegate {
 final class SlideThumbCell: NSTableCellView {
     private let thumb = NSView()
     private let thumbLabel = NSTextField(labelWithString: "")
+    private let thumbImage = NSImageView()
     private let titleLabel = NSTextField(labelWithString: "")
     private let subLabel = NSTextField(labelWithString: "")
 
@@ -3093,6 +3160,16 @@ final class SlideThumbCell: NSTableCellView {
         thumbLabel.lineBreakMode = .byTruncatingTail
         thumbLabel.translatesAutoresizingMaskIntoConstraints = false
         thumb.addSubview(thumbLabel)
+        thumbImage.imageScaling = .scaleProportionallyUpOrDown
+        thumbImage.translatesAutoresizingMaskIntoConstraints = false
+        thumbImage.isHidden = true
+        thumb.addSubview(thumbImage)
+        NSLayoutConstraint.activate([
+            thumbImage.topAnchor.constraint(equalTo: thumb.topAnchor),
+            thumbImage.bottomAnchor.constraint(equalTo: thumb.bottomAnchor),
+            thumbImage.leadingAnchor.constraint(equalTo: thumb.leadingAnchor),
+            thumbImage.trailingAnchor.constraint(equalTo: thumb.trailingAnchor),
+        ])
 
         titleLabel.font = .systemFont(ofSize: 11.5)
         titleLabel.lineBreakMode = .byTruncatingTail
@@ -3120,7 +3197,21 @@ final class SlideThumbCell: NSTableCellView {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
+    func configurePDF(title: String, pageIndex: Int, image: NSImage?, hasNote: Bool) {
+        thumb.layer?.backgroundColor = NSColor.black.cgColor
+        thumbLabel.isHidden = true
+        thumbImage.isHidden = false
+        thumbImage.image = image
+        titleLabel.stringValue = title
+        titleLabel.textColor = .labelColor
+        subLabel.stringValue = L10n.t("第 \(pageIndex + 1) 页", "Page \(pageIndex + 1)") + (hasNote ? "  ● " + L10n.t("有备注", "Has notes") : "")
+        subLabel.textColor = hasNote ? .systemTeal : .tertiaryLabelColor
+    }
+
     func configure(index: Int, title: String, hasNote: Bool, light: Bool) {
+        thumbLabel.isHidden = false
+        thumbImage.isHidden = true
+        thumbImage.image = nil
         thumb.layer?.backgroundColor = (light ? NSColor(calibratedWhite: 0.97, alpha: 1) : NSColor(calibratedWhite: 0.10, alpha: 1)).cgColor
         thumbLabel.textColor = light ? NSColor(calibratedWhite: 0.15, alpha: 1) : NSColor(calibratedWhite: 0.92, alpha: 1)
         thumbLabel.stringValue = title.isEmpty ? "\(index + 1)" : title
