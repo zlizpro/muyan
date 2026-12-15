@@ -1852,5 +1852,32 @@ extension AppDelegate {
             }
         }
 
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_HUDTOOLS"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let tmp = "/tmp/muyan_hudtools.md"
+            try? "# HUD\n\nbody\n".write(toFile: tmp, atomically: true, encoding: .utf8)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath(tmp) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { MainActor.assumeIsolated { AppModel.shared.startPresentation() } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    AppModel.shared.editorWindow?.window?.layoutIfNeeded()
+                    print("HUDTOOLS_INITIAL: \(ed.debugHUDTools())")
+                    AppModel.shared.toggleInk()
+                    print("HUDTOOLS_INK_ON: \(ed.debugHUDTools())")
+                    AppModel.shared.toggleBlackout()
+                    print("HUDTOOLS_BLACK_ON: \(ed.debugHUDTools())")
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5.0) {
+                MainActor.assumeIsolated {
+                    print("HUDTOOLS_FINAL: \(AppModel.shared.editorWindow?.debugHUDTools() ?? "nil")")
+                    AppModel.shared.endPresentation()
+                    exit(0)
+                }
+            }
+        }
+
     }
 }

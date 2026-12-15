@@ -4,6 +4,14 @@
 
 ## 2026-12-15
 
+### HUD 演讲工具栏：总览/画笔/激光/黑屏 大按钮
+- 右侧 HUD 顶部原先的小图标按钮（▦ ✎ ◉ ■）改成独立一行四等分大按钮（图标在上 + 文字在下，46–60pt 高）：总览 / 画笔 / 激光 / 黑屏
+- 画笔/激光/黑屏支持 pushOnPushOff 开启态高亮（state=1），黑屏开启时按钮变为「▶ 恢复」；tooltip 反映当前开/关状态
+- 顶部行只保留「演讲控制」标题与「⇥ 移动…」；计时 ⏸/↺/◎ 点击区域放大到 26×26（字号 14）
+- 新增 HUDTOOLS 探针：初始四按钮 总览/画笔/激光/黑屏；开画笔后 state1；开黑屏后变「恢复」state1
+
+## 2026-12-15
+
 ### 安装包：DMG 构建脚本 + 本机安装
 - 新增 `Scripts/make_dmg.sh`：调用 build_app.sh 生成/安装 `/Applications/Muyan.app`，把 app + Applications 链接打进 `build/Muyan-0.4.0-arm64.dmg`（UDZO），`hdiutil verify` 校验
 - 从 DMG 挂载后拷贝安装到 `/Applications/Muyan.app`：`codesign --verify --deep --strict` 通过，版本 0.4.0，启动进程路径正确

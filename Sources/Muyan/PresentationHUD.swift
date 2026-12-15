@@ -66,6 +66,20 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
 
+    private func makeToolButton(title: String, symbol: String, action: Selector) -> NSButton {
+        let b = NSButton(title: title, target: self, action: action)
+        b.image = NSImage(systemSymbolName: symbol, accessibilityDescription: title)
+        b.imagePosition = .imageAbove
+        b.imageScaling = .scaleProportionallyDown
+        b.bezelStyle = .rounded
+        b.controlSize = .regular
+        b.font = .systemFont(ofSize: 11, weight: .medium)
+        b.lineBreakMode = .byTruncatingTail
+        b.translatesAutoresizingMaskIntoConstraints = false
+        b.heightAnchor.constraint(equalToConstant: 48).isActive = true
+        return b
+    }
+
     private func build() {
         let title = NSTextField(labelWithString: L10n.t("演讲控制", "Presenter"))
         titleLabel = title
@@ -79,33 +93,30 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         moveBtn.font = .systemFont(ofSize: 11, weight: .medium)
         moveBtn.toolTip = L10n.t("把观众窗移到某块显示器或某个桌面", "Move the audience window to a display or desktop")
         moveSpaceButton = moveBtn
-        let black = NSButton(title: "■", target: self, action: #selector(blackoutTapped))
-        black.bezelStyle = .rounded
-        black.controlSize = .small
-        black.font = .systemFont(ofSize: 11, weight: .semibold)
-        black.toolTip = L10n.t("黑屏（B）", "Black screen (B)")
-        blackoutButton = black
-        let overviewBtn = NSButton(title: "▦", target: self, action: #selector(overviewTapped))
-        overviewBtn.bezelStyle = .rounded
-        overviewBtn.controlSize = .small
-        overviewBtn.font = .systemFont(ofSize: 11, weight: .semibold)
-        overviewBtn.toolTip = L10n.t("总览（O）", "Overview (O)")
+        let overviewBtn = makeToolButton(title: L10n.t("总览", "Overview"),
+                                         symbol: "rectangle.grid.2x2",
+                                         action: #selector(overviewTapped))
         overviewButton = overviewBtn
-        let inkBtn = NSButton(title: "✎", target: self, action: #selector(inkTapped))
-        inkBtn.bezelStyle = .rounded
-        inkBtn.controlSize = .small
-        inkBtn.font = .systemFont(ofSize: 11, weight: .semibold)
+        let inkBtn = makeToolButton(title: L10n.t("画笔", "Ink"),
+                                    symbol: "pencil.tip",
+                                    action: #selector(inkTapped))
         inkBtn.setButtonType(.pushOnPushOff)
-        inkBtn.toolTip = L10n.t("画笔批注（P）", "Ink annotation (P)")
         inkButton = inkBtn
-        let laserBtn = NSButton(title: "◉", target: self, action: #selector(laserTapped))
-        laserBtn.bezelStyle = .rounded
-        laserBtn.controlSize = .small
-        laserBtn.font = .systemFont(ofSize: 11, weight: .semibold)
+        let laserBtn = makeToolButton(title: L10n.t("激光", "Laser"),
+                                      symbol: "smallcircle.filled.circle",
+                                      action: #selector(laserTapped))
         laserBtn.setButtonType(.pushOnPushOff)
-        laserBtn.toolTip = L10n.t("激光笔（L）", "Laser pointer (L)")
         laserButton = laserBtn
-        let headerRow = NSStackView(views: [title, titleSpacer, overviewBtn, inkBtn, laserBtn, black, moveBtn])
+        let black = makeToolButton(title: L10n.t("黑屏", "Black"),
+                                   symbol: "rectangle.fill",
+                                   action: #selector(blackoutTapped))
+        black.setButtonType(.pushOnPushOff)
+        blackoutButton = black
+        let toolRow = NSStackView(views: [overviewBtn, inkBtn, laserBtn, black])
+        toolRow.orientation = .horizontal
+        toolRow.distribution = .fillEqually
+        toolRow.spacing = 6
+        let headerRow = NSStackView(views: [title, titleSpacer, moveBtn])
         headerRow.orientation = .horizontal
 
         pageLabel.font = .monospacedDigitSystemFont(ofSize: 22, weight: .semibold)
@@ -129,9 +140,15 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         target.font = .systemFont(ofSize: 12)
         target.toolTip = L10n.t("设置目标时长", "Timer target")
         targetButton = target
+        for btn in [pause, reset, target] {
+            btn.translatesAutoresizingMaskIntoConstraints = false
+            btn.font = .systemFont(ofSize: 14)
+            btn.widthAnchor.constraint(equalToConstant: 26).isActive = true
+            btn.heightAnchor.constraint(equalToConstant: 26).isActive = true
+        }
         let statusRow = NSStackView(views: [pageLabel, spacer, pause, timerLabel, reset, target])
         statusRow.orientation = .horizontal
-        statusRow.alignment = .firstBaseline
+        statusRow.alignment = .centerY
 
         // Notes: the flexible region — it absorbs all leftover height.
         // NSTextField (multiline, wrapping) is used instead of NSTextView:
@@ -189,7 +206,7 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         let buttons = NSStackView(views: [prev, next, buttonSpacer, end])
         buttons.orientation = .horizontal
 
-        let stack = NSStackView(views: [headerRow, statusRow, notes, nextTitle, nextBox, buttons])
+        let stack = NSStackView(views: [headerRow, statusRow, toolRow, notes, nextTitle, nextBox, buttons])
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = 8
@@ -203,6 +220,7 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
             stack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -12),
             headerRow.widthAnchor.constraint(equalTo: stack.widthAnchor),
             statusRow.widthAnchor.constraint(equalTo: stack.widthAnchor),
+            toolRow.widthAnchor.constraint(equalTo: stack.widthAnchor),
             notes.widthAnchor.constraint(equalTo: stack.widthAnchor),
             notes.heightAnchor.constraint(equalToConstant: 150),
             nextBox.widthAnchor.constraint(equalTo: stack.widthAnchor),
@@ -240,27 +258,52 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         prevButton?.title = L10n.t("← 上一页", "← Prev")
         nextButton?.title = L10n.t("下一页 →", "Next →")
         endButton?.title = L10n.t("结束演讲", "End Talk")
+        overviewButton?.title = L10n.t("总览", "Overview")
+        overviewButton?.image = NSImage(systemSymbolName: "rectangle.grid.2x2", accessibilityDescription: nil)
         overviewButton?.toolTip = L10n.t("总览（O）", "Overview (O)")
+        inkButton?.title = L10n.t("画笔", "Ink")
+        inkButton?.image = NSImage(systemSymbolName: "pencil.tip", accessibilityDescription: nil)
+        inkButton?.toolTip = L10n.t("画笔批注（P）", "Ink annotation (P)")
+        laserButton?.title = L10n.t("激光", "Laser")
+        laserButton?.image = NSImage(systemSymbolName: "smallcircle.filled.circle", accessibilityDescription: nil)
+        laserButton?.toolTip = L10n.t("激光笔（L）", "Laser pointer (L)")
+        let blackOn = blackoutButton?.state == .on
+        setBlackoutActive(blackOn)
         pauseButton?.toolTip = L10n.t("暂停 / 继续计时", "Pause / resume timer")
         resetButton?.toolTip = L10n.t("重置计时", "Reset timer")
         targetButton?.toolTip = L10n.t("设置目标时长", "Timer target")
-        blackoutButton?.toolTip = L10n.t("黑屏（B）", "Black screen (B)")
-        inkButton?.toolTip = L10n.t("画笔批注（P）", "Ink annotation (P)")
-        laserButton?.toolTip = L10n.t("激光笔（L）", "Laser pointer (L)")
     }
 
     @objc private func overviewTapped() { onToggleOverview?() }
     @objc private func inkTapped() { onToggleInk?() }
     @objc private func laserTapped() { onToggleLaser?() }
 
-    func setInkActive(_ on: Bool) { inkButton?.state = on ? .on : .off }
-    func setLaserActive(_ on: Bool) { laserButton?.state = on ? .on : .off }
+    func setInkActive(_ on: Bool) {
+        inkButton?.state = on ? .on : .off
+        inkButton?.toolTip = on ? L10n.t("画笔：正在批注（P 关闭）", "Ink on (P to stop)")
+                                : L10n.t("画笔批注（P）", "Ink annotation (P)")
+    }
+    func setLaserActive(_ on: Bool) {
+        laserButton?.state = on ? .on : .off
+        laserButton?.toolTip = on ? L10n.t("激光笔：已开启（L 关闭）", "Laser on (L to stop)")
+                                : L10n.t("激光笔（L）", "Laser pointer (L)")
+    }
 
     @objc private func blackoutTapped() { onBlackout?() }
 
     func setBlackoutActive(_ on: Bool) {
-        blackoutButton?.title = on ? "▶" : "■"
+        blackoutButton?.state = on ? .on : .off
+        blackoutButton?.title = on ? L10n.t("恢复", "Resume") : L10n.t("黑屏", "Black")
+        blackoutButton?.image = NSImage(systemSymbolName: on ? "play.rectangle.fill" : "rectangle.fill",
+                                        accessibilityDescription: nil)
         blackoutButton?.toolTip = on ? L10n.t("恢复画面（B）", "Resume (B)") : L10n.t("黑屏（B）", "Black screen (B)")
+    }
+
+    func debugToolSummary() -> String {
+        [overviewButton, inkButton, laserButton, blackoutButton].compactMap { b in
+            guard let b else { return nil }
+            return "\(b.title):\(Int(b.frame.width))x\(Int(b.frame.height)):state\(b.state.rawValue)"
+        }.joined(separator: " | ")
     }
 
     func setMoveAvailable(_ available: Bool) {

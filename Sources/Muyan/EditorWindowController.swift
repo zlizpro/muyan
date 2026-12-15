@@ -1105,6 +1105,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
 
     func isEditorFocused() -> Bool { window?.firstResponder === textView }
 
+    func debugHUDTools() -> String { hud?.debugToolSummary() ?? "no-hud" }
+
     func debugTimerState() -> String { hud?.debugTimerState() ?? "no-hud" }
     func debugPauseTimer() { hud?.debugTogglePause() }
     func debugResetTimer() { hud?.debugResetTimer() }
