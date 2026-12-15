@@ -161,6 +161,10 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         textView.onSmartPaste = { [weak self] in self?.handleSmartPaste() ?? false }
         textView.onFormat = { [weak self] kind in self?.applyFormat(kind) }
         textView.onSlashCommand = { [weak self] in self?.showSlashMenu() }
+        preview.onClickAdvance = { [weak self] in
+            guard let self, self.presentationMode else { return }
+            self.preview.evaluateJavaScript("Reveal.next()", completionHandler: nil)
+        }
         scroll.contentView.postsBoundsChangedNotifications = true
         NotificationCenter.default.addObserver(self, selector: #selector(editorDidScroll),
                                                name: NSView.boundsDidChangeNotification,
@@ -1582,6 +1586,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         guard !presentationMode, let sv = splitView else { return }
         presentationMode = true
         preview.setEditingPreview(false)
+        preview.setClickAdvance(true)
         useCanvasLayout(false)
         suppressedMode = editorMode
         editorMode = .split
@@ -1677,6 +1682,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         guard presentationMode else { return }
         presentationMode = false
         preview.setEditingPreview(true)
+        preview.setClickAdvance(false)
         headerBar?.isHidden = false
         presentZoomStrip?.isHidden = true
         hud?.isHidden = true
@@ -1698,6 +1704,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         guard presentationMode else { return }
         presentationMode = false
         preview.setEditingPreview(true)
+        preview.setClickAdvance(false)
         headerBar?.isHidden = false
         presentZoomStrip?.isHidden = true
         hud?.isHidden = true

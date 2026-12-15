@@ -1496,5 +1496,31 @@ extension AppDelegate {
             }
         }
 
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_CLICKADV"] == "1" {
+            let tmp = "/tmp/muyan_clickadv.md"
+            try? "# Frag\n\n<span class=\"fragment\">第一段</span>\n<span class=\"fragment\" data-fragment-index=\"1\">第二段</span>\n".write(toFile: tmp, atomically: true, encoding: .utf8)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath(tmp) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { MainActor.assumeIsolated { AppModel.shared.startPresentation() } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.4) {
+                MainActor.assumeIsolated {
+                    AppModel.shared.editorWindow?.debugEval("JSON.stringify({adv: Muyan.clickAdvance, edit: document.documentElement.classList.contains('muyan-edit-preview'), visible: document.querySelectorAll('.fragment.visible').length})") { r in
+                        print("CLICKADV_BEFORE: \(r ?? "nil")")
+                        _ = AppModel.shared.editorWindow?.debugEval("(document.querySelector('.reveal .slides').dispatchEvent(new MouseEvent('click', {bubbles: true})), 'clicked')") { _ in
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                                MainActor.assumeIsolated {
+                                    AppModel.shared.editorWindow?.debugEval("JSON.stringify({visible: document.querySelectorAll('.fragment.visible').length, cur: document.querySelectorAll('.fragment.current-fragment').length})") { r2 in
+                                        print("CLICKADV_AFTER: \(r2 ?? "nil")")
+                                        fflush(stdout)
+                                        exit(0)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
     }
 }

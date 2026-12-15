@@ -49,6 +49,14 @@ enum RevealJSBridge {
         <script src="mermaid/mermaid.min.js"></script>
         <script>
         document.addEventListener('click', function (ev) {
+          // While presenting: a click anywhere advances fragments / slides.
+          if (window.Muyan && window.Muyan.clickAdvance) {
+            if (ev.target && ev.target.closest && ev.target.closest('a')) return;
+            if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.clickAdvance) {
+              window.webkit.messageHandlers.clickAdvance.postMessage({});
+            }
+            return;
+          }
           // Click-to-source: post the markdown line under the clicked element.
           if (!(window.webkit && window.webkit.messageHandlers &&
                 window.webkit.messageHandlers.sourceclick)) return;
@@ -68,6 +76,10 @@ enum RevealJSBridge {
           reveal: null,
           setEditingPreview: function(on) {
             document.documentElement.classList.toggle('muyan-edit-preview', !!on);
+          },
+          clickAdvance: false,
+          setClickAdvance: function(on) {
+            window.Muyan.clickAdvance = !!on;
           },
           current: [0, 0],
           total: 0,

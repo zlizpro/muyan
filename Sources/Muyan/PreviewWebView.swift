@@ -7,6 +7,7 @@ import WebKit
 final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHandler {
     private var pageReady = false
     private var editPreview = false
+    private var clickAdvance = false
     private var pendingDeck: (deck: MarkdownDeck, jumpTo: Int?, demo: Bool, clean: Bool)?
     private var configured = false
     /// Debug label so probe output can be attributed to a window.
@@ -16,6 +17,8 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
     /// Fired when a preview element with `data-sourcepos` is clicked
     /// (1-based line/column in the markdown source).
     var onSourceClick: ((_ line: Int, _ col: Int, _ slide: Int) -> Void)?
+    /// Fired on any click while click-advance is enabled (presenting).
+    var onClickAdvance: (() -> Void)?
 
     convenience init() {
         let config = WKWebViewConfiguration()
@@ -27,6 +30,7 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
         controller.add(WeakScriptMessageHandler(self), name: "slidechanged")
         controller.add(WeakScriptMessageHandler(self), name: "sourceclick")
         controller.add(WeakScriptMessageHandler(self), name: "probe")
+        controller.add(WeakScriptMessageHandler(self), name: "clickAdvance")
     }
 
     override init(frame frameRect: NSRect, configuration wkWebViewConfiguration: WKWebViewConfiguration) {
@@ -63,6 +67,17 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
     func setEditingPreview(_ on: Bool) {
         editPreview = on
         applyEditPreview()
+    }
+
+    /// Presenting mode: clicking the slide advances fragments / slides.
+    func setClickAdvance(_ on: Bool) {
+        clickAdvance = on
+        applyClickAdvance()
+    }
+
+    private func applyClickAdvance() {
+        guard pageReady else { return }
+        evaluateJavaScript("window.Muyan && Muyan.setClickAdvance(\(clickAdvance ? "true" : "false"))", completionHandler: nil)
     }
 
     private func applyEditPreview() {
@@ -109,6 +124,8 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
             if ProcessInfo.processInfo.environment["SD_DEBUG_PROBE"] == "1" {
                 print("PROBE[\(probeTag)]: \(body)")
             }
+        case "clickAdvance":
+            onClickAdvance?()
         case "sourceclick":
             let line = (body["line"] as? NSNumber)?.intValue ?? 0
             let col = (body["col"] as? NSNumber)?.intValue ?? 1
@@ -122,6 +139,7 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
     func webView(_ webview: WKWebView, didFinish navigation: WKNavigation!) {
         pageReady = true
         applyEditPreview()
+        applyClickAdvance()
         if let pending = pendingDeck {
             pendingDeck = nil
             push(deck: pending.deck, jumpTo: pending.jumpTo, demo: pending.demo, clean: pending.clean)

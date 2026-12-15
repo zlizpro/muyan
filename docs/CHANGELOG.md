@@ -4,6 +4,14 @@
 
 ## 2026-12-15
 
+### 演讲中点击画面即可推进片段/翻页
+- Reveal 模板：`Muyan.setClickAdvance(true)` 时点击任意位置（链接除外）向原生发 `clickAdvance` 消息；编辑模式仍保留「点击预览元素跳源码行」
+- `PreviewWebView` 新增 `onClickAdvance` 与 `clickAdvance` 消息处理；编辑器进入演讲时开启，退出演讲关闭
+- 触发逻辑：点击画面 / HUD「下一页 →」/ →、空格、PageDown 都调用 `Reveal.next()`：先逐条显示 fragment，再翻到下一页
+- 验证（SD_SMOKE_CLICKADV）：放映中 `adv=true edit=false visible=0`；模拟点击后 `visible=1 cur=1`
+
+## 2026-12-15
+
 ### 修复：编辑预览里 `<span class="fragment">` 内容不可见
 - 原因：Reveal 默认把 `.fragment` 设为 opacity:0 / visibility:hidden，等放映时逐步显示；编辑状态下用户只看到空白
 - 修复：Reveal 模板新增 `html.muyan-edit-preview .reveal .fragment { opacity:1 !important; visibility:visible !important; transform:none !important; }`；编辑预览开启该 class，进入演讲/观众窗/HUD 缩略图保持真实 fragment 行为
