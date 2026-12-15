@@ -4,6 +4,14 @@
 
 ## 2026-12-15
 
+### 单屏模式：本机可见的观众窗（16:9 浮窗）
+- 集成演讲在只有一块屏幕时，不再只有编辑器里的预览：同时打开「观众窗」为普通可移动/可缩放 16:9 浮窗（floating、不抢键盘焦点），默认停在右下角
+- 翻页仍由编辑器驱动，观众窗同步跳页；关闭观众窗不会结束集成演讲（编辑器里的预览/HUD 仍在）
+- 双屏仍走原来的全屏无边框观众窗
+- 验证（SD_FORCE_SINGLE=1）：`SINGLEAUD audVisible=true audKey=false frame=(857,20,635,357) editorVisible=true hud page=1`，翻到第 3 页 `audIndex=[2,...] hudPage=3`
+
+## 2026-12-15
+
 ### 安装位置改为 /Applications
 - `Scripts/build_app.sh` 默认目标从 `~/Applications` 改为 `/Applications`，系统「应用程序」文件夹里可直接看到（之前装在用户目录 Applications，Finder 侧栏「应用程序」看不到）
 - 旧 `~/Applications/Muyan.app` 移入废纸篓；重新注册 LaunchServices 并启动验证：进程 `/Applications/Muyan.app`，欢迎窗正常

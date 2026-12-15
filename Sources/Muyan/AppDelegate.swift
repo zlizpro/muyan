@@ -84,6 +84,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
 
+        if ProcessInfo.processInfo.environment["SD_SMOKE_SINGLEAUD"] == "1" {
+            UserDefaults.standard.set(true, forKey: "muyan.presentationIntegrated")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                MainActor.assumeIsolated { AppModel.shared.openPath(URL(fileURLWithPath: "sample/slides.md").path) }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
+                MainActor.assumeIsolated { AppModel.shared.startPresentation() }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.2) {
+                MainActor.assumeIsolated {
+                    let aw = AppModel.shared.audienceWindow?.window
+                    print("SINGLEAUD: presenting=\(AppModel.shared.isPresenting) audVisible=\(aw?.isVisible ?? false) audKey=\(aw?.isKeyWindow ?? false) frame=\(aw?.frame ?? .zero) mask=\(aw?.styleMask.rawValue ?? 0) editorVisible=\(AppModel.shared.editorWindow?.window?.isVisible ?? false) hud=\(AppModel.shared.editorWindow?.debugHUDInfo() ?? "-")")
+                    AppModel.shared.editorWindow?.debugMovePreview(to: 2)
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4.2) {
+                MainActor.assumeIsolated {
+                    AppModel.shared.audienceWindow?.debugIndex { idx in
+                        print("SINGLEAUD_SYNC: audIndex=\(idx) hudPage=\(AppModel.shared.editorWindow?.debugHUDInfo() ?? "-")")
+                        fflush(stdout)
+                        exit(0)
+                    }
+                }
+            }
+        }
+
         if ProcessInfo.processInfo.environment["SD_SMOKE_LIVEEDIT"] == "1" {
             UserDefaults.standard.set(true, forKey: "muyan.presentationIntegrated")
             let tmp = "/tmp/muyan_live_edit.md"

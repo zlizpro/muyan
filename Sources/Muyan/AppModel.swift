@@ -208,6 +208,14 @@ final class AppModel {
                     lastPresentedIndex = index
                     ensureAudienceWindow().goTo(index)
                 }
+            } else if let sameScreen = editorScreen ?? NSScreen.main {
+                // Single display: keep the audience view visible locally as a
+                // normal 16:9 window instead of leaving it off-screen.
+                ensureAudienceWindow().presentWindowed(on: sameScreen)
+                if let index = editorWindow?.presentationIndex {
+                    lastPresentedIndex = index
+                    ensureAudienceWindow().goTo(index)
+                }
             }
             NSApp.activate(ignoringOtherApps: true)
             editorWindow?.showWindow(nil)
@@ -310,6 +318,11 @@ final class AppModel {
 
     func audienceWindowWillClose() {
         audienceWindow?.leavePresentationStyle()
+        // Integrated layout: the editor (with live preview + HUD) is still the
+        // presenter view, so closing the audience window must not end the talk.
+        if SettingsStore.presentationIntegrated, isPresenting {
+            return
+        }
         restoreEditorWindow()
         guard isPresenting else { return }
         if presenterWindow?.window?.isVisible != true { finishPresentation() }

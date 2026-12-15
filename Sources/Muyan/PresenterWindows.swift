@@ -45,6 +45,29 @@ final class AudienceWindowController: NSWindowController, NSWindowDelegate {
         }
     }
 
+    /// Single-display mode: show the audience view as a normal, movable,
+    /// resizable window (not borderless fullscreen, which would bury the
+    /// presenter's editor/HUD). Top-right corner, 16:9, clear of the HUD.
+    func presentWindowed(on screen: NSScreen) {
+        guard let window else { return }
+        window.styleMask = [.titled, .closable, .resizable, .fullSizeContentView]
+        window.title = L10n.t("幕演 — 观众窗", "Muyan — Audience")
+        window.titleVisibility = .hidden
+        window.titlebarAppearsTransparent = true
+        window.level = .floating
+        window.ignoresMouseEvents = false
+        window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        let visible = screen.visibleFrame
+        let w = round(min(visible.width * 0.42, visible.height * 0.42 * 16 / 9))
+        let h = round(w * 9 / 16)
+        let frame = NSRect(
+            x: visible.maxX - w - 20,
+            y: visible.minY + 20,
+            width: w, height: h)
+        window.setFrame(frame, display: true)
+        window.orderFrontRegardless()
+    }
+
     /// Fill a whole display, borderless and click-through, so the presenter
     /// window on the other screen stays visible and keeps keyboard focus.
     func present(on screen: NSScreen) {
