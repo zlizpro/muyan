@@ -26,12 +26,22 @@ final class PDFDeck {
 
     private let config: [String: EncodableAny]
     private let pageHTML: [String]
-    private let pageImages: [NSImage?]
-    private let pageTexts: [String]
+    private let pdfDocument: PDFDocument
+    private var thumbnailCache: [Int: NSImage] = [:]
+    private var pageTexts: [String]?
 
+    /// Lazily renders a small navigator thumbnail (long edge 360px); avoids
+    /// touching every page up front for very long PDFs.
     func pageImage(at index: Int) -> NSImage? {
-        guard pageImages.indices.contains(index) else { return nil }
-        return pageImages[index]
+        if let cached = thumbnailCache[index] { return cached }
+        guard let page = pdfDocument.page(at: index) else { return nil }
+        let box = page.bounds(for: .mediaBox)
+        let w = max(1, box.width), h = max(1, box.height)
+        let scale = 360 / max(w, h)
+        let size = CGSize(width: max(1, (w * scale).rounded()), height: max(1, (h * scale).rounded()))
+        let image = page.thumbnail(of: size, for: .mediaBox)
+        thumbnailCache[index] = image
+        return image
     }
 
     /// Built on demand so edited notes show up immediately in the HUD and
@@ -71,16 +81,10 @@ final class PDFDeck {
         self.config = base.config
 
         var pages: [String] = []
-        var images: [NSImage?] = []
-        var texts: [String] = []
         pages.reserveCapacity(pdf.pageCount)
-        images.reserveCapacity(pdf.pageCount)
-        texts.reserveCapacity(pdf.pageCount)
         for index in 0..<pdf.pageCount {
             guard let page = pdf.page(at: index) else {
                 pages.append("<div class=\"pdf-slide\"></div>")
-                images.append(nil)
-                texts.append("")
                 continue
             }
             let box = page.bounds(for: .mediaBox)
@@ -99,15 +103,9 @@ final class PDFDeck {
             let src = (comps.string ?? "").replacingOccurrences(of: "&", with: "&amp;")
             let alt = "PDF page \(index + 1)"
             pages.append("<div class=\"pdf-slide\"><img data-src=\"\(src)\" alt=\"\(alt)\"></div>")
-            // Small navigator thumbnail (long edge 360px).
-            let tw = max(1, (w * (360 / max(w, h))).rounded())
-            let th = max(1, (h * (360 / max(w, h))).rounded())
-            images.append(page.thumbnail(of: CGSize(width: tw, height: th), for: .mediaBox))
-            texts.append(page.string ?? "")
         }
         self.pageHTML = pages
-        self.pageImages = images
-        self.pageTexts = texts
+        self.pdfDocument = pdf
         self.outlineEntries = PDFDeck.readOutline(pdf)
     }
 
@@ -116,8 +114,16 @@ final class PDFDeck {
     func search(_ query: String, limit: Int = 100) -> [SearchHit] {
         let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !q.isEmpty else { return [] }
+        if pageTexts == nil {
+            var texts: [String] = []
+            texts.reserveCapacity(pdfDocument.pageCount)
+            for i in 0..<pdfDocument.pageCount {
+                texts.append(pdfDocument.page(at: i)?.string ?? "")
+            }
+            pageTexts = texts
+        }
         var hits: [SearchHit] = []
-        for (pageIndex, text) in pageTexts.enumerated() where !text.isEmpty {
+        for (pageIndex, text) in (pageTexts ?? []).enumerated() where !text.isEmpty {
             let ns = text as NSString
             var remaining = NSRange(location: 0, length: ns.length)
             while remaining.length > 0 {

@@ -176,6 +176,10 @@ final class PointerSettingsWindowController: NSWindowController {
         loadConfig()
         panel.orderFront(nil)
     }
+
+    func refreshFromModel() {
+        loadConfig()
+    }
 }
 
 @MainActor

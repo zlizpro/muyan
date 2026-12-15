@@ -4,6 +4,14 @@
 
 ## 2026-12-15
 
+### P3-5：远程 SSE 实时推送 + 指针配置导入导出 + PDF 懒加载
+- RemoteControlServer 新增 `/api/events`（text/event-stream，350ms 推送状态）；手机页面 EventSource 实时刷新；口令校验仍生效（无口令 403）
+- 激光外观子菜单新增「导出外观配置…」「导入外观配置…」，JSON 校验与 clamp，导入即应用 custom
+- PDFDeck 文本惰性提取（首次搜索）、导航缩略图按需渲染缓存；打开大 PDF 不再遍历所有页
+- 验证：POINTERIO export/import 成功且字段一致；SSE 无口令 403、带 k=2468 持续输出 data 行；单测 18/18
+
+## 2026-12-15
+
 ### P3-3 自定义激光/指针外观编辑器
 - 新增 PointerSettingsWindowController：形状（圆点/圆环/靶心/方形）、颜色、大小 8–80px、边框粗细/颜色、阴影、实时预览、恢复默认
 - 模板 setLaserStyle 支持 custom 内联样式；AppModel 持久化 muyan.pointerCustom / muyan.laserStyle=custom 并同步预览/观众窗

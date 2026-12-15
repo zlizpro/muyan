@@ -75,6 +75,10 @@ final class RemoteControlServer: @unchecked Sendable {
             }
             return
         }
+        if pathOnly == "/api/events" {
+            streamEvents(conn: conn)
+            return
+        }
         if pathOnly.hasPrefix("/api/") {
             let action = String(pathOnly.dropFirst(5))
             if action != "state" {
@@ -89,6 +93,28 @@ final class RemoteControlServer: @unchecked Sendable {
         }
         let html = RemoteControlServer.page.replacingOccurrences(of: "__TOKEN__", with: accessCode)
         send(html: html, conn: conn)
+    }
+
+    /// Server-Sent Events stream: pushes state every ~350ms so the phone page
+    /// updates without polling.
+    private func streamEvents(conn: NWConnection) {
+        let header = "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-cache\r\nConnection: keep-alive\r\nAccess-Control-Allow-Origin: *\r\n\r\n"
+        conn.send(content: Data(header.utf8), completion: .contentProcessed { [weak self] error in
+            if error != nil { conn.cancel(); return }
+            self?.pumpEvents(conn: conn)
+        })
+    }
+
+    private func pumpEvents(conn: NWConnection) {
+        let json = stateProvider?() ?? "{}"
+        let payload = "data: \(json)\n\n"
+        conn.send(content: Data(payload.utf8), completion: .contentProcessed { [weak self] error in
+            if error != nil { conn.cancel(); return }
+            guard let self else { conn.cancel(); return }
+            self.queue.asyncAfter(deadline: .now() + 0.35) {
+                self.pumpEvents(conn: conn)
+            }
+        })
     }
 
     private func send(status: String, body: String, contentType: String, conn: NWConnection) {
@@ -148,7 +174,12 @@ final class RemoteControlServer: @unchecked Sendable {
       nt.textContent=(s.notes && s.notes.length)?s.notes:'本页无备注';
     }
     function poll(){fetch(url('state')).then(r=>r.json()).then(show).catch(()=>{});}
-    setInterval(poll,800);poll();
+    try{
+      var es=new EventSource(url('events'));
+      es.onmessage=function(ev){try{show(JSON.parse(ev.data));}catch(e){}};
+      es.onerror=function(){};
+    }catch(e){}
+    poll();
     </script></body></html>
     """
 }

@@ -170,6 +170,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let customPointer = NSMenuItem(title: L10n.t("自定义外观…", "Custom Appearance…"), action: #selector(showPointerSettingsAction), keyEquivalent: "")
         customPointer.target = self
         laserStyleMenu.addItem(customPointer)
+        laserStyleMenu.addItem(.separator())
+        let exportPointer = NSMenuItem(title: L10n.t("导出外观配置…", "Export Appearance…"), action: #selector(exportPointerConfigAction), keyEquivalent: "")
+        exportPointer.target = self
+        laserStyleMenu.addItem(exportPointer)
+        let importPointer = NSMenuItem(title: L10n.t("导入外观配置…", "Import Appearance…"), action: #selector(importPointerConfigAction), keyEquivalent: "")
+        importPointer.target = self
+        laserStyleMenu.addItem(importPointer)
         laserStyleRoot.submenu = laserStyleMenu
         let overviewItem = viewMenu.addItem(withTitle: L10n.t("总览模式（O）", "Overview Mode (O)"), action: #selector(toggleOverviewAction), keyEquivalent: "")
         overviewItem.target = self
@@ -514,6 +521,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc func showPointerSettingsAction() { AppModel.shared.showPointerSettings() }
+
+    @objc func exportPointerConfigAction() {
+        let panel = NSSavePanel()
+        panel.title = L10n.t("导出指针外观配置", "Export Pointer Appearance")
+        panel.nameFieldStringValue = "muyan-pointer.json"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        if !AppModel.shared.exportPointerConfig(to: url) {
+            let a = NSAlert(); a.messageText = L10n.t("导出失败", "Export failed"); a.runModal()
+        }
+    }
+
+    @objc func importPointerConfigAction() {
+        let panel = NSOpenPanel()
+        panel.title = L10n.t("导入指针外观配置", "Import Pointer Appearance")
+        panel.allowedContentTypes = [.json]
+        panel.allowsMultipleSelection = false
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        if !AppModel.shared.importPointerConfig(from: url) {
+            let a = NSAlert(); a.messageText = L10n.t("导入失败", "Import failed")
+            a.informativeText = L10n.t("配置文件不是有效的指针外观 JSON。", "Not a valid pointer appearance JSON.")
+            a.runModal()
+        }
+    }
 
     @objc func laserStyleAction(_ sender: NSMenuItem) {
         guard let id = sender.representedObject as? String else { return }

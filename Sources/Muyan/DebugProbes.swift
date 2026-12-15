@@ -2950,5 +2950,23 @@ extension AppDelegate {
             }
         }
 
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_POINTERIO"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                MainActor.assumeIsolated {
+                    let cfg: [String: Any] = ["shape": "target", "color": "#00aaff", "size": 52, "borderWidth": 7, "borderColor": "#ffffff", "shadow": true]
+                    AppModel.shared.setCustomLaserStyle(cfg)
+                    let url = URL(fileURLWithPath: "/tmp/muyan_pointer_io.json")
+                    let okE = AppModel.shared.exportPointerConfig(to: url)
+                    AppModel.shared.setLaserStyle("laser")
+                    let okI = AppModel.shared.importPointerConfig(from: url)
+                    let c = AppModel.shared.laserCustomConfig
+                    print("POINTERIO: export=\(okE) import=\(okI) style=\(AppModel.shared.laserStyle) shape=\(c["shape"] ?? "") size=\(c["size"] ?? "") bw=\(c["borderWidth"] ?? "") shadow=\(c["shadow"] ?? "")")
+                    exit(0)
+                }
+            }
+        }
+
     }
 }

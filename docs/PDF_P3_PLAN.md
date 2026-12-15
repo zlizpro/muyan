@@ -9,7 +9,8 @@
 | P3-1 | 大 PDF 按需渲染 + 位图缓存淘汰 | `muyan-pdf://` 自定义 scheme + Reveal `data-src` 懒加载 + 128MB/80 张 `NSCache` | ✅ |
 | P3-2 | 手机遥控增强：口令保护 + 二维码 + 备注/计时同步 | 4 位口令 `?k=`、CoreImage 二维码弹窗、状态带 notes/elapsed/timerRunning、手机端显示备注与计时并可暂停/继续 | ✅ |
 | P3-3 | 指针自定义编辑器（形状/颜色/大小/边框/阴影/实时预览） | 显示菜单 → 激光外观 ▸ 自定义外观…；`PointerSettingsWindowController` | ✅ 已完成 |
-| P3-4 | 远程配对（6 位码/可信设备） | 当前为局域网口令；等价能力已通过一次性口令实现 | ⏳ 可选 |
+| P3-4 | 远程配对（6 位码/可信设备） | 当前为局域网 4 位口令；可选设备配对仍待做 | ⏳ 可选 |
+| P3-5 | 远程实时推送（SSE）+ 指针配置导入导出 + PDF 缩略图/文本懒加载 | `/api/events` SSE、外观 JSON 导入导出、按需缩略图 | ✅ 已完成 |
 
 ## P3-1 大 PDF 按需渲染
 - 新增 `Sources/Muyan/PDFSchemeHandler.swift`：注册 `muyan-pdf` 自定义 URL scheme
@@ -41,8 +42,22 @@
 - 入口：显示菜单 → 激光外观 ▸ 自定义外观…
 - 验证（SD_SMOKE_POINTER）：自定义绿色 40px 方形 6px 白边阴影 → preview/audience 均 `40px×40px rgb(0,255,0) border 6px white radius 3px`；面板 `visible=true`
 
-## 待排期
+## P3-5 收尾优化
+### 远程实时推送（SSE）
+- `RemoteControlServer` 新增 `/api/events?k=`（text/event-stream），每 ~350ms 推送一次状态 JSON；手机页面用 `EventSource` 实时刷新（保留初始 poll 兜底）；无/错口令仍 403
+- 验证：无口令 `/api/events` → 403；`/api/events?k=2468` 持续输出 `data: {...}` 状态行（notes/timer/slide 同步）
 
-1. 远程可信设备配对/自动重连（长连接 WebSocket 推送）
-2. 更多 PDF 优化：按页释放、缩略图后台生成、超大 PDF 分块
-3. 自定义指针配置分享/导入导出
+### 指针外观配置导入/导出
+- 显示菜单 → 激光外观 ▸ 导出外观配置… / 导入外观配置…（JSON）
+- 导入校验 shape/color/size/borderWidth/borderColor，自动 clamp 并设为 custom；若自定义面板打开则同步刷新
+- 验证（SD_SMOKE_POINTERIO）：target/52px/7px 白边/阴影 → export=true → 切回 laser → import=true → style=custom 且字段一致
+
+### PDF 懒加载优化
+- `PDFDeck` 文本提取改为首次搜索时按需执行；导航缩略图改为 `pageImage(at:)` 按需渲染并缓存，不再在打开时遍历所有页面生成缩略图
+- 大页位图继续由 `PDFSchemeHandler`（128MB/80 张 NSCache）按需提供
+
+## 待选排期
+
+1. 远程可信设备配对/自动重连（6 位码 + 持久信任）
+2. 超大 PDF 缩略图后台生成、按页释放与分块
+3. 远程遥控 UI 进一步适配手机横屏与多文档切换

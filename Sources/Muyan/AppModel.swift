@@ -809,6 +809,29 @@ final class AppModel {
 
     func debugPointerPanelVisible() -> Bool { pointerSettingsWindow?.window?.isVisible ?? false }
 
+    func exportPointerConfig(to url: URL) -> Bool {
+        guard JSONSerialization.isValidJSONObject(laserCustomConfig),
+              let data = try? JSONSerialization.data(withJSONObject: laserCustomConfig, options: [.prettyPrinted, .sortedKeys]) else { return false }
+        do { try data.write(to: url, options: .atomic); return true } catch { return false }
+    }
+
+    func importPointerConfig(from url: URL) -> Bool {
+        guard let data = try? Data(contentsOf: url),
+              let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return false }
+        let allowedShapes = ["dot", "ring", "target", "square"]
+        guard let shape = obj["shape"] as? String, allowedShapes.contains(shape) else { return false }
+        guard let color = obj["color"] as? String, let size = obj["size"] as? NSNumber,
+              let bw = obj["borderWidth"] as? NSNumber, let bc = obj["borderColor"] as? String else { return false }
+        let config: [String: Any] = [
+            "shape": shape, "color": color, "size": max(4, min(120, size.doubleValue)),
+            "borderWidth": max(0, min(20, bw.doubleValue)), "borderColor": bc,
+            "shadow": (obj["shadow"] as? Bool) ?? false,
+        ]
+        setCustomLaserStyle(config)
+        pointerSettingsWindow?.refreshFromModel()
+        return true
+    }
+
     func showPointerSettings() {
         if pointerSettingsWindow == nil { pointerSettingsWindow = PointerSettingsWindowController() }
         pointerSettingsWindow?.show()
