@@ -1664,5 +1664,70 @@ extension AppDelegate {
             }
         }
 
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_P2"] == "1" {
+            let src = "# A\n\n---\n\n# B\n\nselectme\n\n--\n\n## B1\n\nvertical body\n\n---\n\n# C\n"
+            let tmp = "/tmp/muyan_p2.md"
+            try? src.write(toFile: tmp, atomically: true, encoding: .utf8)
+            let deck = MarkdownPipeline.render(text: src)
+            print("P2_PARSE: count=\(deck.slides.count) vertical=\(deck.slides.map { $0.vertical })")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath(tmp) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    let js = "(function(){ Muyan.goto(2); var s = document.querySelectorAll('#slides > section'); var n = document.querySelectorAll('#slides > section > section'); var ind = Reveal.getIndices(); return JSON.stringify({top:s.length, nested:n.length, h:ind.h, v:ind.v, flat:Muyan.flatIndex(ind.h, ind.v), flat2:Muyan.flatToIndices(2), search: Reveal.hasPlugin('search')}); })()"
+                    ed.debugEval(js) { r in
+                        print("P2_VERTICAL: \(r ?? "nil")")
+                        let ns = ed.textView.string as NSString
+                        let rng = ns.range(of: "selectme")
+                        if rng.location != NSNotFound {
+                            ed.textView.setSelectedRange(rng)
+                            ed.applyFormat("fragment:fade-up")
+                        }
+                        print("P2_CTX_FRAG: \(ed.currentText().contains("<span class=\"fragment fade-up\">selectme</span>"))")
+                        AppModel.shared.startPresentation()
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                            MainActor.assumeIsolated {
+                                AppModel.shared.toggleLaser()
+                                ed.debugEval("String(Muyan.laserOn)") { l in
+                                    print("P2_LASER: previewOn=\(l ?? "nil")")
+                                    AppModel.shared.presenterLaserMoved(x: 0.5, y: 0.5, on: true)
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                                        MainActor.assumeIsolated {
+                                            AppModel.shared.audienceWindow?.debugEval("document.getElementById('muyan-laser').style.display") { d in
+                                                print("P2_LASER_AUD: display=\(d)")
+                                                AppModel.shared.toggleInk()
+                                                ed.debugEval("String(Muyan.inkMode)") { m in
+                                                    print("P2_INK: previewOn=\(m ?? "nil")")
+                                                    AppModel.shared.presenterInkSegment(x0: 0.1, y0: 0.1, x1: 0.5, y1: 0.5)
+                                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                                                        MainActor.assumeIsolated {
+                                                            AppModel.shared.audienceWindow?.debugEval("(function(){var c=document.getElementById('muyan-ink');var d=c.getContext('2d').getImageData(Math.floor(c.width*0.3),Math.floor(c.height*0.3),1,1).data;return String(d[3]);})()") { a in
+                                                                print("P2_INK_AUD_ALPHA: \(a)")
+                                                                AppModel.shared.clearInk()
+                                                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                                                                    MainActor.assumeIsolated {
+                                                                        AppModel.shared.audienceWindow?.debugEval("(function(){var c=document.getElementById('muyan-ink');var d=c.getContext('2d').getImageData(Math.floor(c.width*0.3),Math.floor(c.height*0.3),1,1).data;return String(d[3]);})()") { a2 in
+                                                                            print("P2_INK_CLEAR_ALPHA: \(a2)")
+                                                                            fflush(stdout)
+                                                                            exit(0)
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
     }
 }

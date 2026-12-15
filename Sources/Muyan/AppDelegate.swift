@@ -147,6 +147,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         blackoutItem.target = self
         let overviewItem = viewMenu.addItem(withTitle: L10n.t("总览模式（O）", "Overview Mode (O)"), action: #selector(toggleOverviewAction), keyEquivalent: "")
         overviewItem.target = self
+        let laserItem = viewMenu.addItem(withTitle: L10n.t("激光笔（演讲中按 L）", "Laser Pointer (L while presenting)"), action: #selector(toggleLaserAction), keyEquivalent: "")
+        laserItem.target = self
+        let inkItem = viewMenu.addItem(withTitle: L10n.t("画笔批注（演讲中按 P）", "Ink Annotation (P while presenting)"), action: #selector(toggleInkAction), keyEquivalent: "")
+        inkItem.target = self
+        let clearInkItem = viewMenu.addItem(withTitle: L10n.t("清除批注", "Clear Annotations"), action: #selector(clearInkAction), keyEquivalent: "")
+        clearInkItem.target = self
         let autoSlideRoot = viewMenu.addItem(withTitle: L10n.t("整份自动轮播", "Auto-Advance Deck"), action: nil, keyEquivalent: "")
         let autoSlideMenu = NSMenu(title: L10n.t("整份自动轮播", "Auto-Advance Deck"))
         for sec in [0, 3, 5, 10, 30] {
@@ -232,6 +238,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                                         action: #selector(NSTextView.performTextFinderAction(_:)), keyEquivalent: "g")
         findNext.target = nil
         findNext.tag = Int(NSFindPanelAction.next.rawValue)
+        let slideSearchItem = editMenu.addItem(withTitle: L10n.t("在幻灯片中搜索…（⌃⇧F）", "Search Slides… (⌃⇧F)"),
+                                               action: #selector(searchSlidesAction), keyEquivalent: "f")
+        slideSearchItem.keyEquivalentModifierMask = [.control, .shift]
+        slideSearchItem.target = self
         let findPrev = editMenu.addItem(withTitle: L10n.t("查找上一个", "Find Previous"),
                                         action: #selector(NSTextView.performTextFinderAction(_:)), keyEquivalent: "G")
         findPrev.target = nil
@@ -425,6 +435,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func toggleBlackoutAction() { AppModel.shared.toggleBlackout() }
 
     @objc func toggleOverviewAction() { AppModel.shared.editorWindow?.toggleOverviewPresentation() }
+
+    @objc func toggleLaserAction() { AppModel.shared.toggleLaser() }
+
+    @objc func toggleInkAction() { AppModel.shared.toggleInk() }
+
+    @objc func clearInkAction() { AppModel.shared.clearInk() }
+
+    @objc func searchSlidesAction() { AppModel.shared.editorWindow?.openSlideSearch() }
 
     @objc func setDeckAutoSlideAction(_ sender: NSMenuItem) {
         let sec = (sender.representedObject as? NSNumber)?.intValue ?? 0

@@ -427,6 +427,15 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             guard let self, self.presentationMode else { return }
             AppModel.shared.presenterFragmentMoved(slide: h, fragment: f)
         }
+        preview.onLaserMoved = { x, y, on in
+            AppModel.shared.presenterLaserMoved(x: x, y: y, on: on)
+        }
+        preview.onInkSegment = { x0, y0, x1, y1 in
+            AppModel.shared.presenterInkSegment(x0: x0, y0: y0, x1: x1, y1: y1)
+        }
+        preview.onInkClear = {
+            AppModel.shared.presenterClearInk()
+        }
         AppModel.shared.onPresentationChange = { [weak self] presenting in
             self?.updatePresentItem(presenting: presenting)
         }
@@ -703,6 +712,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         case "italic": italicSelection()
         case "code": codeSelection()
         case "link": linkSelection()
+        case let k where k.hasPrefix("fragment:"):
+            fragmentSelection(effect: String(k.dropFirst("fragment:".count)))
         case "h1": applyWrap(MarkdownEditing.toggleLinePrefix(textView.string, range: textView.selectedRange(), prefix: "# "))
         case "h2": applyWrap(MarkdownEditing.toggleLinePrefix(textView.string, range: textView.selectedRange(), prefix: "## "))
         case "bullet": applyWrap(MarkdownEditing.toggleLinePrefix(textView.string, range: textView.selectedRange(), prefix: "- "))
@@ -1014,6 +1025,33 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         showSlideSettings(for: row)
     }
 
+    func setLaser(_ on: Bool) {
+        preview.setLaser(on)
+        hud?.setLaserActive(on)
+    }
+
+    func setInk(_ on: Bool) {
+        preview.setInk(on)
+        hud?.setInkActive(on)
+    }
+
+    /// Clear strokes on the preview and let the preview tell the audience.
+    func clearInkAll() {
+        preview.clearInk(broadcast: true)
+        hud?.setInkActive(false)
+    }
+
+    func openSlideSearch() {
+        let js = """
+        (function(){
+          var p = (window.Reveal && Reveal.getPlugin) ? Reveal.getPlugin('search') : null;
+          if (p && p.open) { p.open(); return; }
+          document.dispatchEvent(new KeyboardEvent('keydown', { key: 'F', ctrlKey: true, shiftKey: true, bubbles: true }));
+        })();
+        """
+        preview.evaluateJavaScript(js, completionHandler: nil)
+    }
+
     func toggleOverviewPresentation() {
         preview.evaluateJavaScript("window.Reveal && Reveal.toggleOverview()", completionHandler: nil)
     }
@@ -1030,6 +1068,22 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     func setBlackout(_ on: Bool) {
         preview.setBlackout(on)
         hud?.setBlackoutActive(on)
+    }
+
+    /// Wrap the current selection in a fragment span with the chosen effect.
+    func fragmentSelection(effect: String) {
+        let ns = textView.string as NSString
+        let range = textView.selectedRange()
+        guard range.length > 0, range.location + range.length <= ns.length else { return }
+        let selected = ns.substring(with: range)
+        let cls = effect.isEmpty ? "fragment" : "fragment \(effect)"
+        let prefix = "<span class=\"\(cls)\">"
+        let suffix = "</span>"
+        let newText = ns.replacingCharacters(in: range, with: prefix + selected + suffix)
+        applyTextReplacement(newText)
+        textView.setSelectedRange(NSRange(location: range.location + (prefix as NSString).length,
+                                          length: (selected as NSString).length))
+        updateSelectionBar()
     }
 
     func isEditorFocused() -> Bool { window?.firstResponder === textView }
@@ -1705,6 +1759,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             panel.onEnd = { AppModel.shared.endPresentation() }
             panel.onBlackout = { AppModel.shared.toggleBlackout() }
             panel.onToggleOverview = { [weak self] in self?.toggleOverviewPresentation() }
+            panel.onToggleInk = { AppModel.shared.toggleInk() }
+            panel.onToggleLaser = { AppModel.shared.toggleLaser() }
             panel.spaceLister = { DesktopSpaces.list() }
             panel.displayLister = {
                 DesktopSpaces.displays(audienceScreen: AppModel.shared.audienceWindow?.window?.screen,

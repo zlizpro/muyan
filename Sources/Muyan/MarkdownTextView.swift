@@ -46,6 +46,28 @@ final class MarkdownTextView: NSTextView, NSTextViewDelegate {
             menu.insertItem(item, at: i)
         }
         menu.insertItem(.separator(), at: entries.count)
+        let fragRoot = NSMenuItem(title: L10n.t("设为逐条出现 ▸", "Reveal as Fragment ▸"), action: nil, keyEquivalent: "")
+        let fragMenu = NSMenu(title: L10n.t("设为逐条出现", "Reveal as Fragment"))
+        let effects: [(String, String)] = [
+            (L10n.t("普通", "Plain"), ""),
+            (L10n.t("淡入上移", "Fade up"), "fade-up"),
+            (L10n.t("淡入下移", "Fade down"), "fade-down"),
+            (L10n.t("从左滑入", "From left"), "fade-right"),
+            (L10n.t("从右滑入", "From right"), "fade-left"),
+            (L10n.t("放大进入", "Zoom in"), "zoom-in"),
+            (L10n.t("放大强调", "Grow"), "grow"),
+            (L10n.t("删除线", "Strike"), "strike"),
+            (L10n.t("红色高亮", "Highlight red"), "highlight-red"),
+            (L10n.t("先显示、点击后消失", "Fade out"), "fade-out"),
+        ]
+        for (title, effect) in effects {
+            let it = NSMenuItem(title: title, action: #selector(contextFormat(_:)), keyEquivalent: "")
+            it.target = self
+            it.representedObject = "fragment:\(effect)"
+            fragMenu.addItem(it)
+        }
+        fragRoot.submenu = fragMenu
+        menu.insertItem(fragRoot, at: entries.count + 1)
         return menu
     }
 

@@ -53,6 +53,15 @@ final class AudienceWindowController: NSWindowController, NSWindowDelegate {
     }
 
     func setBlackout(_ on: Bool) { web.setBlackout(on) }
+    func setLaser(_ on: Bool) { web.setLaser(on) }
+    func setInk(_ on: Bool) { web.setInk(on) }
+    func clearInk() { web.clearInk(broadcast: false) }
+    func laserAt(_ x: Double, _ y: Double, _ on: Bool) { web.laserAt(x, y, on) }
+    func drawInk(x0: Double, y0: Double, x1: Double, y1: Double) { web.drawInk(x0: x0, y0: y0, x1: x1, y1: y1) }
+
+    func debugEval(_ js: String, completion: @escaping (String) -> Void) {
+        web.evaluateJavaScript(js) { result, _ in completion((result as? String) ?? "\(result ?? "nil")") }
+    }
 
     func debugBlackout(_ completion: @escaping (String) -> Void) {
         web.evaluateJavaScript("JSON.stringify({blackout: document.documentElement.classList.contains('muyan-blackout'), f: Reveal.getIndices().f})") { result, _ in

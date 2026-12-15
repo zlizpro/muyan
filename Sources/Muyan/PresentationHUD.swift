@@ -18,6 +18,8 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
     var onMoveAudienceToDisplay: ((UInt32) -> Void)?
     var onBlackout: (() -> Void)?
     var onToggleOverview: (() -> Void)?
+    var onToggleInk: (() -> Void)?
+    var onToggleLaser: (() -> Void)?
 
     private let notes = NSTextField()
     private let nextView: PreviewWebView = {
@@ -34,6 +36,8 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
     private var endButton: NSButton?
     private var blackoutButton: NSButton?
     private var overviewButton: NSButton?
+    private var inkButton: NSButton?
+    private var laserButton: NSButton?
     private var pauseButton: NSButton?
     private var resetButton: NSButton?
     private var targetButton: NSButton?
@@ -87,7 +91,21 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         overviewBtn.font = .systemFont(ofSize: 11, weight: .semibold)
         overviewBtn.toolTip = L10n.t("总览（O）", "Overview (O)")
         overviewButton = overviewBtn
-        let headerRow = NSStackView(views: [title, titleSpacer, overviewBtn, black, moveBtn])
+        let inkBtn = NSButton(title: "✎", target: self, action: #selector(inkTapped))
+        inkBtn.bezelStyle = .rounded
+        inkBtn.controlSize = .small
+        inkBtn.font = .systemFont(ofSize: 11, weight: .semibold)
+        inkBtn.setButtonType(.pushOnPushOff)
+        inkBtn.toolTip = L10n.t("画笔批注（P）", "Ink annotation (P)")
+        inkButton = inkBtn
+        let laserBtn = NSButton(title: "◉", target: self, action: #selector(laserTapped))
+        laserBtn.bezelStyle = .rounded
+        laserBtn.controlSize = .small
+        laserBtn.font = .systemFont(ofSize: 11, weight: .semibold)
+        laserBtn.setButtonType(.pushOnPushOff)
+        laserBtn.toolTip = L10n.t("激光笔（L）", "Laser pointer (L)")
+        laserButton = laserBtn
+        let headerRow = NSStackView(views: [title, titleSpacer, overviewBtn, inkBtn, laserBtn, black, moveBtn])
         headerRow.orientation = .horizontal
 
         pageLabel.font = .monospacedDigitSystemFont(ofSize: 22, weight: .semibold)
@@ -227,9 +245,16 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         resetButton?.toolTip = L10n.t("重置计时", "Reset timer")
         targetButton?.toolTip = L10n.t("设置目标时长", "Timer target")
         blackoutButton?.toolTip = L10n.t("黑屏（B）", "Black screen (B)")
+        inkButton?.toolTip = L10n.t("画笔批注（P）", "Ink annotation (P)")
+        laserButton?.toolTip = L10n.t("激光笔（L）", "Laser pointer (L)")
     }
 
     @objc private func overviewTapped() { onToggleOverview?() }
+    @objc private func inkTapped() { onToggleInk?() }
+    @objc private func laserTapped() { onToggleLaser?() }
+
+    func setInkActive(_ on: Bool) { inkButton?.state = on ? .on : .off }
+    func setLaserActive(_ on: Bool) { laserButton?.state = on ? .on : .off }
 
     @objc private func blackoutTapped() { onBlackout?() }
 

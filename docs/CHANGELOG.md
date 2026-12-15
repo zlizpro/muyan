@@ -4,6 +4,15 @@
 
 ## 2026-12-15
 
+### Reveal P2：垂直子页、搜索插件、激光笔/画笔批注、右键 fragment
+- 垂直幻灯片：`--` 分隔符；Slide.vertical；MarkdownPipeline 所有分隔符辅助函数支持 `--`；桥接 load 将前一页改造成 Reveal 垂直栈 wrapper（父子 sections）；flatMap 扁平索引 ↔ (h,v)；goto/slidechanged/fragmentchanged/初始跳转全部映射；目录/斜杠命令新增「垂直子页（--）」
+- Search 插件：vendor plugin/search/search.js（reveal.js 4.3.1），模板加载并注册插件（RevealSearch）；编辑菜单「在幻灯片中搜索…（⌃⇧F）」调用 plugin.open() 或派发快捷键
+- 激光笔与画笔批注：Reveal 模板新增 #muyan-laser 与 #muyan-ink canvas；Muyan.setLaser/setInk/drawInk/clearInk/laserAt；PreviewWebView 新消息 laser/ink/inkClear → AppModel → 观众窗镜像；HUD ◉/✎ 切换按钮、显示菜单项、演讲中 L/P 快捷键、清除批注；结束演讲复位
+- 右键菜单：MarkdownTextView 增加「设为逐条出现 ▸」子菜单 10 项，Editor.fragmentSelection 包裹选中文本
+- 验证（SD_SMOKE_P2）：垂直解析 flags、DOM top/nested、flat↔(h,v)、搜索插件 true、fragment 包裹 true、激光预览/观众窗、画布 alpha 255→清除 0
+
+## 2026-12-15
+
 ### Reveal P1：背景视频/iframe、自动轮播、计时升级、总览入口
 - RevealCatalog + `/` 本页背景：新增 背景视频（`data-background-video` + loop/muted 无值属性）、背景 iframe、背景切换动画
 - 显示菜单新增「整份自动轮播 ▸」（0/3/5/10/30 秒，写 frontmatter autoSlide）；本页设置弹窗新增「自动翻页」下拉（跟随整份/关闭/3/5/10/30 秒 → data-autoslide）

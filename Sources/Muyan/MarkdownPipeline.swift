@@ -9,11 +9,15 @@ public struct Slide: Encodable, Sendable, Equatable {
     public let notes: [String]
     /// Slide-level attributes from `<!-- .slide: key="value" -->` comments.
     public let meta: [String: String]
+    /// True when this slide was separated by `--`: it nests vertically
+    /// under the previous top-level slide.
+    public let vertical: Bool
 
-    public init(html: String, notes: [String] = [], meta: [String: String] = [:]) {
+    public init(html: String, notes: [String] = [], meta: [String: String] = [:], vertical: Bool = false) {
         self.html = html
         self.notes = notes
         self.meta = meta
+        self.vertical = vertical
     }
 }
 
@@ -60,23 +64,27 @@ public enum MarkdownPipeline {
             }
         }
 
-        // Split the body on separator lines (`-{3,}` on their own line).
-        var slides: [[String]] = []
+        // Split the body on separator lines: `---` (3+ dashes) starts a new
+        // horizontal slide; `--` (exactly 2) starts a vertical sub-slide
+        // nested under the current horizontal slide.
+        var splitSlides: [(lines: [String], vertical: Bool)] = []
         var current: [String] = []
+        var currentVertical = false
         for line in Array(lines[cursor...]) {
             let trimmed = line.trimmingCharacters(in: .whitespaces)
-            let isSeparator = trimmed.first == "-" && trimmed.count >= 3 && trimmed.allSatisfy { $0 == "-" }
-            if isSeparator {
-                slides.append(current)
+            let isDashes = trimmed.first == "-" && trimmed.count >= 2 && trimmed.allSatisfy { $0 == "-" }
+            if isDashes {
+                splitSlides.append((current, currentVertical))
                 current = []
+                currentVertical = (trimmed.count == 2)
             } else {
                 current.append(line)
             }
         }
-        slides.append(current)
+        splitSlides.append((current, currentVertical))
 
         var slidesOut: [Slide] = []
-        for raw in slides {
+        for (raw, vertical) in splitSlides {
             // Drop leading/trailing empty lines; a slide that is left empty
             // (e.g. trailing separator) is skipped.
             var slideLines = raw
@@ -117,7 +125,8 @@ public enum MarkdownPipeline {
             if notes.isEmpty {
                 notes = Self.extractNoteComments(from: markdown)
             }
-            slidesOut.append(Slide(html: Self.injectNotes(html: html, notes: notes), notes: notes, meta: meta))
+            slidesOut.append(Slide(html: Self.injectNotes(html: html, notes: notes), notes: notes, meta: meta,
+                                   vertical: vertical && !slidesOut.isEmpty))
         }
 
         return MarkdownDeck(config: Self.toEncodable(config), slides: slidesOut)
@@ -161,7 +170,7 @@ public enum MarkdownPipeline {
     private static func slideGroups(in lines: [String], bodyStart: Int) -> [Range<Int>] {
         func isSep(_ line: String) -> Bool {
             let t = line.trimmingCharacters(in: .whitespaces)
-            return t.first == "-" && t.count >= 3 && t.allSatisfy { $0 == "-" }
+            return t.first == "-" && t.count >= 2 && t.allSatisfy { $0 == "-" }
         }
         var groups: [Range<Int>] = []
         var start = bodyStart
@@ -272,7 +281,7 @@ public enum MarkdownPipeline {
         let lines = normalized.components(separatedBy: "\n")
         func isSep(_ line: String) -> Bool {
             let t = line.trimmingCharacters(in: .whitespaces)
-            return t.first == "-" && t.count >= 3 && t.allSatisfy { $0 == "-" }
+            return t.first == "-" && t.count >= 2 && t.allSatisfy { $0 == "-" }
         }
         var bodyStart = 0
         if lines.first == "---", let close = lines.indices.dropFirst().first(where: { lines[$0] == "---" }) {
@@ -316,7 +325,7 @@ public enum MarkdownPipeline {
         let lines = normalized.components(separatedBy: "\n")
         func isSep(_ line: String) -> Bool {
             let t = line.trimmingCharacters(in: .whitespaces)
-            return t.first == "-" && t.count >= 3 && t.allSatisfy { $0 == "-" }
+            return t.first == "-" && t.count >= 2 && t.allSatisfy { $0 == "-" }
         }
         var starts: [Int] = []
         var pos = 0
@@ -372,7 +381,7 @@ public enum MarkdownPipeline {
         let lines = normalized.components(separatedBy: "\n")
         func isSep(_ line: String) -> Bool {
             let t = line.trimmingCharacters(in: .whitespaces)
-            return t.first == "-" && t.count >= 3 && t.allSatisfy { $0 == "-" }
+            return t.first == "-" && t.count >= 2 && t.allSatisfy { $0 == "-" }
         }
         var starts: [Int] = []
         var pos = 0
@@ -410,7 +419,7 @@ public enum MarkdownPipeline {
 
         func isSeparatorLine(_ line: String) -> Bool {
             let t = line.trimmingCharacters(in: .whitespaces)
-            return t.first == "-" && t.count >= 3 && t.allSatisfy { $0 == "-" }
+            return t.first == "-" && t.count >= 2 && t.allSatisfy { $0 == "-" }
         }
         var bodyStart = 0
         if lines.first == "---", let close = lines.indices.dropFirst().first(where: { lines[$0] == "---" }) {
@@ -481,7 +490,7 @@ public enum MarkdownPipeline {
 
         func isSeparatorLine(_ line: String) -> Bool {
             let t = line.trimmingCharacters(in: .whitespaces)
-            return t.first == "-" && t.count >= 3 && t.allSatisfy { $0 == "-" }
+            return t.first == "-" && t.count >= 2 && t.allSatisfy { $0 == "-" }
         }
 
         // Skip a leading YAML block the same way render() does.

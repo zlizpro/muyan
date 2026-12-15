@@ -160,6 +160,10 @@
 | Reveal | P1：背景视频/iframe/背景切换 + 自动轮播/单页自动翻页 | ✅ | P1_CATALOG 37 条；P1_AUTOSLIDE meta=5；P1_DECK_AUTO autoSlide=7 |
 | 演示 | HUD 计时暂停/重置/目标时长变红 | ✅ | P1_TIMER_TARGET red=true；paused 保持 00:03；reset 00:00 |
 | 演示 | 总览模式入口（HUD ▦ / 显示菜单） | ✅ | P1_OVERVIEW isOverview=true |
+| Reveal | P2：垂直子页 `--`（二维导航） | ✅ | P2_VERTICAL top=3 nested=2 h1 v1 flat=2 |
+| Reveal | P2：Reveal 搜索插件（⌃⇧F） | ✅ | P2_VERTICAL search=true |
+| 演示 | P2：激光笔 L + 画笔批注 P（观众窗镜像）+ 清除 | ✅ | P2_LASER_AUD display=block；P2_INK_AUD_ALPHA 255→clear 0 |
+| 编辑器 | P2：右键选中文字设为逐条出现（10 种效果） | ✅ | P2_CTX_FRAG true |
 | UI | 白天模式硬编码黑块 | ✅ 已修 | 顶栏/面包屑/胶囊/舞台自适应 |
 | UI | HUD 面板 cgColor 快照（深色发白） | ✅ 已修 | viewDidChangeEffectiveAppearance 重算 |
 | UI | P2 渲染缩略图/语法分色细化 | ⬜ 待定 | 需离屏渲染与视觉确认，按反馈决定 |

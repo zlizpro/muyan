@@ -195,6 +195,8 @@ final class AppModel {
 
     private(set) var isPresenting = false
     private(set) var isBlackedOut = false
+    private(set) var isLaserOn = false
+    private(set) var isInkOn = false
     /// Called whenever presentation mode starts or ends (toolbar state).
     var onPresentationChange: ((Bool) -> Void)?
     private var escMonitor: Any?
@@ -220,6 +222,11 @@ final class AppModel {
         }
         isPresenting = true
         isBlackedOut = false
+        isLaserOn = false
+        isInkOn = false
+        editorWindow?.setLaser(false)
+        editorWindow?.setInk(false)
+        editorWindow?.clearInkAll()
         onPresentationChange?(true)
         NotificationCenter.default.addObserver(self, selector: #selector(screenParametersChanged),
                                                name: NSApplication.didChangeScreenParametersNotification, object: nil)
@@ -355,8 +362,15 @@ final class AppModel {
         NotificationCenter.default.removeObserver(self, name: NSApplication.didChangeScreenParametersNotification, object: nil)
         screenObserverInstalled = false
         isBlackedOut = false
+        isLaserOn = false
+        isInkOn = false
         editorWindow?.setBlackout(false)
+        editorWindow?.setLaser(false)
+        editorWindow?.setInk(false)
+        editorWindow?.clearInkAll()
         audienceWindow?.setBlackout(false)
+        audienceWindow?.setLaser(false)
+        audienceWindow?.clearInk()
         audienceWindow?.leavePresentationStyle()
         audienceWindow?.close()
         presenterWindow?.applyFill(false, screen: nil)
@@ -385,12 +399,13 @@ final class AppModel {
                 self.endPresentation()
                 return nil
             }
-            if let chars = event.charactersIgnoringModifiers?.lowercased(), chars == "b",
+            if let chars = event.charactersIgnoringModifiers?.lowercased(),
                !event.modifierFlags.contains(.command),
                self.editorWindow?.isEditorFocused() != true,
                self.isPresenting {
-                self.toggleBlackout()
-                return nil
+                if chars == "b" { self.toggleBlackout(); return nil }
+                if chars == "l" { self.toggleLaser(); return nil }
+                if chars == "p" { self.toggleInk(); return nil }
             }
             return event
         }
@@ -705,6 +720,36 @@ final class AppModel {
         isBlackedOut.toggle()
         editorWindow?.setBlackout(isBlackedOut)
         audienceWindow?.setBlackout(isBlackedOut)
+    }
+
+    func toggleLaser() {
+        guard isPresenting else { return }
+        isLaserOn.toggle()
+        editorWindow?.setLaser(isLaserOn)
+        if !isLaserOn { audienceWindow?.laserAt(0, 0, false) }
+    }
+
+    func toggleInk() {
+        guard isPresenting else { return }
+        isInkOn.toggle()
+        editorWindow?.setInk(isInkOn)
+    }
+
+    func clearInk() {
+        editorWindow?.clearInkAll()
+        audienceWindow?.clearInk()
+    }
+
+    func presenterLaserMoved(x: Double, y: Double, on: Bool) {
+        audienceWindow?.laserAt(x, y, on)
+    }
+
+    func presenterInkSegment(x0: Double, y0: Double, x1: Double, y1: Double) {
+        audienceWindow?.drawInk(x0: x0, y0: y0, x1: x1, y1: y1)
+    }
+
+    func presenterClearInk() {
+        audienceWindow?.clearInk()
     }
 
     /// Fragment-only step inside the current slide: mirror to the audience.

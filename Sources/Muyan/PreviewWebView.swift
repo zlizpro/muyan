@@ -9,6 +9,8 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
     private var editPreview = false
     private var clickAdvance = false
     private var blackout = false
+    private var laser = false
+    private var ink = false
     private var pendingDeck: (deck: MarkdownDeck, jumpTo: Int?, demo: Bool, clean: Bool)?
     private var configured = false
     /// Debug label so probe output can be attributed to a window.
@@ -22,6 +24,9 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
     var onClickAdvance: (() -> Void)?
     /// Fired when fragments inside a slide change (click / arrow reveal).
     var onFragmentChanged: ((_ slide: Int, _ fragment: Int) -> Void)?
+    var onLaserMoved: ((_ x: Double, _ y: Double, _ on: Bool) -> Void)?
+    var onInkSegment: ((_ x0: Double, _ y0: Double, _ x1: Double, _ y1: Double) -> Void)?
+    var onInkClear: (() -> Void)?
 
     convenience init() {
         let config = WKWebViewConfiguration()
@@ -35,6 +40,9 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
         controller.add(WeakScriptMessageHandler(self), name: "probe")
         controller.add(WeakScriptMessageHandler(self), name: "clickAdvance")
         controller.add(WeakScriptMessageHandler(self), name: "fragmentchanged")
+        controller.add(WeakScriptMessageHandler(self), name: "laser")
+        controller.add(WeakScriptMessageHandler(self), name: "ink")
+        controller.add(WeakScriptMessageHandler(self), name: "inkClear")
     }
 
     override init(frame frameRect: NSRect, configuration wkWebViewConfiguration: WKWebViewConfiguration) {
@@ -95,6 +103,33 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
         evaluateJavaScript("window.Muyan && Muyan.setBlackout(\(blackout ? "true" : "false"))", completionHandler: nil)
     }
 
+    func setLaser(_ on: Bool) {
+        laser = on
+        guard pageReady else { return }
+        evaluateJavaScript("window.Muyan && Muyan.setLaser(\(on ? "true" : "false"))", completionHandler: nil)
+    }
+
+    func setInk(_ on: Bool) {
+        ink = on
+        guard pageReady else { return }
+        evaluateJavaScript("window.Muyan && Muyan.setInk(\(on ? "true" : "false"))", completionHandler: nil)
+    }
+
+    func clearInk(broadcast: Bool) {
+        guard pageReady else { return }
+        evaluateJavaScript("window.Muyan && Muyan.clearInk(\(broadcast ? "true" : "false"))", completionHandler: nil)
+    }
+
+    func laserAt(_ x: Double, _ y: Double, _ on: Bool) {
+        guard pageReady else { return }
+        evaluateJavaScript("window.Muyan && Muyan.laserAt(\(x), \(y), \(on ? "true" : "false"))", completionHandler: nil)
+    }
+
+    func drawInk(x0: Double, y0: Double, x1: Double, y1: Double) {
+        guard pageReady else { return }
+        evaluateJavaScript("window.Muyan && Muyan.drawInk(\(x0), \(y0), \(x1), \(y1), '#ff3b30', 4)", completionHandler: nil)
+    }
+
     private func applyEditPreview() {
         guard pageReady else { return }
         evaluateJavaScript("window.Muyan && Muyan.setEditingPreview(\(editPreview ? "true" : "false"))", completionHandler: nil)
@@ -145,6 +180,19 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
             let h = (body["h"] as? NSNumber)?.intValue ?? 0
             let f = (body["f"] as? NSNumber)?.intValue ?? 0
             onFragmentChanged?(h, f)
+        case "laser":
+            let x = (body["x"] as? NSNumber)?.doubleValue ?? 0
+            let y = (body["y"] as? NSNumber)?.doubleValue ?? 0
+            let on = (body["on"] as? NSNumber)?.boolValue ?? false
+            onLaserMoved?(x, y, on)
+        case "ink":
+            let x0 = (body["x0"] as? NSNumber)?.doubleValue ?? 0
+            let y0 = (body["y0"] as? NSNumber)?.doubleValue ?? 0
+            let x1 = (body["x1"] as? NSNumber)?.doubleValue ?? 0
+            let y1 = (body["y1"] as? NSNumber)?.doubleValue ?? 0
+            onInkSegment?(x0, y0, x1, y1)
+        case "inkClear":
+            onInkClear?()
         case "sourceclick":
             let line = (body["line"] as? NSNumber)?.intValue ?? 0
             let col = (body["col"] as? NSNumber)?.intValue ?? 1
@@ -160,6 +208,8 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
         applyEditPreview()
         applyClickAdvance()
         applyBlackout()
+        if laser { evaluateJavaScript("window.Muyan && Muyan.setLaser(true)", completionHandler: nil) }
+        if ink { evaluateJavaScript("window.Muyan && Muyan.setInk(true)", completionHandler: nil) }
         if let pending = pendingDeck {
             pendingDeck = nil
             push(deck: pending.deck, jumpTo: pending.jumpTo, demo: pending.demo, clean: pending.clean)

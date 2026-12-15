@@ -174,6 +174,10 @@ enum RevealCatalog {
                     title: L10n.t("背景切换动画", "Background transition"),
                     detail: L10n.t("本页换背景时的过渡：fade / slide / convex / concave / zoom / none", "Transition when this slide appears"),
                     snippet: "\n<!-- .slide: data-background-transition=\"fade\" -->\n⟪cursor⟫"),
+        RevealEntry(id: "vertical-slide", category: L10n.t("结构", "Structure"),
+                    title: L10n.t("垂直子页（--）", "Vertical sub-slide (--)"),
+                    detail: L10n.t("在 -- 后开始一页垂直子页，嵌套在当前页下面，按 → 依次进入", "Starts a vertical sub-slide nested under the current slide"),
+                    snippet: "\n\n--\n\n## 子页标题\n\n⟪cursor⟫"),
 
     ]
 

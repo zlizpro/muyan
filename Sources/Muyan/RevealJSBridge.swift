@@ -37,20 +37,30 @@ enum RevealJSBridge {
           /* Presenter blackout (B key / HUD button) covers the whole webview. */
           html.muyan-blackout body::after { content: ""; position: fixed; inset: 0; background: #000; z-index: 99999; }
           .reveal-4x { }
+          #muyan-ink { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 99997; display: block; pointer-events: none; }
+          html.muyan-ink-on #muyan-ink { pointer-events: auto; cursor: crosshair; }
+          #muyan-laser { position: fixed; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%;
+            background: #ff3b30; box-shadow: 0 0 12px 4px rgba(255,59,48,.65); pointer-events: none;
+            z-index: 100000; display: none; }
         </style>
         </head>
         <body>
         <div class="reveal" id="deck">
           <div class="slides" id="slides"></div>
         </div>
+        <canvas id="muyan-ink"></canvas>
+        <div id="muyan-laser"></div>
         <script src="reveal.js"></script>
         <script src="plugin/highlight/highlight.js"></script>
         <script src="plugin/notes/notes.js"></script>
         <script src="plugin/zoom/zoom.js"></script>
         <script src="plugin/math/math.js"></script>
+        <script src="plugin/search/search.js"></script>
         <script src="mermaid/mermaid.min.js"></script>
         <script>
         document.addEventListener('click', function (ev) {
+          // Ink / annotation mode: clicks draw instead of navigating.
+          if (window.Muyan && window.Muyan.inkMode) return;
           // While presenting: a click anywhere advances fragments / slides.
           if (window.Muyan && window.Muyan.clickAdvance) {
             if (ev.target && ev.target.closest && ev.target.closest('a')) return;
@@ -93,6 +103,123 @@ enum RevealJSBridge {
           jumpTo: null,
           demoNext: false,
           demoRan: false,
+          flatMap: [],
+          inkMode: false,
+          laserOn: false,
+          inkBound: false,
+          inkDown: false,
+          inkLast: null,
+
+          flatToIndices(i) {
+            const m = (this.flatMap || [])[i];
+            return m || { h: i, v: 0 };
+          },
+          flatIndex(h, v) {
+            const map = this.flatMap || [];
+            for (let i = 0; i < map.length; i++) {
+              if (map[i].h === h && map[i].v === (v || 0)) return i;
+            }
+            return h || 0;
+          },
+
+          inkContext() {
+            const c = document.getElementById('muyan-ink');
+            if (!c) return null;
+            if (c.width !== Math.max(1, Math.round(window.innerWidth)) ||
+                c.height !== Math.max(1, Math.round(window.innerHeight))) {
+              c.width = Math.max(1, Math.round(window.innerWidth));
+              c.height = Math.max(1, Math.round(window.innerHeight));
+            }
+            return c.getContext('2d');
+          },
+          setInk(on) {
+            this.inkMode = !!on;
+            document.documentElement.classList.toggle('muyan-ink-on', !!on);
+            if (on) {
+              this.inkContext();
+              if (!this.inkBound) {
+                this.inkBound = true;
+                const c = document.getElementById('muyan-ink');
+                const pt = (ev) => {
+                  const r = c.getBoundingClientRect();
+                  return [ (ev.clientX - r.left) / r.width, (ev.clientY - r.top) / r.height ];
+                };
+                c.addEventListener('mousedown', (ev) => {
+                  if (!this.inkMode) return;
+                  ev.preventDefault();
+                  this.inkDown = true;
+                  this.inkLast = pt(ev);
+                });
+                c.addEventListener('mousemove', (ev) => {
+                  if (!this.inkMode || !this.inkDown || !this.inkLast) return;
+                  const p = pt(ev);
+                  this.drawInk(this.inkLast[0], this.inkLast[1], p[0], p[1], '#ff3b30', 4);
+                  if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.ink) {
+                    window.webkit.messageHandlers.ink.postMessage({
+                      x0: this.inkLast[0], y0: this.inkLast[1], x1: p[0], y1: p[1]
+                    });
+                  }
+                  this.inkLast = p;
+                });
+                const up = () => { this.inkDown = false; this.inkLast = null; };
+                c.addEventListener('mouseup', up);
+                c.addEventListener('mouseleave', up);
+              }
+            }
+          },
+          drawInk(x0, y0, x1, y1, color, width) {
+            const ctx = this.inkContext();
+            if (!ctx) return;
+            const c = document.getElementById('muyan-ink');
+            ctx.strokeStyle = color || '#ff3b30';
+            ctx.lineWidth = width || 4;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(x0 * c.width, y0 * c.height);
+            ctx.lineTo(x1 * c.width, y1 * c.height);
+            ctx.stroke();
+          },
+          clearInk(broadcast) {
+            const ctx = this.inkContext();
+            const c = document.getElementById('muyan-ink');
+            if (ctx && c) ctx.clearRect(0, 0, c.width, c.height);
+            if (broadcast && window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.inkClear) {
+              window.webkit.messageHandlers.inkClear.postMessage({});
+            }
+          },
+          setLaser(on) {
+            this.laserOn = !!on;
+            const el = document.getElementById('muyan-laser');
+            if (!on && el) el.style.display = 'none';
+            if (on && !this.laserBound) {
+              this.laserBound = true;
+              document.addEventListener('mousemove', (ev) => {
+                if (!this.laserOn) return;
+                const r = document.documentElement.getBoundingClientRect();
+                const x = (ev.clientX - r.left) / r.width;
+                const y = (ev.clientY - r.top) / r.height;
+                this.laserAt(x, y, true);
+                if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.laser) {
+                  window.webkit.messageHandlers.laser.postMessage({ x: x, y: y, on: true });
+                }
+              });
+              document.addEventListener('mouseleave', () => {
+                this.laserAt(0, 0, false);
+              });
+            }
+            if (!on && window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.laser) {
+              window.webkit.messageHandlers.laser.postMessage({ x: 0, y: 0, on: false });
+            }
+          },
+          laserAt(x, y, on) {
+            const el = document.getElementById('muyan-laser');
+            if (!el) return;
+            el.style.display = on ? 'block' : 'none';
+            if (on) {
+              el.style.left = (x * 100) + '%';
+              el.style.top = (y * 100) + '%';
+            }
+          },
 
           // Offline defaults: KaTeX from the vendored copy (the math
           // plugin otherwise pulls MathJax from jsDelivr — violates the
@@ -106,7 +233,8 @@ enum RevealJSBridge {
             this.jumpTo = i;
             if (this.reveal) {
               try {
-                Reveal.slide(i, 0, f || 0);
+                const m = this.flatToIndices(i);
+                Reveal.slide(m.h, m.v, f || 0);
                 const ind = Reveal.getIndices();
                 this.current = [ind.h || 0, ind.v || 0];
               } catch (e) {}
@@ -134,6 +262,10 @@ enum RevealJSBridge {
             link.href = 'theme/' + t + '.css';
             document.head.appendChild(link);
 
+            this.flatMap = [];
+            let topSec = null;       // current horizontal slide OR wrapper stack
+            let stackSec = null;     // wrapper once a vertical stack has begun
+            let currentH = -1;
             for (const s of slides) {
               const sec = document.createElement('section');
               sec.innerHTML = s.html || '';
@@ -147,7 +279,26 @@ enum RevealJSBridge {
                 aside.innerHTML = s.notes.join('<br/>');
                 sec.appendChild(aside);
               }
-              deck.appendChild(sec);
+              if (s.vertical && topSec) {
+                // Reveal vertical stacks wrap ALL children, including the
+                // preceding horizontal slide: convert it into a wrapper.
+                if (!stackSec) {
+                  const wrapper = document.createElement('section');
+                  deck.replaceChild(wrapper, topSec);
+                  wrapper.appendChild(topSec);
+                  stackSec = wrapper;
+                  topSec = wrapper;
+                }
+                stackSec.appendChild(sec);
+                const nested = stackSec.querySelectorAll(':scope > section');
+                this.flatMap.push({ h: currentH, v: nested.length - 1 });
+              } else {
+                deck.appendChild(sec);
+                topSec = sec;
+                stackSec = null;
+                currentH += 1;
+                this.flatMap.push({ h: currentH, v: 0 });
+              }
             }
             this.total = slides.length;
 
@@ -174,9 +325,11 @@ enum RevealJSBridge {
               } catch (e) {}
             }
 
+            const plugins = [ RevealHighlight, RevealNotes, RevealZoom, RevealMath.KaTeX ];
+            if (typeof RevealSearch !== 'undefined') plugins.push(RevealSearch);
             const cfg = Object.assign({
               embedded: false,
-              plugins: [ RevealHighlight, RevealNotes, RevealZoom, RevealMath.KaTeX ]
+              plugins: plugins
             }, { controls: false, hash: false, progress: true }, Muyan.defaults(), config || {});
             // Gate 1: the notes plugin's S key pops a BROWSER window; the
             // presenter UI is native, so S is stripped here.
@@ -209,7 +362,7 @@ enum RevealJSBridge {
                 const ind = Reveal.getIndices();
                 if (window.webkit && window.webkit.messageHandlers &&
                     window.webkit.messageHandlers.fragmentchanged) {
-                  window.webkit.messageHandlers.fragmentchanged.postMessage({ h: ind.h || 0, f: (ind.f == null ? -1 : ind.f) });
+                  window.webkit.messageHandlers.fragmentchanged.postMessage({ h: window.Muyan.flatIndex(ind.h || 0, ind.v || 0), f: (ind.f == null ? -1 : ind.f) });
                 }
               };
               // Reveal 4.3 has no single "fragmentschanged" event; mirror both.
@@ -217,10 +370,11 @@ enum RevealJSBridge {
               Reveal.on('fragmenthidden', postFragmentState);
               Reveal.on('slidechanged', (event) => {
                 this.current = [event.indexh, event.indexv || 0];
+                const flatH = window.Muyan.flatIndex(event.indexh, event.indexv || 0);
                 if (window.webkit && window.webkit.messageHandlers &&
                     window.webkit.messageHandlers.slidechanged) {
                   window.webkit.messageHandlers.slidechanged.postMessage({
-                    h: event.indexh, v: event.indexv || 0, total: slides.length
+                    h: flatH, v: event.indexv || 0, total: slides.length
                   });
                   if (window.webkit.messageHandlers.probe) {
                     window.webkit.messageHandlers.probe.postMessage({ ev: 'slide', h: event.indexh });
@@ -230,7 +384,8 @@ enum RevealJSBridge {
               const target = (this.jumpTo != null) ? this.jumpTo : this.current[0];
               this.jumpTo = null;
               if (target != null && target < slides.length) {
-                Reveal.slide(target, 0);
+                const tm = window.Muyan.flatToIndices(target);
+                Reveal.slide(tm.h, tm.v);
               }
               const ind = Reveal.getIndices();
               this.current = [ind.h || 0, ind.v || 0];
