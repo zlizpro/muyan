@@ -7,7 +7,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var recentMenu: NSMenu?
     private var audienceSpaceMenu: NSMenu?
     private var historyMenu: NSMenu?
-    private var presenterFillItem: NSMenuItem?
     /// Dock click / app reopen: bring the editor back even if every window
     /// was closed while a talk was ending.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
@@ -212,14 +211,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         audienceSpaceMenu = spaceMenu
         moveAudienceItem.submenu = spaceMenu
 
-        audienceMenu.addItem(.separator())
-        let independentItem = audienceMenu.addItem(withTitle: L10n.t("使用独立演讲者窗", "Use Separate Presenter Window"), action: #selector(toggleIndependentPresenterAction), keyEquivalent: "")
-        independentItem.target = self
-        independentItem.state = SettingsStore.presentationIntegrated ? .off : .on
-        let fillItem = audienceMenu.addItem(withTitle: L10n.t("独立演讲者窗铺满本机屏", "Fill Screen with Separate Presenter"), action: #selector(togglePresenterFillAction), keyEquivalent: "")
-        fillItem.target = self
-        fillItem.state = SettingsStore.presenterFill ? .on : .off
-        presenterFillItem = fillItem
         viewMenu.addItem(.separator())
 
         // --- Window / refresh ---
@@ -501,17 +492,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func reload() { AppModel.shared.reloadAll() }
     @objc func toggleSplit() { AppModel.shared.editorWindow?.toggleSplit() }
     @objc func focusPreview() { AppModel.shared.editorWindow?.focusPreview() }
-    @objc func toggleIndependentPresenterAction(_ sender: NSMenuItem) {
-        SettingsStore.presentationIntegrated.toggle()
-        sender.state = SettingsStore.presentationIntegrated ? .off : .on
-    }
-
-    @objc func togglePresenterFillAction(_ sender: NSMenuItem) {
-        SettingsStore.presenterFill.toggle()
-        sender.state = SettingsStore.presenterFill ? .on : .off
-        AppModel.shared.applyPresenterFillNow()
-    }
-
     @objc func startPresentationAction() { AppModel.shared.startPresentation() }
     @objc func endPresentationAction() { AppModel.shared.endPresentation() }
     @objc func openAudienceWindow() { AppModel.shared.ensureAudienceWindow().showWindow(nil) }
@@ -580,12 +560,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc func showEditorAction() { AppModel.shared.showEditorWindow() }
-    @objc func closePresenterAction() { AppModel.shared.presenterWindow?.close() }
     @objc func toggleAudienceAction() { AppModel.shared.toggleAudienceWindow() }
-    @objc func openPresenterWindow() {
-        if AppModel.shared.isPresenting { AppModel.shared.presentAgain() }
-        else { AppModel.shared.ensurePresenterWindow().showWindow(nil) }
-    }
 }
 
 extension AppModel {
@@ -598,14 +573,6 @@ extension AppModel {
         return audienceWindow!
     }
 
-    func ensurePresenterWindow() -> PresenterWindowController {
-        if presenterWindow == nil {
-            let win = PresenterWindowController()
-            presenterWindow = win
-            if let doc = document { win.reload(document: doc) }
-        }
-        return presenterWindow!
-    }
 }
 
 

@@ -535,40 +535,7 @@ extension AppDelegate {
                 }
             }
 
-                                    if ProcessInfo.processInfo.environment["SD_SMOKE_INTEGRATED"] == "1" {
-                UserDefaults.standard.removeObject(forKey: "muyan.presentationIntegrated")
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) {
-                    MainActor.assumeIsolated { AppModel.shared.startPresentation() }
-                }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2.6) {
-                    MainActor.assumeIsolated {
-                        let presenterVisible = AppModel.shared.presenterWindow?.window?.isVisible ?? false
-                        let aud = AppModel.shared.audienceWindow?.window
-                        print("INTEGRATED_ON: \(AppModel.shared.editorWindow?.debugHUDInfo() ?? "nil") presenterVisible=\(presenterVisible) audienceMask=\(Int(aud?.styleMask.rawValue ?? 0)) notes[\(AppModel.shared.editorWindow?.debugHUDNotes() ?? "-")]")
-                        AppModel.shared.editorWindow?.debugMovePreview(to: 3)
-                    }
-                }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 3.8) {
-                    MainActor.assumeIsolated {
-                        print("INTEGRATED_NAV: \(AppModel.shared.editorWindow?.debugHUDInfo() ?? "nil") notes[\(AppModel.shared.editorWindow?.debugHUDNotes() ?? "-")]")
-                        AppModel.shared.editorWindow?.debugSetHUDNote("HUD-NOTE 测试")
-                    }
-                }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 4.4) {
-                    MainActor.assumeIsolated {
-                        let text = AppModel.shared.editorWindow?.currentText() ?? ""
-                        print("HUD_NOTE_WRITTEN: \(text.contains("HUD-NOTE 测试"))")
-                        AppModel.shared.endPresentation()
-                    }
-                }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 5.6) {
-                    MainActor.assumeIsolated {
-                        print("INTEGRATED_OFF: \(AppModel.shared.editorWindow?.debugHUDInfo() ?? "nil") presenting=\(AppModel.shared.isPresenting) caretSlide=\(AppModel.shared.editorWindow?.debugCaretSlide() ?? -1)")
-                        fflush(stdout)
-                        exit(0)
-                    }
-                }
-            }
+                                    
 
             if ProcessInfo.processInfo.environment["SD_SMOKE_PRESENT5"] == "1" {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) {
@@ -590,201 +557,19 @@ extension AppDelegate {
                 }
             }
 
-            if ProcessInfo.processInfo.environment["SD_SMOKE_PRESENT4"] == "1" {
-                UserDefaults.standard.removeObject(forKey: "muyan.presenterFill")
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) {
-                    MainActor.assumeIsolated { AppModel.shared.startPresentation() }
-                }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2.6) {
-                    MainActor.assumeIsolated {
-                        let pw = AppModel.shared.presenterWindow?.window
-                        let ed = AppModel.shared.editorWindow?.window
-                        let aud = AppModel.shared.audienceWindow?.window
-                        print("WINDOWED: fill=\(SettingsStore.presenterFill) presenterMask=\(Int(pw?.styleMask.rawValue ?? 0)) resizable=\(pw?.styleMask.contains(.resizable) ?? false) audienceMask=\(Int(aud?.styleMask.rawValue ?? 0)) editorMini=\(ed?.isMiniaturized ?? true) editorVisible=\(ed?.isVisible ?? false)")
-                        AppModel.shared.presenterWindow?.close()
-                    }
-                }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 3.4) {
-                    MainActor.assumeIsolated {
-                        let ed = AppModel.shared.editorWindow?.window
-                        print("CLOSE_PRESENTER: presenting=\(AppModel.shared.isPresenting) audienceVisible=\(AppModel.shared.audienceWindow?.window?.isVisible ?? false) editorVisible=\(ed?.isVisible ?? false) editorMini=\(ed?.isMiniaturized ?? true)")
-                        AppModel.shared.audienceWindow?.close()
-                    }
-                }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 4.4) {
-                    MainActor.assumeIsolated {
-                        let ed = AppModel.shared.editorWindow?.window
-                        print("ALL_CLOSED: presenting=\(AppModel.shared.isPresenting) editorVisible=\(ed?.isVisible ?? false) editorMini=\(ed?.isMiniaturized ?? true)")
-                        fflush(stdout)
-                        exit(0)
-                    }
-                }
-            }
+            
 
-            if ProcessInfo.processInfo.environment["SD_SMOKE_BUTTONS"] == "1" {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) {
-                    MainActor.assumeIsolated { AppModel.shared.startPresentation() }
-                }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2.6) {
-                    MainActor.assumeIsolated {
-                        print("PRESENTER_BUTTONS: \(AppModel.shared.presenterWindow?.debugButtonTitles() ?? [])")
-                        fflush(stdout)
-                        exit(0)
-                    }
-                }
-            }
+            
 
-            if ProcessInfo.processInfo.environment["SD_SMOKE_PRESENT3"] == "1" {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) {
-                    MainActor.assumeIsolated { AppModel.shared.startPresentation() }
-                }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2.6) {
-                    MainActor.assumeIsolated { AppModel.shared.presenterWindow?.close() }
-                }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 3.4) {
-                    MainActor.assumeIsolated {
-                        print("CLOSE_PRESENTER: presenting=\(AppModel.shared.isPresenting) audienceVisible=\(AppModel.shared.audienceWindow?.window?.isVisible ?? false)")
-                        AppModel.shared.presentAgain()
-                    }
-                }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 4.2) {
-                    MainActor.assumeIsolated {
-                        print("REOPEN_PRESENTER: presenting=\(AppModel.shared.isPresenting) presenterVisible=\(AppModel.shared.presenterWindow?.window?.isVisible ?? false)")
-                        AppModel.shared.audienceWindow?.close()
-                    }
-                }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 5.0) {
-                    MainActor.assumeIsolated {
-                        print("CLOSE_AUDIENCE: presenting=\(AppModel.shared.isPresenting) presenterVisible=\(AppModel.shared.presenterWindow?.window?.isVisible ?? false)")
-                        AppModel.shared.presenterWindow?.close()
-                    }
-                }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 6.0) {
-                    MainActor.assumeIsolated {
-                        let mini = AppModel.shared.editorWindow?.window?.isMiniaturized ?? true
-                        print("ALL_CLOSED: presenting=\(AppModel.shared.isPresenting) editorMini=\(mini) editorVisible=\(AppModel.shared.editorWindow?.window?.isVisible ?? false)")
-                        fflush(stdout)
-                        exit(0)
-                    }
-                }
-            }
+            
 
-            if ProcessInfo.processInfo.environment["SD_SMOKE_PRESENT2"] == "1" {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) {
-                    MainActor.assumeIsolated { AppModel.shared.startPresentation() }
-                }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2.8) {
-                    MainActor.assumeIsolated {
-                        let pw = AppModel.shared.presenterWindow?.window
-                        let fill = pw?.styleMask.contains(.borderless) ?? false
-                        let frame = pw?.frame ?? .zero
-                        let screen = pw?.screen?.frame ?? .zero
-                        let mini = AppModel.shared.editorWindow?.window?.isMiniaturized ?? false
-                        print("FILL_ON: borderless=\(fill) frame=\(frame) screen=\(screen) editorMini=\(mini)")
-                    }
-                }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 3.2) {
-                    MainActor.assumeIsolated { AppModel.shared.audienceWindow?.close() }
-                }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 4.0) {
-                    MainActor.assumeIsolated {
-                        print("AFTER_CLOSE_AUDIENCE: presenting=\(AppModel.shared.isPresenting) presenterVisible=\(AppModel.shared.presenterWindow?.window?.isVisible ?? false)")
-                        AppModel.shared.endPresentation()
-                    }
-                }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 5.2) {
-                    MainActor.assumeIsolated {
-                        let mini = AppModel.shared.editorWindow?.window?.isMiniaturized ?? true
-                        let titles = NSApp.windows.filter { $0.isVisible }.map(\.title)
-                        print("AFTER_END: presenting=\(AppModel.shared.isPresenting) editorMini=\(mini) windows=\(titles)")
-                        fflush(stdout)
-                        exit(0)
-                    }
-                }
-            }
+            
 
-            if ProcessInfo.processInfo.environment["SD_SMOKE_FS"] == "1" {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) {
-                    MainActor.assumeIsolated { AppModel.shared.startPresentation() }
-                }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2.6) {
-                    MainActor.assumeIsolated {
-                        AppModel.shared.presenterWindow?.window?.toggleFullScreen(nil)
-                    }
-                }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 5.0) {
-                    MainActor.assumeIsolated {
-                        let pw = AppModel.shared.presenterWindow?.window
-                        let aw = AppModel.shared.audienceWindow?.window
-                        print("FS_TEST: presenterFS=\(pw?.styleMask.contains(.fullScreen) ?? false) presenterVisible=\(pw?.isVisible ?? false) audienceVisible=\(aw?.isVisible ?? false) audienceFrame=\(aw?.frame ?? .zero)")
-                        fflush(stdout)
-                        exit(0)
-                    }
-                }
-            }
+            
 
-            if ProcessInfo.processInfo.environment["SD_SMOKE_NEXTPREVIEW"] == "1" {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
-                    MainActor.assumeIsolated { AppModel.shared.ensurePresenterWindow().showWindow(nil) }
-                }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) {
-                    MainActor.assumeIsolated {
-                        AppModel.shared.presenterWindow?.debugNextInfo { print("NEXT@0: \($0)") }
-                    }
-                }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2.6) {
-                    MainActor.assumeIsolated { AppModel.shared.presenterWindow?.debugMove(to: 2) }
-                }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 3.6) {
-                    MainActor.assumeIsolated {
-                        AppModel.shared.presenterWindow?.debugNextInfo { info in
-                            print("NEXT@2: \(info)")
-                            AppModel.shared.presenterWindow?.debugMove(to: 5)
-                        }
-                    }
-                }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 4.6) {
-                    MainActor.assumeIsolated {
-                        AppModel.shared.presenterWindow?.debugNextInfo { info in
-                            print("NEXT@last: \(info)")
-                            fflush(stdout)
-                            exit(0)
-                        }
-                    }
-                }
-            }
+            
 
-            if ProcessInfo.processInfo.environment["SD_SMOKE_PRESENT"] == "1" {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) {
-                    MainActor.assumeIsolated { AppModel.shared.startPresentation() }
-                }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2.8) {
-                    MainActor.assumeIsolated {
-                        let titles = NSApp.windows.filter { $0.isVisible }.map(\.title)
-                        let aud = AppModel.shared.audienceWindow?.window
-                        let style = Int(aud?.styleMask.rawValue ?? 0) == 0 ? "borderless(mask=0)" : "titled(mask=\(Int(aud?.styleMask.rawValue ?? 0)))"
-                        print("PRESENT_ON: presenting=\(AppModel.shared.isPresenting) windows=\(titles) page=\(AppModel.shared.presenterWindow?.debugInfo() ?? "nil")")
-                        print("AUDIENCE_STYLE: \(style) ignoresMouse=\(aud?.ignoresMouseEvents ?? false) level=\(aud?.level.rawValue ?? -1) key=\(NSApp.keyWindow?.title ?? "nil")")
-                    }
-                }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 3.2) {
-                    MainActor.assumeIsolated { AppModel.shared.presenterWindow?.debugMove(to: 3) }
-                }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 3.8) {
-                    MainActor.assumeIsolated {
-                        AppModel.shared.endPresentation()
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) {
-                            MainActor.assumeIsolated {
-                                let titles = NSApp.windows.filter { $0.isVisible }.map(\.title)
-                                let slide = AppModel.shared.editorWindow?.debugCaretSlide() ?? -1
-                                print("PRESENT_OFF: presenting=\(AppModel.shared.isPresenting) windows=\(titles) caretSlide=\(slide)")
-                                fflush(stdout)
-                                exit(0)
-                            }
-                        }
-                    }
-                }
-            }
+            
 
             if ProcessInfo.processInfo.environment["SD_SMOKE_BACKLOG"] == "1" {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
@@ -1039,53 +824,7 @@ extension AppDelegate {
                 }
             }
 
-            if ProcessInfo.processInfo.environment["SD_SMOKE_PRESENTER"] == "1" {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
-                    MainActor.assumeIsolated {
-                        AppModel.shared.ensurePresenterWindow().showWindow(nil)
-                        AppModel.shared.ensureAudienceWindow().showWindow(nil)
-                    }
-                }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) {
-                    MainActor.assumeIsolated {
-                        AppModel.shared.presenterWindow?.debugMove(to: 2)
-                    }
-                }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
-                    MainActor.assumeIsolated {
-                        AppModel.shared.presenterWindow?.debugMove(to: 1)
-                    }
-                }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 3.8) {
-                    MainActor.assumeIsolated {
-                        AppModel.shared.presenterWindow?.debugSetNotes("SYNC-TEST 备注")
-                    }
-                }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 5.2) {
-                    MainActor.assumeIsolated {
-                        let p = AppModel.shared.presenterWindow?.debugInfo() ?? "nil"
-                        let text = AppModel.shared.editorWindow?.currentText() ?? ""
-                        print("PRESENTER: " + p)
-                        print("NOTE_WRITTEN_BACK: \(text.contains("SYNC-TEST 备注"))")
-                    }
-                }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 5.4) {
-                    MainActor.assumeIsolated {
-                        AppModel.shared.presenterWindow?.debugQuickTest()
-                    }
-                }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 7.2) {
-                    MainActor.assumeIsolated {
-                        let text = AppModel.shared.editorWindow?.currentText() ?? ""
-                        print("QUICK_WRITTEN_BACK: \(text.contains("QUICK-TEST 面板"))")
-                        AppModel.shared.audienceWindow?.debugIndex { idx in
-                            print("AUDIENCE: " + idx)
-                            fflush(stdout)
-                            exit(0)
-                        }
-                    }
-                }
-            }
+            
 
             if ProcessInfo.processInfo.environment["SD_SMOKE_EDIT"] == "1" {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
@@ -1995,84 +1734,7 @@ extension AppDelegate {
         }
 
 
-        if ProcessInfo.processInfo.environment["SD_SMOKE_LEGACY2"] == "1" {
-            setvbuf(stdout, nil, _IONBF, 0)
-            print("LEGACY_BLOCK_START")
-            UserDefaults.standard.set(false, forKey: "muyan.presentationIntegrated")
-            let src = "# L1\n\n<span class=\"fragment\">F1</span>\n<span class=\"fragment\">F2</span>\n\n---\n\n# L2\n\n--\n\n## L2v\n"
-            let tmp = "/tmp/muyan_legacy.md"
-            try? src.write(toFile: tmp, atomically: true, encoding: .utf8)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath(tmp); print("LEGACY_OPENED \(AppModel.shared.document != nil)") } }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { MainActor.assumeIsolated { print("LEGACY_CALLING_START"); AppModel.shared.startPresentation(); print("LEGACY_STARTED") } }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 2.6) { MainActor.assumeIsolated { if AppModel.shared.audienceWindow?.window?.isVisible != true { AppModel.shared.toggleAudienceWindow() } } }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 3.5) {
-                MainActor.assumeIsolated {
-                    guard let pw = AppModel.shared.presenterWindow else { print("LEGACY_NO_PRESENTER"); exit(1) }
-                    let js = "JSON.stringify({h:Reveal.getIndices().h,v:Reveal.getIndices().v,f:Reveal.getIndices().f,vis:document.querySelectorAll('.slide.present .fragment.visible, section.present .fragment.visible').length})"
-                    @MainActor func snap(_ tag: String, _ then: @escaping () -> Void) {
-                        pw.debugEval(js) { p in
-                            if let aud = AppModel.shared.audienceWindow {
-                                aud.debugEval(js) { a in
-                                    print("LEGACY_\(tag): presenter=\(p ?? "nil") audience=\(a ?? "nil")")
-                                    then()
-                                }
-                            } else {
-                                print("LEGACY_\(tag): presenter=\(p ?? "nil") audience=nil")
-                                then()
-                            }
-                        }
-                    }
-                    snap("START") {
-                        AppModel.shared.advancePresentation()
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { MainActor.assumeIsolated {
-                            snap("STEP1") {
-                                AppModel.shared.advancePresentation()
-                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { MainActor.assumeIsolated {
-                                    snap("STEP2") {
-                                        AppModel.shared.advancePresentation()
-                                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { MainActor.assumeIsolated {
-                                            snap("STEP3_L2") {
-                                                AppModel.shared.advancePresentation()
-                                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { MainActor.assumeIsolated {
-                                                    snap("STEP4_L2v") {
-                                                        AppModel.shared.toggleBlackout()
-                                                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { MainActor.assumeIsolated {
-                                                            pw.debugEval("String(document.documentElement.classList.contains('muyan-blackout'))") { b1 in
-                                                                AppModel.shared.audienceWindow?.debugEval("String(document.documentElement.classList.contains('muyan-blackout'))") { b2 in
-                                                                    print("LEGACY_BLACKOUT: presenter=\(b1 ?? "nil") audience=\(b2 ?? "nil")")
-                                                                    AppModel.shared.toggleBlackout()
-                                                                    AppModel.shared.toggleLaser()
-                                                                    AppModel.shared.presenterLaserMoved(x: 0.4, y: 0.4, on: true)
-                                                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { MainActor.assumeIsolated {
-                                                                        pw.debugEval("String(Muyan.laserOn)") { l1 in
-                                                                            AppModel.shared.audienceWindow?.debugEval("document.getElementById('muyan-laser').style.display") { l2 in
-                                                                                print("LEGACY_LASER: presenter=\(l1 ?? "nil") audience=\(l2 ?? "nil")")
-                                                                                AppModel.shared.toggleInk()
-                                                                                pw.debugEval("String(Muyan.inkMode)") { i1 in
-                                                                                    print("LEGACY_INK: presenter=\(i1 ?? "nil")")
-                                                                                    AppModel.shared.endPresentation()
-                                                                                    UserDefaults.standard.set(true, forKey: "muyan.presentationIntegrated")
-                                                                                    fflush(stdout)
-                                                                                    exit(0)
-                                                                                }
-                                                                            }
-                                                                        }
-                                                                    }}
-                                                                }
-                                                            }
-                                                        }}
-                                                    }
-                                                }}
-                                            }
-                                        }}
-                                    }
-                                }}
-                            }
-                        }}
-                    }
-                }
-            }
-        }
+        
 
 
         if ProcessInfo.processInfo.environment["SD_SMOKE_AUDIT2"] == "1" {

@@ -4,6 +4,17 @@
 
 ## 2026-12-15
 
+### 清理：只保留集成演讲者界面，移除独立演讲者窗
+- 删除 `PresenterWindowController` 整个独立演讲者窗口（约 400 行：独立 deck/下一页预览/备注/快速编辑面板）
+- AppModel：移除 presenterWindow/presenterScreen/presenterFill/presentationIntegrated 分支；startPresentation/endPresentation/finishPresentation 只走"编辑器内集成演讲界面 + 观众窗"路径；single-screen 旧提示弹窗一并删除；advancePresentation 固定走 editorWindow
+- 显示 → 观众窗 子菜单移除「使用独立演讲者窗」「独立演讲者窗铺满本机屏」；AppDelegate 移除 closePresenterAction/openPresenterWindow/ensurePresenterWindow/toggleIndependentPresenterAction/togglePresenterFillAction
+- EditorToolbar 移除未使用的 muyanPresenter 工具栏项与 toolbarPresenter；开始/继续演讲 tooltip 改为「集成演讲界面」
+- SettingsStore 移除 presenterFill/presentationIntegrated 键
+- DebugProbes 删除 10 个依赖 presenterWindow 的旧探针块；SD_SMOKE_AUDIT2 复测通过（集成模式公式/片段/观众窗点击/搜索）
+- 现只需维护一个演讲者界面（截图所示：左提纲+Markdown / 中预览 / 右 HUD 备注·下一页·计时控制）
+
+## 2026-12-15
+
 ### 全面核查 + 独立演讲者窗同步修复
 - 新增 SD_SMOKE_AUDIT（集成模式全链路）：解析 count=4 / vertical / auto-animate / background-transition；DOM top=3 nested=2 aa=2 bgt=1；编辑预览 fragment 计算样式 opacity=1、edit class=true；演讲 START → STEP1/2 fragment 同步 → STEP3 进入 S2 → STEP4 垂直 S2v(h1,v1) → STEP5 S3(h2,v0)；黑屏、激光、画笔像素、结束复位全部一致
 - 新增 SD_SMOKE_AUDIT2：KaTeX `.katex`=1、math 插件 id 为 katex（非 math）、编辑预览 fragment 可见；观众窗 DOM 点击推进成功（双方 vis=1/f=0）；搜索插件打开出现输入框且 search/katex 插件存在

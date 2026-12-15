@@ -170,7 +170,7 @@
 | 导出 | 垂直页 PNG/PDF 回归 | ✅ | VERTEXPORT_IMAGES 4 files=4；VERTEXPORT_PDF pages=4 |
 | 核查 | 集成模式全链路（片段/垂直/黑屏/激光/画笔/结束复位） | ✅ | AUDIT：编辑 DOM top3 nested2 aa2 bgt1 code2；STEP1-5 双方 h/v/f/vis 一致；BLACKOUT/LASER/INK_PIXEL 通过 |
 | 核查 | 集成模式公式/编辑预览/观众窗点击推进/搜索 | ✅ | AUDIT2：katex .katex=1 编辑 fragment opacity=1；观众窗点击后双方 vis1 f0；搜索 input=1 |
-| 核查 | 独立演讲者窗同步（片段/点击/垂直/黑屏/激光/画笔） | ✅ | LEGACY2：STEP1-2 f/vis 同步；STEP3-4 h/v 1,0→1,1；BLACKOUT/LASER/INK 通过 |
+| 界面 | 只保留集成演讲者界面（独立演讲者窗已删除） | ✅ | 删除 PresenterWindowController 与全部独立窗入口（菜单/工具栏/设置键）；AUDIT2 通过 |
 | UI | 白天模式硬编码黑块 | ✅ 已修 | 顶栏/面包屑/胶囊/舞台自适应 |
 | UI | HUD 面板 cgColor 快照（深色发白） | ✅ 已修 | viewDidChangeEffectiveAppearance 重算 |
 | UI | P2 渲染缩略图/语法分色细化 | ⬜ 待定 | 需离屏渲染与视觉确认，按反馈决定 |

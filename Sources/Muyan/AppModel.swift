@@ -52,7 +52,6 @@ final class AppModel {
     private var revealHelpWindow: RevealHelpWindowController?
     var audienceWindow: AudienceWindowController?
     var welcomeWindow: WelcomeWindowController?
-    var presenterWindow: PresenterWindowController?
 
     // MARK: - open / save
 
@@ -100,7 +99,6 @@ final class AppModel {
         document = Document(folderURL: folderURL, fileURL: fileURL, text: text, bookmark: bookmark)
         editorWindow?.reloadDocument()
         audienceWindow?.reload(document: document!)
-        presenterWindow?.reload(document: document!)
         editorWindow?.startWatching()
         NSApplication.shared.activate(ignoringOtherApps: true)
     }
@@ -202,7 +200,6 @@ final class AppModel {
     /// Called whenever presentation mode starts or ends (toolbar state).
     var onPresentationChange: ((Bool) -> Void)?
     private var escMonitor: Any?
-    private var presenterScreen: NSScreen?
     private var lastPresentedIndex = 0
     private(set) var screenObserverInstalled = false
 
@@ -211,14 +208,10 @@ final class AppModel {
     func startPresentation() {
         guard document != nil else { return }
         guard !isPresenting else {
-            if SettingsStore.presentationIntegrated {
-                editorWindow?.showWindow(nil)
-                editorWindow?.window?.makeKeyAndOrderFront(nil)
-                if editorWindow?.isPresentationViewActive != true {
-                    editorWindow?.enterPresentationMode()
-                }
-            } else {
-                presenterWindow?.showWindow(nil)
+            editorWindow?.showWindow(nil)
+            editorWindow?.window?.makeKeyAndOrderFront(nil)
+            if editorWindow?.isPresentationViewActive != true {
+                editorWindow?.enterPresentationMode()
             }
             return
         }
@@ -233,10 +226,6 @@ final class AppModel {
         editorWindow?.setInk(false)
         editorWindow?.clearInkAll()
         editorWindow?.setInkStyle(color: inkColor, width: inkWidth)
-        presenterWindow?.setLaser(false)
-        presenterWindow?.setInk(false)
-        presenterWindow?.clearInk()
-        presenterWindow?.setInkStyle(color: inkColor, width: inkWidth)
         onPresentationChange?(true)
         NotificationCenter.default.addObserver(self, selector: #selector(screenParametersChanged),
                                                name: NSApplication.didChangeScreenParametersNotification, object: nil)
@@ -248,68 +237,26 @@ final class AppModel {
             screens = [first]
         }
         let editorScreen = editorWindow?.window?.screen ?? screens.first
-        let integrated = SettingsStore.presentationIntegrated
-
-        if integrated {
-            if screens.count >= 2, let audienceScreen = screens.first(where: { $0 !== editorScreen }) {
-                ensureAudienceWindow().present(on: audienceScreen)
-                // The projector must open on the page being shown, not page 1.
-                if let index = editorWindow?.presentationIndex {
-                    lastPresentedIndex = index
-                    ensureAudienceWindow().goTo(index)
-                }
-            } else if let sameScreen = editorScreen ?? NSScreen.main {
-                // Single display: keep the audience view visible locally as a
-                // normal 16:9 window instead of leaving it off-screen.
-                ensureAudienceWindow().presentWindowed(on: sameScreen)
-                if let index = editorWindow?.presentationIndex {
-                    lastPresentedIndex = index
-                    ensureAudienceWindow().goTo(index)
-                }
-            }
-            NSApp.activate(ignoringOtherApps: true)
-            editorWindow?.showWindow(nil)
-            editorWindow?.window?.makeKeyAndOrderFront(nil)
-            editorWindow?.enterPresentationMode()
-            installEscMonitor()
-            return
-        }
-
-        let pres = ensurePresenterWindow()
-        pres.showWindow(nil)
-
         if screens.count >= 2, let audienceScreen = screens.first(where: { $0 !== editorScreen }) {
-            if let p = pres.window, let s = editorScreen {
-                p.setFrame(Self.centeredFrame(for: p, on: s), display: true)
-            }
             ensureAudienceWindow().present(on: audienceScreen)
-            // Keep the presenter window key so arrow keys keep driving the talk.
-            pres.window?.makeKeyAndOrderFront(nil)
-            presenterScreen = editorScreen
-            if SettingsStore.presenterFill {
-                pres.applyFill(true, screen: editorScreen)
-                editorWindow?.window?.miniaturize(nil)
+            // The projector must open on the page being shown, not page 1.
+            if let index = editorWindow?.presentationIndex {
+                lastPresentedIndex = index
+                ensureAudienceWindow().goTo(index)
             }
-        } else {
-            if let s = NSScreen.main {
-                if SettingsStore.presenterFill {
-                    pres.applyFill(true, screen: s)
-                    editorWindow?.window?.miniaturize(nil)
-                } else if let p = pres.window {
-                    p.setFrame(s.visibleFrame.insetBy(dx: 24, dy: 24), display: true)
-                }
-            }
-            if ProcessInfo.processInfo.environment["SD_FORCE_SINGLE"] != "1",
-               !UserDefaults.standard.bool(forKey: "muyan.singleScreenTip") {
-                UserDefaults.standard.set(true, forKey: "muyan.singleScreenTip")
-                let alert = NSAlert()
-                alert.messageText = L10n.t("单屏模式：演讲者视图", "Single display: presenter view")
-                alert.informativeText = L10n.t(
-                    "已打开演讲者窗（幻灯片 + 备注 + 计时）。接上投影仪后按 ⇧⌘A 打开全屏观众窗；按 Esc 结束演讲。",
-                    "Presenter view opened (slides + notes + timer). With a projector attached press ⇧⌘A for the fullscreen audience window; Esc ends the talk.")
-                alert.runModal()
+        } else if let sameScreen = editorScreen ?? NSScreen.main {
+            // Single display: keep the audience view visible locally as a
+            // normal 16:9 window instead of leaving it off-screen.
+            ensureAudienceWindow().presentWindowed(on: sameScreen)
+            if let index = editorWindow?.presentationIndex {
+                lastPresentedIndex = index
+                ensureAudienceWindow().goTo(index)
             }
         }
+        NSApp.activate(ignoringOtherApps: true)
+        editorWindow?.showWindow(nil)
+        editorWindow?.window?.makeKeyAndOrderFront(nil)
+        editorWindow?.enterPresentationMode()
         installEscMonitor()
     }
 
@@ -362,7 +309,7 @@ final class AppModel {
 
     func endPresentation() {
         guard isPresenting else { return }
-        let lastSlide = max(lastPresentedIndex, presenterWindow?.currentIndex ?? 0)
+        let lastSlide = max(lastPresentedIndex, editorWindow?.presentationIndex ?? 0)
         isPresenting = false
         onPresentationChange?(false)
         if let monitor = escMonitor {
@@ -378,20 +325,12 @@ final class AppModel {
         editorWindow?.setLaser(false)
         editorWindow?.setInk(false)
         editorWindow?.clearInkAll()
-        presenterWindow?.setBlackout(false)
-        presenterWindow?.setLaser(false)
-        presenterWindow?.setInk(false)
-        presenterWindow?.clearInk()
         audienceWindow?.setBlackout(false)
         audienceWindow?.setLaser(false)
         audienceWindow?.clearInk()
         audienceWindow?.leavePresentationStyle()
         audienceWindow?.close()
-        presenterWindow?.applyFill(false, screen: nil)
-        presenterWindow?.close()
-        if SettingsStore.presentationIntegrated {
-            editorWindow?.exitPresentationMode(lastSlide: lastSlide)
-        }
+        editorWindow?.exitPresentationMode(lastSlide: lastSlide)
         // Resume editing exactly where the talk ended.
         editorWindow?.showWindow(nil)
         editorWindow?.jumpToSlide(lastSlide)
@@ -416,7 +355,6 @@ final class AppModel {
             if let chars = event.charactersIgnoringModifiers?.lowercased(),
                !event.modifierFlags.contains(.command),
                self.editorWindow?.isEditorFocused() != true,
-               self.presenterWindow?.isTextEditing() != true,
                self.isPresenting {
                 if chars == "b" { self.toggleBlackout(); return nil }
                 if chars == "l" { self.toggleLaser(); return nil }
@@ -432,16 +370,6 @@ final class AppModel {
     /// Each presentation window closes only itself. The presentation state
     /// ends on Esc / End Talk, or automatically once no presentation window
     /// is left open.
-    func presenterWindowWillClose() {
-        lastPresentedIndex = presenterWindow?.currentIndex ?? lastPresentedIndex
-        presenterWindow?.applyFill(false, screen: nil)
-        restoreEditorWindow()
-        // The closing window still reports isVisible here — only the OTHER
-        // presentation window decides whether the talk lives on.
-        guard isPresenting else { return }
-        if audienceWindow?.window?.isVisible != true { finishPresentation() }
-    }
-
     func moveAudienceToCurrentSpace() {
         ensureAudienceWindow().moveToActiveSpace()
     }
@@ -479,14 +407,6 @@ final class AppModel {
 
     func audienceWindowWillClose() {
         audienceWindow?.leavePresentationStyle()
-        // Integrated layout: the editor (with live preview + HUD) is still the
-        // presenter view, so closing the audience window must not end the talk.
-        if SettingsStore.presentationIntegrated, isPresenting {
-            return
-        }
-        restoreEditorWindow()
-        guard isPresenting else { return }
-        if presenterWindow?.window?.isVisible != true { finishPresentation() }
     }
 
     /// Nothing left on screen: quietly restore the editor (no extra closes).
@@ -500,9 +420,7 @@ final class AppModel {
             escMonitor = nil
         }
         editorWindow?.showWindow(nil)
-        if SettingsStore.presentationIntegrated {
-            editorWindow?.exitPresentationMode(lastSlide: lastPresentedIndex)
-        }
+        editorWindow?.exitPresentationMode(lastSlide: lastPresentedIndex)
         editorWindow?.jumpToSlide(lastPresentedIndex)
         if let ed = editorWindow?.window {
             if ed.isMiniaturized { ed.deminiaturize(nil) }
@@ -527,50 +445,32 @@ final class AppModel {
         NSApp.activate(ignoringOtherApps: true)
     }
 
-    /// Editing during a talk: in the integrated layout the source editor is
-    /// already live, so just put focus in it at the current slide.
+    /// Editing during a talk: the source editor is already live, so just put
+    /// focus in it at the current slide.
     func editCurrentSlide() {
-        if isPresenting, SettingsStore.presentationIntegrated {
+        if isPresenting {
             editorWindow?.focusEditorForLiveEdit()
-            return
+        } else {
+            editorWindow?.showWindow(nil)
         }
-        editorWindow?.showWindow(nil)
     }
 
     /// ⌘E: edit the deck from inside the talk.
     func quickEdit() {
-        if isPresenting, SettingsStore.presentationIntegrated {
-            editorWindow?.focusEditorForLiveEdit()
-            return
-        }
-        let win = ensurePresenterWindow()
-        win.showWindow(nil)
-        win.toggleQuickEdit()
+        editCurrentSlide()
     }
 
-    /// Menu toggle: switch the presenter between fill and windowed mid-talk.
-    func presentAgain() {
-        let pres = ensurePresenterWindow()
-        pres.showWindow(nil)
-        if isPresenting, SettingsStore.presenterFill {
-            pres.applyFill(true, screen: presenterScreen ?? NSScreen.main)
-        }
-    }
-
-    /// Presenter-side control: close the projector window, or bring it back
-    /// on the other screen. Audience itself is click-through on purpose.
+    /// Toggle the projector window; Audience is click-through on purpose.
     func toggleAudienceWindow() {
         if audienceWindow?.window?.isVisible == true {
             audienceWindow?.close()
             return
         }
-        let target = NSScreen.screens.first(where: { $0 !== presenterScreen }) ?? NSScreen.main
-        ensureAudienceWindow().present(on: target ?? NSScreen.screens[0])
-    }
-
-    func applyPresenterFillNow() {
-        guard isPresenting else { return }
-        presenterWindow?.applyFill(SettingsStore.presenterFill, screen: presenterScreen)
+        let editorScreen = editorWindow?.window?.screen ?? NSScreen.main
+        let target = NSScreen.screens.first(where: { $0 !== editorScreen }) ?? NSScreen.main
+        if let target {
+            ensureAudienceWindow().present(on: target)
+        }
     }
 
     private static func centeredFrame(for window: NSWindow, on screen: NSScreen) -> NSRect {
@@ -735,7 +635,6 @@ final class AppModel {
         guard isPresenting else { return }
         isBlackedOut.toggle()
         editorWindow?.setBlackout(isBlackedOut)
-        presenterWindow?.setBlackout(isBlackedOut)
         audienceWindow?.setBlackout(isBlackedOut)
     }
 
@@ -743,7 +642,6 @@ final class AppModel {
         guard isPresenting else { return }
         isLaserOn.toggle()
         editorWindow?.setLaser(isLaserOn)
-        presenterWindow?.setLaser(isLaserOn)
         if !isLaserOn { audienceWindow?.laserAt(0, 0, false) }
     }
 
@@ -751,12 +649,10 @@ final class AppModel {
         guard isPresenting else { return }
         isInkOn.toggle()
         editorWindow?.setInk(isInkOn)
-        presenterWindow?.setInk(isInkOn)
     }
 
     func clearInk() {
         editorWindow?.clearInkAll()
-        presenterWindow?.clearInk()
         audienceWindow?.clearInk()
     }
 
@@ -784,14 +680,12 @@ final class AppModel {
         inkColor = hex
         UserDefaults.standard.set(hex, forKey: "muyan.inkColor")
         editorWindow?.setInkStyle(color: hex, width: nil)
-        presenterWindow?.setInkStyle(color: hex, width: inkWidth)
     }
 
     func setInkWidth(_ width: Double) {
         inkWidth = width
         UserDefaults.standard.set(width, forKey: "muyan.inkWidth")
         editorWindow?.setInkStyle(color: nil, width: width)
-        presenterWindow?.setInkStyle(color: inkColor, width: width)
     }
 
     /// Fragment-only step inside the current slide: mirror to the audience.
@@ -803,11 +697,7 @@ final class AppModel {
     /// clicking the presenter preview or the HUD Next button.
     func advancePresentation() {
         guard isPresenting else { return }
-        if SettingsStore.presentationIntegrated {
-            editorWindow?.advancePresentation()
-        } else {
-            presenterWindow?.advance()
-        }
+        editorWindow?.advancePresentation()
     }
 
     /// Notes pane edited in the presenter window: rewrite that slide's
@@ -832,7 +722,6 @@ final class AppModel {
     /// own current page; Reveal reload preserves it).
     func publish(deck: MarkdownDeck) {
         audienceWindow?.pushDeck(deck)
-        presenterWindow?.pushDeck(deck)
     }
 
     // MARK: - external changes (FSEvents)
@@ -869,7 +758,6 @@ final class AppModel {
     func reloadAll() {
         guard let doc = document else { return }
         audienceWindow?.reload(document: doc)
-        presenterWindow?.reload(document: doc)
         editorWindow?.renderToPreview()
     }
 }

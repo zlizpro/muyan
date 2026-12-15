@@ -95,15 +95,6 @@ extension EditorWindowController: NSToolbarDelegate {
             item.target = self
             return item
 
-        case .muyanPresenter:
-            let item = NSToolbarItem(itemIdentifier: itemIdentifier)
-            item.label = L10n.t("演讲者", "Presenter")
-            item.toolTip = L10n.t("演讲者窗（⌘P）", "Presenter view (⌘P)")
-            item.image = NSImage(systemSymbolName: "person.wave.2", accessibilityDescription: L10n.t("演讲者窗", "Presenter Window"))
-            item.action = #selector(toolbarPresenter)
-            item.target = self
-            return item
-
         default:
             return nil
         }
@@ -144,15 +135,14 @@ extension EditorWindowController: NSToolbarDelegate {
         } else if presenting {
             item.label = L10n.t("继续演讲", "Resume")
             item.image = NSImage(systemSymbolName: "play.circle.fill", accessibilityDescription: item.label)
-            item.toolTip = L10n.t("恢复讲者视图继续放映（⌘⏎）", "Reopen the presenter view and continue (⌘⏎)")
+            item.toolTip = L10n.t("恢复演讲界面继续放映（⌘⏎）", "Resume the integrated talk view (⌘⏎)")
         } else {
             item.label = L10n.t("开始演讲", "Present")
             item.image = NSImage(systemSymbolName: "play.rectangle.fill", accessibilityDescription: item.label)
-            item.toolTip = L10n.t("一键开始演讲：观众窗全屏 + 演讲者窗（⌘⏎）", "Start presenting: fullscreen audience + presenter window (⌘⏎)")
+            item.toolTip = L10n.t("一键开始演讲：集成演讲界面 + 观众窗（⌘⏎）", "Start presenting: integrated speaker view + audience window (⌘⏎)")
         }
     }
     @objc func toolbarAudience() { AppModel.shared.ensureAudienceWindow().showWindow(nil) }
-    @objc func toolbarPresenter() { AppModel.shared.ensurePresenterWindow().showWindow(nil) }
 
     @objc func toolbarThemeChanged() {
         guard !isSyncingToolbar else { return }
@@ -212,5 +202,4 @@ extension NSToolbarItem.Identifier {
     static let muyanTransition = NSToolbarItem.Identifier("muyan.transition")
     static let muyanPresent = NSToolbarItem.Identifier("muyan.present")
     static let muyanAudience = NSToolbarItem.Identifier("muyan.audience")
-    static let muyanPresenter = NSToolbarItem.Identifier("muyan.presenter")
 }
