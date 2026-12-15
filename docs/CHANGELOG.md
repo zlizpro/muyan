@@ -4,6 +4,15 @@
 
 ## 2026-12-15
 
+### 黑屏逻辑修正：只黑观众窗 + 冻结导航
+- `toggleBlackout` 不再黑本机预览：只让观众窗变黑，演讲者继续看到当前页预览、HUD 备注、下一页缩略图与计时
+- 黑屏时锁死导航：`advancePresentation/retreatPresentation/presentationJump/audienceNav` 统一 guard `!isBlackedOut`；HUD 上一页/下一页改走带守卫的方法；预览 webview `setNavLock(true)` 在 keydown 捕获阶段拦截 Reveal 键盘导航；观众窗点击/键盘/右键全部无效
+- 黑屏时关闭并禁止画笔/激光（进入黑屏自动释放当前笔/激光模式；`toggleInk/toggleLaser` guard）；恢复后回到黑屏前原页
+- HUD 按钮 tooltip 改为「观众窗黑屏（B）」/「恢复观众画面（B）」；恢复后显示「黑屏」state0
+- 验证（SD_SMOKE_BLACKLOGIC）：ON 时 editor black=false、navLock=true、audience black=true、HUD 恢复 state1；advance/audienceNav/点击/键盘/画笔/激光全部无效，仍停留在 h=1；OFF 后按钮恢复、advance 正常到 h=2
+
+## 2026-12-15
+
 ### HUD 演讲工具栏：总览/画笔/激光/黑屏 大按钮
 - 右侧 HUD 顶部原先的小图标按钮（▦ ✎ ◉ ■）改成独立一行四等分大按钮（图标在上 + 文字在下，46–60pt 高）：总览 / 画笔 / 激光 / 黑屏
 - 画笔/激光/黑屏支持 pushOnPushOff 开启态高亮（state=1），黑屏开启时按钮变为「▶ 恢复」；tooltip 反映当前开/关状态

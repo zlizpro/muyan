@@ -173,6 +173,7 @@
 | 界面 | 只保留集成演讲者界面（独立演讲者窗已删除） | ✅ | 删除 PresenterWindowController 与全部独立窗入口（菜单/工具栏/设置键）；AUDIT2 通过 |
 | 观众窗 | 可直接操作：左键下一页 / 右键上一页 / 键盘 / 触屏 | ✅ | AUDOP：remoteNav=true；ArrowRight/Left、左键/右键双向同步；external ignoresMouseEvents=false |
 | HUD | 工具栏：总览/画笔/激光/黑屏 大按钮一行四等分 + 开启态高亮 | ✅ | HUDTOOLS_INITIAL 四按钮 83×60；INK_ON 画笔 state1；BLACK_ON 恢复 state1 |
+| 演示 | 黑屏只作用于观众窗 + 冻结翻页/键盘/批注/激光 | ✅ | BLACKLOGIC_ON：editor black=false navLock=true audience black=true；各种推进尝试后仍 h1；OFF 后推进到 h2 |
 | UI | 白天模式硬编码黑块 | ✅ 已修 | 顶栏/面包屑/胶囊/舞台自适应 |
 | UI | HUD 面板 cgColor 快照（深色发白） | ✅ 已修 | viewDidChangeEffectiveAppearance 重算 |
 | UI | P2 渲染缩略图/语法分色细化 | ⬜ 待定 | 需离屏渲染与视觉确认，按反馈决定 |

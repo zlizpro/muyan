@@ -1879,5 +1879,75 @@ extension AppDelegate {
             }
         }
 
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_BLACKLOGIC"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let src = "# A\n\n---\n\n# B\n\n---\n\n# C\n"
+            let tmp = "/tmp/muyan_blacklogic.md"
+            try? src.write(toFile: tmp, atomically: true, encoding: .utf8)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath(tmp) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { MainActor.assumeIsolated { AppModel.shared.startPresentation() } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    AppModel.shared.advancePresentation() // go to B (h=1)
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                        MainActor.assumeIsolated {
+                            let st = "JSON.stringify({h:Reveal.getIndices().h,black:document.documentElement.classList.contains('muyan-blackout'),navLock:Muyan.navLocked})"
+                            @MainActor func snap(_ tag: String, _ then: @escaping () -> Void) {
+                                ed.debugEval(st) { e in
+                                    AppModel.shared.audienceWindow?.debugEval(st) { a in
+                                        print("BLACKLOGIC_\(tag): editor=\(e ?? "nil") audience=\(a ?? "nil") hud=\(ed.debugHUDTools())")
+                                        then()
+                                    }
+                                }
+                            }
+                            snap("BEFORE") {
+                                AppModel.shared.toggleBlackout()
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
+                                    MainActor.assumeIsolated {
+                                        snap("ON") {
+                                            // Try every way to advance while blacked out
+                                            AppModel.shared.advancePresentation()
+                                            AppModel.shared.audienceNav("next")
+                                            ed.toggleOverviewPresentation() // not navigation, ignore
+                                            AppModel.shared.toggleLaser()
+                                            AppModel.shared.toggleInk()
+                                            AppModel.shared.audienceWindow?.debugEval("(function(){document.querySelector('.slides').dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:30,clientY:30}));document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true,cancelable:true}));return 'sent';})()") { _ in
+                                                ed.debugEval("(function(){document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true,cancelable:true}));return 'sent';})()") { _ in
+                                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                                                        MainActor.assumeIsolated {
+                                                            snap("AFTER_ATTEMPTS") {
+                                                                AppModel.shared.toggleBlackout()
+                                                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
+                                                                    MainActor.assumeIsolated {
+                                                                        snap("OFF") {
+                                                                            AppModel.shared.advancePresentation()
+                                                                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                                                                                MainActor.assumeIsolated {
+                                                                                    snap("NEXT_WORKS") {
+                                                                                        AppModel.shared.endPresentation()
+                                                                                        exit(0)
+                                                                                    }
+                                                                                }
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
     }
 }

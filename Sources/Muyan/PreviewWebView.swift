@@ -12,6 +12,7 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
     private var laser = false
     private var ink = false
     private var remoteNav = false
+    private var navLocked = false
     private var pendingDeck: (deck: MarkdownDeck, jumpTo: Int?, demo: Bool, clean: Bool)?
     private var configured = false
     /// Debug label so probe output can be attributed to a window.
@@ -120,11 +121,19 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
         evaluateJavaScript("window.Muyan && Muyan.setInk(\(on ? "true" : "false"))", completionHandler: nil)
     }
 
+    /// Freeze Reveal's local keyboard navigation (audience blackout).
+    func setNavLock(_ on: Bool) {
+        navLocked = on
+        guard pageReady else { return }
+        evaluateJavaScript("window.Muyan && Muyan.setNavLock(\(on ? "true" : "false"))", completionHandler: nil)
+    }
+
     /// When true, the webview forwards navigation keys to native instead of
     /// letting Reveal navigate its own local copy (audience window mode).
     func setRemoteNav(_ on: Bool) {
         remoteNav = on
         applyRemoteNav()
+        if navLocked { evaluateJavaScript("window.Muyan && Muyan.setNavLock(true)", completionHandler: nil) }
     }
 
     private func applyRemoteNav() {

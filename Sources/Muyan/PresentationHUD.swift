@@ -296,7 +296,7 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         blackoutButton?.title = on ? L10n.t("恢复", "Resume") : L10n.t("黑屏", "Black")
         blackoutButton?.image = NSImage(systemSymbolName: on ? "play.rectangle.fill" : "rectangle.fill",
                                         accessibilityDescription: nil)
-        blackoutButton?.toolTip = on ? L10n.t("恢复画面（B）", "Resume (B)") : L10n.t("黑屏（B）", "Black screen (B)")
+        blackoutButton?.toolTip = on ? L10n.t("恢复观众画面（B）", "Restore audience (B)") : L10n.t("观众窗黑屏（B）", "Black out audience (B)")
     }
 
     func debugToolSummary() -> String {

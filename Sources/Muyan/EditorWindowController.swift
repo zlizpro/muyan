@@ -1082,8 +1082,10 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         renderToPreview()
     }
 
+    /// Audience blackout: keep the presenter preview visible, only lock its
+    /// navigation and reflect the state on the HUD button.
     func setBlackout(_ on: Bool) {
-        preview.setBlackout(on)
+        preview.setNavLock(on)
         hud?.setBlackoutActive(on)
     }
 
@@ -1114,18 +1116,18 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
 
     /// Advance one step during a talk: next fragment first, then next slide.
     func retreatPresentation() {
-        guard presentationMode else { return }
+        guard presentationMode, !AppModel.shared.isBlackedOut else { return }
         preview.evaluateJavaScript("Reveal.prev()", completionHandler: nil)
     }
 
     func presentationJump(first: Bool) {
-        guard presentationMode else { return }
+        guard presentationMode, !AppModel.shared.isBlackedOut else { return }
         let js = first ? "Reveal.slide(0)" : "Reveal.slide(Reveal.getHorizontalSlides().length - 1)"
         preview.evaluateJavaScript(js, completionHandler: nil)
     }
 
     func advancePresentation() {
-        guard presentationMode else { return }
+        guard presentationMode, !AppModel.shared.isBlackedOut else { return }
         preview.evaluateJavaScript("Reveal.next()", completionHandler: nil)
     }
 
@@ -1780,12 +1782,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             let panel = PresentationHUD()
             panel.translatesAutoresizingMaskIntoConstraints = false
             host.addSubview(panel, positioned: .above, relativeTo: nil)
-            panel.onPrev = { [weak self] in
-                self?.preview.evaluateJavaScript("Reveal.prev()", completionHandler: nil)
-            }
-            panel.onNext = { [weak self] in
-                self?.preview.evaluateJavaScript("Reveal.next()", completionHandler: nil)
-            }
+            panel.onPrev = { [weak self] in self?.retreatPresentation() }
+            panel.onNext = { [weak self] in self?.advancePresentation() }
             panel.onEnd = { AppModel.shared.endPresentation() }
             panel.onBlackout = { AppModel.shared.toggleBlackout() }
             panel.onToggleOverview = { [weak self] in self?.toggleOverviewPresentation() }

@@ -97,6 +97,17 @@ enum RevealJSBridge {
           }
         });
 
+        // While the audience is blacked out, freeze navigation keys on every
+        // webview so hidden slides cannot be advanced by accident.
+        window.addEventListener('keydown', function (ev) {
+          if (!window.Muyan || !(window.Muyan.blackout || window.Muyan.navLocked)) return;
+          var keys = ['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '];
+          if (keys.indexOf(ev.key) >= 0) {
+            ev.preventDefault();
+            ev.stopImmediatePropagation();
+          }
+        }, true);
+
         window.Muyan = {
           reveal: null,
           setEditingPreview: function(on) {
@@ -127,6 +138,10 @@ enum RevealJSBridge {
           laserTrail: [],
           remoteNav: false,
           remoteNavBound: false,
+          navLocked: false,
+          setNavLock(on) {
+            this.navLocked = !!on;
+          },
           setRemoteNav(on) {
             this.remoteNav = !!on;
             if (!this.remoteNav || this.remoteNavBound) return;

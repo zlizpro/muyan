@@ -226,6 +226,7 @@ final class AppModel {
         editorWindow?.setInk(false)
         editorWindow?.clearInkAll()
         editorWindow?.setInkStyle(color: inkColor, width: inkWidth)
+        editorWindow?.setBlackout(false)
         onPresentationChange?(true)
         NotificationCenter.default.addObserver(self, selector: #selector(screenParametersChanged),
                                                name: NSApplication.didChangeScreenParametersNotification, object: nil)
@@ -634,19 +635,34 @@ final class AppModel {
     func toggleBlackout() {
         guard isPresenting else { return }
         isBlackedOut.toggle()
+        if isBlackedOut {
+            // Entering blackout: release active annotation tools so the
+            // presenter can't draw/laser blind on the hidden slide.
+            if isLaserOn {
+                isLaserOn = false
+                editorWindow?.setLaser(false)
+                audienceWindow?.laserAt(0, 0, false)
+            }
+            if isInkOn {
+                isInkOn = false
+                editorWindow?.setInk(false)
+            }
+        }
+        // ONLY the audience screen goes black. The presenter preview +
+        // HUD notes/timer/next thumb stay visible; preview navigation locks.
         editorWindow?.setBlackout(isBlackedOut)
         audienceWindow?.setBlackout(isBlackedOut)
     }
 
     func toggleLaser() {
-        guard isPresenting else { return }
+        guard isPresenting, !isBlackedOut else { return }
         isLaserOn.toggle()
         editorWindow?.setLaser(isLaserOn)
         if !isLaserOn { audienceWindow?.laserAt(0, 0, false) }
     }
 
     func toggleInk() {
-        guard isPresenting else { return }
+        guard isPresenting, !isBlackedOut else { return }
         isInkOn.toggle()
         editorWindow?.setInk(isInkOn)
     }
@@ -696,14 +712,14 @@ final class AppModel {
     /// A click inside the (local) audience window advances the talk just like
     /// clicking the presenter preview or the HUD Next button.
     func advancePresentation() {
-        guard isPresenting else { return }
+        guard isPresenting, !isBlackedOut else { return }
         editorWindow?.advancePresentation()
     }
 
     /// Navigation coming from the audience window itself (keyboard, click,
     /// right-click): drive the master presenter editor so every window syncs.
     func audienceNav(_ action: String) {
-        guard isPresenting else { return }
+        guard isPresenting, !isBlackedOut else { return }
         switch action {
         case "next": editorWindow?.advancePresentation()
         case "prev": editorWindow?.retreatPresentation()
