@@ -3445,5 +3445,32 @@ extension AppDelegate {
             }
         }
 
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_TIMERUI"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath("/tmp/muyan_pdf_test.pdf") } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.6) { MainActor.assumeIsolated { AppModel.shared.startPresentation() } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.6) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    print("TIMERUI_RUN: \(ed.debugTimerButtonsInfo())")
+                    ed.debugPauseTimer()
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                        MainActor.assumeIsolated {
+                            print("TIMERUI_PAUSED: \(ed.debugTimerButtonsInfo()) \(ed.debugTimerState())")
+                            ed.debugPauseTimer()
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                                MainActor.assumeIsolated {
+                                    print("TIMERUI_RESUMED: \(ed.debugTimerButtonsInfo())")
+                                    AppModel.shared.endPresentation()
+                                    exit(0)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
     }
 }

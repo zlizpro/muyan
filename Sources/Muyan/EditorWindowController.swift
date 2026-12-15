@@ -1304,6 +1304,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     }
 
     func debugTimerState() -> String { hud?.debugTimerState() ?? "no-hud" }
+    func debugTimerButtonsInfo() -> String { hud?.debugTimerButtonsInfo() ?? "no-hud" }
     func debugPauseTimer() { hud?.debugTogglePause() }
     func debugResetTimer() { hud?.debugResetTimer() }
     func debugSetTimerTarget(_ sec: Int) { hud?.debugSetTimerTarget(sec) }

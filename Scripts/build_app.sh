@@ -51,8 +51,8 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 	<key>CFBundleIdentifier</key><string>dev.muyan.app</string>
 	<key>CFBundleIconFile</key><string>AppIcon</string>
 	<key>CFBundleIconName</key><string>AppIcon</string>
-	<key>CFBundleVersion</key><string>0.5.1</string>
-	<key>CFBundleShortVersionString</key><string>0.5.1</string>
+	<key>CFBundleVersion</key><string>0.5.2</string>
+	<key>CFBundleShortVersionString</key><string>0.5.2</string>
 	<key>CFBundleExecutable</key><string>Muyan</string>
 	<key>CFBundlePackageType</key><string>APPL</string>
 	<key>LSMinimumSystemVersion</key><string>14.0</string>

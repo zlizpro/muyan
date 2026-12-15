@@ -54,6 +54,7 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
     private var inkButton: NSButton?
     private var laserButton: NSButton?
     private var pauseButton: NSButton?
+    private var timerRowView: NSStackView?
     private var resetButton: NSButton?
     private var targetButton: NSButton?
     private var inkBar: NSStackView?
@@ -204,44 +205,48 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
 
         pageLabel.font = .monospacedDigitSystemFont(ofSize: 22, weight: .semibold)
         pageLabel.textColor = .labelColor
-        timerLabel.font = .monospacedDigitSystemFont(ofSize: 22, weight: .medium)
+        timerLabel.font = .monospacedDigitSystemFont(ofSize: 24, weight: .semibold)
         timerLabel.textColor = NSColor(red: 0.16, green: 0.68, blue: 0.45, alpha: 1)
         let spacer = NSView()
         spacer.setContentHuggingPriority(.init(1), for: .horizontal)
-        let pause = NSButton(title: "⏸", target: self, action: #selector(toggleTimerPause))
-        pause.isBordered = false
-        pause.font = .systemFont(ofSize: 12)
+        let pause = NSButton(title: L10n.t("⏸ 暂停", "⏸ Pause"), target: self, action: #selector(toggleTimerPause))
+        pause.bezelStyle = .rounded
+        pause.controlSize = .regular
         pause.toolTip = L10n.t("暂停 / 继续计时", "Pause / resume timer")
         pauseButton = pause
-        let reset = NSButton(title: "↺", target: self, action: #selector(resetTimerTapped))
-        reset.isBordered = false
-        reset.font = .systemFont(ofSize: 12)
+        let reset = NSButton(title: L10n.t("↺ 重置", "↺ Reset"), target: self, action: #selector(resetTimerTapped))
+        reset.bezelStyle = .rounded
+        reset.controlSize = .regular
         reset.toolTip = L10n.t("重置计时", "Reset timer")
         resetButton = reset
-        let target = NSButton(title: "◎", target: self, action: #selector(showTimerTargetMenu(_:)))
-        target.isBordered = false
-        target.font = .systemFont(ofSize: 12)
+        let target = NSButton(title: L10n.t("◎ 目标", "◎ Target"), target: self, action: #selector(showTimerTargetMenu(_:)))
+        target.bezelStyle = .rounded
+        target.controlSize = .regular
         target.toolTip = L10n.t("设置目标时长", "Timer target")
         targetButton = target
         for btn in [pause, reset, target] {
             btn.translatesAutoresizingMaskIntoConstraints = false
-            btn.font = .systemFont(ofSize: 14)
-            btn.widthAnchor.constraint(equalToConstant: 26).isActive = true
-            btn.heightAnchor.constraint(equalToConstant: 26).isActive = true
+            btn.font = .systemFont(ofSize: 13, weight: .semibold)
+            btn.heightAnchor.constraint(equalToConstant: 38).isActive = true
         }
+        let timerRow = NSStackView(views: [pause, reset, target])
+        timerRow.orientation = .horizontal
+        timerRow.distribution = .fillEqually
+        timerRow.spacing = 8
         let jump = NSButton(title: "▾", target: self, action: #selector(showPageJumpMenu(_:)))
         jump.isBordered = false
-        jump.font = .systemFont(ofSize: 13, weight: .semibold)
+        jump.font = .systemFont(ofSize: 15, weight: .semibold)
         jump.contentTintColor = .secondaryLabelColor
         jump.toolTip = L10n.t("跳转页面 / 书签", "Jump to page / bookmark")
         jump.translatesAutoresizingMaskIntoConstraints = false
-        jump.widthAnchor.constraint(equalToConstant: 18).isActive = true
-        jump.heightAnchor.constraint(equalToConstant: 22).isActive = true
+        jump.widthAnchor.constraint(equalToConstant: 24).isActive = true
+        jump.heightAnchor.constraint(equalToConstant: 28).isActive = true
         jump.isHidden = true
         pageJumpButton = jump
-        let statusRow = NSStackView(views: [pageLabel, jump, spacer, pause, timerLabel, reset, target])
+        let statusRow = NSStackView(views: [pageLabel, jump, spacer, timerLabel])
         statusRow.orientation = .horizontal
         statusRow.alignment = .centerY
+        timerRowView = timerRow
 
         // Notes: the flexible region — it absorbs all leftover height.
         // NSTextField (multiline, wrapping) is used instead of NSTextView:
@@ -309,7 +314,7 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         let buttons = NSStackView(views: [prev, next, buttonSpacer, end])
         buttons.orientation = .horizontal
 
-        let stack = NSStackView(views: [headerRow, statusRow, toolRow, inkBar!, notes, embeddedNotesLabel, nextTitle, nextBox, buttons])
+        let stack = NSStackView(views: [headerRow, statusRow, timerRow, toolRow, inkBar!, notes, embeddedNotesLabel, nextTitle, nextBox, buttons])
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = 8
@@ -323,6 +328,7 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
             stack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -12),
             headerRow.widthAnchor.constraint(equalTo: stack.widthAnchor),
             statusRow.widthAnchor.constraint(equalTo: stack.widthAnchor),
+            timerRow.widthAnchor.constraint(equalTo: stack.widthAnchor),
             toolRow.widthAnchor.constraint(equalTo: stack.widthAnchor),
             inkBar!.widthAnchor.constraint(equalTo: stack.widthAnchor),
             notes.widthAnchor.constraint(equalTo: stack.widthAnchor),
@@ -394,9 +400,11 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         laserButton?.toolTip = L10n.t("激光笔（L）", "Laser pointer (L)")
         let blackOn = blackoutButton?.state == .on
         setBlackoutActive(blackOn)
-        pauseButton?.toolTip = L10n.t("暂停 / 继续计时", "Pause / resume timer")
+        updatePauseButtonTitle()
+        resetButton?.title = L10n.t("↺ 重置", "↺ Reset")
         resetButton?.toolTip = L10n.t("重置计时", "Reset timer")
-        targetButton?.toolTip = L10n.t("设置目标时长", "Timer target")
+        targetButton?.title = L10n.t("◎ 目标", "◎ Target")
+        updateTargetButtonTooltip()
     }
 
     @objc private func overviewTapped() { onToggleOverview?() }
@@ -609,12 +617,34 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         }
     }
 
+    private func updatePauseButtonTitle() {
+        pauseButton?.title = timerRunning ? L10n.t("⏸ 暂停", "⏸ Pause") : L10n.t("▶ 继续", "▶ Resume")
+    }
+
+    private func updateTargetButtonTooltip() {
+        if timerTarget > 0 {
+            let mins = timerTarget / 60
+            targetButton?.toolTip = L10n.t("设置目标时长（当前 \(mins) 分钟）", "Timer target (currently \(mins) min)")
+        } else {
+            targetButton?.toolTip = L10n.t("设置目标时长", "Timer target")
+        }
+    }
+
+    func debugTimerButtonsInfo() -> String {
+        layoutSubtreeIfNeeded()
+        let p = pauseButton?.frame.size ?? .zero
+        let r = resetButton?.frame.size ?? .zero
+        let t = targetButton?.frame.size ?? .zero
+        return "pause=[\(pauseButton?.title ?? "")] \(Int(p.width))x\(Int(p.height)) reset=[\(resetButton?.title ?? "")] \(Int(r.width))x\(Int(r.height)) target=[\(targetButton?.title ?? "")] \(Int(t.width))x\(Int(t.height))"
+    }
+
     func startTimer() {
         timerAccumulated = 0
         timerStart = Date()
         timerRunning = true
         timerTarget = UserDefaults.standard.integer(forKey: "muyan.timerTarget")
-        pauseButton?.title = "⏸"
+        updatePauseButtonTitle()
+        updateTargetButtonTooltip()
         refreshTimerLabel()
         timer?.invalidate()
         timer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in
@@ -638,12 +668,11 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         if timerRunning {
             timerAccumulated += Date().timeIntervalSince(timerStart)
             timerRunning = false
-            pauseButton?.title = "▶"
         } else {
             timerStart = Date()
             timerRunning = true
-            pauseButton?.title = "⏸"
         }
+        updatePauseButtonTitle()
         refreshTimerLabel()
     }
 
@@ -704,6 +733,7 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
     @objc private func timerTargetChosen(_ item: NSMenuItem) {
         timerTarget = item.tag
         UserDefaults.standard.set(timerTarget, forKey: "muyan.timerTarget")
+        updateTargetButtonTooltip()
         refreshTimerLabel()
     }
 
