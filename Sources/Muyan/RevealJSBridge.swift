@@ -42,6 +42,7 @@ enum RevealJSBridge {
           #muyan-laser { position: fixed; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%;
             background: #ff3b30; box-shadow: 0 0 12px 4px rgba(255,59,48,.65); pointer-events: none;
             z-index: 100000; display: none; }
+          #muyan-laser-trail { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 99999; pointer-events: none; }
         </style>
         </head>
         <body>
@@ -49,6 +50,7 @@ enum RevealJSBridge {
           <div class="slides" id="slides"></div>
         </div>
         <canvas id="muyan-ink"></canvas>
+        <canvas id="muyan-laser-trail"></canvas>
         <div id="muyan-laser"></div>
         <script src="reveal.js"></script>
         <script src="plugin/highlight/highlight.js"></script>
@@ -111,6 +113,7 @@ enum RevealJSBridge {
           inkLast: null,
           inkColor: '#ff3b30',
           inkWidth: 4,
+          laserTrail: [],
           inkStrokes: [],
           inkCurrent: null,
 
@@ -240,6 +243,7 @@ enum RevealJSBridge {
             this.laserOn = !!on;
             const el = document.getElementById('muyan-laser');
             if (!on && el) el.style.display = 'none';
+            if (!on) this.drawLaserTrailAt(0, 0, false);
             if (on && !this.laserBound) {
               this.laserBound = true;
               document.addEventListener('mousemove', (ev) => {
@@ -267,6 +271,35 @@ enum RevealJSBridge {
             if (on) {
               el.style.left = (x * 100) + '%';
               el.style.top = (y * 100) + '%';
+            }
+            this.drawLaserTrailAt(x, y, on);
+          },
+          drawLaserTrailAt(x, y, on) {
+            const c = document.getElementById('muyan-laser-trail');
+            if (!c) return;
+            if (c.width !== Math.max(1, Math.round(window.innerWidth)) ||
+                c.height !== Math.max(1, Math.round(window.innerHeight))) {
+              c.width = Math.max(1, Math.round(window.innerWidth));
+              c.height = Math.max(1, Math.round(window.innerHeight));
+            }
+            const ctx = c.getContext('2d');
+            if (!ctx) return;
+            if (!on) {
+              this.laserTrail = [];
+              ctx.clearRect(0, 0, c.width, c.height);
+              return;
+            }
+            this.laserTrail.push([x, y]);
+            if (this.laserTrail.length > 12) this.laserTrail.shift();
+            ctx.clearRect(0, 0, c.width, c.height);
+            const n = this.laserTrail.length;
+            for (let i = 0; i < n; i++) {
+              const p = this.laserTrail[i];
+              const t = (i + 1) / n;
+              ctx.beginPath();
+              ctx.fillStyle = 'rgba(255,59,48,' + (t * 0.45).toFixed(3) + ')';
+              ctx.arc(p[0] * c.width, p[1] * c.height, 1.5 + t * 4.5, 0, Math.PI * 2);
+              ctx.fill();
             }
           },
 

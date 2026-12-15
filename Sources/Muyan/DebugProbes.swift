@@ -1788,5 +1788,68 @@ extension AppDelegate {
             }
         }
 
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_LASERTRAIL"] == "1" {
+            let tmp = "/tmp/muyan_laser.md"
+            try? "# Laser\n\nbody\n".write(toFile: tmp, atomically: true, encoding: .utf8)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath(tmp) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { MainActor.assumeIsolated { AppModel.shared.startPresentation() } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    AppModel.shared.toggleLaser()
+                    AppModel.shared.presenterLaserMoved(x: 0.2, y: 0.2, on: true)
+                    AppModel.shared.presenterLaserMoved(x: 0.4, y: 0.4, on: true)
+                    AppModel.shared.presenterLaserMoved(x: 0.5, y: 0.5, on: true)
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                        MainActor.assumeIsolated {
+                            AppModel.shared.audienceWindow?.debugEval("JSON.stringify({n:Muyan.laserTrail.length, px:(function(){var c=document.getElementById('muyan-laser-trail');var d=c.getContext('2d').getImageData(Math.floor(c.width*0.5),Math.floor(c.height*0.5),1,1).data;return d[3];})()})") { a in
+                                print("LASERTRAIL_AUD: \(a)")
+                                AppModel.shared.toggleLaser()
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                                    MainActor.assumeIsolated {
+                                        AppModel.shared.audienceWindow?.debugEval("JSON.stringify({n:Muyan.laserTrail.length, disp:document.getElementById('muyan-laser').style.display})") { a2 in
+                                            print("LASERTRAIL_OFF: \(a2)")
+                                            fflush(stdout)
+                                            exit(0)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_VERTEXPORT"] == "1" {
+            let src = "# A\n\n---\n\n# B\n\n--\n\n## B1\n\ntext\n\n---\n\n# C\n"
+            let tmp = "/tmp/muyan_vertexport.md"
+            try? src.write(toFile: tmp, atomically: true, encoding: .utf8)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath(tmp) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.8) {
+                MainActor.assumeIsolated {
+                    let dir = URL(fileURLWithPath: "/tmp/muyan_vertexport_imgs")
+                    try? FileManager.default.removeItem(at: dir)
+                    AppModel.shared.editorWindow?.exportSlides(asPDF: false, to: dir) { result in
+                        if case .success(let n) = result {
+                            let files = (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []
+                            print("VERTEXPORT_IMAGES: \(n) files=\(files.count)")
+                        } else { print("VERTEXPORT_IMAGES_FAIL") }
+                        let pdfURL = URL(fileURLWithPath: "/tmp/muyan_vertexport.pdf")
+                        try? FileManager.default.removeItem(at: pdfURL)
+                        AppModel.shared.editorWindow?.exportSlides(asPDF: true, to: pdfURL) { result in
+                            if case .success(let n) = result, let doc = PDFDocument(url: pdfURL) {
+                                print("VERTEXPORT_PDF: pages=\(doc.pageCount) expected=\(n)")
+                            } else { print("VERTEXPORT_PDF_FAIL") }
+                            fflush(stdout)
+                            exit(0)
+                        }
+                    }
+                }
+            }
+        }
+
     }
 }

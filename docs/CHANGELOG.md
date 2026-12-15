@@ -4,6 +4,13 @@
 
 ## 2026-12-15
 
+### 演示打磨：激光笔拖尾 + 垂直页导出回归
+- 模板新增 `#muyan-laser-trail` canvas 与 `Muyan.laserTrail`（最近 12 点渐隐红晕，随移动重绘）；`laserAt` 同步画拖尾；关闭激光/鼠标离开清空；观众窗同路径重绘
+- 验证（SD_SMOKE_LASERTRAIL）：观众窗 {n:3,px:115}；关闭后 {n:0,disp:none}
+- 垂直页导出回归（SD_SMOKE_VERTEXPORT）：含 `--` 的 4 页文档 → PNG 4 张、PDF 4 页（与扁平索引一致）
+
+## 2026-12-15
+
 ### 演示打磨：画笔颜色与粗细
 - 模板按笔画存 {color,width,segs}；Muyan.setInkStyle 切换后续笔画样式；ink 消息带 color/width；inkRedraw 保留每笔样式重绘
 - PreviewWebView.onInkSegment 带 color/width → AppModel → 观众窗 drawInk 同色同粗绘制；setInkStrokes 支持按笔画颜色重绘
