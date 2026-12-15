@@ -163,3 +163,12 @@
 - [x] PDF 模式编辑器布局（隐藏源码/大纲，预览全宽，chips 显示 PDF · N 页）
 - [x] 复用集成演讲界面、观众窗、HUD、黑屏、激光、画笔旁车批注
 - [x] 探针 SD_SMOKE_PDF + Markdown 回归 AUDIT2 + 18 单测通过
+
+
+## PDF 增强功能计划（P4–P7）
+
+- 详细方案与开发节点见 [PDF_ENHANCEMENT_PLAN.md](PDF_ENHANCEMENT_PLAN.md)
+- P4 · v0.5：PDF 链接 / 内嵌备注 / 搜索高亮
+- P5 · v0.55：缩放平移 / 白画布导出
+- P6 · v0.6：OCR / 大 PDF 虚拟化
+- P7 · v0.65：远程可信设备配对
