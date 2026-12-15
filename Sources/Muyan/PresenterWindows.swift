@@ -52,11 +52,13 @@ final class AudienceWindowController: NSWindowController, NSWindowDelegate {
         guard let window else { return }
         window.styleMask = [.titled, .closable, .resizable, .fullSizeContentView]
         window.title = L10n.t("幕演 — 观众窗", "Muyan — Audience")
-        window.titleVisibility = .hidden
-        window.titlebarAppearsTransparent = true
+        // Show the title bar so the window can be dragged between desktops.
+        window.titleVisibility = .visible
+        window.titlebarAppearsTransparent = false
         window.level = .floating
         window.ignoresMouseEvents = false
-        window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        // Belongs to ONE desktop/space; the user decides which.
+        window.collectionBehavior = [.managed]
         let visible = screen.visibleFrame
         let w = round(min(visible.width * 0.42, visible.height * 0.42 * 16 / 9))
         let h = round(w * 9 / 16)
@@ -73,11 +75,22 @@ final class AudienceWindowController: NSWindowController, NSWindowDelegate {
     func present(on screen: NSScreen) {
         guard let window else { return }
         window.styleMask = [.borderless]
-        window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        window.collectionBehavior = [.fullScreenAuxiliary]
         window.level = .mainMenu + 1
         window.ignoresMouseEvents = true
         window.setFrame(screen.frame, display: true)
         window.orderFrontRegardless()
+    }
+
+    /// Move the window to whatever desktop/space is active right now.
+    func moveToActiveSpace() {
+        guard let window else { return }
+        let wasVisible = window.isVisible
+        if wasVisible { window.orderOut(nil) }
+        window.collectionBehavior = [.moveToActiveSpace]
+        window.orderFrontRegardless()
+        // Keep it anchored to that space afterwards.
+        window.collectionBehavior = [.managed]
     }
 
     /// Restore a normal window so the controller can be reused later.

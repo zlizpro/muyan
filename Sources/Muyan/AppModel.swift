@@ -316,6 +316,10 @@ final class AppModel {
         if audienceWindow?.window?.isVisible != true { finishPresentation() }
     }
 
+    func moveAudienceToCurrentSpace() {
+        ensureAudienceWindow().moveToActiveSpace()
+    }
+
     func audienceWindowWillClose() {
         audienceWindow?.leavePresentationStyle()
         // Integrated layout: the editor (with live preview + HUD) is still the

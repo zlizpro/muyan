@@ -95,7 +95,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             DispatchQueue.main.asyncAfter(deadline: .now() + 3.2) {
                 MainActor.assumeIsolated {
                     let aw = AppModel.shared.audienceWindow?.window
-                    print("SINGLEAUD: presenting=\(AppModel.shared.isPresenting) audVisible=\(aw?.isVisible ?? false) audKey=\(aw?.isKeyWindow ?? false) frame=\(aw?.frame ?? .zero) mask=\(aw?.styleMask.rawValue ?? 0) editorVisible=\(AppModel.shared.editorWindow?.window?.isVisible ?? false) hud=\(AppModel.shared.editorWindow?.debugHUDInfo() ?? "-")")
+                    print("SINGLEAUD: presenting=\(AppModel.shared.isPresenting) audVisible=\(aw?.isVisible ?? false) audKey=\(aw?.isKeyWindow ?? false) frame=\(aw?.frame ?? .zero) mask=\(aw?.styleMask.rawValue ?? 0) behavior=\(aw?.collectionBehavior.rawValue ?? 0) titleVis=\(aw?.titleVisibility.rawValue ?? -1) editorVisible=\(AppModel.shared.editorWindow?.window?.isVisible ?? false) hud=\(AppModel.shared.editorWindow?.debugHUDInfo() ?? "-")")
+                    AppModel.shared.moveAudienceToCurrentSpace()
+                    let aw2 = AppModel.shared.audienceWindow?.window
+                    print("SINGLEAUD_MOVED: visible=\(aw2?.isVisible ?? false) behavior=\(aw2?.collectionBehavior.rawValue ?? 0)")
                     AppModel.shared.editorWindow?.debugMovePreview(to: 2)
                 }
             }
@@ -1182,6 +1185,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         endItem.target = self
         let audienceItem = viewMenu.addItem(withTitle: L10n.t("观众窗（全屏放映）", "Audience Window (Fullscreen)"), action: #selector(openAudienceWindow), keyEquivalent: "f")
         audienceItem.target = self
+        let moveAudienceItem = viewMenu.addItem(withTitle: L10n.t("将观众窗移到当前桌面", "Move Audience Window to This Desktop"), action: #selector(moveAudienceToCurrentSpace), keyEquivalent: "")
+        moveAudienceItem.target = self
         let editorItem = viewMenu.addItem(withTitle: L10n.t("编辑器窗口", "Editor Window"), action: #selector(showEditorAction), keyEquivalent: "0")
         editorItem.target = self
         let closePresenterItem = viewMenu.addItem(withTitle: L10n.t("关闭演讲者窗", "Close Presenter Window"), action: #selector(closePresenterAction), keyEquivalent: "")
@@ -1385,6 +1390,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func startPresentationAction() { AppModel.shared.startPresentation() }
     @objc func endPresentationAction() { AppModel.shared.endPresentation() }
     @objc func openAudienceWindow() { AppModel.shared.ensureAudienceWindow().showWindow(nil) }
+
+    @objc func moveAudienceToCurrentSpace() { AppModel.shared.moveAudienceToCurrentSpace() }
     @objc func showEditorAction() { AppModel.shared.showEditorWindow() }
     @objc func closePresenterAction() { AppModel.shared.presenterWindow?.close() }
     @objc func toggleAudienceAction() { AppModel.shared.toggleAudienceWindow() }
