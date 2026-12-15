@@ -439,6 +439,9 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         preview.onInkRedraw = { slide, json in
             AppModel.shared.presenterInkRedraw(slide: slide, json: json)
         }
+        preview.onInkChanged = {
+            AppModel.shared.persistAnnotations()
+        }
         AppModel.shared.onPresentationChange = { [weak self] presenting in
             self?.updatePresentItem(presenting: presenting)
         }
@@ -1058,6 +1061,37 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
 
     func clearPageInk() {
         preview.clearPageInk(broadcast: true)
+    }
+
+    func resetInkSilently() {
+        preview.resetInkSilently()
+    }
+
+    func applyInkMap(_ json: String) {
+        preview.setInkMap(json)
+    }
+
+    func inkMapJSON(_ completion: @escaping (String) -> Void) {
+        preview.inkMapJSON(completion)
+    }
+
+    /// Snapshot the preview pane (current page, annotations included) to PNG.
+    func snapshotPNG(to url: URL, completion: @escaping (Bool) -> Void) {
+        preview.takeSnapshot(with: nil) { image, _ in
+            MainActor.assumeIsolated {
+                guard let image, let tiff = image.tiffRepresentation,
+                      let rep = NSBitmapImageRep(data: tiff),
+                      let png = rep.representation(using: .png, properties: [:]) else {
+                    completion(false); return
+                }
+                do {
+                    try png.write(to: url)
+                    completion(true)
+                } catch {
+                    completion(false)
+                }
+            }
+        }
     }
 
     func openSlideSearch() {

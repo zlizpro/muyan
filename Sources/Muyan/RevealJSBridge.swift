@@ -196,6 +196,16 @@ enum RevealJSBridge {
             if (!this.inkBySlide[k]) this.inkBySlide[k] = [];
             return this.inkBySlide[k];
           },
+          notifyInkChanged() {
+            if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.inkChanged) {
+              window.webkit.messageHandlers.inkChanged.postMessage({});
+            }
+          },
+          loadInkMap(map) {
+            this.inkBySlide = (map && typeof map === 'object' && !Array.isArray(map)) ? map : {};
+            this.inkCurrent = null;
+            this.redrawInk();
+          },
 
           inkContext() {
             const c = document.getElementById('muyan-ink');
@@ -242,14 +252,18 @@ enum RevealJSBridge {
                   this.inkLast = p;
                 });
                 const up = () => {
+                  let changed = false;
                   if (this.inkCurrent && this.inkCurrent.segs.length === 0) {
                     const list = this.inkList();
                     const i = list.lastIndexOf(this.inkCurrent);
                     if (i >= 0) list.splice(i, 1);
+                  } else if (this.inkCurrent) {
+                    changed = true;
                   }
                   this.inkDown = false;
                   this.inkLast = null;
                   this.inkCurrent = null;
+                  if (changed) this.notifyInkChanged();
                 };
                 c.addEventListener('mouseup', up);
                 c.addEventListener('mouseleave', up);
@@ -300,6 +314,7 @@ enum RevealJSBridge {
             if (broadcast && window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.inkRedraw) {
               window.webkit.messageHandlers.inkRedraw.postMessage({ slide: this.currentFlat(), strokes: list });
             }
+            if (broadcast) this.notifyInkChanged();
           },
           setInkStrokes(strokes) {
             this.inkBySlide[this.inkKey()] = Array.isArray(strokes) ? strokes : [];
@@ -323,6 +338,7 @@ enum RevealJSBridge {
             if (broadcast && window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.inkRedraw) {
               window.webkit.messageHandlers.inkRedraw.postMessage({ slide: this.currentFlat(), strokes: [] });
             }
+            if (broadcast) this.notifyInkChanged();
           },
           clearInk(broadcast) {
             this.inkBySlide = {};
@@ -333,6 +349,14 @@ enum RevealJSBridge {
             if (broadcast && window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.inkClear) {
               window.webkit.messageHandlers.inkClear.postMessage({});
             }
+            if (broadcast) this.notifyInkChanged();
+          },
+          resetInkSilently() {
+            this.inkBySlide = {};
+            this.inkCurrent = null;
+            const ctx = this.inkContext();
+            const c = document.getElementById('muyan-ink');
+            if (ctx && c) ctx.clearRect(0, 0, c.width, c.height);
           },
           setLaser(on) {
             this.laserOn = !!on;

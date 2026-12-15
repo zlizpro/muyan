@@ -202,6 +202,7 @@ final class AppModel {
     var onPresentationChange: ((Bool) -> Void)?
     private var escMonitor: Any?
     private var lastPresentedIndex = 0
+    private var suppressInkPersistence = false
     private(set) var screenObserverInstalled = false
 
     /// One click: presenter window on this screen + fullscreen audience on
@@ -226,7 +227,7 @@ final class AppModel {
         if let savedBrush = UserDefaults.standard.string(forKey: "muyan.inkBrush") { inkBrush = savedBrush }
         editorWindow?.setLaser(false)
         editorWindow?.setInk(false)
-        editorWindow?.clearInkAll()
+        editorWindow?.resetInkSilently()
         editorWindow?.setInkStyle(color: inkColor, width: inkWidth, brush: inkBrush)
         editorWindow?.setBlackout(false)
         onPresentationChange?(true)
@@ -261,6 +262,10 @@ final class AppModel {
         editorWindow?.window?.makeKeyAndOrderFront(nil)
         editorWindow?.enterPresentationMode()
         installEscMonitor()
+        if let savedInk = loadSavedInkJSON() {
+            editorWindow?.applyInkMap(savedInk)
+            audienceWindow?.applyInkMap(savedInk)
+        }
     }
 
     /// Move the audience window to a specific physical display: external
@@ -327,7 +332,7 @@ final class AppModel {
         editorWindow?.setBlackout(false)
         editorWindow?.setLaser(false)
         editorWindow?.setInk(false)
-        editorWindow?.clearInkAll()
+        editorWindow?.resetInkSilently()
         audienceWindow?.setBlackout(false)
         audienceWindow?.setLaser(false)
         audienceWindow?.clearInk()
@@ -714,6 +719,82 @@ final class AppModel {
         inkBrush = brush
         UserDefaults.standard.set(brush, forKey: "muyan.inkBrush")
         editorWindow?.setInkStyle(color: nil, width: nil, brush: brush)
+    }
+
+    // MARK: - annotations sidecar (JSON beside the deck)
+
+    /// `deck.muyan-ink.json` next to the Markdown file. The .md itself is
+    /// never modified with annotations.
+    var inkSidecarURL: URL? {
+        document?.fileURL.deletingPathExtension().appendingPathExtension("muyan-ink.json")
+    }
+
+    func loadSavedInkJSON() -> String? {
+        guard let url = inkSidecarURL,
+              let data = try? Data(contentsOf: url),
+              let text = String(data: data, encoding: .utf8),
+              let obj = try? JSONSerialization.jsonObject(with: data),
+              obj is [String: Any] else { return nil }
+        return text
+    }
+
+    /// Called whenever strokes change (draw end / undo / clear): write the
+    /// sidecar JSON, or remove it when empty. Skipped during presentation
+    /// start/end cleanup so exiting does not erase saved annotations.
+    func persistAnnotations() {
+        guard !suppressInkPersistence, let url = inkSidecarURL else { return }
+        editorWindow?.inkMapJSON { [weak self] json in
+            guard let self, !self.suppressInkPersistence else { return }
+            if json.isEmpty || json == "{}" {
+                try? FileManager.default.removeItem(at: url)
+            } else {
+                try? json.write(to: url, atomically: true, encoding: .utf8)
+            }
+        }
+    }
+
+    func exportAnnotations(to url: URL, completion: @escaping (Bool) -> Void) {
+        editorWindow?.inkMapJSON { json in
+            if json.isEmpty || json == "{}" {
+                completion(false)
+                return
+            }
+            do {
+                try json.write(to: url, atomically: true, encoding: .utf8)
+                completion(true)
+            } catch { completion(false) }
+        }
+    }
+
+    func importAnnotations(from url: URL, completion: @escaping (Bool) -> Void) {
+        guard let data = try? Data(contentsOf: url),
+              let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              JSONSerialization.isValidJSONObject(obj),
+              let text = String(data: data, encoding: .utf8) else {
+            completion(false)
+            return
+        }
+        editorWindow?.applyInkMap(text)
+        audienceWindow?.applyInkMap(text)
+        if let sidecar = inkSidecarURL {
+            try? text.write(to: sidecar, atomically: true, encoding: .utf8)
+        }
+        completion(true)
+    }
+
+    func exportAnnotatedPNG(to url: URL, completion: @escaping (Bool) -> Void) {
+        let snap = { [weak self] in
+            self?.editorWindow?.snapshotPNG(to: url, completion: completion)
+        }
+        editorWindow?.inkMapJSON { [weak self] current in
+            guard let self else { return }
+            if (current.isEmpty || current == "{}"), let saved = self.loadSavedInkJSON() {
+                self.editorWindow?.applyInkMap(saved)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { MainActor.assumeIsolated { snap() } }
+            } else {
+                snap()
+            }
+        }
     }
 
     /// Fragment-only step inside the current slide: mirror to the audience.

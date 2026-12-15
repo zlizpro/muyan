@@ -2077,5 +2077,85 @@ extension AppDelegate {
             }
         }
 
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_ANNOTPERSIST"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let deck = "/tmp/muyan_annot_deck.md"
+            let sidecar = "/tmp/muyan_annot_deck.muyan-ink.json"
+            let exportJSON = "/tmp/muyan_annot_export.json"
+            let exportPNG = "/tmp/muyan_annot_page.png"
+            for p in [deck, sidecar, exportJSON, exportPNG] { try? FileManager.default.removeItem(atPath: p) }
+            try? "# Ann1\n\n---\n\n# Ann2\n".write(toFile: deck, atomically: true, encoding: .utf8)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath(deck) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { MainActor.assumeIsolated { AppModel.shared.startPresentation() } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    let drawJS = """
+                    (function(){
+                      Muyan.setInk(true); Muyan.setInkStyle('#ff3b30', 8, 'pen');
+                      var c = document.getElementById('muyan-ink');
+                      var r = c.getBoundingClientRect();
+                      function ev(type, x, y) { c.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true,
+                        clientX: r.left + x * r.width, clientY: r.top + y * r.height })); }
+                      ev('mousedown', 0.2, 0.2); ev('mousemove', 0.3, 0.3); ev('mousemove', 0.4, 0.4); ev('mousemove', 0.5, 0.5); ev('mouseup', 0.5, 0.5);
+                      return 'drawn';
+                    })()
+                    """
+                    ed.debugEval(drawJS) { _ in
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                            MainActor.assumeIsolated {
+                                let saved = (try? String(contentsOfFile: sidecar, encoding: .utf8)) ?? "MISSING"
+                                print("ANNOT_SAVED: exists=\(FileManager.default.fileExists(atPath: sidecar)) hasS0=\(saved.contains("\"s0\"")) chars=\(saved.count)")
+                                AppModel.shared.endPresentation()
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                                    MainActor.assumeIsolated {
+                                        print("ANNOT_AFTER_END: sidecarExists=\(FileManager.default.fileExists(atPath: sidecar))")
+                                        AppModel.shared.startPresentation()
+                                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                                            MainActor.assumeIsolated {
+                                                let st = "(function(){var c=document.getElementById('muyan-ink');var d=c.getContext('2d').getImageData(Math.floor(c.width*0.3),Math.floor(c.height*0.3),1,1).data;return JSON.stringify({n:Muyan.inkList().length,a:d[3]});})()"
+                                                ed.debugEval(st) { e in
+                                                    AppModel.shared.audienceWindow?.debugEval(st) { a in
+                                                        print("ANNOT_RESTORED: preview=\(e ?? "nil") audience=\(a ?? "nil")")
+                                                        AppModel.shared.exportAnnotations(to: URL(fileURLWithPath: exportJSON)) { ok1 in
+                                                            print("ANNOT_EXPORT_JSON: ok=\(ok1) exists=\(FileManager.default.fileExists(atPath: exportJSON))")
+                                                            AppModel.shared.clearInk()
+                                                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                                                                MainActor.assumeIsolated {
+                                                                    ed.debugEval("String(Muyan.inkList().length)") { n1 in
+                                                                        print("ANNOT_CLEAR_ALL: strokes=\(n1 ?? "nil") sidecarExists=\(FileManager.default.fileExists(atPath: sidecar))")
+                                                                        AppModel.shared.importAnnotations(from: URL(fileURLWithPath: exportJSON)) { ok2 in
+                                                                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                                                                                MainActor.assumeIsolated {
+                                                                                    ed.debugEval("String(Muyan.inkList().length)") { n2 in
+                                                                                        print("ANNOT_IMPORT: ok=\(ok2) strokes=\(n2 ?? "nil") sidecarExists=\(FileManager.default.fileExists(atPath: sidecar))")
+                                                                                        AppModel.shared.exportAnnotatedPNG(to: URL(fileURLWithPath: exportPNG)) { ok3 in
+                                                                                            let sz = (try? FileManager.default.attributesOfItem(atPath: exportPNG)[.size] as? NSNumber)?.intValue ?? 0
+                                                                                            print("ANNOT_EXPORT_PNG: ok=\(ok3) bytes=\(sz)")
+                                                                                            AppModel.shared.endPresentation()
+                                                                                            exit(0)
+                                                                                        }
+                                                                                    }
+                                                                                }
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
     }
 }

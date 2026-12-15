@@ -1,6 +1,7 @@
 import AppKit
 import PDFKit
 import Foundation
+import UniformTypeIdentifiers
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
@@ -179,6 +180,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         undoInkItem.target = self
         let clearInkItem = viewMenu.addItem(withTitle: L10n.t("清除全部批注", "Clear All Annotations"), action: #selector(clearInkAction), keyEquivalent: "")
         clearInkItem.target = self
+        let annRoot = viewMenu.addItem(withTitle: L10n.t("批注文件", "Annotation Files"), action: nil, keyEquivalent: "")
+        let annMenu = NSMenu(title: L10n.t("批注文件", "Annotation Files"))
+        let annPNG = annMenu.addItem(withTitle: L10n.t("导出当前页（含批注）PNG…", "Export Current Slide (with ink) as PNG…"), action: #selector(exportAnnotatedPNGAction), keyEquivalent: "")
+        annPNG.target = self
+        let annExport = annMenu.addItem(withTitle: L10n.t("导出批注数据（JSON）…", "Export Annotations (JSON)…"), action: #selector(exportAnnotationsJSONAction), keyEquivalent: "")
+        annExport.target = self
+        let annImport = annMenu.addItem(withTitle: L10n.t("导入批注数据…", "Import Annotations…"), action: #selector(importAnnotationsJSONAction), keyEquivalent: "")
+        annImport.target = self
+        annRoot.submenu = annMenu
         let autoSlideRoot = viewMenu.addItem(withTitle: L10n.t("整份自动轮播", "Auto-Advance Deck"), action: nil, keyEquivalent: "")
         let autoSlideMenu = NSMenu(title: L10n.t("整份自动轮播", "Auto-Advance Deck"))
         for sec in [0, 3, 5, 10, 30] {
@@ -459,6 +469,55 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func toggleInkAction() { AppModel.shared.toggleInk() }
 
     @objc func clearInkAction() { AppModel.shared.clearInk() }
+
+    private func deckBaseName() -> String {
+        AppModel.shared.document?.fileURL.deletingPathExtension().lastPathComponent ?? "slides"
+    }
+
+    @objc func exportAnnotatedPNGAction() {
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = deckBaseName() + "-annotated.png"
+        panel.allowedContentTypes = [.png]
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        AppModel.shared.exportAnnotatedPNG(to: url) { ok in
+            if !ok {
+                let a = NSAlert()
+                a.messageText = L10n.t("导出失败", "Export failed")
+                a.informativeText = L10n.t("没有可导出的批注或图片写入失败。", "No annotations to export or PNG write failed.")
+                a.runModal()
+            }
+        }
+    }
+
+    @objc func exportAnnotationsJSONAction() {
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = deckBaseName() + ".muyan-ink.json"
+        panel.allowedContentTypes = [.json]
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        AppModel.shared.exportAnnotations(to: url) { ok in
+            if !ok {
+                let a = NSAlert()
+                a.messageText = L10n.t("导出失败", "Export failed")
+                a.informativeText = L10n.t("当前没有批注可导出。", "There are no annotations to export.")
+                a.runModal()
+            }
+        }
+    }
+
+    @objc func importAnnotationsJSONAction() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.json]
+        panel.allowsMultipleSelection = false
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        AppModel.shared.importAnnotations(from: url) { ok in
+            if !ok {
+                let a = NSAlert()
+                a.messageText = L10n.t("导入失败", "Import failed")
+                a.informativeText = L10n.t("文件不是有效的批注 JSON。", "The file is not valid annotation JSON.")
+                a.runModal()
+            }
+        }
+    }
 
     @objc func undoInkAction() { AppModel.shared.undoInk() }
 

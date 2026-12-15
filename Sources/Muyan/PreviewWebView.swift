@@ -13,6 +13,7 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
     private var ink = false
     private var remoteNav = false
     private var navLocked = false
+    private var pendingInkMapJSON: String?
     private var pendingDeck: (deck: MarkdownDeck, jumpTo: Int?, demo: Bool, clean: Bool)?
     private var configured = false
     /// Debug label so probe output can be attributed to a window.
@@ -31,6 +32,7 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
     var onInkClear: (() -> Void)?
     var onInkRedraw: ((_ slide: Int, _ strokesJSON: String) -> Void)?
     var onNav: ((_ action: String) -> Void)?
+    var onInkChanged: (() -> Void)?
 
     convenience init() {
         let config = WKWebViewConfiguration()
@@ -49,6 +51,7 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
         controller.add(WeakScriptMessageHandler(self), name: "inkClear")
         controller.add(WeakScriptMessageHandler(self), name: "inkRedraw")
         controller.add(WeakScriptMessageHandler(self), name: "nav")
+        controller.add(WeakScriptMessageHandler(self), name: "inkChanged")
     }
 
     override init(frame frameRect: NSRect, configuration wkWebViewConfiguration: WKWebViewConfiguration) {
@@ -134,6 +137,7 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
         remoteNav = on
         applyRemoteNav()
         if navLocked { evaluateJavaScript("window.Muyan && Muyan.setNavLock(true)", completionHandler: nil) }
+        applyInkMap()
     }
 
     private func applyRemoteNav() {
@@ -163,6 +167,27 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
         let safeColor = color.replacingOccurrences(of: "'", with: "")
         let safeBrush = brush.replacingOccurrences(of: "'", with: "")
         evaluateJavaScript("window.Muyan && Muyan.setInkStyle('\(safeColor)', \(width), '\(safeBrush)')", completionHandler: nil)
+    }
+
+    func setInkMap(_ json: String) {
+        pendingInkMapJSON = json
+        applyInkMap()
+    }
+
+    private func applyInkMap() {
+        guard pageReady, let json = pendingInkMapJSON, !json.isEmpty else { return }
+        evaluateJavaScript("window.Muyan && Muyan.loadInkMap(\(json))", completionHandler: nil)
+    }
+
+    func inkMapJSON(_ completion: @escaping (String) -> Void) {
+        evaluateJavaScript("JSON.stringify(window.Muyan ? Muyan.inkBySlide : {})") { result, _ in
+            completion((result as? String) ?? "{}")
+        }
+    }
+
+    func resetInkSilently() {
+        guard pageReady else { return }
+        evaluateJavaScript("window.Muyan && Muyan.resetInkSilently()", completionHandler: nil)
     }
 
     func clearPageInk(broadcast: Bool = true) {
@@ -248,6 +273,8 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
             if let action = body["action"] as? String {
                 onNav?(action)
             }
+        case "inkChanged":
+            onInkChanged?()
         case "inkClear":
             onInkClear?()
         case "inkRedraw":
