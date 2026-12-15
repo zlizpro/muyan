@@ -127,6 +127,7 @@
 | 演示 | 接副屏自动转副屏全屏、拔掉回浮窗 | ✅ | observer 移入 startPresentation；真机 SSN-24 自动转移 match=true |
 | 演示 | HUD「⇥ 移动…」可选显示器/桌面 | ✅ | 显示器分组 Built-in + SSN-24，主屏回浮窗验证通过 |
 | 演示 | 演讲中顶栏双击缩放 | ✅ | 透明 ZoomStrip，放映中双击 1280×780 ↔ 1512×949 |
+| 安装 | 应用名本地化 | ✅ | zh-Hans 幕演 / en Muyan，Finder 显示名与菜单栏验证通过 |
 | UI | 白天模式硬编码黑块 | ✅ 已修 | 顶栏/面包屑/胶囊/舞台自适应 |
 | UI | HUD 面板 cgColor 快照（深色发白） | ✅ 已修 | viewDidChangeEffectiveAppearance 重算 |
 | UI | P2 渲染缩略图/语法分色细化 | ⬜ 待定 | 需离屏渲染与视觉确认，按反馈决定 |

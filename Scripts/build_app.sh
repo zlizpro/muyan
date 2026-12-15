@@ -22,13 +22,32 @@ cp "$PROJ/THIRD_PARTY_NOTICES.md" "$APP/Contents/Resources/THIRD_PARTY_NOTICES.m
 cp "$PROJ/sample/slides.md" "$APP/Contents/Resources/ExampleSlides.md"
 cp "$PROJ/Assets/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
 
+mkdir -p "$APP/Contents/Resources/zh-Hans.lproj" "$APP/Contents/Resources/en.lproj"
+cat > "$APP/Contents/Resources/zh-Hans.lproj/InfoPlist.strings" <<'STRINGS'
+"CFBundleDisplayName" = "幕演";
+"CFBundleName" = "幕演";
+"CFBundleTypeName" = "Markdown 幻灯片";
+STRINGS
+cat > "$APP/Contents/Resources/en.lproj/InfoPlist.strings" <<'STRINGS'
+"CFBundleDisplayName" = "Muyan";
+"CFBundleName" = "Muyan";
+"CFBundleTypeName" = "Markdown Slides";
+STRINGS
+
 cat > "$APP/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>CFBundleName</key><string>幕演</string>
-	<key>CFBundleDisplayName</key><string>幕演</string>
+	<key>CFBundleName</key><string>Muyan</string>
+	<key>CFBundleDisplayName</key><string>Muyan</string>
+	<key>LSHasLocalizedDisplayName</key><true/>
+	<key>CFBundleDevelopmentRegion</key><string>en</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>zh-Hans</string>
+		<string>en</string>
+	</array>
 	<key>CFBundleIdentifier</key><string>dev.muyan.app</string>
 	<key>CFBundleIconFile</key><string>AppIcon</string>
 	<key>CFBundleIconName</key><string>AppIcon</string>
@@ -68,4 +87,5 @@ mkdir -p "$DEST"
 rm -rf "$DEST/Muyan.app"
 cp -R "$APP" "$DEST/Muyan.app"
 codesign --force --sign - "$DEST/Muyan.app"
+/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$DEST/Muyan.app" >/dev/null 2>&1 || true
 echo "OK: $DEST/Muyan.app"

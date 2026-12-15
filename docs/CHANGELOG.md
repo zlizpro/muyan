@@ -4,6 +4,13 @@
 
 ## 2026-12-15
 
+### 应用名本地化：中文系统显示「幕演」，英文系统显示「Muyan」
+- `build_app.sh` 生成 `Contents/Resources/zh-Hans.lproj/InfoPlist.strings`（CFBundleDisplayName/CFBundleName=幕演）和 `en.lproj`（Muyan），并写入 `LSHasLocalizedDisplayName=true`、`CFBundleDevelopmentRegion=en`、`CFBundleLocalizations`
+- Info.plist 基础值改为 Muyan（英文回退），同时修正文档类型名本地化
+- 安装后重新注册 LaunchServices；验证：Finder `displayed name` = 幕演，系统菜单栏应用菜单 = 幕演（进程名仍为 Muyan，bundle 文件名 Muyan.app 不变）
+
+## 2026-12-15
+
 ### 演讲中顶栏重新支持双击缩放
 - 原因：进入演讲时顶栏 `headerBar` 和面包屑 `frontBar` 都被隐藏，顶部 60pt 成了空白死区，双击没有视图接收
 - 修复：演讲时在窗口顶部安装透明 `presentZoomStrip`（`ZoomHeaderView`，left 留 86pt 给红绿灯，盖住 60pt 标题区），双击即 `window.zoom(nil)`；退出演讲隐藏
