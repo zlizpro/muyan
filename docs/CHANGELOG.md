@@ -4,6 +4,14 @@
 
 ## 2026-12-15
 
+### Markdown 预览模式显示侧边栏大纲
+- `setEditorMode(.preview)` 不再隐藏整个左栏：保留窄侧边栏（236pt 大纲/幻灯片列表），只隐藏 Markdown 源码编辑区与前栏/状态栏
+- 预览模式下点击大纲项直接跳转到对应预览页（不聚焦隐藏的源码编辑器）；可切回 编辑/分屏 恢复源码布局
+- 隐藏源码区同时降低其子视图横向压缩阻力、收起 savedPill 最小宽度，避免隐藏视图把侧边栏撑宽
+- 验证（SD_SMOKE_MDPREVIEW）：mode=2 时 leftHidden=false scrollHidden=true frontHidden=true sideHidden=false outlineHidden=false outlineRows=3 splitX=274；截图侧边栏显示「幻灯片/演示库」+「1 标题」
+
+## 2026-12-15
+
 ### PDF 编辑模式界面专属整理
 - PDF 模式下隐藏 Markdown 专用控件：编辑|分屏|预览分段、✦ 主题与动画、☾ 外观切换；新增「缩略图」按钮（文件夹网格图标，打开 PDF 缩略图导航面板）
 - PDF 模式强制隐藏 leftPane：reloadDocument / setEditorMode / showWindow / windowDidResize 都重新收起并 layout，预览全宽显示，消除截图里的空白白色编辑栏与重复 chips/状态栏

@@ -57,6 +57,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     var presentButton: NSButton?
     var quickButton: NSButton?
     private var pdfThumbButton: NSButton?
+    private var savedPillMinWidth: NSLayoutConstraint?
     var appearanceButton: NSButton?
     private var quickPopover: NSPopover?
     private var modeControl: NSSegmentedControl?
@@ -311,7 +312,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             chips.trailingAnchor.constraint(lessThanOrEqualTo: savedPill.leadingAnchor, constant: -8),
             savedPill.trailingAnchor.constraint(equalTo: front.trailingAnchor),
             savedPill.centerYAnchor.constraint(equalTo: front.centerYAnchor),
-            savedPill.widthAnchor.constraint(greaterThanOrEqualToConstant: 82),
+            { let c = savedPill.widthAnchor.constraint(greaterThanOrEqualToConstant: 82); savedPillMinWidth = c; return c }(),
             savedPill.heightAnchor.constraint(equalToConstant: 18),
         ])
         statusLabel.font = NSFont.monospacedDigitSystemFont(ofSize: 10.5, weight: .regular)
@@ -1330,6 +1331,10 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     }
     func debugHUDPageJumpVisible() -> Bool { hud?.debugPageJumpVisible ?? false }
 
+    func debugMDPreviewState() -> String {
+        "mode=\(editorMode.rawValue) leftHidden=\(leftPane?.isHidden ?? true) previewHidden=\(previewPane?.isHidden ?? true) scrollHidden=\(scrollView.isHidden) frontHidden=\(frontBar?.isHidden ?? true) sideHidden=\(sideView?.isHidden ?? true) outlineHidden=\(outlineScroll?.isHidden ?? true) deckHidden=\(deckScroll?.isHidden ?? true) outlineRows=\(outlineItems.count) splitX=\(Int(splitView.bounds.width > 0 ? splitView.arrangedSubviews.first?.frame.width ?? 0 : 0))"
+    }
+
     func debugPDFUIState() -> String {
         "modeHidden=\(modeControl?.isHidden ?? true) quickHidden=\(quickButton?.isHidden ?? true) appearanceHidden=\(appearanceButton?.isHidden ?? true) pdfThumbHidden=\(pdfThumbButton?.isHidden ?? true) leftHidden=\(leftPane?.isHidden ?? true)"
     }
@@ -1591,17 +1596,61 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         }
         switch mode {
         case .edit:
+            setPreviewOutlineSidebar(true)
             leftPane?.isHidden = false
             previewPane?.isHidden = true
         case .split:
+            setPreviewOutlineSidebar(true)
             leftPane?.isHidden = false
             previewPane?.isHidden = false
             splitView.setPosition(max(420, splitView.bounds.width * 0.45), ofDividerAt: 0)
         case .preview:
-            leftPane?.isHidden = true
+            leftPane?.isHidden = false
             previewPane?.isHidden = false
+            setPreviewOutlineSidebar(false)
+            window?.contentView?.layoutSubtreeIfNeeded()
+            splitView.adjustSubviews()
+            splitView.setPosition(236, ofDividerAt: 0)
+            DispatchQueue.main.async { [weak self] in
+                self?.splitView.setPosition(236, ofDividerAt: 0)
+            }
         }
         if persist { UserDefaults.standard.set(mode.rawValue, forKey: "muyan.editorMode") }
+    }
+
+    private func setHorizontalCompression(_ view: NSView?, _ priority: NSLayoutConstraint.Priority) {
+        guard let view else { return }
+        view.setContentCompressionResistancePriority(priority, for: .horizontal)
+        for sub in view.subviews { setHorizontalCompression(sub, priority) }
+    }
+
+    /// Preview mode keeps a narrow outline sidebar (no Markdown source pane).
+    private func setPreviewOutlineSidebar(_ normalEditorLayout: Bool) {
+        scrollView.isHidden = !normalEditorLayout
+        frontBar?.isHidden = !normalEditorLayout
+        statusLabel.isHidden = !normalEditorLayout
+        let priority: NSLayoutConstraint.Priority = normalEditorLayout ? .defaultHigh : NSLayoutConstraint.Priority(1)
+        setHorizontalCompression(scrollView, priority)
+        setHorizontalCompression(frontBar, priority)
+        setHorizontalCompression(statusLabel, priority)
+        setHorizontalCompression(diagButton, priority)
+        savedPillMinWidth?.constant = normalEditorLayout ? 82 : 0
+        if normalEditorLayout {
+            let library = sidebarSegment?.selectedSegment == 1
+            outlineScroll?.isHidden = library
+            deckScroll?.isHidden = !library
+            updateStatusBar()
+        } else {
+            sideView?.isHidden = false
+            sidebarSegment?.isHidden = false
+            sidebarSegment?.selectedSegment = 0
+            outlineScroll?.isHidden = false
+            deckScroll?.isHidden = true
+            outlineTopCompact?.isActive = false
+            outlineTopRegular?.isActive = true
+            outlineWidth?.constant = 236
+            diagButton?.isHidden = true
+        }
     }
 
     private func updatePreviewInfo(page: Int) {
@@ -1764,6 +1813,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         hud?.setNotesEnabled(true)
         if leftPane?.isHidden == true { leftPane?.isHidden = false }
         textView.string = doc.text
+        if !presentationMode { setEditorMode(editorMode, persist: false) }
         updateHeader()
         updateFrontBar()
         // Setting .string parks the caret at EOF — start at the top so the
@@ -3012,6 +3062,11 @@ extension EditorWindowController: NSTableViewDataSource, NSTableViewDelegate {
               let table = outlineTable,
               outlineItems.indices.contains(table.selectedRow) else { return }
         let item = outlineItems[table.selectedRow]
+        if editorMode == .preview && !isPDFMode {
+            let slide = MarkdownPipeline.slideIndex(forUTF16Offset: item.offset, in: textView.string)
+            jumpToSlide(slide)
+            return
+        }
         textView.setSelectedRange(NSRange(location: item.offset, length: 0))
         textView.scrollRangeToVisible(NSRange(location: item.offset, length: 1))
         window?.makeFirstResponder(textView)

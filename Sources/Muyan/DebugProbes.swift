@@ -2995,5 +2995,44 @@ extension AppDelegate {
             }
         }
 
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_MDPREVIEW"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let md = "/tmp/muyan_mdpreview.md"
+            try? "# 第一页\n\n内容\n\n---\n\n## 第二页\n\n内容\n\n---\n\n## 第三页\n\n内容".write(toFile: md, atomically: true, encoding: .utf8)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath(md) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.6) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    print("MDP_EDIT: \(ed.debugMDPreviewState())")
+                    ed.setEditorMode(.preview, persist: false)
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                        MainActor.assumeIsolated {
+                            print("MDP_PREVIEW: \(ed.debugMDPreviewState())")
+                            ed.setEditorMode(.split, persist: false)
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                                MainActor.assumeIsolated {
+                                    print("MDP_SPLIT: \(ed.debugMDPreviewState())")
+                                    exit(0)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+
+        if ProcessInfo.processInfo.environment["SD_OPEN_PREVIEW"] == "1" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                MainActor.assumeIsolated {
+                    AppModel.shared.openPath("/Users/zliz/Documents/幕演/新幻灯片.md")
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.8) {
+                MainActor.assumeIsolated { AppModel.shared.editorWindow?.setEditorMode(.preview, persist: false) }
+            }
+        }
+
     }
 }
