@@ -25,7 +25,7 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
     /// Fired when fragments inside a slide change (click / arrow reveal).
     var onFragmentChanged: ((_ slide: Int, _ fragment: Int) -> Void)?
     var onLaserMoved: ((_ x: Double, _ y: Double, _ on: Bool) -> Void)?
-    var onInkSegment: ((_ x0: Double, _ y0: Double, _ x1: Double, _ y1: Double) -> Void)?
+    var onInkSegment: ((_ x0: Double, _ y0: Double, _ x1: Double, _ y1: Double, _ color: String, _ width: Double) -> Void)?
     var onInkClear: (() -> Void)?
     var onInkRedraw: ((_ strokesJSON: String) -> Void)?
 
@@ -127,9 +127,16 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
         evaluateJavaScript("window.Muyan && Muyan.laserAt(\(x), \(y), \(on ? "true" : "false"))", completionHandler: nil)
     }
 
-    func drawInk(x0: Double, y0: Double, x1: Double, y1: Double) {
+    func drawInk(x0: Double, y0: Double, x1: Double, y1: Double, color: String = "#ff3b30", width: Double = 4) {
         guard pageReady else { return }
-        evaluateJavaScript("window.Muyan && Muyan.drawInk(\(x0), \(y0), \(x1), \(y1), '#ff3b30', 4)", completionHandler: nil)
+        let safeColor = color.replacingOccurrences(of: "'", with: "")
+        evaluateJavaScript("window.Muyan && Muyan.drawInk(\(x0), \(y0), \(x1), \(y1), '\(safeColor)', \(width))", completionHandler: nil)
+    }
+
+    func setInkStyle(color: String, width: Double) {
+        guard pageReady else { return }
+        let safeColor = color.replacingOccurrences(of: "'", with: "")
+        evaluateJavaScript("window.Muyan && Muyan.setInkStyle('\(safeColor)', \(width))", completionHandler: nil)
     }
 
     func setInkStrokes(_ json: String) {
@@ -202,7 +209,9 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
             let y0 = (body["y0"] as? NSNumber)?.doubleValue ?? 0
             let x1 = (body["x1"] as? NSNumber)?.doubleValue ?? 0
             let y1 = (body["y1"] as? NSNumber)?.doubleValue ?? 0
-            onInkSegment?(x0, y0, x1, y1)
+            let color = (body["color"] as? String) ?? "#ff3b30"
+            let width = (body["width"] as? NSNumber)?.doubleValue ?? 4
+            onInkSegment?(x0, y0, x1, y1, color, width)
         case "inkClear":
             onInkClear?()
         case "inkRedraw":

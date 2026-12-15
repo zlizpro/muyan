@@ -165,6 +165,7 @@
 | 演示 | P2：激光笔 L + 画笔批注 P（观众窗镜像）+ 清除 | ✅ | P2_LASER_AUD display=block；P2_INK_AUD_ALPHA 255→clear 0 |
 | 编辑器 | P2：右键选中文字设为逐条出现（10 种效果） | ✅ | P2_CTX_FRAG true |
 | 演示 | 批注撤销 Z（预览+观众窗重绘同步） | ✅ | INK_SETUP strokes=2 → 预览 1；观众窗像素 diag,horiz=255,0 |
+| 演示 | 画笔颜色 7 色 + 粗细 3 档（按笔画记忆） | ✅ | INKSTYLE_PREVIEW {c:#0a84ff,w:8}；观众窗像素 10,132,255,255 |
 | UI | 白天模式硬编码黑块 | ✅ 已修 | 顶栏/面包屑/胶囊/舞台自适应 |
 | UI | HUD 面板 cgColor 快照（深色发白） | ✅ 已修 | viewDidChangeEffectiveAppearance 重算 |
 | UI | P2 渲染缩略图/语法分色细化 | ⬜ 待定 | 需离屏渲染与视觉确认，按反馈决定 |

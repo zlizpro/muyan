@@ -109,6 +109,8 @@ enum RevealJSBridge {
           inkBound: false,
           inkDown: false,
           inkLast: null,
+          inkColor: '#ff3b30',
+          inkWidth: 4,
           inkStrokes: [],
           inkCurrent: null,
 
@@ -152,23 +154,25 @@ enum RevealJSBridge {
                   this.inkDown = true;
                   this.inkLast = pt(ev);
                   this.inkCurrent = [];
+                  this.inkCurrent = { color: this.inkColor, width: this.inkWidth, segs: [] };
                   this.inkStrokes.push(this.inkCurrent);
                 });
                 c.addEventListener('mousemove', (ev) => {
-                  if (!this.inkMode || !this.inkDown || !this.inkLast) return;
+                  if (!this.inkMode || !this.inkDown || !this.inkLast || !this.inkCurrent) return;
                   const p = pt(ev);
                   const seg = [this.inkLast[0], this.inkLast[1], p[0], p[1]];
-                  if (this.inkCurrent) this.inkCurrent.push(seg);
-                  this.drawInk(seg[0], seg[1], seg[2], seg[3], '#ff3b30', 4);
+                  this.inkCurrent.segs.push(seg);
+                  this.drawInk(seg[0], seg[1], seg[2], seg[3], this.inkCurrent.color, this.inkCurrent.width);
                   if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.ink) {
                     window.webkit.messageHandlers.ink.postMessage({
-                      x0: seg[0], y0: seg[1], x1: seg[2], y1: seg[3]
+                      x0: seg[0], y0: seg[1], x1: seg[2], y1: seg[3],
+                      color: this.inkCurrent.color, width: this.inkCurrent.width
                     });
                   }
                   this.inkLast = p;
                 });
                 const up = () => {
-                  if (this.inkCurrent && this.inkCurrent.length === 0) {
+                  if (this.inkCurrent && this.inkCurrent.segs.length === 0) {
                     this.inkStrokes.pop();
                   }
                   this.inkDown = false;
@@ -198,10 +202,17 @@ enum RevealJSBridge {
             if (!ctx || !c) return;
             ctx.clearRect(0, 0, c.width, c.height);
             for (const stroke of this.inkStrokes) {
-              for (const seg of stroke) {
-                this.drawInk(seg[0], seg[1], seg[2], seg[3], '#ff3b30', 4);
+              const segs = stroke.segs || stroke;
+              const color = stroke.color || '#ff3b30';
+              const width = stroke.width || 4;
+              for (const seg of segs) {
+                this.drawInk(seg[0], seg[1], seg[2], seg[3], color, width);
               }
             }
+          },
+          setInkStyle(color, width) {
+            if (color) this.inkColor = color;
+            if (width) this.inkWidth = width;
           },
           undoInk(broadcast) {
             if (!this.inkStrokes.length) return;

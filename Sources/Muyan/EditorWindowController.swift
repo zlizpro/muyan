@@ -430,8 +430,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         preview.onLaserMoved = { x, y, on in
             AppModel.shared.presenterLaserMoved(x: x, y: y, on: on)
         }
-        preview.onInkSegment = { x0, y0, x1, y1 in
-            AppModel.shared.presenterInkSegment(x0: x0, y0: y0, x1: x1, y1: y1)
+        preview.onInkSegment = { x0, y0, x1, y1, color, width in
+            AppModel.shared.presenterInkSegment(x0: x0, y0: y0, x1: x1, y1: y1, color: color, width: width)
         }
         preview.onInkClear = {
             AppModel.shared.presenterClearInk()
@@ -1046,6 +1046,16 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
 
     func undoInk() {
         preview.undoInk(broadcast: true)
+    }
+
+    func setInkStyle(color: String?, width: Double?) {
+        if let color, let width {
+            preview.setInkStyle(color: color, width: width)
+        } else if let color {
+            preview.setInkStyle(color: color, width: AppModel.shared.inkWidth)
+        } else if let width {
+            preview.setInkStyle(color: AppModel.shared.inkColor, width: width)
+        }
     }
 
     func openSlideSearch() {

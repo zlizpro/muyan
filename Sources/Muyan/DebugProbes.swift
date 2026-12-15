@@ -1699,7 +1699,7 @@ extension AppDelegate {
                                                 AppModel.shared.toggleInk()
                                                 ed.debugEval("String(Muyan.inkMode)") { m in
                                                     print("P2_INK: previewOn=\(m ?? "nil")")
-                                                    AppModel.shared.presenterInkSegment(x0: 0.1, y0: 0.1, x1: 0.5, y1: 0.5)
+                                                    AppModel.shared.presenterInkSegment(x0: 0.1, y0: 0.1, x1: 0.5, y1: 0.5, color: "#ff3b30", width: 4)
                                                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
                                                         MainActor.assumeIsolated {
                                                             AppModel.shared.audienceWindow?.debugEval("(function(){var c=document.getElementById('muyan-ink');var d=c.getContext('2d').getImageData(Math.floor(c.width*0.3),Math.floor(c.height*0.3),1,1).data;return String(d[3]);})()") { a in
@@ -1752,6 +1752,34 @@ extension AppDelegate {
                                         fflush(stdout)
                                         exit(0)
                                     }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_INKSTYLE"] == "1" {
+            let tmp = "/tmp/muyan_inkstyle.md"
+            try? "# Ink\n\nbody\n".write(toFile: tmp, atomically: true, encoding: .utf8)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath(tmp) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { MainActor.assumeIsolated { AppModel.shared.startPresentation() } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    AppModel.shared.setInkColor("#0a84ff")
+                    AppModel.shared.setInkWidth(8)
+                    ed.debugEval("(function(){return JSON.stringify({c:Muyan.inkColor,w:Muyan.inkWidth});})()") { r in
+                        print("INKSTYLE_PREVIEW: \(r ?? "nil")")
+                        AppModel.shared.presenterInkSegment(x0: 0.1, y0: 0.1, x1: 0.5, y1: 0.5, color: "#0a84ff", width: 8)
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                            MainActor.assumeIsolated {
+                                AppModel.shared.audienceWindow?.debugEval("(function(){var c=document.getElementById('muyan-ink');var d=c.getContext('2d').getImageData(Math.floor(c.width*0.3),Math.floor(c.height*0.3),1,1).data;return d[0]+','+d[1]+','+d[2]+','+d[3];})()") { px in
+                                    print("INKSTYLE_AUD_PIXEL: \(px)")
+                                    fflush(stdout)
+                                    exit(0)
                                 }
                             }
                         }

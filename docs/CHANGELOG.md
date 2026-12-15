@@ -4,6 +4,14 @@
 
 ## 2026-12-15
 
+### 演示打磨：画笔颜色与粗细
+- 模板按笔画存 {color,width,segs}；Muyan.setInkStyle 切换后续笔画样式；ink 消息带 color/width；inkRedraw 保留每笔样式重绘
+- PreviewWebView.onInkSegment 带 color/width → AppModel → 观众窗 drawInk 同色同粗绘制；setInkStrokes 支持按笔画颜色重绘
+- 显示菜单新增「画笔颜色 ▸」（红黄绿蓝紫白黑）与「画笔粗细 ▸」（细/中/粗）；偏好存 UserDefaults `muyan.inkColor`/`muyan.inkWidth`，开讲时恢复
+- 验证（SD_SMOKE_INKSTYLE）：预览 {c:#0a84ff,w:8}；观众窗画布像素 10,132,255,255
+
+## 2026-12-15
+
 ### 演示打磨：批注撤销
 - 模板 Muyan 维护 inkStrokes 笔画历史；新增 redrawInk / undoInk / setInkStrokes；clearInk 清空历史
 - PreviewWebView 新增 inkRedraw 消息（strokes JSON）→ Editor.onInkRedraw → AppModel.presenterInkRedraw → 观众窗 setInkStrokes 重绘

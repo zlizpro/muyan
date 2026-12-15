@@ -197,6 +197,8 @@ final class AppModel {
     private(set) var isBlackedOut = false
     private(set) var isLaserOn = false
     private(set) var isInkOn = false
+    private(set) var inkColor = "#ff3b30"
+    private(set) var inkWidth: Double = 4
     /// Called whenever presentation mode starts or ends (toolbar state).
     var onPresentationChange: ((Bool) -> Void)?
     private var escMonitor: Any?
@@ -224,9 +226,13 @@ final class AppModel {
         isBlackedOut = false
         isLaserOn = false
         isInkOn = false
+        if let savedColor = UserDefaults.standard.string(forKey: "muyan.inkColor") { inkColor = savedColor }
+        let savedWidth = UserDefaults.standard.double(forKey: "muyan.inkWidth")
+        if savedWidth > 0 { inkWidth = savedWidth }
         editorWindow?.setLaser(false)
         editorWindow?.setInk(false)
         editorWindow?.clearInkAll()
+        editorWindow?.setInkStyle(color: inkColor, width: inkWidth)
         onPresentationChange?(true)
         NotificationCenter.default.addObserver(self, selector: #selector(screenParametersChanged),
                                                name: NSApplication.didChangeScreenParametersNotification, object: nil)
@@ -745,8 +751,8 @@ final class AppModel {
         audienceWindow?.laserAt(x, y, on)
     }
 
-    func presenterInkSegment(x0: Double, y0: Double, x1: Double, y1: Double) {
-        audienceWindow?.drawInk(x0: x0, y0: y0, x1: x1, y1: y1)
+    func presenterInkSegment(x0: Double, y0: Double, x1: Double, y1: Double, color: String, width: Double) {
+        audienceWindow?.drawInk(x0: x0, y0: y0, x1: x1, y1: y1, color: color, width: width)
     }
 
     func presenterClearInk() {
@@ -759,6 +765,18 @@ final class AppModel {
 
     func undoInk() {
         editorWindow?.undoInk()
+    }
+
+    func setInkColor(_ hex: String) {
+        inkColor = hex
+        UserDefaults.standard.set(hex, forKey: "muyan.inkColor")
+        editorWindow?.setInkStyle(color: hex, width: nil)
+    }
+
+    func setInkWidth(_ width: Double) {
+        inkWidth = width
+        UserDefaults.standard.set(width, forKey: "muyan.inkWidth")
+        editorWindow?.setInkStyle(color: nil, width: width)
     }
 
     /// Fragment-only step inside the current slide: mirror to the audience.

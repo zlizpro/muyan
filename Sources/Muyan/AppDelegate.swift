@@ -151,6 +151,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         laserItem.target = self
         let inkItem = viewMenu.addItem(withTitle: L10n.t("画笔批注（演讲中按 P）", "Ink Annotation (P while presenting)"), action: #selector(toggleInkAction), keyEquivalent: "")
         inkItem.target = self
+        let inkColorRoot = viewMenu.addItem(withTitle: L10n.t("画笔颜色", "Ink Color"), action: nil, keyEquivalent: "")
+        let inkColorMenu = NSMenu(title: L10n.t("画笔颜色", "Ink Color"))
+        let inkColors: [(String, String)] = [
+            (L10n.t("红色", "Red"), "#ff3b30"),
+            (L10n.t("黄色", "Yellow"), "#ffd60a"),
+            (L10n.t("绿色", "Green"), "#32d74b"),
+            (L10n.t("蓝色", "Blue"), "#0a84ff"),
+            (L10n.t("紫色", "Purple"), "#bf5af2"),
+            (L10n.t("白色", "White"), "#ffffff"),
+            (L10n.t("黑色", "Black"), "#000000"),
+        ]
+        for (name, hex) in inkColors {
+            let it = inkColorMenu.addItem(withTitle: name, action: #selector(setInkColorAction(_:)), keyEquivalent: "")
+            it.target = self
+            it.representedObject = hex
+        }
+        inkColorRoot.submenu = inkColorMenu
+        let inkWidthRoot = viewMenu.addItem(withTitle: L10n.t("画笔粗细", "Ink Width"), action: nil, keyEquivalent: "")
+        let inkWidthMenu = NSMenu(title: L10n.t("画笔粗细", "Ink Width"))
+        for (name, w) in [(L10n.t("细", "Thin"), 2.0), (L10n.t("中", "Medium"), 4.0), (L10n.t("粗", "Thick"), 8.0)] {
+            let it = inkWidthMenu.addItem(withTitle: name, action: #selector(setInkWidthAction(_:)), keyEquivalent: "")
+            it.target = self
+            it.representedObject = NSNumber(value: w)
+        }
+        inkWidthRoot.submenu = inkWidthMenu
         let undoInkItem = viewMenu.addItem(withTitle: L10n.t("撤销上一笔批注（演讲中按 Z）", "Undo Last Stroke (Z while presenting)"), action: #selector(undoInkAction), keyEquivalent: "")
         undoInkItem.target = self
         let clearInkItem = viewMenu.addItem(withTitle: L10n.t("清除批注", "Clear Annotations"), action: #selector(clearInkAction), keyEquivalent: "")
@@ -445,6 +470,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func clearInkAction() { AppModel.shared.clearInk() }
 
     @objc func undoInkAction() { AppModel.shared.undoInk() }
+
+    @objc func setInkColorAction(_ sender: NSMenuItem) {
+        if let hex = sender.representedObject as? String { AppModel.shared.setInkColor(hex) }
+    }
+
+    @objc func setInkWidthAction(_ sender: NSMenuItem) {
+        if let w = (sender.representedObject as? NSNumber)?.doubleValue { AppModel.shared.setInkWidth(w) }
+    }
 
     @objc func searchSlidesAction() { AppModel.shared.editorWindow?.openSlideSearch() }
 
