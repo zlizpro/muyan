@@ -24,6 +24,7 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
     var onInkBrush: ((String) -> Void)?
     var onUndoInk: (() -> Void)?
     var onRedoInk: (() -> Void)?
+    var onToggleWhiteCanvas: (() -> Void)?
     var onClearPageInk: (() -> Void)?
     var pageJumpProvider: (() -> [(title: String, index: Int)])?
     var onJumpToPage: ((Int) -> Void)?
@@ -56,6 +57,7 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
     private var inkBrushPopup: NSPopUpButton?
     private var inkUndoButton: NSButton?
     private var inkRedoButton: NSButton?
+    private var whiteCanvasButton: NSButton?
     private var inkClearPageButton: NSButton?
     private var pageJumpButton: NSButton?
     private weak var nextBoxView: NSView?
@@ -171,13 +173,20 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         inkRedo.font = .systemFont(ofSize: 11)
         inkRedo.toolTip = L10n.t("重做上一笔（⇧Z）", "Redo stroke (⇧Z)")
         inkRedoButton = inkRedo
+        let whiteCanvas = NSButton(title: L10n.t("白画布", "White Canvas"), target: self, action: #selector(whiteCanvasPressed))
+        whiteCanvas.bezelStyle = .rounded
+        whiteCanvas.controlSize = .small
+        whiteCanvas.font = .systemFont(ofSize: 11)
+        whiteCanvas.setButtonType(.pushOnPushOff)
+        whiteCanvas.toolTip = L10n.t("白画布（⌃⇧K）：当前页的空白画布", "White canvas (⌃⇧K) for this slide")
+        whiteCanvasButton = whiteCanvas
         let inkClear = NSButton(title: L10n.t("清除本页", "Clear Page"), target: self, action: #selector(inkClearPagePressed))
         inkClear.bezelStyle = .rounded
         inkClear.controlSize = .small
         inkClear.font = .systemFont(ofSize: 11)
         inkClear.toolTip = L10n.t("清除当前页全部批注", "Clear annotations on this slide")
         inkClearPageButton = inkClear
-        let bar = NSStackView(views: [brushLabel, brushPopup, brushSpacer, inkUndo, inkRedo, inkClear])
+        let bar = NSStackView(views: [brushLabel, brushPopup, brushSpacer, inkUndo, inkRedo, whiteCanvas, inkClear])
         bar.orientation = .horizontal
         bar.spacing = 6
         bar.isHidden = true
@@ -350,6 +359,8 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         inkUndoButton?.toolTip = L10n.t("撤销上一笔（Z）", "Undo last stroke (Z)")
         inkRedoButton?.title = L10n.t("重做", "Redo")
         inkRedoButton?.toolTip = L10n.t("重做上一笔（⇧Z）", "Redo stroke (⇧Z)")
+        whiteCanvasButton?.title = L10n.t("白画布", "White Canvas")
+        whiteCanvasButton?.toolTip = L10n.t("白画布（⌃⇧K）：当前页的空白画布", "White canvas (⌃⇧K) for this slide")
         inkClearPageButton?.title = L10n.t("清除本页", "Clear Page")
         inkClearPageButton?.toolTip = L10n.t("清除当前页全部批注", "Clear annotations on this slide")
         inkButton?.image = NSImage(systemSymbolName: "pencil.tip", accessibilityDescription: nil)
@@ -374,6 +385,12 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
     @objc private func inkUndoPressed() { onUndoInk?() }
 
     @objc private func inkRedoPressed() { onRedoInk?() }
+
+    @objc private func whiteCanvasPressed() { onToggleWhiteCanvas?() }
+
+    func setWhiteCanvasActive(_ on: Bool) {
+        whiteCanvasButton?.state = on ? .on : .off
+    }
 
     @objc private func inkClearPagePressed() { onClearPageInk?() }
 
@@ -438,7 +455,7 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         [overviewButton, inkButton, laserButton, blackoutButton, whiteoutButton].compactMap { b in
             guard let b else { return nil }
             return "\(b.title):\(Int(b.frame.width))x\(Int(b.frame.height)):state\(b.state.rawValue)"
-        }.joined(separator: " | ") + " | inkBarHidden=\(inkBar?.isHidden ?? true) brush=\(inkBrushPopup?.selectedItem?.representedObject ?? "")"
+        }.joined(separator: " | ") + " | inkBarHidden=\(inkBar?.isHidden ?? true) brush=\(inkBrushPopup?.selectedItem?.representedObject ?? "") whiteCanvas=\(whiteCanvasButton?.state.rawValue ?? -1)"
     }
 
     func setMoveAvailable(_ available: Bool) {

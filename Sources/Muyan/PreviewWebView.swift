@@ -10,6 +10,7 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
     private var clickAdvance = false
     private var blackout = false
     private var whiteout = false
+    private var whiteCanvas = false
     private var laser = false
     private var ink = false
     private var remoteNav = false
@@ -31,7 +32,7 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
     var onLaserMoved: ((_ x: Double, _ y: Double, _ on: Bool) -> Void)?
     var onInkSegment: ((_ x0: Double, _ y0: Double, _ x1: Double, _ y1: Double, _ color: String, _ width: Double, _ brush: String) -> Void)?
     var onInkClear: (() -> Void)?
-    var onInkRedraw: ((_ slide: Int, _ strokesJSON: String) -> Void)?
+    var onInkRedraw: ((_ slide: Int, _ strokesJSON: String, _ white: Bool) -> Void)?
     var onNav: ((_ action: String) -> Void)?
     var onInkChanged: (() -> Void)?
 
@@ -117,6 +118,18 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
     func setWhiteout(_ on: Bool) {
         whiteout = on
         applyWhiteout()
+    }
+
+    /// Per-slide white canvas (⌃⇧K): blank white page with its own ink layer.
+    func setWhiteCanvas(_ on: Bool, broadcast: Bool = false) {
+        whiteCanvas = on
+        guard pageReady else { return }
+        evaluateJavaScript("window.Muyan && Muyan.setWhiteCanvas(\(on ? "true" : "false"), \(broadcast ? "true" : "false"))", completionHandler: nil)
+    }
+
+    private func applyWhiteCanvas() {
+        guard pageReady else { return }
+        evaluateJavaScript("window.Muyan && Muyan.setWhiteCanvas(\(whiteCanvas ? "true" : "false"), false)", completionHandler: nil)
     }
 
     private func applyWhiteout() {
@@ -207,9 +220,9 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
         evaluateJavaScript("window.Muyan && Muyan.clearPageInk(\(broadcast ? "true" : "false"))", completionHandler: nil)
     }
 
-    func setInkStrokes(_ json: String, slide: Int) {
+    func setInkStrokes(_ json: String, slide: Int, white: Bool = false) {
         guard pageReady else { return }
-        evaluateJavaScript("window.Muyan && Muyan.setInkStrokesForSlide(\(slide), \(json))", completionHandler: nil)
+        evaluateJavaScript("window.Muyan && Muyan.setInkStrokesForSlide(\(slide), \(json), \(white ? "true" : "false"))", completionHandler: nil)
     }
 
     func undoInk(broadcast: Bool = true) {
@@ -299,7 +312,8 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
                let data = try? JSONSerialization.data(withJSONObject: strokes),
                let json = String(data: data, encoding: .utf8) {
                 let slide = (body["slide"] as? NSNumber)?.intValue ?? 0
-                onInkRedraw?(slide, json)
+                let white = (body["white"] as? Bool) ?? false
+                onInkRedraw?(slide, json, white)
             }
         case "sourceclick":
             let line = (body["line"] as? NSNumber)?.intValue ?? 0
@@ -317,6 +331,7 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
         applyClickAdvance()
         applyBlackout()
         applyWhiteout()
+        applyWhiteCanvas()
         applyRemoteNav()
         if laser { evaluateJavaScript("window.Muyan && Muyan.setLaser(true)", completionHandler: nil) }
         if ink { evaluateJavaScript("window.Muyan && Muyan.setInk(true)", completionHandler: nil) }

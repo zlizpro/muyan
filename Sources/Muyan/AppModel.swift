@@ -239,6 +239,7 @@ final class AppModel {
     private(set) var isPresenting = false
     private(set) var isBlackedOut = false
     private(set) var isWhitedOut = false
+    private(set) var isWhiteCanvasOn = false
     private(set) var isLaserOn = false
     private(set) var isInkOn = false
     private(set) var inkColor = "#ff3b30"
@@ -268,6 +269,7 @@ final class AppModel {
         previousPresentedIndex = nil
         isBlackedOut = false
         isWhitedOut = false
+        isWhiteCanvasOn = false
         isLaserOn = false
         isInkOn = false
         if let savedColor = UserDefaults.standard.string(forKey: "muyan.inkColor") { inkColor = savedColor }
@@ -377,6 +379,7 @@ final class AppModel {
         screenObserverInstalled = false
         isBlackedOut = false
         isWhitedOut = false
+        isWhiteCanvasOn = false
         isLaserOn = false
         isInkOn = false
         editorWindow?.setBlackout(false)
@@ -386,6 +389,7 @@ final class AppModel {
         editorWindow?.resetInkSilently()
         audienceWindow?.setBlackout(false)
         audienceWindow?.setWhiteout(false)
+        audienceWindow?.setWhiteCanvas(false)
         audienceWindow?.setLaser(false)
         audienceWindow?.clearInk()
         audienceWindow?.leavePresentationStyle()
@@ -416,6 +420,9 @@ final class AppModel {
                !event.modifierFlags.contains(.command),
                self.editorWindow?.isEditorFocused() != true,
                self.isPresenting {
+                if event.modifierFlags.contains([.control, .shift]), chars == "k" {
+                    self.toggleWhiteCanvas(); return nil
+                }
                 if chars == "b" { self.toggleBlackout(); return nil }
                 if chars == "w" { self.toggleWhiteout(); return nil }
                 if chars == "l" { self.toggleLaser(); return nil }
@@ -755,6 +762,14 @@ final class AppModel {
         audienceWindow?.setWhiteout(isWhitedOut)
     }
 
+    /// Per-slide white canvas (⌃⇧K): blank white page with its own ink strokes.
+    func toggleWhiteCanvas() {
+        guard isPresenting, !isBlackedOut, !isWhitedOut else { return }
+        isWhiteCanvasOn.toggle()
+        editorWindow?.setWhiteCanvas(isWhiteCanvasOn)
+        audienceWindow?.setWhiteCanvas(isWhiteCanvasOn)
+    }
+
     func toggleLaser() {
         guard isPresenting, !isBlackedOut, !isWhitedOut else { return }
         isLaserOn.toggle()
@@ -789,8 +804,8 @@ final class AppModel {
         audienceWindow?.clearInk()
     }
 
-    func presenterInkRedraw(slide: Int, json: String) {
-        audienceWindow?.setInkStrokes(json, slide: slide)
+    func presenterInkRedraw(slide: Int, json: String, white: Bool = false) {
+        audienceWindow?.setInkStrokes(json, slide: slide, white: white)
     }
 
     func undoInk() {

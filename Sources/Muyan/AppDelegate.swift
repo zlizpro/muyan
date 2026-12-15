@@ -147,6 +147,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         blackoutItem.target = self
         let whiteoutItem = viewMenu.addItem(withTitle: L10n.t("白屏 / 恢复（演讲中按 W）", "White Screen / Resume (W while presenting)"), action: #selector(toggleWhiteoutAction), keyEquivalent: "")
         whiteoutItem.target = self
+        let whiteCanvasItem = viewMenu.addItem(withTitle: L10n.t("白画布（演讲中按 ⌃⇧K）", "White Canvas (⌃⇧K while presenting)"), action: #selector(toggleWhiteCanvasAction), keyEquivalent: "")
+        whiteCanvasItem.target = self
         let overviewItem = viewMenu.addItem(withTitle: L10n.t("总览模式（O）", "Overview Mode (O)"), action: #selector(toggleOverviewAction), keyEquivalent: "")
         overviewItem.target = self
         let laserItem = viewMenu.addItem(withTitle: L10n.t("激光笔（演讲中按 L）", "Laser Pointer (L while presenting)"), action: #selector(toggleLaserAction), keyEquivalent: "")
@@ -476,6 +478,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func toggleBlackoutAction() { AppModel.shared.toggleBlackout() }
 
     @objc func toggleWhiteoutAction() { AppModel.shared.toggleWhiteout() }
+
+    @objc func toggleWhiteCanvasAction() { AppModel.shared.toggleWhiteCanvas() }
 
     @objc func toggleOverviewAction() { AppModel.shared.editorWindow?.toggleOverviewPresentation() }
 

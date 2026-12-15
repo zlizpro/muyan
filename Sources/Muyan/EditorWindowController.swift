@@ -440,8 +440,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         preview.onInkClear = {
             AppModel.shared.presenterClearInk()
         }
-        preview.onInkRedraw = { slide, json in
-            AppModel.shared.presenterInkRedraw(slide: slide, json: json)
+        preview.onInkRedraw = { slide, json, white in
+            AppModel.shared.presenterInkRedraw(slide: slide, json: json, white: white)
         }
         preview.onInkChanged = {
             AppModel.shared.persistAnnotations()
@@ -1144,6 +1144,11 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     func setWhiteout(_ on: Bool) {
         preview.setNavLock(on)
         hud?.setWhiteoutActive(on)
+    }
+
+    func setWhiteCanvas(_ on: Bool) {
+        preview.setWhiteCanvas(on)
+        hud?.setWhiteCanvasActive(on)
     }
 
     /// Wrap the current selection in a fragment span with the chosen effect.
@@ -1983,6 +1988,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             panel.onEnd = { AppModel.shared.endPresentation() }
             panel.onBlackout = { AppModel.shared.toggleBlackout() }
             panel.onWhiteout = { AppModel.shared.toggleWhiteout() }
+            panel.onToggleWhiteCanvas = { AppModel.shared.toggleWhiteCanvas() }
             panel.onToggleOverview = { [weak self] in self?.toggleOverviewPresentation() }
             panel.onToggleInk = { AppModel.shared.toggleInk() }
             panel.onInkBrush = { AppModel.shared.setInkBrush($0) }

@@ -4,6 +4,14 @@
 
 ## 2026-12-15
 
+### P2-4 白画布（每页独立白色画布）
+- 模板：`#muyan-whiteboard` 白色全屏层 + `html.muyan-whitecanvas`；每页双画笔层（`sN` / `sNw`）；`setWhiteCanvas`
+- AppModel `isWhiteCanvasOn` / `toggleWhiteCanvas`；HUD 画笔栏「白画布」按钮、显示菜单、⌃⇧K；观众窗同步 + inkRedraw 带 white 标记
+- 侧车白画布键 `sNw`；导出带批注 PDF 忽略白画布笔迹
+- 验证（SD_SMOKE_WC）：editor/audience `muyan-whitecanvas`、key=s0w；画一笔侧车含 s0w；关/开切换 0↔1；undo0→redo1；快照白色 (255,255,255)
+
+## 2026-12-15
+
 ### PDF P2：全文搜索 + 白屏 W + 画笔重做 ⇧Z
 - PDF 全文搜索：`PDFDeck` 提取 `page.string` 并跨页匹配（大小写不敏感/上下文片段/上限 100）；缩略图面板顶部搜索框 + 结果列表 + 下一个循环 + 回车/点击跳页；入口：显示菜单「PDF 全文搜索…」与 HUD 页码 ▾ →「搜索 PDF…」
 - 白屏 W：Reveal `muyan-whiteout` 白色遮罩 + JS setWhiteout + 导航冻结；HUD 第 5 个工具「白屏」/ 显示菜单 / W 键；只白观众窗、与黑屏互斥

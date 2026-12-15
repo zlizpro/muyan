@@ -58,12 +58,13 @@ final class AudienceWindowController: NSWindowController, NSWindowDelegate {
 
     func setBlackout(_ on: Bool) { web.setBlackout(on) }
     func setWhiteout(_ on: Bool) { web.setWhiteout(on) }
+    func setWhiteCanvas(_ on: Bool) { web.setWhiteCanvas(on) }
     func setLaser(_ on: Bool) { web.setLaser(on) }
     func setInk(_ on: Bool) { web.setInk(on) }
     func clearInk() { web.clearInk(broadcast: false) }
     func laserAt(_ x: Double, _ y: Double, _ on: Bool) { web.laserAt(x, y, on) }
     func drawInk(x0: Double, y0: Double, x1: Double, y1: Double, color: String, width: Double, brush: String) { web.drawInk(x0: x0, y0: y0, x1: x1, y1: y1, color: color, width: width, brush: brush) }
-    func setInkStrokes(_ json: String, slide: Int) { web.setInkStrokes(json, slide: slide) }
+    func setInkStrokes(_ json: String, slide: Int, white: Bool = false) { web.setInkStrokes(json, slide: slide, white: white) }
     func applyInkMap(_ json: String) { web.setInkMap(json) }
 
     func debugEval(_ js: String, completion: @escaping (String) -> Void) {

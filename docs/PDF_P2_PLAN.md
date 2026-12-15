@@ -10,7 +10,7 @@
 | P2-1 | PDF 全文搜索（PDFKit `page.string` 提取 + 跨页匹配，缩略图面板搜索框 + 结果列表 + 「下一个」循环 + 点击结果跳页） | LAY-06 搜索 | ✅ |
 | P2-2 | 白屏 W（观众窗白色幕布，只白观众窗、冻结翻页；HUD「白屏」按钮 / 显示菜单 / W 键；与黑屏互斥） | CURTAIN 白幕 | ✅ |
 | P2-3 | 画笔重做 ⇧Z（按页 redo 栈；HUD 画笔栏「重做」按钮 / 显示菜单 / ⇧Z；撤销/重做同步观众窗与旁车） | DRAW-05 Redo | ✅ |
-| P2-4 | 独立白画布（独立空白白板，不依赖幻灯片） | Whiteboard | ⏳ 待排期 |
+| P2-4 | 白画布（每页独立白色画布，独立笔迹层，可切换回当前页） | DRAW-04 White Canvas | ✅ 已完成 |
 | P2-5 | 跨页淡入 / 指针外观 / 远程遥控 | TRANS / POINTER / Remote | ⏳ 待排期 |
 
 ## P2-1 PDF 全文搜索
@@ -34,8 +34,15 @@
 - 入口：演讲中 **⇧Z**（Z 仍撤销）；HUD 画笔栏「重做」按钮；显示菜单「重做上一笔批注（⇧Z）」；撤销/重做均广播观众窗并写入批注旁车
 - 验证：画 2 笔 → undo `1` → redo `2`
 
+## P2-4 白画布（SlidePilot DRAW-04）
+- Reveal 模板新增 `#muyan-whiteboard` 全屏白底层（z-index 99996，位于幻灯片之上、画笔层 99997 之下）；`html.muyan-whitecanvas` 显示
+- 每页两个画笔层：普通 `sN` 与白画布 `sNw`；白画布激活时 `Muyan.inkKey()` 自动带 `w` 后缀，笔迹互不混合；撤销/重做/清页都按当前可见画布操作
+- 同步：`whiteCanvas` 状态通过 `PreviewWebView.setWhiteCanvas`/`AudienceWindowController.setWhiteCanvas` 广播，`inkRedraw` 消息带 `white` 标记，观众窗按 `sNw` 重绘；实时笔画走 `drawInk` 直接同步
+- 入口：演讲中按 **⌃⇧K**；HUD 画笔栏新增「白画布」开关（pushOnPushOff，`whiteCanvas=1`）；显示菜单「白画布（⌃⇧K）」
+- 旁车 JSON 增加 `s0w` 等白画布键；导出带批注 PDF 只取 `sN`（白画布笔迹不混入 PDF）
+- 验证（SD_SMOKE_WC）：开启后 editor/audience 均 `muyan-whitecanvas`、`wb=block`、`key=s0w`；画一笔 n=1、旁车含 s0w；关闭回到 `key=s0` n=0；再开 n=1；undo 0 → redo 1；快照角落 (255,255,255) 白色
+
 ## 下一步（P2 剩余 / P3）
 
-1. 独立白画布（白色空白演示面，可切换回当前页）
-2. 跨页淡入过渡、指针外观（圆点/箭头/高亮等）、远程遥控
-3. 大 PDF 内存优化（按需/渐进式页面渲染）
+1. 跨页淡入过渡（crossfade）、指针外观（圆点/箭头/高亮等）、远程遥控
+2. 大 PDF 内存优化（按需/渐进式页面渲染）

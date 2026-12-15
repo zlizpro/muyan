@@ -41,6 +41,8 @@ enum RevealJSBridge {
           .reveal .slides section:has(.pdf-slide) { padding: 0 !important; top: 0 !important; height: 100% !important; }
           .pdf-slide { position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: #000; }
           .pdf-slide img { width: 100%; height: 100%; object-fit: contain; display: block; }
+          #muyan-whiteboard { position: fixed; inset: 0; background: #fff; z-index: 99996; display: none; pointer-events: none; }
+          html.muyan-whitecanvas #muyan-whiteboard { display: block; }
           #muyan-ink { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 99997; display: block; pointer-events: none; }
           html.muyan-ink-on #muyan-ink { pointer-events: auto; cursor: crosshair; }
           #muyan-laser { position: fixed; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%;
@@ -53,6 +55,7 @@ enum RevealJSBridge {
         <div class="reveal" id="deck">
           <div class="slides" id="slides"></div>
         </div>
+        <div id="muyan-whiteboard"></div>
         <canvas id="muyan-ink"></canvas>
         <canvas id="muyan-laser-trail"></canvas>
         <div id="muyan-laser"></div>
@@ -181,6 +184,7 @@ enum RevealJSBridge {
           },
           inkBySlide: {},
           inkRedoBySlide: {},
+          whiteCanvas: false,
           inkCurrent: null,
 
           flatToIndices(i) {
@@ -200,7 +204,7 @@ enum RevealJSBridge {
               return this.flatIndex(ind.h || 0, ind.v || 0);
             } catch (e) { return 0; }
           },
-          inkKey() { return 's' + this.currentFlat(); },
+          inkKey() { return 's' + this.currentFlat() + (this.whiteCanvas ? 'w' : ''); },
           inkList() {
             const k = this.inkKey();
             if (!this.inkBySlide[k]) this.inkBySlide[k] = [];
@@ -245,6 +249,14 @@ enum RevealJSBridge {
               c.height = Math.max(1, Math.round(window.innerHeight));
             }
             return c.getContext('2d');
+          },
+          setWhiteCanvas(on, broadcast) {
+            this.whiteCanvas = !!on;
+            document.documentElement.classList.toggle('muyan-whitecanvas', !!on);
+            this.redrawInk();
+            if (broadcast && window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.whiteCanvas) {
+              window.webkit.messageHandlers.whiteCanvas.postMessage({ on: this.whiteCanvas });
+            }
           },
           setInk(on) {
             this.inkMode = !!on;
@@ -347,7 +359,7 @@ enum RevealJSBridge {
             this.inkRedoBySlide[k].push(popped);
             this.redrawInk();
             if (broadcast && window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.inkRedraw) {
-              window.webkit.messageHandlers.inkRedraw.postMessage({ slide: this.currentFlat(), strokes: list });
+              window.webkit.messageHandlers.inkRedraw.postMessage({ slide: this.currentFlat(), strokes: list, white: this.whiteCanvas });
             }
             if (broadcast) this.notifyInkChanged();
           },
@@ -359,7 +371,7 @@ enum RevealJSBridge {
             this.inkList().push(stroke);
             this.redrawInk();
             if (broadcast && window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.inkRedraw) {
-              window.webkit.messageHandlers.inkRedraw.postMessage({ slide: this.currentFlat(), strokes: this.inkList() });
+              window.webkit.messageHandlers.inkRedraw.postMessage({ slide: this.currentFlat(), strokes: this.inkList(), white: this.whiteCanvas });
             }
             if (broadcast) this.notifyInkChanged();
           },
@@ -367,14 +379,14 @@ enum RevealJSBridge {
             this.inkBySlide[this.inkKey()] = Array.isArray(strokes) ? strokes : [];
             this.redrawInk();
           },
-          setInkStrokesForSlide(slide, strokes) {
-            this.inkBySlide['s' + slide] = Array.isArray(strokes) ? strokes : [];
+          setInkStrokesForSlide(slide, strokes, white) {
+            this.inkBySlide['s' + slide + (white ? 'w' : '')] = Array.isArray(strokes) ? strokes : [];
             this.redrawInk();
           },
           onSlideChangedInk() {
             this.redrawInk();
             if (!this.remoteNav && window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.inkRedraw) {
-              window.webkit.messageHandlers.inkRedraw.postMessage({ slide: this.currentFlat(), strokes: this.inkList() });
+              window.webkit.messageHandlers.inkRedraw.postMessage({ slide: this.currentFlat(), strokes: this.inkList(), white: this.whiteCanvas });
             }
           },
           clearPageInk(broadcast) {
@@ -384,7 +396,7 @@ enum RevealJSBridge {
             this.inkCurrent = null;
             this.redrawInk();
             if (broadcast && window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.inkRedraw) {
-              window.webkit.messageHandlers.inkRedraw.postMessage({ slide: this.currentFlat(), strokes: [] });
+              window.webkit.messageHandlers.inkRedraw.postMessage({ slide: this.currentFlat(), strokes: [], white: this.whiteCanvas });
             }
             if (broadcast) this.notifyInkChanged();
           },

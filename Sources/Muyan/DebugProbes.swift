@@ -2722,5 +2722,92 @@ extension AppDelegate {
             }
         }
 
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_WC"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let pdfURL = URL(fileURLWithPath: "/tmp/muyan_pdf_wc.pdf")
+            let side = "/tmp/muyan_pdf_wc.muyan-ink.json"
+            try? FileManager.default.removeItem(at: pdfURL)
+            try? FileManager.default.removeItem(atPath: side)
+            let pdf = PDFDocument()
+            let img = NSImage(size: NSSize(width: 1280, height: 720))
+            img.lockFocus(); NSColor.systemRed.setFill(); NSRect(x: 0, y: 0, width: 1280, height: 720).fill(); img.unlockFocus()
+            if let p = PDFPage(image: img) { pdf.insert(p, at: 0) }
+            pdf.write(to: pdfURL)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath(pdfURL.path) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.6) { MainActor.assumeIsolated { AppModel.shared.startPresentation() } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.5) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    AppModel.shared.toggleInk()
+                    AppModel.shared.toggleWhiteCanvas()
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                        MainActor.assumeIsolated {
+                            let stateJS = "JSON.stringify({cls:document.documentElement.className, wb:getComputedStyle(document.getElementById('muyan-whiteboard')).display, key:Muyan.inkKey(), n:Muyan.inkList().length})"
+                            ed.debugEval(stateJS) { e in
+                                AppModel.shared.audienceWindow?.debugEval(stateJS) { a in
+                                    print("WC_ON: editor=\(e ?? "nil") audience=\(a ?? "nil")")
+                                    print("WC_HUD: \(ed.debugHUDTools())")
+                                    let draw = """
+                                    (function(){
+                                      var fr = Muyan.inkFrame();
+                                      var c = document.getElementById('muyan-ink');
+                                      function ev(type, nx, ny) { c.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, clientX: fr.x + nx * fr.w, clientY: fr.y + ny * fr.h })); }
+                                      ev('mousedown', 0.3, 0.3); ev('mousemove', 0.7, 0.3); ev('mouseup', 0.7, 0.3);
+                                      return JSON.stringify({key:Muyan.inkKey(), n:Muyan.inkList().length});
+                                    })()
+                                    """
+                                    ed.debugEval(draw) { d in
+                                        print("WC_DRAW: \(d ?? "nil")")
+                                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
+                                            MainActor.assumeIsolated {
+                                                ed.debugSnapshot(URL(fileURLWithPath: "/tmp/wc.png")) { _ in
+                                                    let side1 = (try? String(contentsOfFile: side, encoding: .utf8)) ?? "missing"
+                                                    print("WC_SIDECAR: hasWhiteKey=\(side1.contains("s0w"))")
+                                                    AppModel.shared.toggleWhiteCanvas()
+                                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                                                        MainActor.assumeIsolated {
+                                                            ed.debugEval(stateJS) { off in
+                                                                print("WC_OFF: \(off ?? "nil")")
+                                                                AppModel.shared.toggleWhiteCanvas()
+                                                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                                                                    MainActor.assumeIsolated {
+                                                                        ed.debugEval(stateJS) { on2 in
+                                                                            print("WC_ON_AGAIN: \(on2 ?? "nil")")
+                                                                            AppModel.shared.undoInk()
+                                                                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                                                                                MainActor.assumeIsolated {
+                                                                                    ed.debugEval("String(Muyan.inkList().length)") { u in
+                                                                                        AppModel.shared.redoInk()
+                                                                                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                                                                                            MainActor.assumeIsolated {
+                                                                                                ed.debugEval("String(Muyan.inkList().length)") { r in
+                                                                                                    print("WC_UNDO_REDO: undo=\(u ?? "nil") redo=\(r ?? "nil")")
+                                                                                                    AppModel.shared.endPresentation()
+                                                                                                    exit(0)
+                                                                                                }
+                                                                                            }
+                                                                                        }
+                                                                                    }
+                                                                                }
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
     }
 }
