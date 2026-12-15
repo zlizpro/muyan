@@ -85,8 +85,12 @@ bash Scripts/make_dmg.sh        # 生成并校验 build/Muyan-0.4.0-arm64.dmg
 SHA-256  beff642da321f8fc4a727e1ec59238a86c22f97aab5b5c23174a87d2b7ca0947  Muyan-0.4.0-arm64.dmg
 ```
 
+## License
+
+- 项目代码采用 **MIT License**（Copyright © 2026 zlizpro），见仓库 `LICENSE`
+- 内嵌第三方组件遵循各自许可证（Reveal.js / KaTeX / Mermaid MIT、highlight.js BSD-3-Clause、cmark-gfm BSD-2-Clause、Yams MIT），见 `THIRD_PARTY_NOTICES.md`
+
 ## 已知限制
 
 - 仅支持 macOS 14+ / Apple Silicon（arm64）
 - 不做多设备遥控（Multiplex）；背景 iframe 需自行联网
-- 应用本身未附自定义 LICENSE；第三方组件许可见仓库 `THIRD_PARTY_NOTICES.md`

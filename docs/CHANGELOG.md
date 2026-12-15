@@ -4,6 +4,12 @@
 
 ## 2026-12-15
 
+### 开源许可证
+- 新增根目录 `LICENSE`：MIT License（Copyright © 2026 zlizpro）
+- README 增加 License 区块并移除“未附自定义 LICENSE”说明；`docs/RELEASE_v0.4.0.md` 同步补充 License 说明
+
+## 2026-12-15
+
 ### 黑屏逻辑修正：只黑观众窗 + 冻结导航
 - `toggleBlackout` 不再黑本机预览：只让观众窗变黑，演讲者继续看到当前页预览、HUD 备注、下一页缩略图与计时
 - 黑屏时锁死导航：`advancePresentation/retreatPresentation/presentationJump/audienceNav` 统一 guard `!isBlackedOut`；HUD 上一页/下一页改走带守卫的方法；预览 webview `setNavLock(true)` 在 keydown 捕获阶段拦截 Reveal 键盘导航；观众窗点击/键盘/右键全部无效

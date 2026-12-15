@@ -143,9 +143,13 @@ docs/                        ARCHITECTURE / CHANGELOG / PROGRESS / ROADMAP 等
 - 路线图：[docs/ROADMAP.md](docs/ROADMAP.md)
 - 第三方组件声明：[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
 
+## License
+
+- 项目代码采用 **MIT License**，见 [LICENSE](LICENSE)（Copyright © 2026 zlizpro）
+- 内嵌第三方组件遵循各自许可证：Reveal.js / KaTeX / Mermaid（MIT）、highlight.js（BSD-3-Clause）、cmark-gfm（BSD-2-Clause）、Yams（MIT）等，详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
+
 ## 已知限制
 
 - 仅支持 macOS 14+、Apple Silicon（arm64）
 - ad-hoc 签名，未做 Apple 开发者公证（首次启动需右键打开）
 - 不实现多设备遥控（Multiplex）；背景 iframe 需要联网
-- 应用未附带自定义 LICENSE（第三方组件许可见 `THIRD_PARTY_NOTICES.md`）
