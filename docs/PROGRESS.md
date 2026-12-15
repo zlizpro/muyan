@@ -7,11 +7,11 @@
 | 项 | 值 |
 |---|---|
 | 版本 | 0.4.0（M4 进行中） |
-| 更新于 | 2026-12-14 |
-| 单测 | 17/17 通过 |
-| 源码规模 | ~4.3k 行（Sources + Tests） |
+| 更新于 | 2026-12-15 |
+| 单测 | 18/18 通过 |
+| 源码规模 | ~10.7k 行（Sources 10.3k + Tests 0.35k，27 个 Swift 文件） |
 | 构建 | `swift build -c release` ✅ · `swift test` ✅ |
-| 交付物 | `~/Applications/Muyan.app`（ad-hoc 签名，arm64） |
+| 交付物 | `/Applications/Muyan.app`（ad-hoc 签名，arm64；中文系统显示「幕演」） |
 | 仓库 | https://github.com/zlizpro/muyan |
 
 ## 里程碑进度
