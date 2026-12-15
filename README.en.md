@@ -70,7 +70,7 @@ The app makes **no network requests at runtime** (except background iframes expl
 
 ## Install (DMG)
 
-1. Download `Muyan-0.4.0-arm64.dmg` from [Releases](../../releases)
+1. Download `Muyan-0.4.0-arm64.dmg` from [Releases](https://github.com/zlizpro/muyan/releases)
 2. Open the DMG and drag **Muyan.app** into **Applications**
 3. If Gatekeeper blocks the first launch (the app is ad-hoc signed and not notarized), right-click **Muyan.app → Open** in Applications, or run:
 

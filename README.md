@@ -66,7 +66,7 @@
 
 ## 安装（DMG）
 
-1. 从 [Releases](../../releases) 下载最新 `Muyan-0.4.0-arm64.dmg`
+1. 从 [Releases](https://github.com/zlizpro/muyan/releases) 下载最新 `Muyan-0.4.0-arm64.dmg`
 2. 打开 DMG，把 **Muyan.app** 拖入 **Applications**
 3. 首次启动若被 Gatekeeper 拦截（本应用为 ad-hoc 签名、未做 Apple 公证），在「应用程序」里**右键 → 打开**，或执行：
 
