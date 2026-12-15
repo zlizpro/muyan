@@ -4,6 +4,14 @@
 
 ## 2026-12-15
 
+### P8 · 打磨与发布 v0.5.0
+- 版本号升级 0.5.0（build_app.sh / README 中英文 / PROGRESS）
+- 新增 docs/RELEASE_v0.5.0.md 发布说明（中英）
+- 构建 build/Muyan-0.5.0-arm64.dmg 并上传 GitHub Release v0.5.0
+- 回归：swift test 18/18
+
+## 2026-12-15
+
 ### P7 · 手机遥控可信设备配对
 - 6 位配对码 + `/api/pair` 颁发随机 token；API 只认已配对 token（无/错 401/403）；旧 `?k=` 不再直接授权
 - 手机端单页含配对视图 + 控制视图；localStorage 免再次输入；扫码首次自动配对；401 自动回到配对页；SSE 自动重连
