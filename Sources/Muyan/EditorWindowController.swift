@@ -1177,12 +1177,28 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         }
     }
 
+    func jumpPresentationToPage(_ index: Int) {
+        if presentationMode {
+            preview.evaluateJavaScript("Reveal.slide(\(index))", completionHandler: nil)
+        } else {
+            jumpToSlide(index)
+        }
+    }
+
     func goToPresentationIndex(_ index: Int) {
         guard presentationMode else { return }
         preview.evaluateJavaScript("Reveal.slide(\(index))", completionHandler: nil)
     }
 
     func debugHUDNotesEditable() -> Bool { hud?.debugNotesEditable ?? false }
+
+    func debugHUDNotesText() -> String { hud?.debugNotesString ?? "" }
+
+    func refreshPDFHUDForDebug() {
+        guard let doc = AppModel.shared.document, let hud else { return }
+        hud.update(deck: doc.deck, index: hud.index, forceNotes: true)
+    }
+    func debugHUDPageJumpVisible() -> Bool { hud?.debugPageJumpVisible ?? false }
 
     func debugPDFChrome() -> String {
         "pdf=\(isPDFMode) preview=[\(previewInfo?.stringValue ?? "")] status=[\(statusLabel.stringValue)] pill=[\(savedPillLabel?.stringValue ?? "")] toolbar=\(window?.toolbar?.isVisible ?? false) index=\(previewSlideIndex)"
@@ -1570,7 +1586,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             jumpOverride = 0
             isDirty = false
             window?.toolbar?.isVisible = false
-            hud?.setNotesEnabled(false)
+            hud?.setNotesEnabled(true)
             updateHeader()
             updateWindowTitle()
             renderToPreview()
@@ -1932,6 +1948,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
                 guard let self, let index = self.hud?.index else { return }
                 AppModel.shared.applyNote(slideIndex: index, note: note)
             }
+            panel.pageJumpProvider = { AppModel.shared.pdfJumpMenuItems() }
+            panel.onJumpToPage = { [weak self] index in self?.jumpPresentationToPage(index) }
             hud = panel
         }
         // (Re)establish the split on EVERY entry: exit tears these down, so a
@@ -1959,7 +1977,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         window?.toolbar?.isVisible = false
         // One page number only: the HUD owns it while presenting.
         preview.evaluateJavaScript("Reveal.configure({slideNumber:false})", completionHandler: nil)
-        hud?.setNotesEnabled(!isPDFMode)
+        hud?.setNotesEnabled(true)
         let index = AppModel.shared.isPresenting
             ? AppModel.shared.presentedIndex
             : (isPDFMode ? previewSlideIndex : currentCursorSlideIndex())

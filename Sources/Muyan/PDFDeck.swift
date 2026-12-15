@@ -6,9 +6,31 @@ import PDFKit
 /// Text/vector fidelity is preserved as high-resolution bitmaps; the PDF
 /// file itself is never modified. P0 keeps the rendered pages in memory.
 final class PDFDeck {
+    struct OutlineEntry: Equatable {
+        let title: String
+        let pageIndex: Int
+        let level: Int
+    }
+
     let url: URL
     let pageCount: Int
-    let deck: MarkdownDeck
+    /// Per-page notes loaded from / saved to `<pdf>.muyan-notes.json`.
+    var notesByPage: [String: String] = [:]
+    /// Bookmark / table-of-contents entries read from PDFKit's outline.
+    let outlineEntries: [OutlineEntry]
+
+    private let config: [String: EncodableAny]
+    private let pageHTML: [String]
+
+    /// Built on demand so edited notes show up immediately in the HUD and
+    /// next-slide preview without re-rendering the page bitmaps.
+    var deck: MarkdownDeck {
+        let slides = pageHTML.enumerated().map { index, html in
+            let note = notesByPage["\(index)"] ?? ""
+            return Slide(html: html, notes: note.isEmpty ? [] : [note])
+        }
+        return MarkdownDeck(config: config, slides: slides)
+    }
 
     /// - Parameters:
     ///   - url: PDF file to open.
@@ -32,12 +54,13 @@ final class PDFDeck {
         slideNumber: false
         ---
         """)
+        self.config = base.config
 
-        var slides: [Slide] = []
-        slides.reserveCapacity(pdf.pageCount)
+        var pages: [String] = []
+        pages.reserveCapacity(pdf.pageCount)
         for index in 0..<pdf.pageCount {
             guard let page = pdf.page(at: index) else {
-                slides.append(Slide(html: "<div class=\"pdf-slide\"></div>"))
+                pages.append("<div class=\"pdf-slide\"></div>")
                 continue
             }
             let box = page.bounds(for: .mediaBox)
@@ -57,8 +80,31 @@ final class PDFDeck {
             let html = dataURI.isEmpty
                 ? "<div class=\"pdf-slide\"></div>"
                 : "<div class=\"pdf-slide\"><img src=\"\(dataURI)\" alt=\"\(alt)\"></div>"
-            slides.append(Slide(html: html))
+            pages.append(html)
         }
-        self.deck = MarkdownDeck(config: base.config, slides: slides)
+        self.pageHTML = pages
+        self.outlineEntries = PDFDeck.readOutline(pdf)
+    }
+
+    /// Flatten PDFKit bookmarks into ordered page targets.
+    private static func readOutline(_ pdf: PDFDocument) -> [OutlineEntry] {
+        var out: [OutlineEntry] = []
+        func walk(_ node: PDFOutline?, level: Int) {
+            guard let node else { return }
+            let count = node.numberOfChildren
+            for i in 0..<count {
+                guard let child = node.child(at: i) else { continue }
+                let label = (child.label ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                if !label.isEmpty, let page = child.destination?.page {
+                    let idx = pdf.index(for: page)
+                    if idx != NSNotFound {
+                        out.append(OutlineEntry(title: label, pageIndex: idx, level: level))
+                    }
+                }
+                walk(child, level: level + 1)
+            }
+        }
+        walk(pdf.outlineRoot, level: 0)
+        return out
     }
 }

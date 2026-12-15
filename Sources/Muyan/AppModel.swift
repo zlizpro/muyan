@@ -129,6 +129,7 @@ final class AppModel {
                                   "Can't open PDF (encrypted, damaged, or empty).")).runModal()
             return
         }
+        pdf.notesByPage = loadPDFNotes(for: url)
         RecentFiles.add(url.deletingLastPathComponent().path)
         welcomeWindow?.close()
         welcomeWindow = nil
@@ -776,6 +777,48 @@ final class AppModel {
         editorWindow?.setInkStyle(color: nil, width: nil, brush: brush)
     }
 
+    // MARK: - PDF notes sidecar (JSON beside the PDF)
+
+    var notesSidecarURL: URL? {
+        document?.fileURL.deletingPathExtension().appendingPathExtension("muyan-notes.json")
+    }
+
+    func loadPDFNotes(for url: URL) -> [String: String] {
+        let side = url.deletingPathExtension().appendingPathExtension("muyan-notes.json")
+        guard let data = try? Data(contentsOf: side),
+              let obj = try? JSONSerialization.jsonObject(with: data) as? [String: String] else { return [:] }
+        return obj.filter { !$0.value.isEmpty }
+    }
+
+    func savePDFNotes() {
+        guard let doc = document, doc.isPDF, let side = notesSidecarURL else { return }
+        let notes = doc.pdfDeck?.notesByPage ?? [:]
+        if notes.isEmpty {
+            try? FileManager.default.removeItem(at: side)
+            return
+        }
+        if let data = try? JSONSerialization.data(withJSONObject: notes, options: [.prettyPrinted, .sortedKeys]) {
+            try? data.write(to: side, options: .atomic)
+        }
+    }
+
+    /// Entries for the HUD page/bookmark jump menu (PDF bookmarks first, then pages).
+    func pdfJumpMenuItems() -> [(title: String, index: Int)] {
+        guard let doc = document, let pdf = doc.pdfDeck else { return [] }
+        var items: [(title: String, index: Int)] = []
+        for entry in pdf.outlineEntries {
+            let indent = String(repeating: "  ", count: max(0, entry.level))
+            items.append((indent + entry.title + "  ·  \(entry.pageIndex + 1)", entry.pageIndex))
+        }
+        if !items.isEmpty {
+            items.append(("————", -1))
+        }
+        for i in 0..<pdf.pageCount {
+            items.append((L10n.t("第 \(i + 1) 页", "Page \(i + 1)"), i))
+        }
+        return items
+    }
+
     // MARK: - annotations sidecar (JSON beside the deck)
 
     /// `deck.muyan-ink.json` next to the Markdown file. The .md itself is
@@ -880,7 +923,17 @@ final class AppModel {
     /// Notes pane edited in the presenter window: rewrite that slide's
     /// `<!-- ... -->` comment in the document (body untouched).
     func applyNote(slideIndex: Int, note: String) {
-        guard document?.isPDF != true else { return }
+        if let doc = document, doc.isPDF {
+            guard let pdf = doc.pdfDeck, slideIndex >= 0, slideIndex < pdf.pageCount else { return }
+            let trimmed = note
+            if trimmed.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                pdf.notesByPage.removeValue(forKey: "\(slideIndex)")
+            } else {
+                pdf.notesByPage["\(slideIndex)"] = trimmed
+            }
+            savePDFNotes()
+            return
+        }
         guard let ed = editorWindow else { return }
         let current = ed.currentText()
         let updated = MarkdownPipeline.updateNote(in: current, slideIndex: slideIndex, note: note)
@@ -912,6 +965,7 @@ final class AppModel {
               let size = (attrs[.size] as? NSNumber)?.int64Value else { return }
         if mtime == doc.pdfModDate && size == doc.pdfFileSize { return }
         guard let fresh = PDFDeck(url: doc.fileURL) else { return }
+        fresh.notesByPage = doc.pdfDeck?.notesByPage ?? [:]
         let page = isPresenting ? lastPresentedIndex : (editorWindow?.currentPreviewSlideIndex ?? 0)
         doc.pdfDeck = fresh
         doc.pdfModDate = mtime

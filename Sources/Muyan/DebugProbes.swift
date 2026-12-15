@@ -2427,5 +2427,82 @@ extension AppDelegate {
             }
         }
 
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_PDFP1"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let pdfURL = URL(fileURLWithPath: "/tmp/muyan_pdf_p1.pdf")
+            let notesURL = "/tmp/muyan_pdf_p1.muyan-notes.json"
+            try? FileManager.default.removeItem(atPath: pdfURL.path)
+            try? FileManager.default.removeItem(atPath: notesURL)
+            let pdf = PDFDocument()
+            for i in 0..<4 {
+                let img = NSImage(size: NSSize(width: 1280, height: 720))
+                img.lockFocus(); NSColor.systemTeal.setFill(); NSRect(x: 0, y: 0, width: 1280, height: 720).fill(); img.unlockFocus()
+                if let p = PDFPage(image: img) { pdf.insert(p, at: i) }
+            }
+            let root = PDFOutline()
+            if let p2 = pdf.page(at: 2) {
+                let c1 = PDFOutline(); c1.label = "章节二"
+                c1.destination = PDFDestination(page: p2, at: .zero)
+                root.insertChild(c1, at: 0)
+            }
+            if let p0 = pdf.page(at: 0) {
+                let c0 = PDFOutline(); c0.label = "章节一"
+                c0.destination = PDFDestination(page: p0, at: .zero)
+                root.insertChild(c0, at: 0)
+            }
+            pdf.outlineRoot = root
+            pdf.write(to: pdfURL)
+
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath(pdfURL.path) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.8) {
+                MainActor.assumeIsolated {
+                    print("P1_OPEN: outline=\(AppModel.shared.document?.pdfDeck?.outlineEntries.count ?? -1) menu=\(AppModel.shared.pdfJumpMenuItems().count)")
+                    AppModel.shared.startPresentation()
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) {
+                        MainActor.assumeIsolated {
+                            guard let ed = AppModel.shared.editorWindow else { return }
+                            print("P1_HUD: notesEditable=\(ed.debugHUDNotesEditable()) pageJumpVisible=\(ed.debugHUDPageJumpVisible())")
+                            AppModel.shared.advancePresentation()
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                                MainActor.assumeIsolated {
+                                    AppModel.shared.applyNote(slideIndex: 1, note: "这是第二页备注")
+                                    ed.refreshPDFHUDForDebug()
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                                        MainActor.assumeIsolated {
+                                            let exists = FileManager.default.fileExists(atPath: notesURL)
+                                            let notes = AppModel.shared.document?.deck.slides[1].notes ?? []
+                                            print("P1_NOTES: fileExists=\(exists) deckNotes=\(notes) hudNotes=[\(ed.debugHUDNotesText())]")
+                                            ed.jumpPresentationToPage(3)
+                                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                                                MainActor.assumeIsolated {
+                                                    ed.debugEval("String(Reveal.getIndices().h)") { h in
+                                                        print("P1_JUMP: h=\(h ?? "nil")")
+                                                        AppModel.shared.endPresentation()
+                                                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                                                            MainActor.assumeIsolated {
+                                                                AppModel.shared.openPath(pdfURL.path)
+                                                                DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
+                                                                    MainActor.assumeIsolated {
+                                                                        let restored = AppModel.shared.document?.deck.slides[1].notes ?? []
+                                                                        print("P1_REOPEN_NOTES: \(restored)")
+                                                                        exit(0)
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
     }
 }

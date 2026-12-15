@@ -23,6 +23,8 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
     var onInkBrush: ((String) -> Void)?
     var onUndoInk: (() -> Void)?
     var onClearPageInk: (() -> Void)?
+    var pageJumpProvider: (() -> [(title: String, index: Int)])?
+    var onJumpToPage: ((Int) -> Void)?
 
     private let notes = NSTextField()
     private let nextView: PreviewWebView = {
@@ -49,6 +51,7 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
     private var inkBrushPopup: NSPopUpButton?
     private var inkUndoButton: NSButton?
     private var inkClearPageButton: NSButton?
+    private var pageJumpButton: NSButton?
     private weak var nextBoxView: NSView?
     private let pageLabel = NSTextField(labelWithString: "1/1")
     private let timerLabel = NSTextField(labelWithString: "00:00")
@@ -190,7 +193,17 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
             btn.widthAnchor.constraint(equalToConstant: 26).isActive = true
             btn.heightAnchor.constraint(equalToConstant: 26).isActive = true
         }
-        let statusRow = NSStackView(views: [pageLabel, spacer, pause, timerLabel, reset, target])
+        let jump = NSButton(title: "▾", target: self, action: #selector(showPageJumpMenu(_:)))
+        jump.isBordered = false
+        jump.font = .systemFont(ofSize: 13, weight: .semibold)
+        jump.contentTintColor = .secondaryLabelColor
+        jump.toolTip = L10n.t("跳转页面 / 书签", "Jump to page / bookmark")
+        jump.translatesAutoresizingMaskIntoConstraints = false
+        jump.widthAnchor.constraint(equalToConstant: 18).isActive = true
+        jump.heightAnchor.constraint(equalToConstant: 22).isActive = true
+        jump.isHidden = true
+        pageJumpButton = jump
+        let statusRow = NSStackView(views: [pageLabel, jump, spacer, pause, timerLabel, reset, target])
         statusRow.orientation = .horizontal
         statusRow.alignment = .centerY
 
@@ -351,6 +364,8 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
     }
 
     var debugNotesEditable: Bool { notes.isEditable }
+    var debugNotesString: String { notes.stringValue }
+    var debugPageJumpVisible: Bool { !(pageJumpButton?.isHidden ?? true) }
 
     func setInkBrush(_ id: String) {
         if let items = inkBrushPopup?.itemArray {
@@ -486,6 +501,7 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         self.index = index
         total = max(1, deck.slides.count)
         pageLabel.stringValue = "\(min(index + 1, total))/\(total)"
+        pageJumpButton?.isHidden = (pageJumpProvider?().isEmpty ?? true)
         if forceNotes || window?.firstResponder !== notes {
             let text = deck.slides.indices.contains(index)
                 ? deck.slides[index].notes.joined(separator: "\n") : ""
@@ -544,6 +560,27 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         timerAccumulated = 0
         timerStart = Date()
         refreshTimerLabel()
+    }
+
+    @objc private func showPageJumpMenu(_ sender: NSButton) {
+        let items = pageJumpProvider?() ?? []
+        guard !items.isEmpty else { return }
+        let menu = NSMenu(title: L10n.t("跳转", "Jump"))
+        for item in items {
+            if item.index < 0 {
+                menu.addItem(.separator())
+                continue
+            }
+            let mi = NSMenuItem(title: item.title, action: #selector(pageJumpChosen(_:)), keyEquivalent: "")
+            mi.target = self
+            mi.representedObject = NSNumber(value: item.index)
+            menu.addItem(mi)
+        }
+        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: sender.bounds.height + 4), in: sender)
+    }
+
+    @objc private func pageJumpChosen(_ item: NSMenuItem) {
+        if let n = item.representedObject as? NSNumber { onJumpToPage?(n.intValue) }
     }
 
     @objc private func showTimerTargetMenu(_ sender: NSButton) {

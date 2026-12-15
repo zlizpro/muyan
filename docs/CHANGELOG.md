@@ -4,6 +4,15 @@
 
 ## 2026-12-15
 
+### PDF P1：备注 sidecar + PDF 书签/页面跳转
+- `PDFDeck`：`notesByPage` 备注注入 deck（按需构建 slides）；`PDFOutline` 递归读取为 `outlineEntries`（标题/页码/层级）
+- PDF 备注旁车 `<pdf>.muyan-notes.json`：打开自动加载；HUD 备注在 PDF 模式恢复可编辑；`applyNote` PDF 分支写入并保存；PDF 自动重载保留备注
+- HUD 页码旁新增 `▾` 跳转按钮：菜单 = PDF 书签（层级缩进）+ 分隔线 + 全部页面；选择跳页并同步观众窗；Markdown 无 PDF 时隐藏
+- 新增 `docs/PDF_P1_PLAN.md` 记录 P1 计划/进度/下一步
+- 验证（SD_SMOKE_PDFP1）：outline=2、menu=7、notesEditable=true、pageJumpVisible=true；写备注→旁车生成、HUD 显示；跳到 h=3；重开 PDF 备注恢复
+
+## 2026-12-15
+
 ### PDF P0 参照 SlidePilot 打磨
 - **PDF 变化自动重载（SlidePilot DOC-08）**：FSEvents 触发 `externalFileChanged` → 比较 mtime/size → 重新 `PDFDeck` 渲染，保留当前页并同步预览/观众窗/HUD（已测 3 页红 → 覆盖为 4 页蓝：total=4、当前页保持 1/4，即页 2）
 - **PDF 专属界面清理**：
