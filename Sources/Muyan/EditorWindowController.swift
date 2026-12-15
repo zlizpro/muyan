@@ -1218,6 +1218,10 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     /// Advance one step during a talk: next fragment first, then next slide.
     var currentPreviewSlideIndex: Int { previewSlideIndex }
     var presentationTotal: Int { max(1, lastSlideCount) }
+    var currentHUDNotes: String { hud?.currentNotesText ?? "" }
+    var currentTimerElapsed: Int { hud?.timerElapsedSeconds ?? 0 }
+    var currentTimerRunning: Bool { hud?.timerIsRunning ?? false }
+    func toggleTimerPauseFromRemote() { hud?.toggleTimerPauseFromRemote() }
 
     /// PDF recompiled on disk: rebuild preview/audience keeping the current page.
     func reloadPDFDeck(keeping page: Int) {

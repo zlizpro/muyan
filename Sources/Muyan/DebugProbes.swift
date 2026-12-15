@@ -2892,14 +2892,14 @@ extension AppDelegate {
         if ProcessInfo.processInfo.environment["SD_SMOKE_REMOTE_SERVER"] == "1" {
             setvbuf(stdout, nil, _IONBF, 0)
             let md = "/tmp/muyan_remote.md"
-            try? "# 第一页\n\n内容\n\n---\n\n## 第二页\n\n内容\n\n---\n\n## 第三页\n\n内容".write(toFile: md, atomically: true, encoding: .utf8)
+            try? "# 第一页\n\n内容\n\n<!-- 备注：手机同步测试 -->\n\n---\n\n## 第二页\n\n内容\n\n---\n\n## 第三页\n\n内容".write(toFile: md, atomically: true, encoding: .utf8)
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath(md) } }
             DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
                 MainActor.assumeIsolated {
                     AppModel.shared.startPresentation()
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
                         MainActor.assumeIsolated {
-                            _ = AppModel.shared.startRemoteControl(showAlert: false, port: 18765)
+                            _ = AppModel.shared.startRemoteControl(showAlert: false, port: 18765, accessCode: "2468")
                             print("REMOTE_READY: on=\(AppModel.shared.isRemoteControlOn)")
                             fflush(stdout)
                         }

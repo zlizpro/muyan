@@ -404,6 +404,10 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
     var debugNotesEditable: Bool { notes.isEditable }
     var debugNotesString: String { notes.stringValue }
     var debugPageJumpVisible: Bool { !(pageJumpButton?.isHidden ?? true) }
+    var currentNotesText: String { notes.stringValue }
+    var timerElapsedSeconds: Int { elapsedSeconds }
+    var timerIsRunning: Bool { timerRunning }
+    func toggleTimerPauseFromRemote() { toggleTimerPause() }
 
     func setInkBrush(_ id: String) {
         if let items = inkBrushPopup?.itemArray {

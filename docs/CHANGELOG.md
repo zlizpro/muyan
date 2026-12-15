@@ -4,6 +4,13 @@
 
 ## 2026-12-15
 
+### P3-1 / P3-2：大 PDF 按需渲染缓存 + 手机遥控口令/二维码/备注计时同步
+- 新增 `PDFSchemeHandler.swift`（`muyan-pdf://page/<i>?file=...&w=...`）：按需 PDFPage 渲染 PNG + 全局 NSCache（128MB/80 张）；PDFDeck 改用 `data-src` 懒加载，去掉每页 base64 内联
+- 手机遥控：4 位口令 `?k=` 校验（无/错口令 403）；CoreImage 二维码弹窗；state 增加 notes/elapsed/timerRunning；手机端显示备注+计时，新增 `/api/timer` 与「⏯ 计时」按钮
+- 新增 `docs/PDF_P3_PLAN.md`；验证：PDFVIEW 1600px 正常加载；curl 无口令 403、带口令 state notes/elapsed 正确、next/timer 生效；单测 18/18
+
+## 2026-12-15
+
 ### P2 收尾：跨页淡入 + 激光外观 + 手机遥控 + 大 PDF 自适应分辨率
 - 跨页淡入开关（View 菜单，0.4s fade），loadCall 注入 transition=fade；即时生效
 - 激光外观三档：红色激光 / 白色圆点 18px / 红色圆环 30px；预览+观众窗同步；菜单子项勾选

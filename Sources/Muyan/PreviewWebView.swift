@@ -41,6 +41,8 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
         let config = WKWebViewConfiguration()
         let controller = WKUserContentController()
         config.userContentController = controller
+        // Lazy PDF page bitmaps: data-src URLs resolved by our scheme handler.
+        config.setURLSchemeHandler(PDFSchemeHandler(), forURLScheme: "muyan-pdf")
         self.init(frame: .zero, configuration: config)
         // Weak proxy: the content controller retains its handlers; a direct
         // `add(self)` would form a retain cycle through the configuration.

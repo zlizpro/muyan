@@ -86,21 +86,19 @@ final class PDFDeck {
             let box = page.bounds(for: .mediaBox)
             let w = max(1, box.width)
             let h = max(1, box.height)
-            let scale = effectiveDimension / max(w, h)
-            let size = CGSize(width: max(1, (w * scale).rounded()),
-                              height: max(1, (h * scale).rounded()))
-            let image = page.thumbnail(of: size, for: .mediaBox)
-            var dataURI = ""
-            if let tiff = image.tiffRepresentation,
-               let rep = NSBitmapImageRep(data: tiff),
-               let png = rep.representation(using: .png, properties: [:]) {
-                dataURI = "data:image/png;base64," + png.base64EncodedString()
-            }
+            // The big page bitmap is rendered on demand by PDFSchemeHandler
+            // (muyan-pdf://) and loaded lazily by Reveal via data-src.
+            var comps = URLComponents()
+            comps.scheme = "muyan-pdf"
+            comps.host = "page"
+            comps.path = "/\(index)"
+            comps.queryItems = [
+                URLQueryItem(name: "file", value: url.path),
+                URLQueryItem(name: "w", value: "\(Int(effectiveDimension))"),
+            ]
+            let src = (comps.string ?? "").replacingOccurrences(of: "&", with: "&amp;")
             let alt = "PDF page \(index + 1)"
-            let html = dataURI.isEmpty
-                ? "<div class=\"pdf-slide\"></div>"
-                : "<div class=\"pdf-slide\"><img src=\"\(dataURI)\" alt=\"\(alt)\"></div>"
-            pages.append(html)
+            pages.append("<div class=\"pdf-slide\"><img data-src=\"\(src)\" alt=\"\(alt)\"></div>")
             // Small navigator thumbnail (long edge 360px).
             let tw = max(1, (w * (360 / max(w, h))).rounded())
             let th = max(1, (h * (360 / max(w, h))).rounded())

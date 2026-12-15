@@ -12,6 +12,8 @@ final class RemoteControlServer: @unchecked Sendable {
     var stateProvider: (() -> String)?
     /// Handles "/api/<action>" paths (next/prev/back/black/white/start/end/whitecanvas).
     var actionHandler: ((String) -> Void)?
+    /// Optional 4-digit access code required as ?k= on every request.
+    var accessCode: String = ""
 
     init(port: UInt16 = 8765) {
         self.port = port
@@ -60,8 +62,21 @@ final class RemoteControlServer: @unchecked Sendable {
     }
 
     private func respond(path: String, conn: NWConnection) {
-        if path.hasPrefix("/api/") {
-            let action = String(path.dropFirst(5).split(separator: "?").first ?? "")
+        let pieces = path.split(separator: "?", maxSplits: 1, omittingEmptySubsequences: false)
+        let pathOnly = String(pieces.first ?? "/")
+        let query = pieces.count > 1 ? String(pieces[1]) : ""
+        let token = query.split(separator: "&").map { String($0) }
+            .first(where: { $0.hasPrefix("k=") })?.dropFirst(2) ?? ""
+        if !accessCode.isEmpty && String(token) != accessCode {
+            if pathOnly.hasPrefix("/api/") {
+                send(status: "403 Forbidden", body: "{\"error\":\"forbidden\"}", contentType: "application/json", conn: conn)
+            } else {
+                send(status: "403 Forbidden", body: "<html><body style='font-family:-apple-system;padding:24px'><h2>遥控口令不正确</h2><p>请使用幕演弹窗里带 ?k= 口令的完整链接。</p></body></html>", contentType: "text/html; charset=utf-8", conn: conn)
+            }
+            return
+        }
+        if pathOnly.hasPrefix("/api/") {
+            let action = String(pathOnly.dropFirst(5))
             if action != "state" {
                 actionHandler?(action)
             }
@@ -72,7 +87,12 @@ final class RemoteControlServer: @unchecked Sendable {
             }
             return
         }
-        send(html: RemoteControlServer.page, conn: conn)
+        let html = RemoteControlServer.page.replacingOccurrences(of: "__TOKEN__", with: accessCode)
+        send(html: html, conn: conn)
+    }
+
+    private func send(status: String, body: String, contentType: String, conn: NWConnection) {
+        send(response: "HTTP/1.1 \(status)\r\nContent-Type: \(contentType)\r\nContent-Length: \(Data(body.utf8).count)\r\nConnection: close\r\n\r\n\(body)", conn: conn)
     }
 
     private func send(json: String, conn: NWConnection) {
@@ -95,30 +115,39 @@ final class RemoteControlServer: @unchecked Sendable {
     body{margin:0;font-family:-apple-system,system-ui,sans-serif;background:#101114;color:#f5f5f7;padding:18px;}
     h1{font-size:19px;margin:0 0 8px;font-weight:600}
     #state{font-size:14px;color:#a1a1aa;margin-bottom:16px;min-height:20px}
+    #notes{font-size:15px;line-height:1.45;white-space:pre-wrap;background:#1c1c1e;border-radius:12px;padding:12px;margin-bottom:14px;color:#e5e5ea;min-height:22px}
+    #timer{font-variant-numeric:tabular-nums}
     .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
     button{appearance:none;border:0;border-radius:14px;background:#2c2c2e;color:#fff;font-size:18px;font-weight:600;padding:20px 10px;min-height:76px;}
     button:active{background:#3a3a3c}
     .primary{background:#0a84ff}.danger{background:#ff453a}.wide{grid-column:1/-1}
     </style></head><body>
     <h1>幕演 · 手机遥控</h1><div id="state">连接中…</div>
+    <div id="notes">本页无备注</div>
     <div class="grid">
       <button class="primary" onclick="act('prev')">◀ 上一页</button>
       <button class="primary" onclick="act('next')">下一页 ▶</button>
       <button onclick="act('back')">↩ 返回上页</button>
       <button onclick="act('whitecanvas')">白画布</button>
+      <button onclick="act('timer')">⏯ 计时</button>
       <button onclick="act('black')">黑屏 / 恢复</button>
       <button onclick="act('white')">白屏 / 恢复</button>
       <button class="wide danger" onclick="act('end')">结束演讲</button>
     </div>
     <script>
-    function act(a){fetch('/api/'+a).then(r=>r.json()).then(show).catch(()=>{});}
+    const K='__TOKEN__';
+    function url(a){return '/api/'+a+'?k='+encodeURIComponent(K);}
+    function act(a){fetch(url(a)).then(r=>r.json()).then(show).catch(()=>{});}
+    function fmt(sec){sec=Math.max(0,sec|0);var m=Math.floor(sec/60);var s=sec%60;return (m<10?'0':'')+m+':'+(s<10?'0':'')+s;}
     function show(s){
       var el=document.getElementById('state');
-      if(!s.presenting){el.textContent='当前未在演讲';return;}
-      el.textContent='第 '+(s.slide||0)+' / '+(s.total||0)+' 页'+
+      var nt=document.getElementById('notes');
+      if(!s.presenting){el.textContent='当前未在演讲';nt.textContent='';return;}
+      el.innerHTML='第 '+(s.slide||0)+' / '+(s.total||0)+' 页 · <span id="timer">'+(s.timerRunning?'▶ ':'⏸ ')+fmt(s.elapsed||0)+'</span>'+
         (s.black?' · 黑屏':(s.white?' · 白屏':''))+(s.whiteCanvas?' · 白画布':'');
+      nt.textContent=(s.notes && s.notes.length)?s.notes:'本页无备注';
     }
-    function poll(){fetch('/api/state').then(r=>r.json()).then(show).catch(()=>{});}
+    function poll(){fetch(url('state')).then(r=>r.json()).then(show).catch(()=>{});}
     setInterval(poll,800);poll();
     </script></body></html>
     """

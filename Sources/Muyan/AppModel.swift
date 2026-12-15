@@ -1,4 +1,5 @@
 import AppKit
+import CoreImage
 import Foundation
 import WebKit
 
@@ -244,6 +245,7 @@ final class AppModel {
     private(set) var isRemoteControlOn = false
     private var remoteServer: RemoteControlServer?
     private var remotePort: UInt16 = 8765
+    private(set) var remoteAccessCode = ""
     private(set) var isLaserOn = false
     private(set) var isInkOn = false
     private(set) var inkColor = "#ff3b30"
@@ -800,6 +802,9 @@ final class AppModel {
             "black": isBlackedOut,
             "white": isWhitedOut,
             "whiteCanvas": isWhiteCanvasOn,
+            "notes": editorWindow?.currentHUDNotes ?? "",
+            "elapsed": editorWindow?.currentTimerElapsed ?? 0,
+            "timerRunning": editorWindow?.currentTimerRunning ?? false,
         ]
         if let data = try? JSONSerialization.data(withJSONObject: payload),
            let s = String(data: data, encoding: .utf8) { return s }
@@ -816,6 +821,7 @@ final class AppModel {
         case "black": toggleBlackout()
         case "white": toggleWhiteout()
         case "whitecanvas": toggleWhiteCanvas()
+        case "timer": editorWindow?.toggleTimerPauseFromRemote()
         case "end": endPresentation()
         default: break
         }
@@ -841,7 +847,19 @@ final class AppModel {
         return nil
     }
 
-    func startRemoteControl(showAlert: Bool = true, port: UInt16 = 8765) -> Bool {
+    private func makeQRImage(from text: String) -> NSImage? {
+        guard let filter = CIFilter(name: "CIQRCodeGenerator") else { return nil }
+        filter.setValue(text.data(using: .utf8), forKey: "inputMessage")
+        filter.setValue("M", forKey: "inputCorrectionLevel")
+        guard let out = filter.outputImage else { return nil }
+        let scaled = out.transformed(by: CGAffineTransform(scaleX: 8, y: 8))
+        let rep = NSCIImageRep(ciImage: scaled)
+        let img = NSImage(size: rep.size)
+        img.addRepresentation(rep)
+        return img
+    }
+
+    func startRemoteControl(showAlert: Bool = true, port: UInt16 = 8765, accessCode: String? = nil) -> Bool {
         remotePort = port
         if remoteServer == nil {
             let server = RemoteControlServer(port: port)
@@ -857,6 +875,16 @@ final class AppModel {
             }
             remoteServer = server
         }
+        let code: String
+        if let accessCode, !accessCode.isEmpty {
+            code = accessCode
+        } else if !remoteAccessCode.isEmpty {
+            code = remoteAccessCode
+        } else {
+            code = String(format: "%04d", Int.random(in: 0...9999))
+        }
+        remoteAccessCode = code
+        remoteServer?.accessCode = code
         do {
             try remoteServer?.start()
             isRemoteControlOn = true
@@ -866,10 +894,15 @@ final class AppModel {
         }
         if showAlert {
             let ip = lanIPv4() ?? "127.0.0.1"
-            let url = "http://\(ip):\(port)"
+            let url = "http://\(ip):\(port)/?k=\(code)"
             let a = NSAlert()
             a.messageText = L10n.t("手机遥控已开启", "Phone Remote On")
-            a.informativeText = L10n.t("在同一 Wi-Fi 下的手机浏览器打开：\n\(url)\n\n仅用于可信局域网，无密码保护。", "Open on a phone browser on the same Wi-Fi:\n\(url)\n\nTrusted local networks only; no password.")
+            a.informativeText = L10n.t("在同一 Wi-Fi 下的手机浏览器打开（或扫描二维码）：\n\(url)\n\n口令：\(code) · 仅用于可信局域网。", "Open on a phone browser on the same Wi-Fi (or scan the QR code):\n\(url)\n\nCode: \(code) · Trusted local network only.")
+            if let qr = makeQRImage(from: url) {
+                let iv = NSImageView(image: qr)
+                iv.frame = NSRect(x: 0, y: 0, width: 150, height: 150)
+                a.accessoryView = iv
+            }
             a.addButton(withTitle: L10n.t("好", "OK"))
             a.addButton(withTitle: L10n.t("复制链接", "Copy Link"))
             if a.runModal() == .alertSecondButtonReturn {
@@ -883,6 +916,7 @@ final class AppModel {
     func stopRemoteControl(showAlert: Bool = true) {
         remoteServer?.stop()
         isRemoteControlOn = false
+        remoteAccessCode = ""
         if showAlert {
             let a = NSAlert()
             a.messageText = L10n.t("手机遥控已停止", "Phone Remote Off")
