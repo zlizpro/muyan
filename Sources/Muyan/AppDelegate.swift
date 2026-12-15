@@ -145,6 +145,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         endItem.target = self
         let blackoutItem = viewMenu.addItem(withTitle: L10n.t("黑屏 / 恢复（演讲中按 B）", "Black Screen / Resume (B while presenting)"), action: #selector(toggleBlackoutAction), keyEquivalent: "")
         blackoutItem.target = self
+        let overviewItem = viewMenu.addItem(withTitle: L10n.t("总览模式（O）", "Overview Mode (O)"), action: #selector(toggleOverviewAction), keyEquivalent: "")
+        overviewItem.target = self
+        let autoSlideRoot = viewMenu.addItem(withTitle: L10n.t("整份自动轮播", "Auto-Advance Deck"), action: nil, keyEquivalent: "")
+        let autoSlideMenu = NSMenu(title: L10n.t("整份自动轮播", "Auto-Advance Deck"))
+        for sec in [0, 3, 5, 10, 30] {
+            let title = sec == 0 ? L10n.t("关闭自动轮播", "Off") : L10n.t("每 \(sec) 秒翻页", "Advance every \(sec)s")
+            let it = autoSlideMenu.addItem(withTitle: title, action: #selector(setDeckAutoSlideAction(_:)), keyEquivalent: "")
+            it.target = self
+            it.representedObject = NSNumber(value: sec)
+        }
+        autoSlideRoot.submenu = autoSlideMenu
         let editSlideItem = viewMenu.addItem(withTitle: L10n.t("编辑当前页", "Edit Current Slide"), action: #selector(editSlideAction), keyEquivalent: "e")
         editSlideItem.target = self
         let slideSettingsItem = viewMenu.addItem(withTitle: L10n.t("本页设置…", "Slide Settings…"), action: #selector(showSlideSettingsAction), keyEquivalent: "")
@@ -412,6 +423,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func showSlideSettingsAction() { AppModel.shared.editorWindow?.showCurrentSlideSettings() }
 
     @objc func toggleBlackoutAction() { AppModel.shared.toggleBlackout() }
+
+    @objc func toggleOverviewAction() { AppModel.shared.editorWindow?.toggleOverviewPresentation() }
+
+    @objc func setDeckAutoSlideAction(_ sender: NSMenuItem) {
+        let sec = (sender.representedObject as? NSNumber)?.intValue ?? 0
+        AppModel.shared.editorWindow?.setDeckAutoSlide(seconds: sec)
+    }
 
     @objc func insertRevealByIdAction(_ sender: NSMenuItem) {
         guard let id = sender.representedObject as? String else { return }

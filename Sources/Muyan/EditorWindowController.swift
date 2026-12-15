@@ -930,6 +930,9 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         }
         add(bg, L10n.t("渐变背景（深蓝 → 蓝）", "Gradient background (navy → blue)"), #selector(slashSetSlideGradient(_:)), "linear-gradient(135deg, #0f172a, #1e3a8a)")
         add(bg, L10n.t("背景图片…", "Background Image…"), #selector(slashRevealById(_:)), "bg-image")
+        add(bg, L10n.t("背景视频（本地文件）", "Background Video (local)"), #selector(slashRevealById(_:)), "bg-video")
+        add(bg, L10n.t("背景网页 / iframe（需联网）", "Background iframe (online)"), #selector(slashRevealById(_:)), "bg-iframe")
+        add(bg, L10n.t("背景切换动画（淡入）", "Background transition (fade)"), #selector(slashRevealById(_:)), "bg-transition")
         add(bg, L10n.t("清除本页背景（跟随主题）", "Clear background (follow theme)"), #selector(slashSetSlideBackground(_:)), "")
         bgRoot.submenu = bg
         menu.addItem(bgRoot)
@@ -1011,12 +1014,30 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         showSlideSettings(for: row)
     }
 
+    func toggleOverviewPresentation() {
+        preview.evaluateJavaScript("window.Reveal && Reveal.toggleOverview()", completionHandler: nil)
+    }
+
+    /// Global auto-advance (frontmatter autoSlide). 0 turns it off.
+    func setDeckAutoSlide(seconds: Int) {
+        let newText = MarkdownPipeline.updateFrontmatter(in: textView.string,
+                                                          updates: ["autoSlide": String(seconds)])
+        guard newText != textView.string else { return }
+        applyTextReplacementPreservingCaret(newText)
+        renderToPreview()
+    }
+
     func setBlackout(_ on: Bool) {
         preview.setBlackout(on)
         hud?.setBlackoutActive(on)
     }
 
     func isEditorFocused() -> Bool { window?.firstResponder === textView }
+
+    func debugTimerState() -> String { hud?.debugTimerState() ?? "no-hud" }
+    func debugPauseTimer() { hud?.debugTogglePause() }
+    func debugResetTimer() { hud?.debugResetTimer() }
+    func debugSetTimerTarget(_ sec: Int) { hud?.debugSetTimerTarget(sec) }
 
     /// Advance one step during a talk: next fragment first, then next slide.
     func advancePresentation() {
@@ -1068,7 +1089,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         ]
         let customIndex = 1
 
-        let transPopup = NSPopUpButton(frame: NSRect(x: 120, y: 86, width: 220, height: 26))
+        let transPopup = NSPopUpButton(frame: NSRect(x: 120, y: 126, width: 220, height: 26))
         transPopup.addItem(withTitle: L10n.t("跟随全局", "Follow deck setting"))
         for t in DeckTemplates.transitions { transPopup.addItem(withTitle: t.title) }
         if let cur = meta["data-transition"],
@@ -1076,11 +1097,21 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             transPopup.selectItem(at: ti + 1)
         }
 
-        let bgPopup = NSPopUpButton(frame: NSRect(x: 120, y: 46, width: 220, height: 26))
+        let autoPopup = NSPopUpButton(frame: NSRect(x: 120, y: 46, width: 220, height: 26))
+        autoPopup.addItem(withTitle: L10n.t("跟随整份设置", "Follow deck setting"))
+        autoPopup.addItem(withTitle: L10n.t("关闭本页自动翻页", "No auto-advance on this slide"))
+        let autoChoices = [3, 5, 10, 30]
+        for sec in autoChoices { autoPopup.addItem(withTitle: L10n.t("每 \(sec) 秒翻页", "Advance every \(sec)s")) }
+        if let raw = meta["data-autoslide"], let v = Int(raw) {
+            if v == 0 { autoPopup.selectItem(at: 1) }
+            else if let i = autoChoices.firstIndex(of: v) { autoPopup.selectItem(at: i + 2) }
+        }
+
+        let bgPopup = NSPopUpButton(frame: NSRect(x: 120, y: 86, width: 220, height: 26))
         bgPopup.addItem(withTitle: L10n.t("跟随主题（无背景）", "Follow theme (no background)"))
         bgPopup.addItem(withTitle: L10n.t("自定义颜色…", "Custom color…"))
         for (name, _) in presets { bgPopup.addItem(withTitle: "\(name) ") }
-        let well = NSColorWell(frame: NSRect(x: 348, y: 46, width: 44, height: 26))
+        let well = NSColorWell(frame: NSRect(x: 348, y: 86, width: 44, height: 26))
         let currentHex = meta["data-background"] ?? "#0f172a"
         well.color = color(fromHex: currentHex) ?? .black
         if let bg = meta["data-background"] {
@@ -1106,13 +1137,16 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         bgPopup.action = #selector(BgPopupTarget.changed(_:))
         bgPopupTarget = target
 
-        let accessory = NSView(frame: NSRect(x: 0, y: 0, width: 400, height: 126))
+        let accessory = NSView(frame: NSRect(x: 0, y: 0, width: 400, height: 166))
         let l1 = NSTextField(labelWithString: L10n.t("换页动画", "Transition"))
-        l1.frame = NSRect(x: 0, y: 90, width: 110, height: 18)
+        l1.frame = NSRect(x: 0, y: 130, width: 110, height: 18)
         let l2 = NSTextField(labelWithString: L10n.t("背景颜色", "Background"))
-        l2.frame = NSRect(x: 0, y: 50, width: 110, height: 18)
+        l2.frame = NSRect(x: 0, y: 90, width: 110, height: 18)
+        let l3 = NSTextField(labelWithString: L10n.t("自动翻页", "Auto-advance"))
+        l3.frame = NSRect(x: 0, y: 50, width: 110, height: 18)
         accessory.addSubview(l1); accessory.addSubview(transPopup)
         accessory.addSubview(l2); accessory.addSubview(bgPopup); accessory.addSubview(well)
+        accessory.addSubview(l3); accessory.addSubview(autoPopup)
 
         let alert = NSAlert()
         alert.messageText = L10n.t("本页设置 · 第 \(index + 1) 页", "Slide \(index + 1) Settings")
@@ -1133,11 +1167,20 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
                 let pi = bgPopup.indexOfSelectedItem - 2
                 background = presets.indices.contains(pi) ? presets[pi].1 : nil
             }
+            let autoSlide: String?
+            switch autoPopup.indexOfSelectedItem {
+            case 0: autoSlide = nil
+            case 1: autoSlide = "0"
+            default:
+                let i = autoPopup.indexOfSelectedItem - 2
+                autoSlide = autoChoices.indices.contains(i) ? String(autoChoices[i]) : nil
+            }
             let newText = MarkdownPipeline.updateSlideMeta(
                 slideIndex: index,
                 updates: ["data-transition": transition,
                           "data-background": background,
-                          "data-background-gradient": nil],
+                          "data-background-gradient": nil,
+                          "data-autoslide": autoSlide],
                 in: self.textView.string)
             guard newText != self.textView.string else { return }
             self.applyTextReplacementPreservingCaret(newText)
@@ -1661,6 +1704,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             }
             panel.onEnd = { AppModel.shared.endPresentation() }
             panel.onBlackout = { AppModel.shared.toggleBlackout() }
+            panel.onToggleOverview = { [weak self] in self?.toggleOverviewPresentation() }
             panel.spaceLister = { DesktopSpaces.list() }
             panel.displayLister = {
                 DesktopSpaces.displays(audienceScreen: AppModel.shared.audienceWindow?.window?.screen,

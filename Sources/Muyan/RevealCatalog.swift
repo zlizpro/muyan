@@ -162,6 +162,18 @@ enum RevealCatalog {
                     title: L10n.t("代码逐行高亮", "Code with step-by-step line highlighting"),
                     detail: L10n.t("data-line-numbers 支持 1-2|3|4，按点击步进高亮", "data-line-numbers like 1-2|3|4 steps lines on click"),
                     snippet: "\n<pre><code data-trim data-line-numbers=\"1-2|3|4\" class=\"language-swift\">\n⟪cursor⟫let a = 1\nlet b = 2\nprint(a + b)\n</code></pre>\n"),
+        RevealEntry(id: "bg-video", category: L10n.t("背景", "Backgrounds"),
+                    title: L10n.t("单页背景视频（本地）", "Slide background video (local)"),
+                    detail: L10n.t("视频放在文档旁 assets/，自动循环静音播放", "Video in assets/, loops muted"),
+                    snippet: "\n<!-- .slide: data-background-video=\"assets/⟪cursor⟫video.mp4\", data-background-video-loop, data-background-video-muted -->\n"),
+        RevealEntry(id: "bg-iframe", category: L10n.t("背景", "Backgrounds"),
+                    title: L10n.t("单页背景网页 / iframe", "Slide background iframe"),
+                    detail: L10n.t("嵌入在线页面（需要联网，离线请勿用）", "Embeds a web page (needs internet)"),
+                    snippet: "\n<!-- .slide: data-background-iframe=\"https://example.com\", data-background-interactive -->\n⟪cursor⟫"),
+        RevealEntry(id: "bg-transition", category: L10n.t("背景", "Backgrounds"),
+                    title: L10n.t("背景切换动画", "Background transition"),
+                    detail: L10n.t("本页换背景时的过渡：fade / slide / convex / concave / zoom / none", "Transition when this slide appears"),
+                    snippet: "\n<!-- .slide: data-background-transition=\"fade\" -->\n⟪cursor⟫"),
 
     ]
 

@@ -157,6 +157,9 @@
 | Reveal | Auto-Animate 布尔属性 + `/` 两页示例 | ✅ | P0_AUTOANIM slide1Has/slide2Has；目录 34 条 |
 | Reveal | Fragment 动效 9 种 + 代码逐行高亮 `/` 命令 | ✅ | P0_CATALOG fadeUp/codeLines 插入成功 |
 | 演示 | 黑屏 B + HUD ■ + 观众窗同步 | ✅ | P0_BLACKOUT_ON 双方 blackout=true；OFF 双方 false |
+| Reveal | P1：背景视频/iframe/背景切换 + 自动轮播/单页自动翻页 | ✅ | P1_CATALOG 37 条；P1_AUTOSLIDE meta=5；P1_DECK_AUTO autoSlide=7 |
+| 演示 | HUD 计时暂停/重置/目标时长变红 | ✅ | P1_TIMER_TARGET red=true；paused 保持 00:03；reset 00:00 |
+| 演示 | 总览模式入口（HUD ▦ / 显示菜单） | ✅ | P1_OVERVIEW isOverview=true |
 | UI | 白天模式硬编码黑块 | ✅ 已修 | 顶栏/面包屑/胶囊/舞台自适应 |
 | UI | HUD 面板 cgColor 快照（深色发白） | ✅ 已修 | viewDidChangeEffectiveAppearance 重算 |
 | UI | P2 渲染缩略图/语法分色细化 | ⬜ 待定 | 需离屏渲染与视觉确认，按反馈决定 |

@@ -1608,5 +1608,61 @@ extension AppDelegate {
             }
         }
 
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_P1B"] == "1" {
+            let tmp = "/tmp/muyan_p1.md"
+            try? "---\ntheme: white\n---\n\n# P1\n".write(toFile: tmp, atomically: true, encoding: .utf8)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath(tmp) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    ed.applyTextReplacement("")
+                    ed.textView.setSelectedRange(NSRange(location: 0, length: 0))
+                    ed.insertRevealSnippet("bg-video")
+                    print("P1_CATALOG: bgVideo=\(ed.currentText().contains("data-background-video=")) entries=\(RevealCatalog.entries.count)")
+                    let metaText = MarkdownPipeline.updateSlideMeta(slideIndex: 0, updates: ["data-autoslide": "5"], in: "# A\n\n---\n\n# B\n")
+                    let deck = MarkdownPipeline.render(text: metaText)
+                    print("P1_AUTOSLIDE: meta=\(deck.slides[0].meta["data-autoslide"] ?? "nil") otherEmpty=\(deck.slides[1].meta.isEmpty)")
+                    AppModel.shared.openPath(tmp)
+                    ed.setDeckAutoSlide(seconds: 7)
+                    let rendered = MarkdownPipeline.render(text: ed.currentText())
+                    print("P1_DECK_AUTO: cfg=\(String(describing: rendered.config["autoSlide"])) textHas=\(ed.currentText().contains("autoSlide: 7"))")
+                    AppModel.shared.startPresentation()
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4.0) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    print("P1_TIMER_T0: \(ed.debugTimerState())")
+                    ed.debugSetTimerTarget(1)
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+                        MainActor.assumeIsolated {
+                            let before = ed.debugTimerState()
+                            ed.debugPauseTimer()
+                            print("P1_TIMER_TARGET: \(before) paused=\(ed.debugTimerState())")
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) {
+                                MainActor.assumeIsolated {
+                                    print("P1_TIMER_PAUSED: \(ed.debugTimerState())")
+                                    ed.debugResetTimer()
+                                    print("P1_TIMER_RESET: \(ed.debugTimerState())")
+                                    ed.toggleOverviewPresentation()
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                                        MainActor.assumeIsolated {
+                                            ed.debugEval("String(Reveal.isOverview())") { r in
+                                                print("P1_OVERVIEW: isOverview=\(r ?? "nil")")
+                                                ed.toggleOverviewPresentation()
+                                                fflush(stdout)
+                                                exit(0)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
     }
 }

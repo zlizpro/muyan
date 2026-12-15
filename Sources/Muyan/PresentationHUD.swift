@@ -17,6 +17,7 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
     var onMoveAudienceToSpace: ((UInt64) -> Void)?
     var onMoveAudienceToDisplay: ((UInt32) -> Void)?
     var onBlackout: (() -> Void)?
+    var onToggleOverview: (() -> Void)?
 
     private let notes = NSTextField()
     private let nextView: PreviewWebView = {
@@ -32,10 +33,17 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
     private var nextButton: NSButton?
     private var endButton: NSButton?
     private var blackoutButton: NSButton?
+    private var overviewButton: NSButton?
+    private var pauseButton: NSButton?
+    private var resetButton: NSButton?
+    private var targetButton: NSButton?
     private weak var nextBoxView: NSView?
     private let pageLabel = NSTextField(labelWithString: "1/1")
     private let timerLabel = NSTextField(labelWithString: "00:00")
     private var timerStart = Date()
+    private var timerAccumulated: TimeInterval = 0
+    private var timerRunning = false
+    private var timerTarget = 0
     private var timer: Timer?
     private var noteTask: Task<Void, Never>?
     private var deckLoaded = false
@@ -73,7 +81,13 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         black.font = .systemFont(ofSize: 11, weight: .semibold)
         black.toolTip = L10n.t("黑屏（B）", "Black screen (B)")
         blackoutButton = black
-        let headerRow = NSStackView(views: [title, titleSpacer, black, moveBtn])
+        let overviewBtn = NSButton(title: "▦", target: self, action: #selector(overviewTapped))
+        overviewBtn.bezelStyle = .rounded
+        overviewBtn.controlSize = .small
+        overviewBtn.font = .systemFont(ofSize: 11, weight: .semibold)
+        overviewBtn.toolTip = L10n.t("总览（O）", "Overview (O)")
+        overviewButton = overviewBtn
+        let headerRow = NSStackView(views: [title, titleSpacer, overviewBtn, black, moveBtn])
         headerRow.orientation = .horizontal
 
         pageLabel.font = .monospacedDigitSystemFont(ofSize: 22, weight: .semibold)
@@ -82,7 +96,22 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         timerLabel.textColor = NSColor(red: 0.16, green: 0.68, blue: 0.45, alpha: 1)
         let spacer = NSView()
         spacer.setContentHuggingPriority(.init(1), for: .horizontal)
-        let statusRow = NSStackView(views: [pageLabel, spacer, timerLabel])
+        let pause = NSButton(title: "⏸", target: self, action: #selector(toggleTimerPause))
+        pause.isBordered = false
+        pause.font = .systemFont(ofSize: 12)
+        pause.toolTip = L10n.t("暂停 / 继续计时", "Pause / resume timer")
+        pauseButton = pause
+        let reset = NSButton(title: "↺", target: self, action: #selector(resetTimerTapped))
+        reset.isBordered = false
+        reset.font = .systemFont(ofSize: 12)
+        reset.toolTip = L10n.t("重置计时", "Reset timer")
+        resetButton = reset
+        let target = NSButton(title: "◎", target: self, action: #selector(showTimerTargetMenu(_:)))
+        target.isBordered = false
+        target.font = .systemFont(ofSize: 12)
+        target.toolTip = L10n.t("设置目标时长", "Timer target")
+        targetButton = target
+        let statusRow = NSStackView(views: [pageLabel, spacer, pause, timerLabel, reset, target])
         statusRow.orientation = .horizontal
         statusRow.alignment = .firstBaseline
 
@@ -193,7 +222,14 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         prevButton?.title = L10n.t("← 上一页", "← Prev")
         nextButton?.title = L10n.t("下一页 →", "Next →")
         endButton?.title = L10n.t("结束演讲", "End Talk")
+        overviewButton?.toolTip = L10n.t("总览（O）", "Overview (O)")
+        pauseButton?.toolTip = L10n.t("暂停 / 继续计时", "Pause / resume timer")
+        resetButton?.toolTip = L10n.t("重置计时", "Reset timer")
+        targetButton?.toolTip = L10n.t("设置目标时长", "Timer target")
+        blackoutButton?.toolTip = L10n.t("黑屏（B）", "Black screen (B)")
     }
+
+    @objc private func overviewTapped() { onToggleOverview?() }
 
     @objc private func blackoutTapped() { onBlackout?() }
 
@@ -301,15 +337,74 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
     }
 
     func startTimer() {
+        timerAccumulated = 0
         timerStart = Date()
+        timerRunning = true
+        timerTarget = UserDefaults.standard.integer(forKey: "muyan.timerTarget")
+        pauseButton?.title = "⏸"
+        refreshTimerLabel()
         timer?.invalidate()
-        timer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated {
-                guard let self else { return }
-                let secs = Int(Date().timeIntervalSince(self.timerStart))
-                self.timerLabel.stringValue = String(format: "%02d:%02d", secs / 60, secs % 60)
-            }
+        timer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.refreshTimerLabel() }
         }
+    }
+
+    private var elapsedSeconds: Int {
+        Int(timerAccumulated + (timerRunning ? Date().timeIntervalSince(timerStart) : 0))
+    }
+
+    private func refreshTimerLabel() {
+        let secs = elapsedSeconds
+        timerLabel.stringValue = String(format: "%02d:%02d", secs / 60, secs % 60)
+        timerLabel.textColor = (timerTarget > 0 && secs >= timerTarget)
+            ? .systemRed
+            : NSColor(red: 0.16, green: 0.68, blue: 0.45, alpha: 1)
+    }
+
+    @objc private func toggleTimerPause() {
+        if timerRunning {
+            timerAccumulated += Date().timeIntervalSince(timerStart)
+            timerRunning = false
+            pauseButton?.title = "▶"
+        } else {
+            timerStart = Date()
+            timerRunning = true
+            pauseButton?.title = "⏸"
+        }
+        refreshTimerLabel()
+    }
+
+    @objc private func resetTimerTapped() {
+        timerAccumulated = 0
+        timerStart = Date()
+        refreshTimerLabel()
+    }
+
+    @objc private func showTimerTargetMenu(_ sender: NSButton) {
+        let menu = NSMenu(title: L10n.t("目标时长", "Timer Target"))
+        for minutes in [0, 5, 10, 15, 20, 30, 45, 60] {
+            let title = minutes == 0 ? L10n.t("不设目标", "No target") : L10n.t("\(minutes) 分钟", "\(minutes) min")
+            let item = NSMenuItem(title: title, action: #selector(timerTargetChosen(_:)), keyEquivalent: "")
+            item.target = self
+            item.tag = minutes
+            item.state = minutes == timerTarget ? .on : .off
+            menu.addItem(item)
+        }
+        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: sender.bounds.height + 4), in: sender)
+    }
+
+    @objc private func timerTargetChosen(_ item: NSMenuItem) {
+        timerTarget = item.tag
+        UserDefaults.standard.set(timerTarget, forKey: "muyan.timerTarget")
+        refreshTimerLabel()
+    }
+
+    func debugTogglePause() { toggleTimerPause() }
+    func debugResetTimer() { resetTimerTapped() }
+    func debugSetTimerTarget(_ sec: Int) { timerTarget = sec; refreshTimerLabel() }
+
+    func debugTimerState() -> String {
+        "elapsed=\(elapsedSeconds) running=\(timerRunning) target=\(timerTarget) label=\(timerLabel.stringValue) red=\((timerLabel.textColor == .systemRed))"
     }
 
     func stopTimer() {

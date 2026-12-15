@@ -4,6 +4,15 @@
 
 ## 2026-12-15
 
+### Reveal P1：背景视频/iframe、自动轮播、计时升级、总览入口
+- RevealCatalog + `/` 本页背景：新增 背景视频（`data-background-video` + loop/muted 无值属性）、背景 iframe、背景切换动画
+- 显示菜单新增「整份自动轮播 ▸」（0/3/5/10/30 秒，写 frontmatter autoSlide）；本页设置弹窗新增「自动翻页」下拉（跟随整份/关闭/3/5/10/30 秒 → data-autoslide）
+- HUD 计时隐藏属性升级为真实计时状态：⏸/▶ 暂停继续、↺ 重置、◎ 目标时长菜单（0–60 分钟，超时变红），`muyan.timerTarget` 持久化
+- HUD 标题栏新增 ▦ 总览按钮 + 显示菜单「总览模式（O）」，调用 Reveal.toggleOverview()
+- 验证（SD_SMOKE_P1B）：目录 37 条含 bg-video；data-autoslide=5 只影响本页；autoSlide=7 写入 frontmatter；计时 1s 目标变红、暂停保持、重置归零；isOverview=true
+
+## 2026-12-15
+
 ### Reveal P0：Auto-Animate、Fragment 动效、代码逐行高亮、黑屏
 - `parseSlideMeta` 支持无值布尔属性（如 `data-auto-animate`）；`setAttribute(k,"")` 满足 Reveal 的 hasAttribute 判断
 - RevealCatalog 新增 13 条：自动动画两页示例 / 本页开启自动动画、9 种 fragment 动效（fade-up/down/right/left、zoom-in、grow、strike、highlight-red、fade-out）、代码逐行高亮 `data-line-numbers`
