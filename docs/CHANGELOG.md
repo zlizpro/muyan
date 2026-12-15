@@ -2,6 +2,14 @@
 
 格式：按日期倒序；每条写「做了什么 + 如何验证」。完成即记录，不做事后补写。
 
+## 2026-12-15
+
+### 应用图标（Assets/AppIcon.icns）
+- 新图标：深灰圆角方底（参考 Presenter-Dark.icns）+ 青蓝渐变叠层幻灯片与播放三角、支架、右上 ✦ 星芒（参考 AppIcon.icns 的青色系）
+- 生成脚本 `Scripts/make_icon.py`（PIL 绘制 3x 超采样 → 10 档 iconset → `iconutil`），1024 预览在 `build/AppIcon-1024.png`
+- `build_app.sh` 拷贝 icns 并写入 `CFBundleIconFile` / `CFBundleIconName`；启动时设置 `NSApp.applicationIconImage`，欢迎页图标同步生效
+- 验证：plist 读回 `AppIcon`、bundle 内 icns 550KB、codesign --deep --strict 通过
+
 ## 2026-12-14
 
 ### 清理死代码：删除本页编辑面板与演讲中快速编辑浮层
