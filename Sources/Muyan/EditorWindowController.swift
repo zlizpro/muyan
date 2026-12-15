@@ -906,6 +906,18 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         bgRoot.submenu = bg
         menu.addItem(bgRoot)
 
+        // --- image layout ---
+        let imgRoot = NSMenuItem(title: L10n.t("图片排版 ▸", "Image Layout ▸"), action: nil, keyEquivalent: "")
+        let img = NSMenu(title: L10n.t("图片排版", "Image Layout"))
+        add(img, L10n.t("图片居中放大", "Centered large image"), #selector(slashRevealById(_:)), "img-center")
+        add(img, L10n.t("左文右图", "Text left, image right"), #selector(slashRevealById(_:)), "img-side")
+        add(img, L10n.t("两张图并排", "Two images side by side"), #selector(slashRevealById(_:)), "img-pair")
+        add(img, L10n.t("三图 / 四图网格", "Image grid (2×2)"), #selector(slashRevealById(_:)), "img-grid")
+        add(img, L10n.t("图片 + 图注", "Image with caption"), #selector(slashRevealById(_:)), "img-caption")
+        add(img, L10n.t("图片铺满整页背景", "Full-bleed background image"), #selector(slashRevealById(_:)), "img-fullbleed")
+        imgRoot.submenu = img
+        menu.addItem(imgRoot)
+
         // --- Reveal layout ---
         let layoutRoot = NSMenuItem(title: L10n.t("排版与提示 ▸", "Layout & Callouts ▸"), action: nil, keyEquivalent: "")
         let layout = NSMenu(title: L10n.t("排版与提示", "Layout & Callouts"))

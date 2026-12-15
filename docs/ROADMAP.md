@@ -99,3 +99,10 @@
 - [x] 解析器支持同一页开头多条 `<!-- .slide: … -->` 注释合并（可分行写背景和动画，不再只认第一条）
 - [x] `MarkdownPipeline.updateSlideMeta`：按页合并/移除 `data-transition` / `data-background` / `data-background-gradient`，不影响备注与其他页
 - [x] 侧栏大纲右键 →「本页设置…」/ 显示菜单 →「本页设置…」：弹窗选择换页动画（跟随全局 / slide / fade / zoom / convex / concave / none）和背景颜色（跟随主题 / 自定义色 / 7 个预设），只写入当前页的 `.slide` 注释并实时刷新预览
+
+
+## 图片排版（2026-12-15）
+
+- [x] RevealCatalog 新增「图片排版」分类 6 条：居中放大、左文右图、两图并排、2×2 网格、图片+图注、铺满整页背景
+- [x] `/` 菜单新增「图片排版 ▸」子菜单，选中即插入 HTML 骨架，光标停在图片路径占位处
+- [x] 速查表（⌘/）自动收录图片排版分类，可搜索预览
