@@ -852,43 +852,72 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
                 textView.setSelectedRange(NSRange(location: range.location, length: 0))
             }
         }
-        let entries: [(String, Selector)] = [
-            (L10n.t("表格", "Table"), #selector(insertTable)),
-            (L10n.t("图片…", "Image…"), #selector(insertImage)),
-            (L10n.t("公式块", "Math Block"), #selector(insertMathBlock)),
-            (L10n.t("代码块…", "Code Block…"), #selector(insertCodeBlock)),
-            (L10n.t("Mermaid 图", "Mermaid Diagram"), #selector(insertMermaid)),
-            (L10n.t("分页", "Slide Break"), #selector(insertSlideBreak)),
-            (L10n.t("演讲者备注", "Speaker Note"), #selector(insertSpeakerNote)),
-        ]
         let menu = NSMenu(title: L10n.t("插入", "Insert"))
-        for (title, sel) in entries {
-            let it = NSMenuItem(title: title, action: sel, keyEquivalent: "")
+        func add(_ target: NSMenu, _ title: String, _ action: Selector, _ obj: Any? = nil) {
+            let it = NSMenuItem(title: title, action: action, keyEquivalent: "")
             it.target = self
-            menu.addItem(it)
+            it.representedObject = obj
+            target.addItem(it)
         }
+        // --- everyday markdown ---
+        add(menu, L10n.t("表格", "Table"), #selector(insertTable))
+        add(menu, L10n.t("图片…", "Image…"), #selector(insertImage))
+        add(menu, L10n.t("公式块", "Math Block"), #selector(insertMathBlock))
+        add(menu, L10n.t("代码块…", "Code Block…"), #selector(insertCodeBlock))
+        add(menu, L10n.t("Mermaid 图", "Mermaid Diagram"), #selector(insertMermaid))
+        add(menu, L10n.t("分页（新的一页）", "New Slide"), #selector(insertSlideBreak))
+        add(menu, L10n.t("演讲者备注", "Speaker Note"), #selector(insertSpeakerNote))
+
+        // --- Reveal animations (natural language; apply directly to this slide) ---
         menu.addItem(.separator())
-        let revealQuick: [(String, String)] = [
-            (L10n.t("片段动画", "Fragment"), "fragment"),
-            (L10n.t("分步编号片段", "Fragment with index"), "fragment-index"),
-            (L10n.t("单页换页动画", "Slide Transition"), "slide-transition"),
-            (L10n.t("背景色", "Background Color"), "bg-color"),
-            (L10n.t("背景图", "Background Image"), "bg-image"),
-            (L10n.t("渐变背景", "Gradient Background"), "bg-gradient"),
-            (L10n.t("两栏布局", "Two Columns"), "columns"),
-            (L10n.t("三栏布局", "Three Columns"), "columns-3"),
-            (L10n.t("提示框", "Callout"), "callout"),
-        ]
-        for (title, id) in revealQuick {
-            let it = NSMenuItem(title: "Reveal · " + title, action: #selector(slashRevealById(_:)), keyEquivalent: "")
-            it.target = self
-            it.representedObject = id
-            menu.addItem(it)
+        let animRoot = NSMenuItem(title: L10n.t("本页动画 ▸", "Slide Animation ▸"), action: nil, keyEquivalent: "")
+        let anim = NSMenu(title: L10n.t("本页动画", "Slide Animation"))
+        add(anim, L10n.t("文字逐条出现（点一下出一条）", "Reveal text step by step (fragment)"), #selector(slashRevealById(_:)), "fragment")
+        add(anim, L10n.t("文字按编号顺序出现", "Reveal in numbered order (fragment index)"), #selector(slashRevealById(_:)), "fragment-index")
+        anim.addItem(.separator())
+        for t in DeckTemplates.transitions {
+            add(anim, L10n.t("本页换页：\(t.title)", "Slide transition: \(t.title)"), #selector(slashSetSlideTransition(_:)), t.id)
         }
-        let settingsItem = NSMenuItem(title: L10n.t("本页设置…（动画 / 背景色）", "Slide Settings… (transition / background)"),
-                                      action: #selector(showCurrentSlideSettings), keyEquivalent: "")
-        settingsItem.target = self
-        menu.addItem(settingsItem)
+        add(anim, L10n.t("本页换页：跟随全局设置", "Slide transition: follow deck"), #selector(slashSetSlideTransition(_:)), "")
+        animRoot.submenu = anim
+        menu.addItem(animRoot)
+
+        // --- Reveal backgrounds (presets by human color name) ---
+        let bgRoot = NSMenuItem(title: L10n.t("本页背景 ▸", "Slide Background ▸"), action: nil, keyEquivalent: "")
+        let bg = NSMenu(title: L10n.t("本页背景", "Slide Background"))
+        let colors: [(String, String, String)] = [
+            (L10n.t("深蓝", "Navy"), "navy-bg", "navy"),
+            (L10n.t("暖白", "Warm White"), "white-bg", "white"),
+            (L10n.t("浅灰", "Light Gray"), "gray-bg", "gray"),
+            (L10n.t("纯黑", "Black"), "black-bg", "black"),
+            (L10n.t("暗红", "Dark Red"), "red-bg", "red"),
+            (L10n.t("墨绿", "Dark Green"), "green-bg", "green"),
+            (L10n.t("紫色", "Purple"), "purple-bg", "purple"),
+        ]
+        // (title, menu id, hex) — kept as a small explicit table for clarity.
+        let hexes = ["#0f172a", "#f8fafc", "#f3f4f6", "#111111", "#7f1d1d", "#064e3b", "#4c1d95"]
+        for (i, c) in colors.enumerated() {
+            let colorName = L10n.isZh ? c.0 : c.1
+            add(bg, L10n.t("背景色：\(colorName)", "Background: \(colorName)"), #selector(slashSetSlideBackground(_:)), hexes[i])
+        }
+        add(bg, L10n.t("渐变背景（深蓝 → 蓝）", "Gradient background (navy → blue)"), #selector(slashSetSlideGradient(_:)), "linear-gradient(135deg, #0f172a, #1e3a8a)")
+        add(bg, L10n.t("背景图片…", "Background Image…"), #selector(slashRevealById(_:)), "bg-image")
+        add(bg, L10n.t("清除本页背景（跟随主题）", "Clear background (follow theme)"), #selector(slashSetSlideBackground(_:)), "")
+        bgRoot.submenu = bg
+        menu.addItem(bgRoot)
+
+        // --- Reveal layout ---
+        let layoutRoot = NSMenuItem(title: L10n.t("排版与提示 ▸", "Layout & Callouts ▸"), action: nil, keyEquivalent: "")
+        let layout = NSMenu(title: L10n.t("排版与提示", "Layout & Callouts"))
+        add(layout, L10n.t("左右两栏", "Two columns"), #selector(slashRevealById(_:)), "columns")
+        add(layout, L10n.t("三栏", "Three columns"), #selector(slashRevealById(_:)), "columns-3")
+        add(layout, L10n.t("提示框", "Callout box"), #selector(slashRevealById(_:)), "callout")
+        layoutRoot.submenu = layout
+        menu.addItem(layoutRoot)
+
+        // --- open the full slide settings dialog ---
+        add(menu, L10n.t("本页设置…（自己选颜色 / 动画）", "Slide Settings… (pick color / transition)"), #selector(showCurrentSlideSettings))
+
         let caret = textView.selectedRange().location
         let screenRect = textView.firstRect(forCharacterRange: NSRange(location: caret, length: 0), actualRange: nil)
         if let w = window, let root = w.contentView {
@@ -896,6 +925,41 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             let p = root.convert(NSPoint(x: inWindow.minX, y: inWindow.minY), from: nil)
             menu.popUp(positioning: nil, at: NSPoint(x: p.x, y: p.y - 6), in: root)
         }
+    }
+
+    private func applySlideMetaText(_ newText: String) {
+        guard newText != textView.string else { return }
+        applyTextReplacementPreservingCaret(newText)
+        renderToPreview()
+    }
+
+    @objc private func slashSetSlideTransition(_ sender: NSMenuItem) {
+        let id = (sender.representedObject as? String) ?? ""
+        let newText = MarkdownPipeline.updateSlideMeta(
+            slideIndex: currentCursorSlideIndex(),
+            updates: ["data-transition": id.isEmpty ? nil : id],
+            in: textView.string)
+        applySlideMetaText(newText)
+    }
+
+    @objc private func slashSetSlideBackground(_ sender: NSMenuItem) {
+        let hex = (sender.representedObject as? String) ?? ""
+        let newText = MarkdownPipeline.updateSlideMeta(
+            slideIndex: currentCursorSlideIndex(),
+            updates: ["data-background": hex.isEmpty ? nil : hex,
+                      "data-background-gradient": nil],
+            in: textView.string)
+        applySlideMetaText(newText)
+    }
+
+    @objc private func slashSetSlideGradient(_ sender: NSMenuItem) {
+        let value = (sender.representedObject as? String) ?? ""
+        let newText = MarkdownPipeline.updateSlideMeta(
+            slideIndex: currentCursorSlideIndex(),
+            updates: ["data-background": nil,
+                      "data-background-gradient": value.isEmpty ? nil : value],
+            in: textView.string)
+        applySlideMetaText(newText)
     }
 
     // MARK: - per-slide transition / background
