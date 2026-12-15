@@ -4,6 +4,13 @@
 
 ## 2026-12-15
 
+### 修复：顶栏「新建/打开」按钮偏小；PDF 编辑模式残留空白左栏
+- 顶栏：新建/打开改成 `.large` 控件（13pt），高度 32、最小宽度 82，与模式分段（高 32）/ ☾✦ / ▶ 开始演讲同一档尺寸
+- PDF 编辑模式：`showWindow` 之前在 PDF 模式下仍按 45% 设置 splitView 位置，导致左侧空白编辑栏出现在预览左边；现 PDF 模式 showWindow 直接隐藏 leftPane/preview 全宽
+- 验证：HEADER 新建/打开 frame 94x44 与开始演讲 132x44 同级；打开测试 PDF 截图预览红页居中全宽（x 20%–80%），无白色空栏；单测 18/18
+
+## 2026-12-15
+
 ### P3-5：远程 SSE 实时推送 + 指针配置导入导出 + PDF 懒加载
 - RemoteControlServer 新增 `/api/events`（text/event-stream，350ms 推送状态）；手机页面 EventSource 实时刷新；口令校验仍生效（无口令 403）
 - 激光外观子菜单新增「导出外观配置…」「导入外观配置…」，JSON 校验与 clamp，导入即应用 custom

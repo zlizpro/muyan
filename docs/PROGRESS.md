@@ -186,6 +186,7 @@
 | PDF | P2：全文搜索 + 白屏 W + 画笔重做 ⇧Z | ✅ | P2NEW：search hits2 pages[0,1] next h1；whiteout audience=true HUD 恢复 state1；redo undo1→redo2 |
 | PDF | P2-4 白画布（每页独立白色画布 sNw + 观众窗同步） | ✅ | WC：whitecanvas key=s0w；侧车含 s0w；0↔1 切换保留；undo0→redo1；快照白色 |
 | UI | 修复 Markdown 顶栏自绘 headerBar 与原生 NSToolbar 重叠；新建/打开并入 headerBar | ✅ | HEADER：toolbarVisible=false，header 1280x60 各控件位置无重叠；屏幕 OCR 顶栏文本无重复 |
+| UI | 顶栏新建/打开按钮尺寸对齐；PDF 编辑模式 showWindow 不再保留空白左栏 | ✅ | HEADER 新建/打开 94x44 对齐；PDF 截图红页居中全宽无白栏 |
 | P2 | 跨页淡入 + 激光外观 + 手机遥控 + 大 PDF 自适应分辨率 | ✅ | P2R：slide→fade→slide，dot18px/ring30px 双窗；REMOTE curl：1→2→3→2，white true/false，HTML，end false |
 | P3 | 大 PDF 按需渲染缓存 + 手机遥控口令/二维码/备注计时同步 | ✅ | PDFVIEW scheme 1600px；remote 无口令 403、k=2468 state notes/elapsed、next/timer、页面 token |
 | P3 | P3-3 指针自定义编辑器（形状/颜色/大小/边框/阴影/实时预览） | ✅ | POINTER：40px 绿方形 6px 白边预览/观众一致；面板 visible=true |

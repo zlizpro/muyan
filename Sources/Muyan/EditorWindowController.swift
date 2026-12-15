@@ -505,7 +505,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         newBtn.imagePosition = .imageLeading
         newBtn.imageScaling = .scaleProportionallyDown
         newBtn.bezelStyle = .rounded
-        newBtn.font = .systemFont(ofSize: 12, weight: .medium)
+        newBtn.controlSize = .large
+        newBtn.font = .systemFont(ofSize: 13, weight: .medium)
         newBtn.toolTip = L10n.t("新建幻灯片（⌘N）", "New presentation (⌘N)")
         newBtn.translatesAutoresizingMaskIntoConstraints = false
         let openBtn = NSButton(title: L10n.t("打开", "Open"), target: self, action: #selector(toolbarOpen))
@@ -513,7 +514,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         openBtn.imagePosition = .imageLeading
         openBtn.imageScaling = .scaleProportionallyDown
         openBtn.bezelStyle = .rounded
-        openBtn.font = .systemFont(ofSize: 12, weight: .medium)
+        openBtn.controlSize = .large
+        openBtn.font = .systemFont(ofSize: 13, weight: .medium)
         openBtn.toolTip = L10n.t("打开目录、.md 或 .pdf（⌘O）", "Open folder, .md or .pdf (⌘O)")
         openBtn.translatesAutoresizingMaskIntoConstraints = false
         let title = NSTextField(labelWithString: "")
@@ -595,10 +597,12 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         NSLayoutConstraint.activate([
             newBtn.leadingAnchor.constraint(equalTo: bar.leadingAnchor, constant: 86),
             newBtn.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
-            newBtn.heightAnchor.constraint(equalToConstant: 28),
+            newBtn.heightAnchor.constraint(equalToConstant: 32),
+            newBtn.widthAnchor.constraint(greaterThanOrEqualToConstant: 82),
             openBtn.leadingAnchor.constraint(equalTo: newBtn.trailingAnchor, constant: 6),
             openBtn.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
-            openBtn.heightAnchor.constraint(equalToConstant: 28),
+            openBtn.heightAnchor.constraint(equalToConstant: 32),
+            openBtn.widthAnchor.constraint(greaterThanOrEqualToConstant: 82),
             title.leadingAnchor.constraint(equalTo: openBtn.trailingAnchor, constant: 12),
             title.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
             path.leadingAnchor.constraint(equalTo: title.trailingAnchor, constant: 8),
@@ -606,7 +610,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             path.trailingAnchor.constraint(lessThanOrEqualTo: mode.leadingAnchor, constant: -12),
             mode.centerXAnchor.constraint(equalTo: bar.centerXAnchor),
             mode.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
-            mode.heightAnchor.constraint(equalToConstant: 30),
+            mode.heightAnchor.constraint(equalToConstant: 32),
             quick.trailingAnchor.constraint(equalTo: present.leadingAnchor, constant: -12),
             quick.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
             quick.widthAnchor.constraint(equalToConstant: 32),
@@ -1308,7 +1312,9 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     }
 
     func debugPDFChrome() -> String {
-        "pdf=\(isPDFMode) preview=[\(previewInfo?.stringValue ?? "")] status=[\(statusLabel.stringValue)] pill=[\(savedPillLabel?.stringValue ?? "")] toolbar=\(window?.toolbar?.isVisible ?? false) index=\(previewSlideIndex)"
+        let lp = leftPane.map { "\(Int($0.frame.width))x\(Int($0.frame.height)) hidden=\($0.isHidden)" } ?? "nil"
+        let pp = previewPane.map { "\(Int($0.frame.width))x\(Int($0.frame.height)) hidden=\($0.isHidden)" } ?? "nil"
+        return "pdf=\(isPDFMode) preview=[\(previewInfo?.stringValue ?? "")] status=[\(statusLabel.stringValue)] pill=[\(savedPillLabel?.stringValue ?? "")] toolbar=\(window?.toolbar?.isVisible ?? false) index=\(previewSlideIndex) leftPane=\(lp) previewPane=\(pp)"
     }
 
     func retreatPresentation() {
@@ -1646,6 +1652,11 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         // NSSplitView keeps the subview frames it was born with; lay out once
         // the window has its real size or the top of the sidebar gets clipped.
         window?.contentView?.layoutSubtreeIfNeeded()
+        if isPDFMode {
+            leftPane?.isHidden = true
+            previewPane?.isHidden = false
+            return
+        }
         splitView.adjustSubviews()
         if splitView.subviews.count == 2 {
             splitView.setPosition(window!.frame.width * 0.45, ofDividerAt: 0)
