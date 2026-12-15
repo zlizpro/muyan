@@ -238,6 +238,7 @@ final class AppModel {
 
     private(set) var isPresenting = false
     private(set) var isBlackedOut = false
+    private(set) var isWhitedOut = false
     private(set) var isLaserOn = false
     private(set) var isInkOn = false
     private(set) var inkColor = "#ff3b30"
@@ -266,6 +267,7 @@ final class AppModel {
         isPresenting = true
         previousPresentedIndex = nil
         isBlackedOut = false
+        isWhitedOut = false
         isLaserOn = false
         isInkOn = false
         if let savedColor = UserDefaults.standard.string(forKey: "muyan.inkColor") { inkColor = savedColor }
@@ -374,13 +376,16 @@ final class AppModel {
         NotificationCenter.default.removeObserver(self, name: NSApplication.didChangeScreenParametersNotification, object: nil)
         screenObserverInstalled = false
         isBlackedOut = false
+        isWhitedOut = false
         isLaserOn = false
         isInkOn = false
         editorWindow?.setBlackout(false)
+        editorWindow?.setWhiteout(false)
         editorWindow?.setLaser(false)
         editorWindow?.setInk(false)
         editorWindow?.resetInkSilently()
         audienceWindow?.setBlackout(false)
+        audienceWindow?.setWhiteout(false)
         audienceWindow?.setLaser(false)
         audienceWindow?.clearInk()
         audienceWindow?.leavePresentationStyle()
@@ -412,9 +417,13 @@ final class AppModel {
                self.editorWindow?.isEditorFocused() != true,
                self.isPresenting {
                 if chars == "b" { self.toggleBlackout(); return nil }
+                if chars == "w" { self.toggleWhiteout(); return nil }
                 if chars == "l" { self.toggleLaser(); return nil }
                 if chars == "p" { self.toggleInk(); return nil }
-                if chars == "z" { self.undoInk(); return nil }
+                if chars == "z" {
+                    if event.modifierFlags.contains(.shift) { self.redoInk() } else { self.undoInk() }
+                    return nil
+                }
             }
             return event
         }
@@ -699,6 +708,11 @@ final class AppModel {
         guard isPresenting else { return }
         isBlackedOut.toggle()
         if isBlackedOut {
+            if isWhitedOut {
+                isWhitedOut = false
+                editorWindow?.setWhiteout(false)
+                audienceWindow?.setWhiteout(false)
+            }
             // Entering blackout: release active annotation tools so the
             // presenter can't draw/laser blind on the hidden slide.
             if isLaserOn {
@@ -717,15 +731,39 @@ final class AppModel {
         audienceWindow?.setBlackout(isBlackedOut)
     }
 
+    /// White screen toggle (W): SlidePilot-style white curtain for the audience.
+    func toggleWhiteout() {
+        guard isPresenting else { return }
+        isWhitedOut.toggle()
+        if isWhitedOut {
+            if isBlackedOut {
+                isBlackedOut = false
+                editorWindow?.setBlackout(false)
+                audienceWindow?.setBlackout(false)
+            }
+            if isLaserOn {
+                isLaserOn = false
+                editorWindow?.setLaser(false)
+                audienceWindow?.laserAt(0, 0, false)
+            }
+            if isInkOn {
+                isInkOn = false
+                editorWindow?.setInk(false)
+            }
+        }
+        editorWindow?.setWhiteout(isWhitedOut)
+        audienceWindow?.setWhiteout(isWhitedOut)
+    }
+
     func toggleLaser() {
-        guard isPresenting, !isBlackedOut else { return }
+        guard isPresenting, !isBlackedOut, !isWhitedOut else { return }
         isLaserOn.toggle()
         editorWindow?.setLaser(isLaserOn)
         if !isLaserOn { audienceWindow?.laserAt(0, 0, false) }
     }
 
     func toggleInk() {
-        guard isPresenting, !isBlackedOut else { return }
+        guard isPresenting, !isBlackedOut, !isWhitedOut else { return }
         isInkOn.toggle()
         editorWindow?.setInk(isInkOn)
     }
@@ -757,6 +795,10 @@ final class AppModel {
 
     func undoInk() {
         editorWindow?.undoInk()
+    }
+
+    func redoInk() {
+        editorWindow?.redoInk()
     }
 
     func setInkColor(_ hex: String) {
@@ -854,6 +896,11 @@ final class AppModel {
     func togglePDFThumbnails() {
         guard document?.isPDF == true else { return }
         editorWindow?.togglePDFThumbnails()
+    }
+
+    func showPDFSearch() {
+        guard document?.isPDF == true else { return }
+        editorWindow?.showPDFSearch()
     }
 
     /// Export the current PDF with the saved per-page ink strokes flattened on top.

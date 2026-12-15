@@ -9,6 +9,7 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
     private var editPreview = false
     private var clickAdvance = false
     private var blackout = false
+    private var whiteout = false
     private var laser = false
     private var ink = false
     private var remoteNav = false
@@ -112,6 +113,17 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
         evaluateJavaScript("window.Muyan && Muyan.setBlackout(\(blackout ? "true" : "false"))", completionHandler: nil)
     }
 
+    /// White screen overlay (speaker presses W).
+    func setWhiteout(_ on: Bool) {
+        whiteout = on
+        applyWhiteout()
+    }
+
+    private func applyWhiteout() {
+        guard pageReady else { return }
+        evaluateJavaScript("window.Muyan && Muyan.setWhiteout(\(whiteout ? "true" : "false"))", completionHandler: nil)
+    }
+
     func setLaser(_ on: Bool) {
         laser = on
         guard pageReady else { return }
@@ -203,6 +215,11 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
     func undoInk(broadcast: Bool = true) {
         guard pageReady else { return }
         evaluateJavaScript("window.Muyan && Muyan.undoInk(\(broadcast ? "true" : "false"))", completionHandler: nil)
+    }
+
+    func redoInk(broadcast: Bool = true) {
+        guard pageReady else { return }
+        evaluateJavaScript("window.Muyan && Muyan.redoInk(\(broadcast ? "true" : "false"))", completionHandler: nil)
     }
 
     private func applyEditPreview() {
@@ -299,6 +316,7 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
         applyEditPreview()
         applyClickAdvance()
         applyBlackout()
+        applyWhiteout()
         applyRemoteNav()
         if laser { evaluateJavaScript("window.Muyan && Muyan.setLaser(true)", completionHandler: nil) }
         if ink { evaluateJavaScript("window.Muyan && Muyan.setInk(true)", completionHandler: nil) }

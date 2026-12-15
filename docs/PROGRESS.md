@@ -183,6 +183,7 @@
 | PDF | SlidePilot 式打磨：自动重载保留页码、PDF 只读界面、Go Back ⌃G、备注禁用 | ✅ | POLISH：reload {h:1,total:4}；chrome 只读；notesEditable=false；Back h2→h1→h2 |
 | PDF | P1：每页备注旁车 + PDF 书签/页面跳转菜单 | ✅ | PDFP1：outline=2 menu=7；notesEditable=true；备注旁车写入/HUD显示/重开恢复；jump h=3 |
 | PDF | P1-4 页面缩略图导航面板 + P1-5 导出带笔迹 PDF（矢量）+ 画笔坐标统一 | ✅ | PDFP1B：panel visible rows=3 sel 1→2；PDFEXPORT：页1 y25% 蓝/页2 绿，2页矢量导出成功 |
+| PDF | P2：全文搜索 + 白屏 W + 画笔重做 ⇧Z | ✅ | P2NEW：search hits2 pages[0,1] next h1；whiteout audience=true HUD 恢复 state1；redo undo1→redo2 |
 | UI | 白天模式硬编码黑块 | ✅ 已修 | 顶栏/面包屑/胶囊/舞台自适应 |
 | UI | HUD 面板 cgColor 快照（深色发白） | ✅ 已修 | viewDidChangeEffectiveAppearance 重算 |
 | UI | P2 渲染缩略图/语法分色细化 | ⬜ 待定 | 需离屏渲染与视觉确认，按反馈决定 |

@@ -17,15 +17,18 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
     var onMoveAudienceToSpace: ((UInt64) -> Void)?
     var onMoveAudienceToDisplay: ((UInt32) -> Void)?
     var onBlackout: (() -> Void)?
+    var onWhiteout: (() -> Void)?
     var onToggleOverview: (() -> Void)?
     var onToggleInk: (() -> Void)?
     var onToggleLaser: (() -> Void)?
     var onInkBrush: ((String) -> Void)?
     var onUndoInk: (() -> Void)?
+    var onRedoInk: (() -> Void)?
     var onClearPageInk: (() -> Void)?
     var pageJumpProvider: (() -> [(title: String, index: Int)])?
     var onJumpToPage: ((Int) -> Void)?
     var onOpenThumbnails: (() -> Void)?
+    var onOpenPDFSearch: (() -> Void)?
 
     private let notes = NSTextField()
     private let nextView: PreviewWebView = {
@@ -41,6 +44,7 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
     private var nextButton: NSButton?
     private var endButton: NSButton?
     private var blackoutButton: NSButton?
+    private var whiteoutButton: NSButton?
     private var overviewButton: NSButton?
     private var inkButton: NSButton?
     private var laserButton: NSButton?
@@ -51,6 +55,7 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
     private var inkBrushLabel: NSTextField?
     private var inkBrushPopup: NSPopUpButton?
     private var inkUndoButton: NSButton?
+    private var inkRedoButton: NSButton?
     private var inkClearPageButton: NSButton?
     private var pageJumpButton: NSButton?
     private weak var nextBoxView: NSView?
@@ -124,7 +129,12 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
                                    action: #selector(blackoutTapped))
         black.setButtonType(.pushOnPushOff)
         blackoutButton = black
-        let toolRow = NSStackView(views: [overviewBtn, inkBtn, laserBtn, black])
+        let white = makeToolButton(title: L10n.t("白屏", "White"),
+                                   symbol: "sun.max",
+                                   action: #selector(whiteoutTapped))
+        white.setButtonType(.pushOnPushOff)
+        whiteoutButton = white
+        let toolRow = NSStackView(views: [overviewBtn, inkBtn, laserBtn, black, white])
         toolRow.orientation = .horizontal
         toolRow.distribution = .fillEqually
         toolRow.spacing = 6
@@ -155,13 +165,19 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         inkUndo.font = .systemFont(ofSize: 11)
         inkUndo.toolTip = L10n.t("撤销上一笔（Z）", "Undo last stroke (Z)")
         inkUndoButton = inkUndo
+        let inkRedo = NSButton(title: L10n.t("重做", "Redo"), target: self, action: #selector(inkRedoPressed))
+        inkRedo.bezelStyle = .rounded
+        inkRedo.controlSize = .small
+        inkRedo.font = .systemFont(ofSize: 11)
+        inkRedo.toolTip = L10n.t("重做上一笔（⇧Z）", "Redo stroke (⇧Z)")
+        inkRedoButton = inkRedo
         let inkClear = NSButton(title: L10n.t("清除本页", "Clear Page"), target: self, action: #selector(inkClearPagePressed))
         inkClear.bezelStyle = .rounded
         inkClear.controlSize = .small
         inkClear.font = .systemFont(ofSize: 11)
         inkClear.toolTip = L10n.t("清除当前页全部批注", "Clear annotations on this slide")
         inkClearPageButton = inkClear
-        let bar = NSStackView(views: [brushLabel, brushPopup, brushSpacer, inkUndo, inkClear])
+        let bar = NSStackView(views: [brushLabel, brushPopup, brushSpacer, inkUndo, inkRedo, inkClear])
         bar.orientation = .horizontal
         bar.spacing = 6
         bar.isHidden = true
@@ -332,6 +348,8 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         inkBrushPopup?.toolTip = L10n.t("笔刷类型（圆珠笔 / 荧光笔）", "Brush type (pen / highlighter)")
         inkUndoButton?.title = L10n.t("撤销", "Undo")
         inkUndoButton?.toolTip = L10n.t("撤销上一笔（Z）", "Undo last stroke (Z)")
+        inkRedoButton?.title = L10n.t("重做", "Redo")
+        inkRedoButton?.toolTip = L10n.t("重做上一笔（⇧Z）", "Redo stroke (⇧Z)")
         inkClearPageButton?.title = L10n.t("清除本页", "Clear Page")
         inkClearPageButton?.toolTip = L10n.t("清除当前页全部批注", "Clear annotations on this slide")
         inkButton?.image = NSImage(systemSymbolName: "pencil.tip", accessibilityDescription: nil)
@@ -354,6 +372,8 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
     }
 
     @objc private func inkUndoPressed() { onUndoInk?() }
+
+    @objc private func inkRedoPressed() { onRedoInk?() }
 
     @objc private func inkClearPagePressed() { onClearPageInk?() }
 
@@ -396,6 +416,16 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
 
     @objc private func blackoutTapped() { onBlackout?() }
 
+    @objc private func whiteoutTapped() { onWhiteout?() }
+
+    func setWhiteoutActive(_ on: Bool) {
+        whiteoutButton?.state = on ? .on : .off
+        whiteoutButton?.title = on ? L10n.t("恢复", "Resume") : L10n.t("白屏", "White")
+        whiteoutButton?.image = NSImage(systemSymbolName: on ? "play.rectangle.fill" : "sun.max",
+                                        accessibilityDescription: nil)
+        whiteoutButton?.toolTip = on ? L10n.t("恢复观众画面（W）", "Restore audience (W)") : L10n.t("观众窗白屏（W）", "White out audience (W)")
+    }
+
     func setBlackoutActive(_ on: Bool) {
         blackoutButton?.state = on ? .on : .off
         blackoutButton?.title = on ? L10n.t("恢复", "Resume") : L10n.t("黑屏", "Black")
@@ -405,7 +435,7 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
     }
 
     func debugToolSummary() -> String {
-        [overviewButton, inkButton, laserButton, blackoutButton].compactMap { b in
+        [overviewButton, inkButton, laserButton, blackoutButton, whiteoutButton].compactMap { b in
             guard let b else { return nil }
             return "\(b.title):\(Int(b.frame.width))x\(Int(b.frame.height)):state\(b.state.rawValue)"
         }.joined(separator: " | ") + " | inkBarHidden=\(inkBar?.isHidden ?? true) brush=\(inkBrushPopup?.selectedItem?.representedObject ?? "")"
@@ -567,12 +597,17 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         let items = pageJumpProvider?() ?? []
         guard !items.isEmpty else { return }
         let menu = NSMenu(title: L10n.t("跳转", "Jump"))
+        if onOpenPDFSearch != nil {
+            let searchItem = NSMenuItem(title: L10n.t("搜索 PDF…", "Search PDF…"), action: #selector(openPDFSearchChosen), keyEquivalent: "")
+            searchItem.target = self
+            menu.addItem(searchItem)
+        }
         if onOpenThumbnails != nil {
             let thumbItem = NSMenuItem(title: L10n.t("页面缩略图…", "Page Thumbnails…"), action: #selector(openThumbnailsChosen), keyEquivalent: "")
             thumbItem.target = self
             menu.addItem(thumbItem)
-            menu.addItem(.separator())
         }
+        if onOpenPDFSearch != nil || onOpenThumbnails != nil { menu.addItem(.separator()) }
         for item in items {
             if item.index < 0 {
                 menu.addItem(.separator())
@@ -587,6 +622,7 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
     }
 
     @objc private func openThumbnailsChosen() { onOpenThumbnails?() }
+    @objc private func openPDFSearchChosen() { onOpenPDFSearch?() }
 
     @objc private func pageJumpChosen(_ item: NSMenuItem) {
         if let n = item.representedObject as? NSNumber { onJumpToPage?(n.intValue) }

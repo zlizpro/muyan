@@ -36,6 +36,7 @@ enum RevealJSBridge {
           html.muyan-edit-preview .reveal .fragment { opacity: 1 !important; visibility: visible !important; transform: none !important; }
           /* Presenter blackout (B key / HUD button) covers the whole webview. */
           html.muyan-blackout body::after { content: ""; position: fixed; inset: 0; background: #000; z-index: 99999; }
+          html.muyan-whiteout body::after { content: ""; position: fixed; inset: 0; background: #fff; z-index: 99999; }
           .reveal-4x { }
           .reveal .slides section:has(.pdf-slide) { padding: 0 !important; top: 0 !important; height: 100% !important; }
           .pdf-slide { position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: #000; }
@@ -103,7 +104,7 @@ enum RevealJSBridge {
         // While the audience is blacked out, freeze navigation keys on every
         // webview so hidden slides cannot be advanced by accident.
         window.addEventListener('keydown', function (ev) {
-          if (!window.Muyan || !(window.Muyan.blackout || window.Muyan.navLocked)) return;
+          if (!window.Muyan || !(window.Muyan.blackout || window.Muyan.whiteout || window.Muyan.navLocked)) return;
           var keys = ['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '];
           if (keys.indexOf(ev.key) >= 0) {
             ev.preventDefault();
@@ -124,6 +125,11 @@ enum RevealJSBridge {
           setBlackout: function(on) {
             window.Muyan.blackout = !!on;
             document.documentElement.classList.toggle('muyan-blackout', !!on);
+          },
+          whiteout: false,
+          setWhiteout: function(on) {
+            window.Muyan.whiteout = !!on;
+            document.documentElement.classList.toggle('muyan-whiteout', !!on);
           },
           current: [0, 0],
           total: 0,
@@ -174,6 +180,7 @@ enum RevealJSBridge {
             }, true);
           },
           inkBySlide: {},
+          inkRedoBySlide: {},
           inkCurrent: null,
 
           flatToIndices(i) {
@@ -206,6 +213,7 @@ enum RevealJSBridge {
           },
           loadInkMap(map) {
             this.inkBySlide = (map && typeof map === 'object' && !Array.isArray(map)) ? map : {};
+            this.inkRedoBySlide = {};
             this.inkCurrent = null;
             this.redrawInk();
           },
@@ -284,7 +292,10 @@ enum RevealJSBridge {
                   this.inkDown = false;
                   this.inkLast = null;
                   this.inkCurrent = null;
-                  if (changed) this.notifyInkChanged();
+                  if (changed) {
+                    this.inkRedoBySlide[this.inkKey()] = [];
+                    this.notifyInkChanged();
+                  }
                 };
                 c.addEventListener('mouseup', up);
                 c.addEventListener('mouseleave', up);
@@ -330,10 +341,25 @@ enum RevealJSBridge {
           undoInk(broadcast) {
             const list = this.inkList();
             if (!list.length) return;
-            list.pop();
+            const popped = list.pop();
+            const k = this.inkKey();
+            if (!this.inkRedoBySlide[k]) this.inkRedoBySlide[k] = [];
+            this.inkRedoBySlide[k].push(popped);
             this.redrawInk();
             if (broadcast && window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.inkRedraw) {
               window.webkit.messageHandlers.inkRedraw.postMessage({ slide: this.currentFlat(), strokes: list });
+            }
+            if (broadcast) this.notifyInkChanged();
+          },
+          redoInk(broadcast) {
+            const k = this.inkKey();
+            const stack = this.inkRedoBySlide[k];
+            if (!stack || !stack.length) return;
+            const stroke = stack.pop();
+            this.inkList().push(stroke);
+            this.redrawInk();
+            if (broadcast && window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.inkRedraw) {
+              window.webkit.messageHandlers.inkRedraw.postMessage({ slide: this.currentFlat(), strokes: this.inkList() });
             }
             if (broadcast) this.notifyInkChanged();
           },
@@ -354,6 +380,7 @@ enum RevealJSBridge {
           clearPageInk(broadcast) {
             const k = this.inkKey();
             this.inkBySlide[k] = [];
+            this.inkRedoBySlide[k] = [];
             this.inkCurrent = null;
             this.redrawInk();
             if (broadcast && window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.inkRedraw) {
@@ -363,6 +390,7 @@ enum RevealJSBridge {
           },
           clearInk(broadcast) {
             this.inkBySlide = {};
+            this.inkRedoBySlide = {};
             this.inkCurrent = null;
             const ctx = this.inkContext();
             const c = document.getElementById('muyan-ink');

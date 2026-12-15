@@ -4,6 +4,14 @@
 
 ## 2026-12-15
 
+### PDF P2：全文搜索 + 白屏 W + 画笔重做 ⇧Z
+- PDF 全文搜索：`PDFDeck` 提取 `page.string` 并跨页匹配（大小写不敏感/上下文片段/上限 100）；缩略图面板顶部搜索框 + 结果列表 + 下一个循环 + 回车/点击跳页；入口：显示菜单「PDF 全文搜索…」与 HUD 页码 ▾ →「搜索 PDF…」
+- 白屏 W：Reveal `muyan-whiteout` 白色遮罩 + JS setWhiteout + 导航冻结；HUD 第 5 个工具「白屏」/ 显示菜单 / W 键；只白观众窗、与黑屏互斥
+- 画笔重做 ⇧Z：JS 按页 redo 栈（undo/redo/新笔画/清页/loadInkMap 逻辑）；HUD 画笔栏「重做」按钮、显示菜单、⇧Z 快捷键
+- 新增 `docs/PDF_P2_PLAN.md`；探针 SD_SMOKE_P2NEW：搜索 hits=2 pages[0,1]、UI 2 结果、next h=1；白屏 editor locked/audience whiteout=true、HUD 恢复 state1；redo 2→undo1→redo2；单测 18/18
+
+## 2026-12-15
+
 ### PDF P1-4 / P1-5：缩略图导航面板 + 导出带笔迹 PDF（矢量）+ 画笔坐标统一
 - 新增 `PDFNavigatorController.swift`：悬浮缩略图面板（页面缩略图/当前页高亮/备注圆点/点击跳页）；入口：显示菜单「PDF 页面缩略图」、HUD 页码 ▾ 菜单「页面缩略图…」
 - `PDFDeck` 缓存 360px 缩略图页图；`notesByPage` 参与缩略图备注标记

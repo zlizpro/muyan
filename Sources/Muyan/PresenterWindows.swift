@@ -57,6 +57,7 @@ final class AudienceWindowController: NSWindowController, NSWindowDelegate {
     }
 
     func setBlackout(_ on: Bool) { web.setBlackout(on) }
+    func setWhiteout(_ on: Bool) { web.setWhiteout(on) }
     func setLaser(_ on: Bool) { web.setLaser(on) }
     func setInk(_ on: Bool) { web.setInk(on) }
     func clearInk() { web.clearInk(broadcast: false) }
@@ -70,7 +71,7 @@ final class AudienceWindowController: NSWindowController, NSWindowDelegate {
     }
 
     func debugBlackout(_ completion: @escaping (String) -> Void) {
-        web.evaluateJavaScript("JSON.stringify({blackout: document.documentElement.classList.contains('muyan-blackout'), f: Reveal.getIndices().f})") { result, _ in
+        web.evaluateJavaScript("JSON.stringify({blackout: document.documentElement.classList.contains('muyan-blackout'), whiteout: document.documentElement.classList.contains('muyan-whiteout'), f: Reveal.getIndices().f})") { result, _ in
             completion((result as? String) ?? "err")
         }
     }

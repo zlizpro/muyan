@@ -2614,5 +2614,113 @@ extension AppDelegate {
             }
         }
 
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_P2NEW"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let pdfURL = URL(fileURLWithPath: "/tmp/muyan_pdf_p2.pdf")
+            try? FileManager.default.removeItem(at: pdfURL)
+            let data = NSMutableData()
+            if let consumer = CGDataConsumer(data: data as CFMutableData) {
+                var box = CGRect(x: 0, y: 0, width: 612, height: 792)
+                if let ctx = CGContext(consumer: consumer, mediaBox: &box, nil) {
+                    let texts = ["Alpha 关键词 第一页 searchable", "Beta 关键词 第二页 searchable"]
+                    for t in texts {
+                        ctx.beginPDFPage(nil)
+                        NSGraphicsContext.saveGraphicsState()
+                        NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: false)
+                        NSString(string: t).draw(at: NSPoint(x: 60, y: 620), withAttributes: [
+                            .font: NSFont.systemFont(ofSize: 26),
+                            .foregroundColor: NSColor.black
+                        ])
+                        NSGraphicsContext.restoreGraphicsState()
+                        ctx.endPDFPage()
+                    }
+                    ctx.closePDF()
+                }
+            }
+            try? (data as Data).write(to: pdfURL)
+
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath(pdfURL.path) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.8) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    let hits = AppModel.shared.document?.pdfDeck?.search("关键词") ?? []
+                    print("P2_SEARCH: hits=\(hits.count) pages=\(hits.map { $0.pageIndex }) snip0=\(hits.first?.snippet ?? "")")
+                    let info = ed.debugPDFSearch("关键词")
+                    print("P2_SEARCH_UI: \(info)")
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                        MainActor.assumeIsolated {
+                            ed.debugPDFSearchNextHit()
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                                MainActor.assumeIsolated {
+                                    ed.debugEval("String(Reveal.getIndices().h)") { h in
+                                        print("P2_SEARCH_NEXT: h=\(h ?? "nil")")
+                                        ed.debugPDFSearch("")
+                                        AppModel.shared.startPresentation()
+                                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                                            MainActor.assumeIsolated {
+                                                AppModel.shared.toggleWhiteout()
+                                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                                                    MainActor.assumeIsolated {
+                                                        ed.debugEval("JSON.stringify({cls:document.documentElement.className, locked:window.Muyan && Muyan.navLocked})") { e in
+                                                            AppModel.shared.audienceWindow?.debugBlackout { a in
+                                                                print("P2_WHITE: editor=\(e ?? "nil") audience=\(a)")
+                                                                print("P2_HUD: \(ed.debugHUDTools())")
+                                                                AppModel.shared.toggleWhiteout()
+                                                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                                                                    MainActor.assumeIsolated {
+                                                                        // two strokes then undo/redo
+                                                                        let draw = """
+                                                                        (function(){
+                                                                          Muyan.setInk(true); Muyan.setInkStyle('#ff3b30', 6, 'pen');
+                                                                          var fr = Muyan.inkFrame();
+                                                                          var c = document.getElementById('muyan-ink');
+                                                                          function ev(type, nx, ny) { c.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, clientX: fr.x + nx * fr.w, clientY: fr.y + ny * fr.h })); }
+                                                                          ev('mousedown', 0.2, 0.2); ev('mousemove', 0.5, 0.2); ev('mouseup', 0.5, 0.2);
+                                                                          ev('mousedown', 0.2, 0.4); ev('mousemove', 0.5, 0.4); ev('mouseup', 0.5, 0.4);
+                                                                          return Muyan.inkList().length;
+                                                                        })()
+                                                                        """
+                                                                        ed.debugEval(draw) { n in
+                                                                            print("P2_INK_START: \(n ?? "nil")")
+                                                                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                                                                                MainActor.assumeIsolated {
+                                                                                    AppModel.shared.undoInk()
+                                                                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                                                                                        MainActor.assumeIsolated {
+                                                                                            ed.debugEval("String(Muyan.inkList().length)") { u in
+                                                                                                AppModel.shared.redoInk()
+                                                                                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                                                                                                    MainActor.assumeIsolated {
+                                                                                                        ed.debugEval("String(Muyan.inkList().length)") { r in
+                                                                                                            print("P2_INK_UNDO_REDO: undo=\(u ?? "nil") redo=\(r ?? "nil")")
+                                                                                                            AppModel.shared.endPresentation()
+                                                                                                            exit(0)
+                                                                                                        }
+                                                                                                    }
+                                                                                                }
+                                                                                            }
+                                                                                        }
+                                                                                    }
+                                                                                }
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
     }
 }

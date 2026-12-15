@@ -1055,6 +1055,10 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         preview.undoInk(broadcast: true)
     }
 
+    func redoInk() {
+        preview.redoInk(broadcast: true)
+    }
+
     func setInkStyle(color: String?, width: Double?, brush: String?) {
         let effectiveBrush = brush ?? AppModel.shared.inkBrush
         preview.setInkStyle(color: color ?? AppModel.shared.inkColor,
@@ -1137,6 +1141,11 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         hud?.setBlackoutActive(on)
     }
 
+    func setWhiteout(_ on: Bool) {
+        preview.setNavLock(on)
+        hud?.setWhiteoutActive(on)
+    }
+
     /// Wrap the current selection in a fragment span with the chosen effect.
     func fragmentSelection(effect: String) {
         let ns = textView.string as NSString
@@ -1200,6 +1209,21 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     }
 
     func debugPDFThumbsInfo() -> String { pdfNavigator?.debugInfo ?? "none" }
+
+    func showPDFSearch() {
+        guard isPDFMode else { return }
+        if pdfNavigator == nil { pdfNavigator = PDFNavigatorController(editor: self) }
+        pdfNavigator?.showSearch()
+    }
+
+    func debugPDFSearch(_ query: String) -> String {
+        guard isPDFMode else { return "not-pdf" }
+        if pdfNavigator == nil { pdfNavigator = PDFNavigatorController(editor: self) }
+        pdfNavigator?.show()
+        return pdfNavigator?.debugSearch(query) ?? "none"
+    }
+
+    func debugPDFSearchNextHit() { pdfNavigator?.debugNextHit() }
 
     func jumpPresentationToPage(_ index: Int) {
         if presentationMode {
@@ -1958,10 +1982,12 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             panel.onNext = { [weak self] in self?.advancePresentation() }
             panel.onEnd = { AppModel.shared.endPresentation() }
             panel.onBlackout = { AppModel.shared.toggleBlackout() }
+            panel.onWhiteout = { AppModel.shared.toggleWhiteout() }
             panel.onToggleOverview = { [weak self] in self?.toggleOverviewPresentation() }
             panel.onToggleInk = { AppModel.shared.toggleInk() }
             panel.onInkBrush = { AppModel.shared.setInkBrush($0) }
             panel.onUndoInk = { AppModel.shared.undoInk() }
+            panel.onRedoInk = { AppModel.shared.redoInk() }
             panel.onClearPageInk = { AppModel.shared.clearPageInk() }
             panel.onToggleLaser = { AppModel.shared.toggleLaser() }
             panel.spaceLister = { DesktopSpaces.list() }
@@ -1978,6 +2004,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             panel.pageJumpProvider = { AppModel.shared.pdfJumpMenuItems() }
             panel.onJumpToPage = { [weak self] index in self?.jumpPresentationToPage(index) }
             panel.onOpenThumbnails = { [weak self] in self?.showPDFThumbnails() }
+            panel.onOpenPDFSearch = { [weak self] in self?.showPDFSearch() }
             hud = panel
         }
         // (Re)establish the split on EVERY entry: exit tears these down, so a

@@ -145,6 +145,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         endItem.target = self
         let blackoutItem = viewMenu.addItem(withTitle: L10n.t("黑屏 / 恢复（演讲中按 B）", "Black Screen / Resume (B while presenting)"), action: #selector(toggleBlackoutAction), keyEquivalent: "")
         blackoutItem.target = self
+        let whiteoutItem = viewMenu.addItem(withTitle: L10n.t("白屏 / 恢复（演讲中按 W）", "White Screen / Resume (W while presenting)"), action: #selector(toggleWhiteoutAction), keyEquivalent: "")
+        whiteoutItem.target = self
         let overviewItem = viewMenu.addItem(withTitle: L10n.t("总览模式（O）", "Overview Mode (O)"), action: #selector(toggleOverviewAction), keyEquivalent: "")
         overviewItem.target = self
         let laserItem = viewMenu.addItem(withTitle: L10n.t("激光笔（演讲中按 L）", "Laser Pointer (L while presenting)"), action: #selector(toggleLaserAction), keyEquivalent: "")
@@ -178,6 +180,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         inkWidthRoot.submenu = inkWidthMenu
         let undoInkItem = viewMenu.addItem(withTitle: L10n.t("撤销上一笔批注（演讲中按 Z）", "Undo Last Stroke (Z while presenting)"), action: #selector(undoInkAction), keyEquivalent: "")
         undoInkItem.target = self
+        let redoInkItem = viewMenu.addItem(withTitle: L10n.t("重做上一笔批注（演讲中按 ⇧Z）", "Redo Last Stroke (⇧Z while presenting)"), action: #selector(redoInkAction), keyEquivalent: "")
+        redoInkItem.target = self
         let clearInkItem = viewMenu.addItem(withTitle: L10n.t("清除全部批注", "Clear All Annotations"), action: #selector(clearInkAction), keyEquivalent: "")
         clearInkItem.target = self
         let annRoot = viewMenu.addItem(withTitle: L10n.t("批注文件", "Annotation Files"), action: nil, keyEquivalent: "")
@@ -200,6 +204,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             it.representedObject = NSNumber(value: sec)
         }
         autoSlideRoot.submenu = autoSlideMenu
+        let searchPDFItem = viewMenu.addItem(withTitle: L10n.t("PDF 全文搜索…", "PDF Full-Text Search…"), action: #selector(pdfSearchAction), keyEquivalent: "")
+        searchPDFItem.target = self
         let thumbsItem = viewMenu.addItem(withTitle: L10n.t("PDF 页面缩略图", "PDF Page Thumbnails"), action: #selector(pdfThumbnailsAction), keyEquivalent: "")
         thumbsItem.target = self
         let goBackItem = viewMenu.addItem(withTitle: L10n.t("返回上一页（⌃G）", "Go Back (⌃G)"), action: #selector(goBackPresentationAction), keyEquivalent: "g")
@@ -469,6 +475,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc func toggleBlackoutAction() { AppModel.shared.toggleBlackout() }
 
+    @objc func toggleWhiteoutAction() { AppModel.shared.toggleWhiteout() }
+
     @objc func toggleOverviewAction() { AppModel.shared.editorWindow?.toggleOverviewPresentation() }
 
     @objc func toggleLaserAction() { AppModel.shared.toggleLaser() }
@@ -551,6 +559,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc func undoInkAction() { AppModel.shared.undoInk() }
 
+    @objc func redoInkAction() { AppModel.shared.redoInk() }
+
     @objc func setInkColorAction(_ sender: NSMenuItem) {
         if let hex = sender.representedObject as? String { AppModel.shared.setInkColor(hex) }
     }
@@ -587,6 +597,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func goBackPresentationAction() { AppModel.shared.goBackPresentation() }
 
     @objc func pdfThumbnailsAction() { AppModel.shared.togglePDFThumbnails() }
+
+    @objc func pdfSearchAction() { AppModel.shared.showPDFSearch() }
     @objc func openAudienceWindow() { AppModel.shared.ensureAudienceWindow().showWindow(nil) }
 
     @objc func moveAudienceToCurrentSpace() { AppModel.shared.moveAudienceToCurrentSpace() }

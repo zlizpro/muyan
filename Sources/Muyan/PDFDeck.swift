@@ -12,6 +12,11 @@ final class PDFDeck {
         let level: Int
     }
 
+    struct SearchHit: Equatable {
+        let pageIndex: Int
+        let snippet: String
+    }
+
     let url: URL
     let pageCount: Int
     /// Per-page notes loaded from / saved to `<pdf>.muyan-notes.json`.
@@ -22,6 +27,7 @@ final class PDFDeck {
     private let config: [String: EncodableAny]
     private let pageHTML: [String]
     private let pageImages: [NSImage?]
+    private let pageTexts: [String]
 
     func pageImage(at index: Int) -> NSImage? {
         guard pageImages.indices.contains(index) else { return nil }
@@ -64,12 +70,15 @@ final class PDFDeck {
 
         var pages: [String] = []
         var images: [NSImage?] = []
+        var texts: [String] = []
         pages.reserveCapacity(pdf.pageCount)
         images.reserveCapacity(pdf.pageCount)
+        texts.reserveCapacity(pdf.pageCount)
         for index in 0..<pdf.pageCount {
             guard let page = pdf.page(at: index) else {
                 pages.append("<div class=\"pdf-slide\"></div>")
                 images.append(nil)
+                texts.append("")
                 continue
             }
             let box = page.bounds(for: .mediaBox)
@@ -94,10 +103,39 @@ final class PDFDeck {
             let tw = max(1, (w * (360 / max(w, h))).rounded())
             let th = max(1, (h * (360 / max(w, h))).rounded())
             images.append(page.thumbnail(of: CGSize(width: tw, height: th), for: .mediaBox))
+            texts.append(page.string ?? "")
         }
         self.pageHTML = pages
         self.pageImages = images
+        self.pageTexts = texts
         self.outlineEntries = PDFDeck.readOutline(pdf)
+    }
+
+    /// Case-insensitive full-text search across PDF pages (scanned pages with no
+    /// text layer return no hits).
+    func search(_ query: String, limit: Int = 100) -> [SearchHit] {
+        let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !q.isEmpty else { return [] }
+        var hits: [SearchHit] = []
+        for (pageIndex, text) in pageTexts.enumerated() where !text.isEmpty {
+            let ns = text as NSString
+            var remaining = NSRange(location: 0, length: ns.length)
+            while remaining.length > 0 {
+                let r = ns.range(of: q, options: [.caseInsensitive], range: remaining)
+                if r.location == NSNotFound { break }
+                let start = max(0, r.location - 24)
+                let end = min(ns.length, r.location + r.length + 34)
+                var snippet = ns.substring(with: NSRange(location: start, length: end - start))
+                snippet = snippet.replacingOccurrences(of: "\n", with: " ")
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+                hits.append(SearchHit(pageIndex: pageIndex, snippet: snippet))
+                if hits.count >= limit { return hits }
+                let next = r.location + r.length
+                if next >= ns.length { break }
+                remaining = NSRange(location: next, length: ns.length - next)
+            }
+        }
+        return hits
     }
 
     /// Flatten PDFKit bookmarks into ordered page targets.
