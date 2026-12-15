@@ -5,6 +5,7 @@ import Foundation
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var recentMenu: NSMenu?
+    private var audienceSpaceMenu: NSMenu?
     private var presenterFillItem: NSMenuItem?
     /// Dock click / app reopen: bring the editor back even if every window
     /// was closed while a talk was ending.
@@ -78,6 +79,47 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
                 MainActor.assumeIsolated {
                     print("NEWDECK_SELECT: \(AppModel.shared.newDeckDebugSelected())")
+                    fflush(stdout)
+                    exit(0)
+                }
+            }
+        }
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_SPACES"] == "1" {
+            UserDefaults.standard.set(true, forKey: "muyan.presentationIntegrated")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                MainActor.assumeIsolated { AppModel.shared.openPath(URL(fileURLWithPath: "sample/slides.md").path) }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
+                MainActor.assumeIsolated { AppModel.shared.startPresentation() }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
+                MainActor.assumeIsolated {
+                    let spaces = DesktopSpaces.list()
+                    print("SPACES: \(spaces.map { "\($0.label)[id=\($0.id)\($0.isCurrent ? ",current" : "")]" }.joined(separator: " | "))")
+                    if let w = AppModel.shared.audienceWindow?.window {
+                        print("SPACES_BEFORE: \(DesktopSpaces.spaces(for: w))")
+                        if let other = spaces.first(where: { !$0.isCurrent }) {
+                            AppModel.shared.moveAudience(toSpaceID: other.id)
+                        }
+                    }
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4.2) {
+                MainActor.assumeIsolated {
+                    if let w = AppModel.shared.audienceWindow?.window {
+                        print("SPACES_AFTER_MOVE: windowSpaces=\(DesktopSpaces.spaces(for: w)) visibleOnCurrent=\(w.isVisible)")
+                        if let cur = DesktopSpaces.list().first(where: { $0.isCurrent }) {
+                            AppModel.shared.moveAudience(toSpaceID: cur.id)
+                        }
+                    }
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5.4) {
+                MainActor.assumeIsolated {
+                    if let w = AppModel.shared.audienceWindow?.window {
+                        print("SPACES_BACK: windowSpaces=\(DesktopSpaces.spaces(for: w)) visible=\(w.isVisible) \(AppModel.shared.editorWindow?.debugMoveButton() ?? "-")")
+                    }
                     fflush(stdout)
                     exit(0)
                 }
@@ -1186,8 +1228,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         endItem.target = self
         let audienceItem = viewMenu.addItem(withTitle: L10n.t("观众窗（全屏放映）", "Audience Window (Fullscreen)"), action: #selector(openAudienceWindow), keyEquivalent: "f")
         audienceItem.target = self
-        let moveAudienceItem = viewMenu.addItem(withTitle: L10n.t("将观众窗移到当前桌面", "Move Audience Window to This Desktop"), action: #selector(moveAudienceToCurrentSpace), keyEquivalent: "")
-        moveAudienceItem.target = self
+        let moveAudienceItem = viewMenu.addItem(withTitle: L10n.t("将观众窗移到", "Move Audience Window to"), action: nil, keyEquivalent: "")
+        let spaceMenu = NSMenu(title: L10n.t("将观众窗移到", "Move Audience Window to"))
+        spaceMenu.delegate = self
+        audienceSpaceMenu = spaceMenu
+        moveAudienceItem.submenu = spaceMenu
         let editorItem = viewMenu.addItem(withTitle: L10n.t("编辑器窗口", "Editor Window"), action: #selector(showEditorAction), keyEquivalent: "0")
         editorItem.target = self
         let closePresenterItem = viewMenu.addItem(withTitle: L10n.t("关闭演讲者窗", "Close Presenter Window"), action: #selector(closePresenterAction), keyEquivalent: "")
@@ -1315,6 +1360,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // MARK: - recent files menu
 
     func menuNeedsUpdate(_ menu: NSMenu) {
+        if menu === audienceSpaceMenu {
+            fillAudienceSpaceMenu(menu)
+            return
+        }
         guard menu === recentMenu else { return }
         menu.removeAllItems()
         let paths = RecentFiles.paths().filter { FileManager.default.fileExists(atPath: $0) }
@@ -1393,6 +1442,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func openAudienceWindow() { AppModel.shared.ensureAudienceWindow().showWindow(nil) }
 
     @objc func moveAudienceToCurrentSpace() { AppModel.shared.moveAudienceToCurrentSpace() }
+
+    @objc func moveAudienceToSpace(_ item: NSMenuItem) {
+        guard let n = item.representedObject as? NSNumber else { return }
+        AppModel.shared.moveAudience(toSpaceID: n.uint64Value)
+    }
+
+    private func fillAudienceSpaceMenu(_ menu: NSMenu) {
+        menu.removeAllItems()
+        let spaces = DesktopSpaces.list()
+        if spaces.isEmpty {
+            let empty = menu.addItem(withTitle: L10n.t("（没有可用桌面）", "(No desktops)"), action: nil, keyEquivalent: "")
+            empty.isEnabled = false
+            return
+        }
+        for space in spaces {
+            let suffix = space.isCurrent ? L10n.t("（当前）", " (current)") : ""
+            let item = menu.addItem(withTitle: space.label + suffix, action: #selector(moveAudienceToSpace(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = NSNumber(value: space.id)
+        }
+    }
     @objc func showEditorAction() { AppModel.shared.showEditorWindow() }
     @objc func closePresenterAction() { AppModel.shared.presenterWindow?.close() }
     @objc func toggleAudienceAction() { AppModel.shared.toggleAudienceWindow() }

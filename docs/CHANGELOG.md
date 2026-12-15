@@ -4,6 +4,14 @@
 
 ## 2026-12-15
 
+### 观众窗可移动到指定桌面（列出桌面后选择）
+- 新增 `Sources/Muyan/DesktopSpaces.swift`：通过 SkyLight `CGSCopyManagedDisplaySpaces` 列出各桌面，`CGSMoveWindowsToManagedSpace` 把窗口移到指定 ManagedSpaceID（私有 API 走 dlsym，符号缺失时降级为空/无操作）
+- HUD 按钮改为「**⇥ 桌面…**」：点击弹出桌面菜单（「桌面 1（当前）」「桌面 2」…），选哪个就移到哪个桌面
+- 菜单栏 **显示 → 将观众窗移到** 改为同样列出桌面的动态子菜单（用 `menuNeedsUpdate` 刷新）
+- 验证：`SPACES: 桌面 1[id=1,current] | 桌面 2[id=3]`；移到桌面 2 后 `windowSpaces=[3]`，移回后 `windowSpaces=[1]`，按钮可见
+
+## 2026-12-15
+
 ### HUD 增加「⇥ 本桌面」按钮
 - 演讲控制面板标题栏右侧新增 `⇥ 本桌面` 按钮（仅单屏浮窗模式显示）：一键把观众窗移到当前桌面
 - 双屏/全屏无边框观众窗时该按钮自动隐藏

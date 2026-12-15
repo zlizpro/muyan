@@ -12,7 +12,8 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
     var onNext: (() -> Void)?
     var onEnd: (() -> Void)?
     var onNoteChanged: ((_ note: String) -> Void)?
-    var onMoveAudience: (() -> Void)?
+    var spaceLister: (() -> [DesktopSpaces.Space])?
+    var onMoveAudienceToSpace: ((UInt64) -> Void)?
 
     private let notes = NSTextField()
     private let nextView: PreviewWebView = {
@@ -50,11 +51,11 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         title.textColor = .secondaryLabelColor
         let titleSpacer = NSView()
         titleSpacer.setContentHuggingPriority(.init(1), for: .horizontal)
-        let moveBtn = NSButton(title: L10n.t("⇥ 本桌面", "⇥ This Desktop"), target: self, action: #selector(moveAudienceTapped))
+        let moveBtn = NSButton(title: L10n.t("⇥ 桌面…", "⇥ Desktop…"), target: self, action: #selector(showMoveMenu(_:)))
         moveBtn.bezelStyle = .rounded
         moveBtn.controlSize = .small
         moveBtn.font = .systemFont(ofSize: 11, weight: .medium)
-        moveBtn.toolTip = L10n.t("把观众窗移到当前桌面", "Move the audience window to this desktop")
+        moveBtn.toolTip = L10n.t("选择把观众窗移到哪个桌面", "Choose which desktop the audience window moves to")
         moveSpaceButton = moveBtn
         let headerRow = NSStackView(views: [title, titleSpacer, moveBtn])
         headerRow.orientation = .horizontal
@@ -165,7 +166,29 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         moveSpaceButton?.isHidden = !available
     }
 
-    @objc private func moveAudienceTapped() { onMoveAudience?() }
+    @objc private func showMoveMenu(_ sender: NSButton) {
+        let menu = NSMenu(title: L10n.t("移到桌面", "Move to Desktop"))
+        let spaces = spaceLister?() ?? []
+        for space in spaces {
+            let suffix = space.isCurrent ? L10n.t("（当前）", " (current)") : ""
+            let item = NSMenuItem(title: space.label + suffix,
+                                  action: #selector(spaceChosen(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = NSNumber(value: space.id)
+            menu.addItem(item)
+        }
+        if menu.items.isEmpty {
+            let empty = NSMenuItem(title: L10n.t("（没有可用桌面）", "(No desktops)"), action: nil, keyEquivalent: "")
+            empty.isEnabled = false
+            menu.addItem(empty)
+        }
+        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: sender.bounds.height + 4), in: sender)
+    }
+
+    @objc private func spaceChosen(_ item: NSMenuItem) {
+        guard let n = item.representedObject as? NSNumber else { return }
+        onMoveAudienceToSpace?(n.uint64Value)
+    }
 
     private func refreshColors() {
         effectiveAppearance.performAsCurrentDrawingAppearance {

@@ -320,6 +320,17 @@ final class AppModel {
         ensureAudienceWindow().moveToActiveSpace()
     }
 
+    /// Move the audience window to a specific Mission Control desktop.
+    func moveAudience(toSpaceID id: UInt64) {
+        let ac = ensureAudienceWindow()
+        guard let w = ac.window else { return }
+        DesktopSpaces.move(w, toSpaceID: id)
+        // If the target is the desktop we're on, make sure it is visible.
+        if let space = DesktopSpaces.list().first(where: { $0.id == id }), space.isCurrent {
+            w.orderFrontRegardless()
+        }
+    }
+
     func audienceWindowWillClose() {
         audienceWindow?.leavePresentationStyle()
         // Integrated layout: the editor (with live preview + HUD) is still the

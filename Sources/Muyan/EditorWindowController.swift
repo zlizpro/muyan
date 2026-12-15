@@ -1044,7 +1044,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
                 self?.preview.evaluateJavaScript("Reveal.next()", completionHandler: nil)
             }
             panel.onEnd = { AppModel.shared.endPresentation() }
-            panel.onMoveAudience = { AppModel.shared.moveAudienceToCurrentSpace() }
+            panel.spaceLister = { DesktopSpaces.list() }
+            panel.onMoveAudienceToSpace = { id in AppModel.shared.moveAudience(toSpaceID: id) }
             panel.onNoteChanged = { [weak self] note in
                 guard let self, let index = self.hud?.index else { return }
                 AppModel.shared.applyNote(slideIndex: index, note: note)
