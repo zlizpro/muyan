@@ -1111,6 +1111,17 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     func debugSetTimerTarget(_ sec: Int) { hud?.debugSetTimerTarget(sec) }
 
     /// Advance one step during a talk: next fragment first, then next slide.
+    func retreatPresentation() {
+        guard presentationMode else { return }
+        preview.evaluateJavaScript("Reveal.prev()", completionHandler: nil)
+    }
+
+    func presentationJump(first: Bool) {
+        guard presentationMode else { return }
+        let js = first ? "Reveal.slide(0)" : "Reveal.slide(Reveal.getHorizontalSlides().length - 1)"
+        preview.evaluateJavaScript(js, completionHandler: nil)
+    }
+
     func advancePresentation() {
         guard presentationMode else { return }
         preview.evaluateJavaScript("Reveal.next()", completionHandler: nil)

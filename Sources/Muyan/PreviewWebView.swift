@@ -11,6 +11,7 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
     private var blackout = false
     private var laser = false
     private var ink = false
+    private var remoteNav = false
     private var pendingDeck: (deck: MarkdownDeck, jumpTo: Int?, demo: Bool, clean: Bool)?
     private var configured = false
     /// Debug label so probe output can be attributed to a window.
@@ -28,6 +29,7 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
     var onInkSegment: ((_ x0: Double, _ y0: Double, _ x1: Double, _ y1: Double, _ color: String, _ width: Double) -> Void)?
     var onInkClear: (() -> Void)?
     var onInkRedraw: ((_ strokesJSON: String) -> Void)?
+    var onNav: ((_ action: String) -> Void)?
 
     convenience init() {
         let config = WKWebViewConfiguration()
@@ -45,6 +47,7 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
         controller.add(WeakScriptMessageHandler(self), name: "ink")
         controller.add(WeakScriptMessageHandler(self), name: "inkClear")
         controller.add(WeakScriptMessageHandler(self), name: "inkRedraw")
+        controller.add(WeakScriptMessageHandler(self), name: "nav")
     }
 
     override init(frame frameRect: NSRect, configuration wkWebViewConfiguration: WKWebViewConfiguration) {
@@ -115,6 +118,18 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
         ink = on
         guard pageReady else { return }
         evaluateJavaScript("window.Muyan && Muyan.setInk(\(on ? "true" : "false"))", completionHandler: nil)
+    }
+
+    /// When true, the webview forwards navigation keys to native instead of
+    /// letting Reveal navigate its own local copy (audience window mode).
+    func setRemoteNav(_ on: Bool) {
+        remoteNav = on
+        applyRemoteNav()
+    }
+
+    private func applyRemoteNav() {
+        guard pageReady else { return }
+        evaluateJavaScript("window.Muyan && Muyan.setRemoteNav(\(remoteNav ? "true" : "false"))", completionHandler: nil)
     }
 
     func clearInk(broadcast: Bool) {
@@ -212,6 +227,10 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
             let color = (body["color"] as? String) ?? "#ff3b30"
             let width = (body["width"] as? NSNumber)?.doubleValue ?? 4
             onInkSegment?(x0, y0, x1, y1, color, width)
+        case "nav":
+            if let action = body["action"] as? String {
+                onNav?(action)
+            }
         case "inkClear":
             onInkClear?()
         case "inkRedraw":
@@ -235,6 +254,7 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
         applyEditPreview()
         applyClickAdvance()
         applyBlackout()
+        applyRemoteNav()
         if laser { evaluateJavaScript("window.Muyan && Muyan.setLaser(true)", completionHandler: nil) }
         if ink { evaluateJavaScript("window.Muyan && Muyan.setInk(true)", completionHandler: nil) }
         if let pending = pendingDeck {

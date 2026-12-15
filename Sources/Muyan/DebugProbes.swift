@@ -1783,5 +1783,74 @@ extension AppDelegate {
             }
         }
 
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_AUDOP"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let src = "# A\n\n<span class=\"fragment\">f1</span>\n\n---\n\n# B\n\n--\n\n## Bv\n\n---\n\n# C\n"
+            let tmp = "/tmp/muyan_audop.md"
+            try? src.write(toFile: tmp, atomically: true, encoding: .utf8)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath(tmp) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) { MainActor.assumeIsolated { AppModel.shared.startPresentation() } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.2) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    let st = "JSON.stringify({h:Reveal.getIndices().h,v:Reveal.getIndices().v,f:Reveal.getIndices().f,vis:document.querySelectorAll('.slide.present .fragment.visible, section.present .fragment.visible').length})"
+                    @MainActor func snap(_ tag: String, _ then: @escaping () -> Void) {
+                        ed.debugEval(st) { e in
+                            AppModel.shared.audienceWindow?.debugEval(st) { a in
+                                print("AUDOP_\(tag): editor=\(e ?? "nil") audience=\(a ?? "nil")")
+                                then()
+                            }
+                        }
+                    }
+                    @MainActor func act(_ js: String, _ then: @escaping () -> Void) {
+                        AppModel.shared.audienceWindow?.debugEval(js) { _ in
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { MainActor.assumeIsolated { then() } }
+                        }
+                    }
+                    AppModel.shared.audienceWindow?.debugEval("JSON.stringify({remoteNav:Muyan.remoteNav, ignores:false})") { rnav in
+                        print("AUDOP_SETUP: \(rnav ?? "nil")")
+                        snap("START") {
+                            // ArrowRight in audience -> next fragment
+                            act("(function(){document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true,cancelable:true}));return 'k';})()") {
+                                snap("KEY_NEXT1") {
+                                    // ArrowLeft -> previous fragment
+                                    act("(function(){document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowLeft',bubbles:true,cancelable:true}));return 'k';})()") {
+                                        snap("KEY_PREV") {
+                                            // Left click -> next fragment
+                                            act("(function(){document.querySelector('.slides').dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:40,clientY:40}));return 'c';})()") {
+                                                snap("CLICK_NEXT") {
+                                                    // Right click (contextmenu) -> prev fragment
+                                                    act("(function(){document.querySelector('.slides').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:40,clientY:40}));return 'r';})()") {
+                                                        snap("RIGHT_PREV") {
+                                                            // Next twice -> B, then vertical Bv
+                                                            act("(function(){document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true,cancelable:true}));return 'k';})()") {
+                                                                snap("KEY_NEXT2") {
+                                                                    act("(function(){document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true,cancelable:true}));return 'k';})()") {
+                                                                        snap("KEY_VERTICAL") {
+                                                                            // external present() must be interactive
+                                                                            if let scr = NSScreen.main { AppModel.shared.audienceWindow?.present(on: scr) }
+                                                                            let ignores = AppModel.shared.audienceWindow?.window?.ignoresMouseEvents ?? true
+                                                                            print("AUDOP_EXTERNAL_IGNORES: \(ignores)")
+                                                                            AppModel.shared.endPresentation()
+                                                                            exit(0)
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
     }
 }

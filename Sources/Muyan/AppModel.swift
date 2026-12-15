@@ -700,6 +700,19 @@ final class AppModel {
         editorWindow?.advancePresentation()
     }
 
+    /// Navigation coming from the audience window itself (keyboard, click,
+    /// right-click): drive the master presenter editor so every window syncs.
+    func audienceNav(_ action: String) {
+        guard isPresenting else { return }
+        switch action {
+        case "next": editorWindow?.advancePresentation()
+        case "prev": editorWindow?.retreatPresentation()
+        case "first": editorWindow?.presentationJump(first: true)
+        case "last": editorWindow?.presentationJump(first: false)
+        default: break
+        }
+    }
+
     /// Notes pane edited in the presenter window: rewrite that slide's
     /// `<!-- ... -->` comment in the document (body untouched).
     func applyNote(slideIndex: Int, note: String) {

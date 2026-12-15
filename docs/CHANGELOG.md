@@ -4,6 +4,16 @@
 
 ## 2026-12-15
 
+### 观众窗可直接操作（脱离本机也能掌控演讲）
+- 模板新增 `Muyan.setRemoteNav(true)`：观众窗捕获键盘导航（→/↓/Space/PageDown/Enter/N 下一页；←/↑/PageUp/Backspace/P 上一页；Home/End 首尾页），通过 `nav` 消息回传原生；输入框聚焦时不拦截
+- 模板新增右键（contextmenu）= 上一页（仅 remoteNav 模式），左键继续 = 下一页；触屏点按同样推进
+- PreviewWebView 新增 `setRemoteNav` / `onNav`；AudienceWindowController 开启 remoteNav 并接 `AppModel.audienceNav`
+- AppModel 新增 `audienceNav(action)` → `editorWindow.advancePresentation/retreatPresentation/presentationJump`；所有窗口以主演讲界面为唯一状态源，观众窗键盘/点击不再只动自己
+- 外接屏 `present(on:)` 改为 `ignoresMouseEvents = false`，观众窗可直接点击/按键操作（点击后成为 key window）
+- 验证（SD_SMOKE_AUDOP）：audience remoteNav=true；ArrowRight 推进片段 editor/audience 同步 f0/vis1；ArrowLeft 回退 f-1/vis0；左键推进同步；右键回退同步；继续推进到 h1 v0；外接样式 ignoresMouseEvents=false
+
+## 2026-12-15
+
 ### 清理：只保留集成演讲者界面，移除独立演讲者窗
 - 删除 `PresenterWindowController` 整个独立演讲者窗口（约 400 行：独立 deck/下一页预览/备注/快速编辑面板）
 - AppModel：移除 presenterWindow/presenterScreen/presenterFill/presentationIntegrated 分支；startPresentation/endPresentation/finishPresentation 只走"编辑器内集成演讲界面 + 观众窗"路径；single-screen 旧提示弹窗一并删除；advancePresentation 固定走 editorWindow

@@ -86,6 +86,17 @@ enum RevealJSBridge {
           }
         });
 
+        // Audience window operated directly (remote / touch / second display):
+        // right-click goes back, left click advances (see clickAdvance).
+        document.addEventListener('contextmenu', function (ev) {
+          if (window.Muyan && window.Muyan.remoteNav) {
+            ev.preventDefault();
+            if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.nav) {
+              window.webkit.messageHandlers.nav.postMessage({ action: 'prev' });
+            }
+          }
+        });
+
         window.Muyan = {
           reveal: null,
           setEditingPreview: function(on) {
@@ -114,6 +125,35 @@ enum RevealJSBridge {
           inkColor: '#ff3b30',
           inkWidth: 4,
           laserTrail: [],
+          remoteNav: false,
+          remoteNavBound: false,
+          setRemoteNav(on) {
+            this.remoteNav = !!on;
+            if (!this.remoteNav || this.remoteNavBound) return;
+            this.remoteNavBound = true;
+            window.addEventListener('keydown', function (ev) {
+              if (!window.Muyan || !window.Muyan.remoteNav) return;
+              if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+              const t = ev.target;
+              if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+              let action = null;
+              switch (ev.key) {
+                case 'ArrowRight': case 'ArrowDown': case 'PageDown':
+                case ' ': case 'Enter': case 'n': case 'N':
+                  action = 'next'; break;
+                case 'ArrowLeft': case 'ArrowUp': case 'PageUp':
+                case 'Backspace': case 'p': case 'P':
+                  action = 'prev'; break;
+                case 'Home': action = 'first'; break;
+                case 'End': action = 'last'; break;
+              }
+              if (action && window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.nav) {
+                window.webkit.messageHandlers.nav.postMessage({ action: action });
+                ev.preventDefault();
+                ev.stopImmediatePropagation();
+              }
+            }, true);
+          },
           inkStrokes: [],
           inkCurrent: null,
 

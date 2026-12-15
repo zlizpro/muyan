@@ -38,6 +38,10 @@ final class AudienceWindowController: NSWindowController, NSWindowDelegate {
         window.contentView!.addSubview(web)
         window.delegate = self
         web.setClickAdvance(true)
+        web.setRemoteNav(true)
+        web.onNav = { action in
+            AppModel.shared.audienceNav(action)
+        }
         web.onClickAdvance = { AppModel.shared.advancePresentation() }
         if let doc = AppModel.shared.document {
             web.push(deck: doc.deck)
@@ -222,8 +226,9 @@ final class AudienceWindowController: NSWindowController, NSWindowDelegate {
         return true
     }
 
-    /// Fill a whole display, borderless and click-through, so the presenter
-    /// window on the other screen stays visible and keeps keyboard focus.
+    /// Fill a whole display, borderless. Operable directly (click / keys /
+    /// touch): the webview forwards navigation to the master presenter, so
+    /// the audience window stays in sync even when it is the key window.
     func present(on screen: NSScreen) {
         guard let window else { return }
         externalPresentation = true
@@ -231,7 +236,7 @@ final class AudienceWindowController: NSWindowController, NSWindowDelegate {
         window.styleMask = [.borderless]
         window.collectionBehavior = [.fullScreenAuxiliary]
         window.level = .mainMenu + 1
-        window.ignoresMouseEvents = true
+        window.ignoresMouseEvents = false
         window.setFrame(screen.frame, display: true)
         window.orderFrontRegardless()
     }
@@ -290,9 +295,6 @@ final class AudienceWindowController: NSWindowController, NSWindowDelegate {
     }
 }
 
-/// Presenter window: master control. Left = the running deck (keyboard
-/// focus), right = editable notes + next-slide notes + timer + controls.
-@MainActor
 /// Invisible 44pt strip at the top of the borderless local fullscreen audience
 /// window. Hovering reveals macOS-style close / exit-fullscreen buttons.
 final class AudienceHoverBar: NSView {
