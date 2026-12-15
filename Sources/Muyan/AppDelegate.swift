@@ -85,6 +85,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
 
+        if ProcessInfo.processInfo.environment["SD_SMOKE_HOLD"] == "1" {
+            UserDefaults.standard.set(true, forKey: "muyan.presentationIntegrated")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                MainActor.assumeIsolated { AppModel.shared.startPresentation() }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4.0) {
+                MainActor.assumeIsolated {
+                    print("HOLD: \(AppModel.shared.editorWindow?.debugTopBar() ?? "-")")
+                    fflush(stdout)
+                }
+            }
+        }
+
         if ProcessInfo.processInfo.environment["SD_SMOKE_SCREENPLUG"] == "1" {
             UserDefaults.standard.set(true, forKey: "muyan.presentationIntegrated")
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {

@@ -51,6 +51,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     private var previewPane: NSView?
     private var leftPane: NSView?
     private var headerBar: NSView?
+    private var presentZoomStrip: NSView?
     private var previewStage: NSView?
     var presentButton: NSButton?
     var quickButton: NSButton?
@@ -538,6 +539,23 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
 
     @objc private func appearanceChanged() { refreshAppearanceIcon() }
 
+    /// During presentation the header bar is hidden, leaving a blank 60pt
+    /// strip at the top. This transparent strip makes that area (and the
+    /// breadcrumb row) double-click/zoom and drag like the regular header.
+    private func installPresentZoomStripIfNeeded() {
+        guard presentZoomStrip == nil, let host = window?.contentView else { return }
+        let strip = ZoomHeaderView()
+        strip.translatesAutoresizingMaskIntoConstraints = false
+        host.addSubview(strip, positioned: .above, relativeTo: nil)
+        NSLayoutConstraint.activate([
+            strip.topAnchor.constraint(equalTo: host.topAnchor),
+            strip.leadingAnchor.constraint(equalTo: host.leadingAnchor, constant: 86),
+            strip.trailingAnchor.constraint(equalTo: host.trailingAnchor),
+            strip.heightAnchor.constraint(equalToConstant: 60),
+        ])
+        presentZoomStrip = strip
+    }
+
     private func refreshAppearanceIcon() {
         let dark = EditorStyle.currentPalette.bg.brightnessComponent < 0.5
         appearanceButton?.title = dark ? "☀" : "☾"
@@ -661,7 +679,9 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         frontChips?.toolTip = L10n.t(
             "主题 \(lastThemeLabel) · 动画 \(lastTransitionLabel) · 页码 \(parts.number.isEmpty ? "默认" : parts.number)",
             "Theme \(lastThemeLabel) · Transition \(lastTransitionLabel)")
-        frontBar?.isHidden = presentationMode
+        // Keep the breadcrumb/drag strip visible while presenting so
+        // double-clicking the top bar still zooms the window.
+        frontBar?.isHidden = false
     }
 
     /// Range right after the closing `---` of the frontmatter, if present.
@@ -1016,6 +1036,9 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         leftPane?.isHidden = false
         previewPane?.isHidden = false
         headerBar?.isHidden = true
+        installPresentZoomStripIfNeeded()
+        presentZoomStrip?.isHidden = false
+        frontBar?.isHidden = false
         savedSplitX = sv.subviews.first?.frame.width ?? 576
         // The outline's fixed width would floor the editor pane at 176pt;
         // collapse it so the preview can truly fill the window.
@@ -1099,6 +1122,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         guard presentationMode else { return }
         presentationMode = false
         headerBar?.isHidden = false
+        presentZoomStrip?.isHidden = true
         hud?.isHidden = true
         hud?.stopTimer()
         NSLayoutConstraint.deactivate(hudPaneConstraints)
@@ -1118,6 +1142,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         guard presentationMode else { return }
         presentationMode = false
         headerBar?.isHidden = false
+        presentZoomStrip?.isHidden = true
         hud?.isHidden = true
         hud?.stopTimer()
         NSLayoutConstraint.deactivate(hudPaneConstraints)
@@ -1172,6 +1197,13 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         moveEditorCaret(toSlide: index)
         selectOutlineRow(index)
         AppModel.shared.presenterMoved(to: index)
+    }
+
+    func debugTopBar() -> String {
+        guard let fb = frontBar, let w = window else { return "no frontBar" }
+        let r = fb.convert(fb.bounds, to: nil)
+        let scr = w.convertToScreen(r)
+        return "hidden=\(fb.isHidden) alpha=\(fb.alphaValue) winRect=\(r) screen=\(scr) win=\(w.frame) headerHidden=\(headerBar?.isHidden ?? true) presenting=\(presentationMode)"
     }
 
     func refreshHUDMoveButton() {
