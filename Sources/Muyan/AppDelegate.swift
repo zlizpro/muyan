@@ -246,6 +246,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let it = insertMenu.addItem(withTitle: title, action: sel, keyEquivalent: key)
             it.target = self
         }
+        insertMenu.addItem(.separator())
+        let revealRoot = insertMenu.addItem(withTitle: L10n.t("Reveal 功能", "Reveal Features"), action: nil, keyEquivalent: "")
+        let revealMenu = NSMenu(title: L10n.t("Reveal 功能", "Reveal Features"))
+        var lastCategory = ""
+        for e in RevealCatalog.entries {
+            if e.category != lastCategory {
+                if !lastCategory.isEmpty { revealMenu.addItem(.separator()) }
+                lastCategory = e.category
+            }
+            let it = revealMenu.addItem(withTitle: e.title, action: #selector(insertRevealByIdAction(_:)), keyEquivalent: "")
+            it.target = self
+            it.representedObject = e.id
+        }
+        revealRoot.submenu = revealMenu
+
+        // Help
+        let helpItem = NSMenuItem()
+        mainMenu.addItem(helpItem)
+        let helpMenu = NSMenu(title: L10n.t("帮助", "Help"))
+        helpItem.submenu = helpMenu
+        let revealHelp = helpMenu.addItem(withTitle: L10n.t("Reveal 速查表…", "Reveal Cheat Sheet…"), action: #selector(showRevealHelpAction), keyEquivalent: "/")
+        revealHelp.target = self
 
         NSApplication.shared.mainMenu = mainMenu
     }
@@ -380,6 +402,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc func showLibrarySearchAction() { AppModel.shared.showLibrarySearch() }
+
+    @objc func showRevealHelpAction() { AppModel.shared.showRevealHelp() }
+
+    @objc func insertRevealByIdAction(_ sender: NSMenuItem) {
+        guard let id = sender.representedObject as? String else { return }
+        AppModel.shared.editorWindow?.insertRevealSnippet(id)
+    }
     @objc func insertSpeakerNoteAction() { AppModel.shared.editorWindow?.insertSpeakerNote() }
     @objc func insertImageAction() { AppModel.shared.editorWindow?.insertImage() }
     @objc func insertTableAction() { AppModel.shared.editorWindow?.insertTable() }

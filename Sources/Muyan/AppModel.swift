@@ -49,6 +49,7 @@ final class AppModel {
     private var themeSheet: ThemeSheet?
     private var settingsWindow: SettingsWindowController?
     private var searchWindow: LibrarySearchWindowController?
+    private var revealHelpWindow: RevealHelpWindowController?
     var audienceWindow: AudienceWindowController?
     var welcomeWindow: WelcomeWindowController?
     var presenterWindow: PresenterWindowController?
@@ -168,6 +169,13 @@ final class AppModel {
     }
 
     func debugSearchWindowVisible() -> Bool { searchWindow?.window?.isVisible ?? false }
+
+    func showRevealHelp() {
+        if revealHelpWindow == nil { revealHelpWindow = RevealHelpWindowController() }
+        revealHelpWindow?.showWindow(nil)
+    }
+
+    func debugRevealHelpVisible() -> Bool { revealHelpWindow?.window?.isVisible ?? false }
 
     func showLibrarySearch() {
         if searchWindow == nil { searchWindow = LibrarySearchWindowController() }

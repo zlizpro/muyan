@@ -144,6 +144,9 @@
 | 编辑器 | 打字机模式 | ✅ | ED3_TYPEWRITER on=true，居中滚动 |
 | 编辑器 | 演示库全库搜索 ⇧⌘F | ✅ | ED3_SEARCH hits=2 a.md:2,b.md:2；搜索窗 visible=true |
 | 编辑器 | 修复 `---` 被智能破折号替换 | ✅ | DASH_FLAGS dashOff=true；输入保持 [---] |
+| Reveal | 速查表窗口 ⌘/ + 分类/搜索/预览/插入 | ✅ | REVEAL_HELP visible=true；16 条目录 |
+| Reveal | 斜杠菜单/插入菜单 Reveal 子菜单 | ✅ | REVEAL_INSERT fragment=true caret 位于占位符 |
+| 模板 | Reveal 功能总览（reveal-kit） | ✅ | REVEAL_TPL has=true total=15 fragment/bg/mermaid 全含 |
 | UI | 白天模式硬编码黑块 | ✅ 已修 | 顶栏/面包屑/胶囊/舞台自适应 |
 | UI | HUD 面板 cgColor 快照（深色发白） | ✅ 已修 | viewDidChangeEffectiveAppearance 重算 |
 | UI | P2 渲染缩略图/语法分色细化 | ⬜ 待定 | 需离屏渲染与视觉确认，按反馈决定 |

@@ -1411,5 +1411,38 @@ extension AppDelegate {
             }
         }
 
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_REVEAL"] == "1" {
+            let tmp = "/tmp/muyan_reveal.md"
+            try? "".write(toFile: tmp, atomically: true, encoding: .utf8)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                MainActor.assumeIsolated { AppModel.shared.openPath(tmp) }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    ed.applyTextReplacement("")
+                    ed.textView.setSelectedRange(NSRange(location: 0, length: 0))
+                    ed.insertRevealSnippet("fragment")
+                    let t1 = ed.currentText()
+                    let caret = ed.textView.selectedRange().location
+                    let before = (t1 as NSString).substring(to: min(caret, (t1 as NSString).length))
+                    print("REVEAL_INSERT: fragment=\(t1.contains("class=\"fragment\"")) caretBefore=[\(before.suffix(4))]")
+                    ed.insertRevealSnippet("bg-color")
+                    ed.insertRevealSnippet("columns")
+                    let t2 = ed.currentText()
+                    print("REVEAL_MORE: bg=\(t2.contains("data-background=")) cols=\(t2.contains("display:flex"))")
+                    let tpl = DeckTemplates.all.first(where: { $0.id == "reveal-kit" })
+                    let built = tpl?.build("white", "slide") ?? ""
+                    print("REVEAL_TPL: has=\(tpl != nil) total=\(DeckTemplates.all.count) fragment=\(built.contains("class=\"fragment\"")) bg=\(built.contains("data-background=")) mermaid=\(built.contains("```mermaid"))")
+                    print("REVEAL_CAT: entries=\(RevealCatalog.entries.count) cats=\(RevealCatalog.categories.count)")
+                    AppModel.shared.showRevealHelp()
+                    print("REVEAL_HELP: visible=\(AppModel.shared.debugRevealHelpVisible())")
+                    fflush(stdout)
+                    exit(0)
+                }
+            }
+        }
+
     }
 }

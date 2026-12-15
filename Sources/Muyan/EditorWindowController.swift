@@ -809,6 +809,21 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         textView.setSelectedRange(NSRange(location: inside, length: 0))
     }
 
+    /// Insert a catalog snippet at the caret (cheat sheet / slash / Insert menu).
+    func insertRevealSnippet(_ id: String) {
+        guard let entry = RevealCatalog.entry(id: id) else { return }
+        let p = RevealCatalog.prepared(entry)
+        let start = insertAtCaret(p.text)
+        textView.setSelectedRange(NSRange(location: start + p.caret, length: 0))
+        textView.scrollRangeToVisible(textView.selectedRange())
+        window?.makeFirstResponder(textView)
+    }
+
+    @objc private func slashRevealById(_ sender: NSMenuItem) {
+        guard let id = sender.representedObject as? String else { return }
+        insertRevealSnippet(id)
+    }
+
     @objc func formatTableAtCaret() {
         let loc = textView.selectedRange().location
         guard let r = MarkdownEditing.formatTable(at: loc, in: textView.string) else {
@@ -843,6 +858,21 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         for (title, sel) in entries {
             let it = NSMenuItem(title: title, action: sel, keyEquivalent: "")
             it.target = self
+            menu.addItem(it)
+        }
+        menu.addItem(.separator())
+        let revealQuick: [(String, String)] = [
+            (L10n.t("片段动画", "Fragment"), "fragment"),
+            (L10n.t("分步编号片段", "Fragment with index"), "fragment-index"),
+            (L10n.t("背景色", "Background Color"), "bg-color"),
+            (L10n.t("背景图", "Background Image"), "bg-image"),
+            (L10n.t("单页换页动画", "Slide Transition"), "slide-transition"),
+            (L10n.t("两栏布局", "Two Columns"), "columns"),
+        ]
+        for (title, id) in revealQuick {
+            let it = NSMenuItem(title: "Reveal · " + title, action: #selector(slashRevealById(_:)), keyEquivalent: "")
+            it.target = self
+            it.representedObject = id
             menu.addItem(it)
         }
         let caret = textView.selectedRange().location

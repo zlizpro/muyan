@@ -4,6 +4,16 @@
 
 ## 2026-12-15
 
+### Reveal 速查表 + 一键插入 + 功能总览模板
+- 新增 `RevealCatalog`（16 条 Reveal 写法：分页、备注、fragment、分步编号、单页动画、背景色/图/渐变、两栏/三栏、提示框、行内/块级公式、Mermaid、代码块、frontmatter）与 `⟪cursor⟫` 占位符机制
+- 新增 `RevealHelpWindowController`：帮助 → **Reveal 速查表… ⌘/**，搜索框 + 分类下拉 + 功能/写法两列表格 + 语法预览 + 「插入到编辑器」按钮（双击/回车也可插入），浮动窗口不随失焦消失
+- 斜杠命令菜单追加 Reveal 分组：片段动画、分步编号片段、背景色、背景图、单页换页动画、两栏布局
+- 插入菜单新增「Reveal 功能」子菜单（按分类分组，直接插入并定位光标到占位处）
+- 新建模板新增「Reveal 功能总览」（reveal-kit），一份可播放样例覆盖全部特性（片段、背景、两栏、公式、Mermaid、代码、备注）
+- 验证（SD_SMOKE_REVEAL）：fragment 插入光标在占位、bg/columns 插入成功、模板 15 个且含 fragment/bg/mermaid、速查窗口 visible=true
+
+## 2026-12-15
+
 ### 修复：输入 `---` 被系统智能替换破坏
 - 原因：NSTextView 默认开启 macOS 智能破折号/智能引号/文本替换，`---` 会被自动改成单个长破折号，影响分页符 `---`、YAML 与代码示例
 - 修复：编辑器关闭 `isAutomaticDashSubstitutionEnabled` / `isAutomaticQuoteSubstitutionEnabled` / `isAutomaticTextReplacementEnabled` / `isAutomaticSpellingCorrectionEnabled` / `isAutomaticLinkDetectionEnabled`（拼写检查下划线保留）

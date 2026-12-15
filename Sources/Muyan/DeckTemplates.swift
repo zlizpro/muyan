@@ -139,7 +139,111 @@ enum DeckTemplates {
         return nil
     }
 
+    /// Demo deck covering every Reveal feature the editor understands.
+    private static let revealKitTemplate = Template(
+        id: "reveal-kit",
+        title: L10n.t("Reveal 功能总览", "Reveal Feature Tour"),
+        subtitle: L10n.t("片段动画、背景、两栏、公式、图表、代码、备注一次看全", "Fragments, backgrounds, columns, math, diagrams, code and notes")
+    ) { theme, tr in
+        """
+        \(frontmatter(theme, tr))
+
+        # Reveal 功能总览
+
+        这份模板演示幕演支持的全部 Reveal 写法，照抄改字即可。
+
+        <span class="fragment">这是片段动画：按方向键才出现</span>
+
+        <!-- 备注：这是演讲者备注，只显示在右侧演讲控制台 -->
+
+        ---
+
+        ## 片段动画与顺序
+
+        - 第一项直接显示
+        - <span class="fragment">第二项：点击出现</span>
+        - <span class="fragment" data-fragment-index="1">先出现（index=1）</span>
+        - <span class="fragment" data-fragment-index="2">后出现（index=2）</span>
+
+        ---
+        <!-- .slide: data-background="#0f172a" -->
+
+        ## 单页背景色
+
+        用 `<!-- .slide: data-background="#0f172a" -->` 给这一页换底色。
+
+        ---
+        <!-- .slide: data-background-gradient="linear-gradient(135deg, #0f172a, #1e3a8a)" -->
+        <!-- .slide: data-transition="zoom" -->
+
+        ## 渐变背景 + 单页动画
+
+        这一页的换页动画是 zoom。
+
+        ---
+
+        ## 两栏布局
+
+        <div style="display:flex; gap:32px; align-items:flex-start;">
+        <div style="flex:1">
+
+        **左栏**
+
+        - 要点一
+        - 要点二
+
+        </div>
+        <div style="flex:1">
+
+        **右栏**
+
+        - 要点三
+        - 要点四
+
+        </div>
+        </div>
+
+        ---
+
+        ## 公式与图表
+
+        行内公式 $E = mc^2$，块级公式：
+
+        $$
+        \\int_0^1 x^2\\,dx = \\frac{1}{3}
+        $$
+
+        ```mermaid
+        graph TD
+          A[开始] --> B[编辑 Markdown]
+          B --> C[现场演示]
+        ```
+
+        ---
+
+        ## 代码高亮
+
+        ```swift
+        struct Slide { let title: String }
+        let deck = [Slide(title: "hello")]
+        ```
+
+        ---
+
+        ## 表格与收尾
+
+        | 功能 | 写法 |
+        | --- | --- |
+        | 分页 | `---` |
+        | 备注 | `<!-- 备注：... -->` |
+        | 片段 | `<span class="fragment">…</span>` |
+
+        <!-- 备注：收尾提醒——需要速查就按 ⌘/ -->
+        """
+    }
+
     private static let builtins: [Template] = [
+        revealKitTemplate,
         Template(
             id: "blank",
             title: L10n.t("空白", "Blank"),
