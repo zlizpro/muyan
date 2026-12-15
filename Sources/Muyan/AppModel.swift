@@ -131,6 +131,7 @@ final class AppModel {
             return
         }
         pdf.notesByPage = loadPDFNotes(for: url)
+        pdf.ocrTextsByPage = PDFOCRService.load(for: url)
         RecentFiles.add(url.deletingLastPathComponent().path)
         welcomeWindow?.close()
         welcomeWindow = nil
@@ -140,6 +141,7 @@ final class AppModel {
         editorWindow?.reloadDocument()
         audienceWindow?.reload(document: document!)
         editorWindow?.startWatching()
+        startPDFOCRIfNeeded(url: url)
         NSApplication.shared.activate(ignoringOtherApps: true)
     }
 
@@ -1187,6 +1189,63 @@ final class AppModel {
         audienceWindow?.clearSearchHighlights()
     }
 
+    // MARK: - OCR (scanned PDFs, Vision framework)
+
+    private var ocrGeneration = 0
+    private(set) var ocrProgress: (done: Int, total: Int)?
+
+    var ocrStatusText: String {
+        guard let p = ocrProgress else { return "" }
+        return "OCR \(p.done)/\(p.total)"
+    }
+
+    /// Kick off background OCR for pages without a text layer (cache first).
+    func startPDFOCRIfNeeded(url: URL) {
+        ocrGeneration += 1
+        let gen = ocrGeneration
+        guard let doc = document, doc.isPDF, let pdf = doc.pdfDeck else {
+            ocrProgress = nil
+            return
+        }
+        if pdf.ocrTextsByPage.isEmpty {
+            pdf.ocrTextsByPage = PDFOCRService.load(for: url)
+        }
+        let missing = pdf.pagesNeedingOCR().filter {
+            (pdf.ocrTextsByPage["\($0)"] ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        }
+        guard !missing.isEmpty else {
+            ocrProgress = nil
+            return
+        }
+        ocrProgress = (0, missing.count)
+        editorWindow?.refreshPDFOCRStatus()
+        DispatchQueue.global(qos: .utility).async {
+            var done = 0
+            for page in missing {
+                let text = PDFOCRService.recognize(url: url, pageIndex: page)
+                done += 1
+                let stepDone = done
+                DispatchQueue.main.async { [weak self] in
+                    guard let self, self.ocrGeneration == gen else { return }
+                    if let text { self.document?.pdfDeck?.setOCRText(text, pageIndex: page) }
+                    self.ocrProgress = stepDone >= missing.count ? nil : (stepDone, missing.count)
+                    if let pages = self.document?.pdfDeck?.ocrTextsByPage {
+                        PDFOCRService.save(pages: pages, for: url)
+                    }
+                    NotificationCenter.default.post(name: PDFOCRService.updatedNotification, object: nil)
+                    self.editorWindow?.refreshPDFOCRStatus()
+                }
+            }
+        }
+    }
+
+    func rerunPDFOCR() {
+        guard let doc = document, doc.isPDF, let pdf = doc.pdfDeck else { return }
+        pdf.ocrTextsByPage = [:]
+        try? FileManager.default.removeItem(at: PDFOCRService.sidecarURL(for: doc.fileURL))
+        startPDFOCRIfNeeded(url: doc.fileURL)
+    }
+
     func togglePDFThumbnails() {
         guard document?.isPDF == true else { return }
         editorWindow?.togglePDFThumbnails()
@@ -1321,11 +1380,13 @@ final class AppModel {
         if mtime == doc.pdfModDate && size == doc.pdfFileSize { return }
         guard let fresh = PDFDeck(url: doc.fileURL) else { return }
         fresh.notesByPage = doc.pdfDeck?.notesByPage ?? [:]
+        fresh.ocrTextsByPage = PDFOCRService.load(for: doc.fileURL)
         let page = isPresenting ? lastPresentedIndex : (editorWindow?.currentPreviewSlideIndex ?? 0)
         doc.pdfDeck = fresh
         doc.pdfModDate = mtime
         doc.pdfFileSize = size
         editorWindow?.reloadPDFDeck(keeping: page)
+        startPDFOCRIfNeeded(url: doc.fileURL)
     }
 
     func externalFileChanged() {

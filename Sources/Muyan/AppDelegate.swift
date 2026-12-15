@@ -237,6 +237,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             it.representedObject = NSNumber(value: sec)
         }
         autoSlideRoot.submenu = autoSlideMenu
+        let rerunOCRItem = viewMenu.addItem(withTitle: L10n.t("重新运行 PDF OCR", "Re-run PDF OCR"), action: #selector(rerunPDFOCRAction), keyEquivalent: "")
+        rerunOCRItem.target = self
         let searchPDFItem = viewMenu.addItem(withTitle: L10n.t("PDF 全文搜索…", "PDF Full-Text Search…"), action: #selector(pdfSearchAction), keyEquivalent: "")
         searchPDFItem.target = self
         let thumbsItem = viewMenu.addItem(withTitle: L10n.t("PDF 页面缩略图", "PDF Page Thumbnails"), action: #selector(pdfThumbnailsAction), keyEquivalent: "")
@@ -686,6 +688,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func pdfThumbnailsAction() { AppModel.shared.togglePDFThumbnails() }
 
     @objc func pdfSearchAction() { AppModel.shared.showPDFSearch() }
+
+    @objc func rerunPDFOCRAction() { AppModel.shared.rerunPDFOCR() }
     @objc func openAudienceWindow() { AppModel.shared.ensureAudienceWindow().showWindow(nil) }
 
     @objc func moveAudienceToCurrentSpace() { AppModel.shared.moveAudienceToCurrentSpace() }

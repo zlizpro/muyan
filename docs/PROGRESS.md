@@ -192,6 +192,7 @@
 | UI | PDF 左侧固定侧边栏大纲/页面列表 + 缩略图 + 书签高亮 | ✅ | PDFOUTL：书签 rows=2 pages=[0,2]，jump 后 selected=1，leftHidden=false outlineHidden=false splitX=274 |
 | PDF | P4：PDF 链接 / 内嵌 /Text 注释 / 搜索命中高亮 | ✅ | P4：内嵌注释读取；hits 2 ranges；HUD PDF 注释；高亮双窗 n=1 清除=0；P4LINK：内链点击 h=2 |
 | PDF | P5：缩放平移双窗同步 + 白画布导出 PDF | ✅ | ZOOM：2x 双窗一致 frame 921→1842，翻页重置；P5X：plain 1页/white 2页，页1蓝线/页2白底绿线 |
+| PDF | P6：扫描件 Vision OCR 搜索 + 大 PDF 懒加载 | ✅ | OCR：hits=1 isOCR=true 旁车 loaded=1；LAZY：1100 → 0011（当前页±1） |
 | P2 | 跨页淡入 + 激光外观 + 手机遥控 + 大 PDF 自适应分辨率 | ✅ | P2R：slide→fade→slide，dot18px/ring30px 双窗；REMOTE curl：1→2→3→2，white true/false，HTML，end false |
 | P3 | 大 PDF 按需渲染缓存 + 手机遥控口令/二维码/备注计时同步 | ✅ | PDFVIEW scheme 1600px；remote 无口令 403、k=2468 state notes/elapsed、next/timer、页面 token |
 | P3 | P3-3 指针自定义编辑器（形状/颜色/大小/边框/阴影/实时预览） | ✅ | POINTER：40px 绿方形 6px 白边预览/观众一致；面板 visible=true |

@@ -4,6 +4,13 @@
 
 ## 2026-12-15
 
+### P6 · 扫描件 OCR + 大 PDF 懒加载
+- 新增 PDFOCRService（Vision，zh-Hans/en-US），后台逐页识别无文本层页；<pdf>.muyan-ocr.json 缓存（mtime/size 校验）；PDFDeck.search 回退 OCR，SearchHit.isOCR；预览信息栏显示 OCR n/N；菜单「重新运行 PDF OCR」
+- PDF 页面图片改为 data-muyan-src，模板 Muyan.loadPDFPageImages 仅加载当前页 ±1 并释放远处页面的 src
+- 验证：SD_SMOKE_PDFOCR（扫描 PDF 识别 SCANNED KEYWORD OCR TEST，search hits=1 isOCR=true，旁车 loaded=1）；SD_SMOKE_PDFLAZY（4 页 1100 → jumpToSlide(3) 0011）；单测 18/18
+
+## 2026-12-15
+
 ### P5 · PDF 缩放平移 + 白画布导出
 - 缩放：`.pdf-zoom-layer` 包裹 PDF 页；模板 Muyan.setPDFZoom / zoomAt / zoomScale(1–4) / 归一化 pan；⌘+/⌘-/⌥⌘0 菜单、预览左上角 `− 100% + 1:1` 控件、⌥/⌘+滚轮、捏合、放大后拖拽平移；笔迹/链接/高亮通过 inkFrame 坐标自动跟随
 - 同步：预览/观众窗 scale+pan 同步（pdfZoom message 回传主窗口广播）；翻页自动重置 100%

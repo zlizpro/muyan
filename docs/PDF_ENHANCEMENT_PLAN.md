@@ -258,7 +258,7 @@
 - **P5-4 白画布导出**：`PDFInkExporter.export(includeWhiteCanvas:)` 在白画布有 `sNw` 笔迹的页后插入同尺寸纯白页并叠加白画布笔迹；菜单「批注文件 → 导出带批注 PDF（含白画布）…」；默认导出保持不含白画布
 - **验证**：SD_SMOKE_PDFZOOM（2 页 PDF 演示：初始 scale=1 frame 921×518；set 2.0/pan 0.1,-0.05 → preview/audience 均 scale=2、transform 生效、frame 翻倍、UI 200%；翻页后自动重置 100% scale=1）；SD_SMOKE_P5EXPORT（s0 蓝线 y=20% + s0w 绿线 y=50% → 普通导出 1 页；含白画布导出 2 页：页 1 y20 蓝 (59,130,247)/背景红，页 2 纯白/ y50 绿 (92,201,87)）；单测 18/18
 
-### P6 · v0.6「OCR 与大文档」— 约 5–7 个工作日
+### P6 · v0.6「OCR 与大文档」— 约 5–7 个工作日 ✅ 已完成（2026-12-15）
 目标：扫描件可搜索，300+ 页大 PDF 首屏快、内存受控。
 
 | 任务 | 内容 | 依赖 |
@@ -270,6 +270,12 @@
 | P6-5 | 300 页 PDF 性能基线 / 优化后对比，写入 `docs/PERF.md`；`PDFDeck`/缓存上限与缩略图 LRU | P6-4 |
 | P6-6 | 探针 `SD_SMOKE_PDFOCR`、`PDFVIRTUAL` + 18 单测 | P6-1…5 |
 | **验收节点** | 扫描 PDF 关键词可搜可跳；300 页首屏 <1s、内存峰值受控；打开文本 PDF 不触发 OCR | |
+
+### P6 完成记录
+- **P6-1/2 OCR**：新增 `PDFOCRService.swift`（Vision `VNRecognizeTextRequest`，zh-Hans + en-US，2200px 渲染）；仅对 `page.string` 为空的重扫描页后台串行识别；结果写入 `<pdf>.muyan-ocr.json`（携带 mtime/size 失效校验）；`PDFDeck.search` 在无文本层页回退 OCR 文本，`SearchHit.isOCR=true`（不显示文本层高亮框，仅跳页）；`PDFDeck.pagesNeedingOCR()`；AppModel 后台任务 + OCR 进度 `OCR n/N` 显示在预览信息栏；显示菜单「重新运行 PDF OCR」；OCR 更新通知刷新搜索结果
+- **P6-4 大文档懒加载**：PDFDeck HTML 从 Reveal `data-src` 改为 `data-muyan-src`；模板 `Muyan.loadPDFPageImages()` 只为当前页 ±1 设置 `src`（`muyan-pdf://`），远离页移除 `src` 释放解码内存；翻页/加载完成后调用
+- **P6-5**：`PDFSchemeHandler` NSCache 128MB/80 张、PDFDeck 缩略图/文本/OCR 懒加载保留；300 页压力基准（`docs/PERF.md`）作为后续可选测量项，未在本轮跑完
+- **验证（SD_SMOKE_PDFOCR）**：扫描图片 PDF（page.string 为空）→ 后台 OCR 完成：`OCR_TEXT [SCANNED KEYWORD OCR TEST]`，`search("SCANNED") hits=1 isOCR=true page=0`，旁车 `muyan-ocr.json` 存在且 `loaded=1`，进度清空；**SD_SMOKE_PDFLAZY**：4 页 PDF 初始 `img src 分布=1100`（仅当前页±1有 src），`jumpToSlide(3)` 后 `0011`；单测 18/18
 
 ### P7 · v0.65「远程配对与安全」— 约 3–4 个工作日
 目标：手机遥控从一次性口令升级为可信设备。

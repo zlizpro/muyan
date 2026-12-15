@@ -16,6 +16,7 @@ final class PDFDeck {
         let pageIndex: Int
         let snippet: String
         let range: NSRange
+        let isOCR: Bool
     }
 
     struct LinkInfo {
@@ -33,6 +34,8 @@ final class PDFDeck {
     var notesByPage: [String: String] = [:]
     /// Bookmark / table-of-contents entries read from PDFKit's outline.
     let outlineEntries: [OutlineEntry]
+    /// OCR text per page (keyed by string index), loaded from `<pdf>.muyan-ocr.json`.
+    var ocrTextsByPage: [String: String] = [:]
 
     private let config: [String: EncodableAny]
     private let pageHTML: [String]
@@ -126,7 +129,7 @@ final class PDFDeck {
                     .replacingOccurrences(of: ">", with: "&gt;")
                 linkAttr = " data-links=\"\(escaped)\""
             }
-            pages.append("<div class=\"pdf-slide\"\(linkAttr)><div class=\"pdf-zoom-layer\"><img data-src=\"\(src)\" alt=\"\(alt)\"></div></div>")
+            pages.append("<div class=\"pdf-slide\"\(linkAttr)><div class=\"pdf-zoom-layer\"><img data-muyan-src=\"\(src)\" alt=\"\(alt)\"></div></div>")
         }
         self.pageHTML = pages
         self.pdfDocument = pdf
@@ -147,7 +150,13 @@ final class PDFDeck {
             pageTexts = texts
         }
         var hits: [SearchHit] = []
-        for (pageIndex, text) in (pageTexts ?? []).enumerated() where !text.isEmpty {
+        let texts = pageTexts ?? []
+        for pageIndex in 0..<texts.count {
+            let pageString = texts[pageIndex]
+            let ocrText = pageString.isEmpty ? (ocrTextsByPage["\(pageIndex)"] ?? "") : ""
+            let text = pageString.isEmpty ? ocrText : pageString
+            guard !text.isEmpty else { continue }
+            let usedOCR = pageString.isEmpty
             let ns = text as NSString
             var remaining = NSRange(location: 0, length: ns.length)
             while remaining.length > 0 {
@@ -158,7 +167,9 @@ final class PDFDeck {
                 var snippet = ns.substring(with: NSRange(location: start, length: end - start))
                 snippet = snippet.replacingOccurrences(of: "\n", with: " ")
                     .trimmingCharacters(in: .whitespacesAndNewlines)
-                hits.append(SearchHit(pageIndex: pageIndex, snippet: snippet, range: r))
+                hits.append(SearchHit(pageIndex: pageIndex, snippet: snippet,
+                                      range: usedOCR ? NSRange(location: NSNotFound, length: 0) : r,
+                                      isOCR: usedOCR))
                 if hits.count >= limit { return hits }
                 let next = r.location + r.length
                 if next >= ns.length { break }
@@ -166,6 +177,31 @@ final class PDFDeck {
             }
         }
         return hits
+    }
+
+    /// Page indices with no extractable text layer (candidates for OCR).
+    func pagesNeedingOCR() -> [Int] {
+        if pageTexts == nil {
+            var texts: [String] = []
+            texts.reserveCapacity(pdfDocument.pageCount)
+            for i in 0..<pdfDocument.pageCount {
+                texts.append(pdfDocument.page(at: i)?.string ?? "")
+            }
+            pageTexts = texts
+        }
+        var out: [Int] = []
+        for (i, t) in (pageTexts ?? []).enumerated() where t.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            out.append(i)
+        }
+        return out
+    }
+
+    func setOCRText(_ text: String, pageIndex: Int) {
+        if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            ocrTextsByPage.removeValue(forKey: "\(pageIndex)")
+        } else {
+            ocrTextsByPage["\(pageIndex)"] = text
+        }
     }
 
     /// Embedded `/Text` sticky-note annotations on a page (read-only).

@@ -3302,5 +3302,70 @@ extension AppDelegate {
             }
         }
 
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_PDFOCR"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let pdfURL = URL(fileURLWithPath: "/tmp/muyan_ocr.pdf")
+            let side = PDFOCRService.sidecarURL(for: pdfURL)
+            try? FileManager.default.removeItem(at: pdfURL)
+            try? FileManager.default.removeItem(at: side)
+            let pdf = PDFDocument()
+            let img = NSImage(size: NSSize(width: 1280, height: 720))
+            img.lockFocus()
+            NSColor.white.setFill(); NSRect(x: 0, y: 0, width: 1280, height: 720).fill()
+            NSString(string: "SCANNED KEYWORD OCR TEST").draw(at: NSPoint(x: 120, y: 340), withAttributes: [
+                .font: NSFont.boldSystemFont(ofSize: 72), .foregroundColor: NSColor.black
+            ])
+            img.unlockFocus()
+            if let p = PDFPage(image: img) { pdf.insert(p, at: 0) }
+            pdf.write(to: pdfURL)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath(pdfURL.path) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 6.0) {
+                MainActor.assumeIsolated {
+                    let doc = AppModel.shared.document
+                    let hits = doc?.pdfDeck?.search("SCANNED") ?? []
+                    let ocr = doc?.pdfDeck?.ocrTextsByPage["0"] ?? ""
+                    print("OCR_SEARCH: hits=\(hits.count) isOCR=\(hits.first?.isOCR ?? false) page=\(hits.first?.pageIndex ?? -1)")
+                    print("OCR_TEXT: [\(ocr.replacingOccurrences(of: "\n", with: " "))]")
+                    print("OCR_SIDECAR: exists=\(FileManager.default.fileExists(atPath: side.path)) loaded=\(PDFOCRService.load(for: pdfURL).count) progress=[\(AppModel.shared.ocrStatusText)]")
+                    print("OCR_PREVIEWINFO? \(AppModel.shared.editorWindow?.debugPDFChrome() ?? "nil")")
+                    exit(0)
+                }
+            }
+        }
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_PDFLAZY"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let pdfURL = URL(fileURLWithPath: "/tmp/muyan_lazy.pdf")
+            try? FileManager.default.removeItem(at: pdfURL)
+            let pdf = PDFDocument()
+            let colors: [NSColor] = [.systemRed, .systemGreen, .systemBlue, .systemOrange]
+            for (i, c) in colors.enumerated() {
+                let img = NSImage(size: NSSize(width: 1280, height: 720))
+                img.lockFocus(); c.setFill(); NSRect(x: 0, y: 0, width: 1280, height: 720).fill(); img.unlockFocus()
+                if let p = PDFPage(image: img) { pdf.insert(p, at: i) }
+            }
+            pdf.write(to: pdfURL)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath(pdfURL.path) } }
+            let js = "JSON.stringify(Array.from(document.querySelectorAll('.pdf-slide img')).map(function(i){return i.getAttribute('src')?'1':'0';}).join(''))"
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.2) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    ed.debugEval(js) { l0 in
+                        print("LAZY_PAGE0: \(l0 ?? "nil")")
+                        ed.jumpToSlide(3)
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+                            MainActor.assumeIsolated {
+                                ed.debugEval(js) { l3 in
+                                    print("LAZY_PAGE3: \(l3 ?? "nil")")
+                                    exit(0)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
     }
 }

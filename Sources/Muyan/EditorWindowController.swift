@@ -530,6 +530,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
                                                name: Notification.Name("MuyanAppearanceChanged"), object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(refreshLocalizedChrome),
                                                name: L10n.changedNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(pdfOCRUpdated),
+                                               name: PDFOCRService.updatedNotification, object: nil)
         refreshAppearanceIcon()
         applyTypewriterSetting()
     }
@@ -748,6 +750,15 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         pdfThumbButton?.title = L10n.t("缩略图", "Thumbnails")
         zoomControls?.isHidden = !pdf
         updatePDFZoomUI(AppModel.shared.pdfZoomScale)
+    }
+
+    @objc private func pdfOCRUpdated() {
+        updatePreviewInfo(page: previewSlideIndex + 1)
+        pdfNavigator?.refresh()
+    }
+
+    func refreshPDFOCRStatus() {
+        updatePreviewInfo(page: previewSlideIndex + 1)
     }
 
     @objc func refreshLocalizedChrome() {
@@ -1739,8 +1750,10 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     private func updatePreviewInfo(page: Int) {
         let total = max(1, lastSlideCount)
         if isPDFMode {
-            previewInfo?.stringValue = L10n.t("PDF · 第 \(min(page, total))/\(total) 页 · 只读",
-                                               "PDF · Page \(min(page, total))/\(total) · Read-only")
+            let base = L10n.t("PDF · 第 \(min(page, total))/\(total) 页 · 只读",
+                              "PDF · Page \(min(page, total))/\(total) · Read-only")
+            let ocr = AppModel.shared.ocrStatusText
+            previewInfo?.stringValue = ocr.isEmpty ? base : base + " · " + ocr
             return
         }
         previewInfo?.stringValue = L10n.t("16:9 · 第 \(min(page, total))/\(total) 页 · ● 实时",

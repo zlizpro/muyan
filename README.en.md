@@ -14,7 +14,7 @@ A **local-first macOS presentation app** with a built-in Markdown editor, live R
 - **Open PDF directly**: header Open button / File menu / command line / drag-in; uses the same integrated presenter console and audience window; **source PDF is read-only** and never rewritten
 - **Docked left sidebar**: PDF bookmark outline (indented; falls back to page list when no bookmarks), 360px page thumbnails, titles/page numbers, note dot, auto-highlighted current page and click-to-jump
 - **Navigation**: click sidebar or preview to move; ⌃G Go Back toggles current / previously visited page; HUD page-number `▾` menu lists PDF bookmarks + all pages (with "Page Thumbnails…" and "Search PDF…"); View menu opens the **floating thumbnail navigator** (thumbnails + full-text search + next-match cycle)
-- **PDF full-text search**: uses the PDFKit text layer (scanned pages without a text layer return no hits); case-insensitive, snippets, click result or press Return to jump
+- **PDF full-text search**: uses the PDFKit text layer; scanned pages are OCRed on-device via Vision (zh/en, background, cached in `<pdf>.muyan-ocr.json`); case-insensitive, snippets, click result or press Return to jump
 - **Per-page notes**: editable HUD notes in PDF mode, auto-saved to `<pdf>.muyan-notes.json`; restored on reopen and after PDF auto-reload
 - **PDF auto-reload**: FSEvents watches the file; when the PDF is rebuilt/overwritten, pages are rebuilt while keeping the current page and notes
 - **On-demand rendering & cache**: pages are rendered to PNG on demand via the `muyan-pdf://` custom scheme handler with a global NSCache (128MB / 80 images evicting old pages); adaptive resolution for long PDFs (≤60 pages 1600px / 61–150 pages 1200px / >150 pages 1000px); navigator thumbnails and text extraction are lazy
@@ -208,7 +208,7 @@ Contributions of all kinds are welcome — bug reports, feature ideas, documenta
 
 - macOS 14+ / Apple Silicon (arm64) only
 - Ad-hoc signed, not notarized (first launch needs right-click → Open)
-- PDF decks currently do not support: forms/embedded video/JS actions, OCR for scanned PDFs (planned for P6–P7)
+- PDF decks currently do not support: forms/embedded video/JS actions (optional future work)
 - Encrypted PDFs are not supported; damaged/encrypted PDFs show an error
 - Phone remote is LAN HTTP with a 4-digit code (no TLS / trusted-device memory); trusted networks only
 - No multi-device multiplex; background iframes require network access

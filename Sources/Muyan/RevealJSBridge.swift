@@ -345,8 +345,27 @@ enum RevealJSBridge {
               }
             });
           },
+          loadPDFPageImages() {
+            const all = Array.from(document.querySelectorAll('.reveal .slides > section'));
+            let cur = all.findIndex((s) => s.classList.contains('present'));
+            if (cur < 0) cur = 0;
+            all.forEach((sec, i) => {
+              const img = sec.querySelector('img[data-muyan-src]');
+              if (!img) return;
+              const should = Math.abs(i - cur) <= 1;
+              const src = img.getAttribute('src');
+              if (should) {
+                if (!src || src.indexOf('muyan-pdf://') !== 0) img.src = img.getAttribute('data-muyan-src');
+              } else if (src) {
+                img.removeAttribute('src');
+              }
+            });
+            const presentImg = document.querySelector('section.present .pdf-slide img[data-muyan-src]');
+            if (presentImg && !presentImg.getAttribute('src')) presentImg.src = presentImg.getAttribute('data-muyan-src');
+          },
           layoutPDFOverlays() {
             this.bindPDFZoom();
+            this.loadPDFPageImages();
             const rootLinks = document.getElementById('muyan-pdf-links');
             const rootHl = document.getElementById('muyan-pdf-highlights');
             if (!rootLinks || !rootHl) return;
@@ -603,6 +622,7 @@ enum RevealJSBridge {
             this.redrawInk();
           },
           onSlideChangedInk() {
+            this.loadPDFPageImages();
             this.redrawInk();
             this.layoutPDFOverlays();
             if (!this.remoteNav && window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.inkRedraw) {
