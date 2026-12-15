@@ -100,9 +100,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                     let before = w?.frame ?? .zero
                     ac?.fillScreen()
                     let scr = w?.screen?.frame ?? .zero
-                    print("AUD_FILL: filled=\(ac?.isFullScreenFilled ?? false) style=\(Int(w?.styleMask.rawValue ?? 0)) frame=\(w?.frame ?? .zero) screen=\(scr) before=\(before)")
+                    print("AUD_FILL: \(ac?.debugFillState() ?? "-") style=\(Int(w?.styleMask.rawValue ?? 0)) frame=\(w?.frame ?? .zero) screen=\(scr) before=\(before)")
                     ac?.toggleFill()
-                    print("AUD_UNFILL: filled=\(ac?.isFullScreenFilled ?? false) style=\(Int(w?.styleMask.rawValue ?? 0)) frame=\(w?.frame ?? .zero) titled=\(w?.styleMask.contains(.titled) ?? false) frameRestored=\(w?.frame.origin == before.origin && w?.frame.size == before.size)")
+                    print("AUD_UNFILL: \(ac?.debugFillState() ?? "-") style=\(Int(w?.styleMask.rawValue ?? 0)) frame=\(w?.frame ?? .zero) titled=\(w?.styleMask.contains(.titled) ?? false) frameRestored=\(w?.frame.origin == before.origin && w?.frame.size == before.size)")
+                    NotificationCenter.default.post(name: NSApplication.didChangeScreenParametersNotification, object: nil)
+                    print("SCREENCHANGE: posted, presenting=\(AppModel.shared.isPresenting) audVisible=\(AppModel.shared.audienceWindow?.window?.isVisible ?? false)")
                     fflush(stdout)
                     exit(0)
                 }

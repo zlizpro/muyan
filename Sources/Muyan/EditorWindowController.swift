@@ -1169,6 +1169,10 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         AppModel.shared.presenterMoved(to: index)
     }
 
+    func refreshHUDMoveButton() {
+        hud?.setMoveAvailable(AppModel.shared.audienceWindow?.isWindowedDisplay ?? false)
+    }
+
     private func updateHUD(index: Int, forceNotes: Bool) {
         guard let doc = AppModel.shared.document else { return }
         hud?.setMoveAvailable(AppModel.shared.audienceWindow?.isWindowedDisplay ?? false)

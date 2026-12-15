@@ -261,6 +261,37 @@ final class AppModel {
             }
         }
         installEscMonitor()
+        NotificationCenter.default.addObserver(self, selector: #selector(screenParametersChanged),
+                                               name: NSApplication.didChangeScreenParametersNotification, object: nil)
+    }
+
+    /// Displays hot-plug: move the audience to an attached external screen
+    /// (edge-to-edge borderless fullscreen) and back to a local window when
+    /// that screen disappears.
+    @objc private func screenParametersChanged() {
+        guard isPresenting else { return }
+        let screens = NSScreen.screens
+        let editorScreen = editorWindow?.window?.screen ?? screens.first
+        if screens.count >= 2, let external = screens.first(where: { $0 !== editorScreen }) {
+            let ac = ensureAudienceWindow()
+            if let w = ac.window, ac.isExternalFullscreen,
+               abs(w.frame.minX - external.frame.minX) < 1, abs(w.frame.minY - external.frame.minY) < 1,
+               abs(w.frame.width - external.frame.width) < 1, abs(w.frame.height - external.frame.height) < 1 {
+                return
+            }
+            let page = max(lastPresentedIndex, editorWindow?.presentationIndex ?? 0)
+            ac.present(on: external)
+            ac.goTo(page)
+            editorWindow?.refreshHUDMoveButton()
+        } else if let ac = audienceWindow, ac.isExternalFullscreen {
+            // External screen unplugged: fall back to the local floating window.
+            ac.leavePresentationStyle()
+            if let main = NSScreen.main ?? screens.first {
+                ac.presentWindowed(on: main)
+                ac.goTo(max(lastPresentedIndex, editorWindow?.presentationIndex ?? 0))
+            }
+            editorWindow?.refreshHUDMoveButton()
+        }
     }
 
     func endPresentation() {
@@ -272,6 +303,7 @@ final class AppModel {
             NSEvent.removeMonitor(monitor)
             escMonitor = nil
         }
+        NotificationCenter.default.removeObserver(self, name: NSApplication.didChangeScreenParametersNotification, object: nil)
         audienceWindow?.leavePresentationStyle()
         audienceWindow?.close()
         presenterWindow?.applyFill(false, screen: nil)

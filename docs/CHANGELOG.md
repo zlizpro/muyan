@@ -4,6 +4,19 @@
 
 ## 2026-12-15
 
+### 观众窗全屏：真正盖住菜单栏 + 顶部悬停控制条
+- 本地全屏观众窗窗口层级提升到 `.mainMenu + 1`（25），铺满屏幕时盖住系统菜单栏，不再看到顶部系统工具栏
+- 全屏时在窗口顶部装 44pt 透明悬停条 `AudienceHoverBar`：鼠标移到最上方时滑出 macOS 风格红/绿圆点（关闭观众窗 / 退出全屏），移开即隐藏
+- 修复退出全屏丢位置：`exitFill` 先保存 `savedWindowedFrame` 再 teardown，实测恢复到 (857,20,635,357)
+- 验证：`AUD_FILL level=25 hoverBar=true frame=(0,0,1512,982)`；退出 `frameRestored=true`
+
+### 接上副屏自动转移到副屏并全屏
+- 演讲中监听 `NSApplication.didChangeScreenParametersNotification`：检测到第二块屏（非编辑器所在屏）时，观众窗自动 `present(on: external)` 无边框全屏到副屏并同步当前页，HUD「⇥ 桌面…」按钮随之隐藏
+- 副屏拔出时自动回到本机浮窗（保留当前页），HUD 按钮恢复
+- 验证：单屏下投递通知无异常（`SCREENCHANGE presenting=true audVisible=true`）
+
+## 2026-12-15
+
 ### 观众窗点绿色缩放按钮 = 真全屏（无边框铺满屏幕）
 - 单屏浮窗观众窗拦截绿色缩放按钮（重设 zoomButton target/action + `windowShouldZoom`）：点击后切为无边框（borderless）铺满当前屏幕，覆盖菜单栏与标题栏，不进入系统原生全屏 Space
 - 再点菜单 显示 → 切换观众窗全屏、或按 Esc 恢复原浮窗位置和大小；Esc 只退出全屏不结束演讲，再按一次才结束

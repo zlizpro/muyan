@@ -15,7 +15,13 @@ final class AudienceWindowController: NSWindowController, NSWindowDelegate {
     private var isFilled = false
     private var savedWindowedFrame: NSRect?
     private var fillEscMonitor: Any?
+    private var hoverBar: AudienceHoverBar?
+    private var externalPresentation = false
     var isFullScreenFilled: Bool { isFilled }
+    var isExternalFullscreen: Bool { externalPresentation }
+    func debugFillState() -> String {
+        "filled=\(isFilled) level=\(window?.level.rawValue ?? -1) hoverButtonsHidden=\(hoverBar?.debugButtonsHidden ?? true) hoverBar=\(hoverBar != nil) external=\(externalPresentation)"
+    }
 
     init() {
         let window = NSWindow(
@@ -62,6 +68,8 @@ final class AudienceWindowController: NSWindowController, NSWindowDelegate {
     /// presenter's editor/HUD). Top-right corner, 16:9, clear of the HUD.
     func presentWindowed(on screen: NSScreen) {
         guard let window else { return }
+        externalPresentation = false
+        teardownFillState()
         window.styleMask = [.titled, .closable, .resizable, .fullSizeContentView]
         window.title = L10n.t("幕演 — 观众窗", "Muyan — Audience")
         // Show the title bar so the window can be dragged between desktops.
@@ -100,16 +108,45 @@ final class AudienceWindowController: NSWindowController, NSWindowDelegate {
         if isFilled { exitFill() } else if isWindowedDisplay { fillScreen() }
     }
 
+    private func teardownFillState() {
+        isFilled = false
+        if let m = fillEscMonitor {
+            NSEvent.removeMonitor(m)
+            fillEscMonitor = nil
+        }
+        savedWindowedFrame = nil
+        hoverBar?.removeFromSuperview()
+        hoverBar = nil
+    }
+
+    private func installHoverBarIfNeeded() {
+        guard hoverBar == nil, let w = window, let content = w.contentView else { return }
+        let bar = AudienceHoverBar(frame: NSRect(x: 0, y: content.bounds.height - 44,
+                                                 width: content.bounds.width, height: 44))
+        bar.autoresizingMask = [.width, .minYMargin]
+        bar.makeButtons(onClose: { [weak self] in self?.window?.close() },
+                        onExitFullscreen: { [weak self] in self?.exitFill() },
+                        onHoverChange: { [weak bar] hovering in
+                            bar?.setHovering(hovering)
+                        })
+        content.addSubview(bar, positioned: .above, relativeTo: nil)
+        hoverBar = bar
+    }
+
     func fillScreen() {
         guard let w = window, let screen = w.screen ?? NSScreen.main, !isFilled else { return }
         savedWindowedFrame = w.frame
         isFilled = true
+        externalPresentation = false
         w.styleMask = [.borderless]
-        w.level = .floating
+        // Above the system menu bar so fullscreen is truly edge-to-edge;
+        // top-edge hover controls replace the menu bar / traffic lights.
+        w.level = .mainMenu + 1
         w.ignoresMouseEvents = false
         w.collectionBehavior = [.managed]
         w.setFrame(screen.frame, display: true)
         w.orderFrontRegardless()
+        installHoverBarIfNeeded()
         if w.styleMask.contains(.titled) == false {
             fillEscMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
                 guard event.keyCode == 53 else { return event }
@@ -132,11 +169,8 @@ final class AudienceWindowController: NSWindowController, NSWindowDelegate {
 
     func exitFill() {
         guard let w = window, isFilled else { return }
-        isFilled = false
-        if let m = fillEscMonitor {
-            NSEvent.removeMonitor(m)
-            fillEscMonitor = nil
-        }
+        let restoreFrame = savedWindowedFrame
+        teardownFillState()
         w.styleMask = [.titled, .closable, .resizable, .fullSizeContentView]
         w.title = L10n.t("幕演 — 观众窗", "Muyan — Audience")
         w.titleVisibility = .visible
@@ -144,8 +178,7 @@ final class AudienceWindowController: NSWindowController, NSWindowDelegate {
         w.level = .floating
         w.ignoresMouseEvents = false
         w.collectionBehavior = [.managed]
-        if let f = savedWindowedFrame { w.setFrame(f, display: true) }
-        savedWindowedFrame = nil
+        if let f = restoreFrame { w.setFrame(f, display: true) }
         w.orderFrontRegardless()
         hookZoomButton()
     }
@@ -162,6 +195,8 @@ final class AudienceWindowController: NSWindowController, NSWindowDelegate {
     /// window on the other screen stays visible and keeps keyboard focus.
     func present(on screen: NSScreen) {
         guard let window else { return }
+        externalPresentation = true
+        teardownFillState()
         window.styleMask = [.borderless]
         window.collectionBehavior = [.fullScreenAuxiliary]
         window.level = .mainMenu + 1
@@ -184,12 +219,8 @@ final class AudienceWindowController: NSWindowController, NSWindowDelegate {
     /// Restore a normal window so the controller can be reused later.
     func leavePresentationStyle() {
         guard let window else { return }
-        isFilled = false
-        if let m = fillEscMonitor {
-            NSEvent.removeMonitor(m)
-            fillEscMonitor = nil
-        }
-        savedWindowedFrame = nil
+        externalPresentation = false
+        teardownFillState()
         window.styleMask = [.titled, .closable, .resizable, .fullSizeContentView]
         window.level = .normal
         window.ignoresMouseEvents = false
@@ -622,5 +653,90 @@ final class PresenterWindowController: NSWindowController, NSTextViewDelegate, N
                 self.timerLabel.stringValue = String(format: "%02d:%02d", secs / 60, secs % 60)
             }
         }
+    }
+}
+
+
+/// Invisible 44pt strip at the top of the borderless local fullscreen audience
+/// window. Hovering reveals macOS-style close / exit-fullscreen buttons.
+final class AudienceHoverBar: NSView {
+    private var onHoverChange: ((Bool) -> Void)?
+    private var onClose: (() -> Void)?
+    private var onExit: (() -> Void)?
+    private var closeButton: NSButton?
+    private var exitButton: NSButton?
+    private var tracking: NSTrackingArea?
+    private var hovering = false
+    var debugButtonsHidden: Bool { closeButton?.isHidden ?? true }
+
+    override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+        wantsLayer = true
+        layer?.backgroundColor = NSColor.clear.cgColor
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
+
+    func makeButtons(onClose: @escaping () -> Void, onExitFullscreen: @escaping () -> Void,
+                     onHoverChange: @escaping (Bool) -> Void) {
+        self.onClose = onClose
+        self.onExit = onExitFullscreen
+        self.onHoverChange = onHoverChange
+        let close = makeDot(color: NSColor(red: 1.0, green: 0.37, blue: 0.34, alpha: 1), title: "×", action: #selector(closeTapped))
+        let exit = makeDot(color: NSColor(red: 0.16, green: 0.78, blue: 0.35, alpha: 1), title: "⤢", action: #selector(exitTapped))
+        closeButton = close
+        exitButton = exit
+        addSubview(close)
+        addSubview(exit)
+        close.frame = NSRect(x: 14, y: 13, width: 18, height: 18)
+        exit.frame = NSRect(x: 40, y: 13, width: 18, height: 18)
+        close.isHidden = true
+        exit.isHidden = true
+    }
+
+    private func makeDot(color: NSColor, title: String, action: Selector) -> NSButton {
+        let b = NSButton(title: title, target: self, action: action)
+        b.isBordered = false
+        b.wantsLayer = true
+        b.layer?.backgroundColor = color.cgColor
+        b.layer?.cornerRadius = 9
+        b.attributedTitle = NSAttributedString(string: title, attributes: [
+            .foregroundColor: NSColor.white,
+            .font: NSFont.systemFont(ofSize: 12, weight: .bold),
+        ])
+        b.toolTip = title == "×" ? L10n.t("关闭观众窗", "Close audience window") : L10n.t("退出全屏", "Exit fullscreen")
+        return b
+    }
+
+    @objc private func closeTapped() { onClose?() }
+    @objc private func exitTapped() { onExit?() }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let t = tracking { removeTrackingArea(t) }
+        let t = NSTrackingArea(rect: bounds, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect],
+                               owner: self, userInfo: nil)
+        addTrackingArea(t)
+        tracking = t
+    }
+
+    override func mouseEntered(with event: NSEvent) {
+        setHovering(true)
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        setHovering(false)
+    }
+
+    func setHovering(_ on: Bool) {
+        guard on != hovering else { return }
+        hovering = on
+        onHoverChange?(on)
+        closeButton?.isHidden = !on
+        exitButton?.isHidden = !on
+        layer?.backgroundColor = on
+            ? NSColor(white: 0.08, alpha: 0.55).cgColor
+            : NSColor.clear.cgColor
     }
 }
