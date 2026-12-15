@@ -132,6 +132,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         zenItem.target = self
         let focusItem = viewMenu.addItem(withTitle: L10n.t("焦点到预览（翻页键）", "Focus Preview (Arrow Keys)"), action: #selector(focusPreview), keyEquivalent: ".")
         focusItem.target = self
+        let typewriterItem = viewMenu.addItem(withTitle: L10n.t("打字机模式", "Typewriter Mode"), action: #selector(toggleTypewriterAction), keyEquivalent: "")
+        typewriterItem.target = self
+        typewriterItem.state = UserDefaults.standard.bool(forKey: "muyan.typewriter") ? .on : .off
         viewMenu.addItem(.separator())
 
         // --- Presenting ---
@@ -218,6 +221,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                                         action: #selector(NSTextView.performTextFinderAction(_:)), keyEquivalent: "G")
         findPrev.target = nil
         findPrev.tag = Int(NSFindPanelAction.previous.rawValue)
+        editMenu.addItem(.separator())
+        let librarySearch = editMenu.addItem(withTitle: L10n.t("在演示库中搜索…", "Search Library…"), action: #selector(showLibrarySearchAction), keyEquivalent: "f")
+        librarySearch.keyEquivalentModifierMask = [.command, .shift]
+        librarySearch.target = self
 
         // Insert
         let insertItem = NSMenuItem()
@@ -226,12 +233,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         insertItem.submenu = insertMenu
         for (title, sel, key) in [
             (L10n.t("分页 ---", "Slide Break ---"), #selector(insertSlideBreakAction), ""),
+            (L10n.t("格式化表格", "Format Table"), #selector(formatTableAction), ""),
             (L10n.t("演讲者备注", "Speaker Note"), #selector(insertSpeakerNoteAction), ""),
             ("-", Selector(("noop")), ""),
             (L10n.t("图片…", "Image…"), #selector(insertImageAction), ""),
             (L10n.t("表格", "Table"), #selector(insertTableAction), ""),
             (L10n.t("公式块", "Math Block"), #selector(insertMathBlockAction), ""),
             (L10n.t("代码块…", "Code Block…"), #selector(insertCodeBlockAction), ""),
+            (L10n.t("Mermaid 图", "Mermaid Diagram"), #selector(insertMermaidAction), ""),
         ] {
             if title == "-" { insertMenu.addItem(.separator()); continue }
             let it = insertMenu.addItem(withTitle: title, action: sel, keyEquivalent: key)
@@ -358,6 +367,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func codeAction() { AppModel.shared.editorWindow?.codeSelection() }
     @objc func linkAction() { AppModel.shared.editorWindow?.linkSelection() }
     @objc func insertSlideBreakAction() { AppModel.shared.editorWindow?.insertSlideBreak() }
+
+    @objc func formatTableAction() { AppModel.shared.editorWindow?.formatTableAtCaret() }
+
+    @objc func insertMermaidAction() { AppModel.shared.editorWindow?.insertMermaid() }
+
+    @objc func toggleTypewriterAction(_ sender: NSMenuItem) {
+        let on = !UserDefaults.standard.bool(forKey: "muyan.typewriter")
+        UserDefaults.standard.set(on, forKey: "muyan.typewriter")
+        sender.state = on ? .on : .off
+        AppModel.shared.editorWindow?.applyTypewriterSetting()
+    }
+
+    @objc func showLibrarySearchAction() { AppModel.shared.showLibrarySearch() }
     @objc func insertSpeakerNoteAction() { AppModel.shared.editorWindow?.insertSpeakerNote() }
     @objc func insertImageAction() { AppModel.shared.editorWindow?.insertImage() }
     @objc func insertTableAction() { AppModel.shared.editorWindow?.insertTable() }

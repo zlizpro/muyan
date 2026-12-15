@@ -4,6 +4,16 @@
 
 ## 2026-12-15
 
+### 编辑器三期：表格键盘编辑、代码块智能、/ 命令、打字机、全库搜索
+- `MarkdownTextView`：表格内 Tab/Shift-Tab 在单元格间移动、行尾 Tab 自动新增同列数空行；代码块内回车延续缩进（`{`/`:` 自动 +4 空格）、输入 ```lang 回车自动生成空白行+收尾 ```；块内 Tab 4 空格；`/` 行首触发斜杠命令回调；打字机模式居中滚动
+- 插入菜单新增「格式化表格」「Mermaid 图」；`MarkdownEditing.formatTable` 对齐列宽并补齐分隔行
+- 斜杠命令菜单：表格/图片/公式块/代码块/Mermaid/分页/演讲者备注（先删掉 `/` 再插入，锚定光标位置弹出）
+- 显示菜单新增「打字机模式」开关（muyan.typewriter 持久化）
+- `LibrarySearchWindowController`：编辑菜单「在演示库中搜索… ⇧⌘F」，递归搜库内 .md，显示 文件:行+内容，双击/回车打开并跳到该行/页
+- 验证（SD_SMOKE_EDITOR3）：FENCE autoClosed=true、INDENT kept=true、TAB selected=[B] 行数 4、格式化表格对齐、typewriter=true、全库搜索 hits=2 窗口可见
+
+## 2026-12-15
+
 ### 编辑器二期：智能粘贴、选区格式条、Markdown 诊断、版本快照
 - `MarkdownTextView`：新增 `paste` 拦截（截图/图片→`assets/<文档>-时间.png` 并插入；TSV→GFM 表格；选中文字粘贴 http(s) URL→`[文字](url)`）、右键上下文菜单（加粗/斜体/行内代码/链接）、`onFormat` 回调
 - `SelectionFormatBar`：选区上方浮动胶囊（B/I/</>/🔗/H1/H2/•/❝），按钮 `refusesFirstResponder` 不丢选区；滚动/取消选区自动隐藏

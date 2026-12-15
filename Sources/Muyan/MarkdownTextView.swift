@@ -15,6 +15,13 @@ final class MarkdownTextView: NSTextView, NSTextViewDelegate {
     var onSmartPaste: (() -> Bool)?
     /// Formatting requested from the context menu / selection pill.
     var onFormat: ((String) -> Void)?
+    /// Typing "/" at the start of a line asks the controller to show the
+    /// slash-command menu.
+    var onSlashCommand: (() -> Void)?
+    /// Typewriter mode: keep the caret line vertically centred.
+    var typewriterMode = false {
+        didSet { if typewriterMode { centerCaretIfNeeded() } }
+    }
 
     override func paste(_ sender: Any?) {
         if onSmartPaste?() == true { return }
@@ -50,11 +57,13 @@ final class MarkdownTextView: NSTextView, NSTextViewDelegate {
     func textDidChange(_ notification: Notification) {
         needsDisplay = true
         onChange?()
+        centerCaretIfNeeded()
     }
 
     func textViewDidChangeSelection(_ notification: Notification) {
         needsDisplay = true
         onSelectionChange?()
+        centerCaretIfNeeded()
     }
 
     /// Soft highlight of the caret's line so the writing position is obvious.
@@ -90,8 +99,49 @@ final class MarkdownTextView: NSTextView, NSTextViewDelegate {
         return (ns.substring(with: NSRange(location: start, length: loc - start)), start)
     }
 
+    /// Odd fence count on complete lines before `offset` → inside a code block.
+    private func isInsideCodeFence(beforeLineStart lineStart: Int) -> Bool {
+        let ns = string as NSString
+        guard lineStart > 0 else { return false }
+        let before = ns.substring(to: min(lineStart, ns.length))
+        var count = 0
+        for l in before.components(separatedBy: "\n") {
+            if l.trimmingCharacters(in: .whitespaces).hasPrefix("```") { count += 1 }
+        }
+        return count % 2 == 1
+    }
+
     override func insertNewline(_ sender: Any?) {
+        let ns = string as NSString
         let (line, lineStart) = currentLineToCaret()
+        let trimmed = line.trimmingCharacters(in: .whitespaces)
+        let fencesBefore = lineStart > 0 ? isInsideCodeFence(beforeLineStart: lineStart) : false
+
+        // Opening a code fence: ```swift ⏎  →  blank line + closing fence,
+        // caret stays on the blank line.
+        if !fencesBefore, trimmed.hasPrefix("```"), line == trimmed || line.hasSuffix(trimmed) {
+            let insert = "\n\n```"
+            let range = selectedRange()
+            if shouldChangeText(in: range, replacementString: insert) {
+                textStorage?.replaceCharacters(in: range, with: insert)
+                didChangeText()
+            }
+            let inside = range.location + 1
+            setSelectedRange(NSRange(location: inside, length: 0))
+            centerCaretIfNeeded()
+            return
+        }
+        // Inside a code block: keep indentation, add 4 spaces after { or :
+        if fencesBefore {
+            var indent = ""
+            for ch in line {
+                if ch == " " || ch == "\t" { indent.append(ch) } else { break }
+            }
+            if trimmed.hasSuffix("{") || trimmed.hasSuffix(":") { indent += "    " }
+            insertText("\n" + indent, replacementRange: selectedRange())
+            centerCaretIfNeeded()
+            return
+        }
         if let continuation = MarkdownEditing.listContinuation(forLine: line) {
             if continuation.isEmpty {
                 // Empty list item → clear the marker, start a blank line.
@@ -110,10 +160,22 @@ final class MarkdownTextView: NSTextView, NSTextViewDelegate {
     }
 
     override func insertTab(_ sender: Any?) {
+        if let ctx = tableContext() {
+            advanceTableCell(ctx)
+            return
+        }
+        if isInsideCodeFence(beforeLineStart: currentLineToCaret().lineStart) {
+            insertText("    ", replacementRange: selectedRange())
+            return
+        }
         insertText("  ", replacementRange: selectedRange())
     }
 
     override func insertBacktab(_ sender: Any?) {
+        if let ctx = tableContext() {
+            retreatTableCell(ctx)
+            return
+        }
         // Remove up to two leading spaces of the current line.
         let (_, lineStart) = currentLineToCaret()
         let ns = string as NSString
@@ -129,6 +191,116 @@ final class MarkdownTextView: NSTextView, NSTextViewDelegate {
             didChangeText()
         }
     }
+
+    // MARK: - table cell navigation
+
+    private struct TableContext {
+        let line: String
+        let lineStart: Int       // UTF-16 offset of line start
+        let lineEnd: Int         // UTF-16 offset of end of line content (before newline)
+        let pipes: [Int]         // UTF-16 columns of unescaped '|' in line
+    }
+
+    private func tableContext() -> TableContext? {
+        let ns = string as NSString
+        let loc = min(selectedRange().location, ns.length)
+        let lr = ns.lineRange(for: NSRange(location: loc, length: 0))
+        var len = lr.length
+        while len > 0 {
+            let c = ns.character(at: lr.location + len - 1)
+            if c == 10 || c == 13 { len -= 1 } else { break }
+        }
+        let line = ns.substring(with: NSRange(location: lr.location, length: len))
+        guard line.trimmingCharacters(in: .whitespaces).hasPrefix("|") else { return nil }
+        var pipes: [Int] = []
+        let lns = line as NSString
+        var escaped = false
+        for i in 0..<lns.length {
+            let c = lns.character(at: i)
+            if c == 92 { escaped.toggle(); continue }
+            if c == 124 && !escaped { pipes.append(i) }
+            escaped = false
+        }
+        guard pipes.count >= 2 else { return nil }
+        return TableContext(line: line, lineStart: lr.location, lineEnd: lr.location + len, pipes: pipes)
+    }
+
+    private func cellRange(_ ctx: TableContext, cell: Int) -> NSRange? {
+        // cell i lies between pipes[i] and pipes[i+1]
+        guard cell >= 0, cell + 1 < ctx.pipes.count else { return nil }
+        var s = ctx.pipes[cell] + 1
+        var e = ctx.pipes[cell + 1]
+        let lns = ctx.line as NSString
+        while s < e && lns.character(at: s) == 32 { s += 1 }
+        while e > s && lns.character(at: e - 1) == 32 { e -= 1 }
+        return NSRange(location: ctx.lineStart + s, length: e - s)
+    }
+
+    private func advanceTableCell(_ ctx: TableContext) {
+        let col = selectedRange().location - ctx.lineStart
+        var currentCell = 0
+        for (i, p) in ctx.pipes.enumerated() where p < col { currentCell = i }
+        if currentCell + 1 < ctx.pipes.count - 1 {
+            if let r = cellRange(ctx, cell: currentCell + 1) {
+                setSelectedRange(r)
+                return
+            }
+            // empty cell at end: place caret between pipes
+            let pos = ctx.lineStart + ctx.pipes[currentCell + 1] + 1
+            setSelectedRange(NSRange(location: pos, length: 0))
+            return
+        }
+        // Last cell of the row → add a new empty row with the same columns.
+        let columns = ctx.pipes.count - 1
+        let newRow = "\n|" + (0..<columns).map { _ in "   " }.joined(separator: "|") + "|"
+        let at = ctx.lineEnd
+        if shouldChangeText(in: NSRange(location: at, length: 0), replacementString: newRow) {
+            textStorage?.replaceCharacters(in: NSRange(location: at, length: 0), with: newRow)
+            didChangeText()
+        }
+        setSelectedRange(NSRange(location: at + 3, length: 0))
+        centerCaretIfNeeded()
+    }
+
+    private func retreatTableCell(_ ctx: TableContext) {
+        let col = selectedRange().location - ctx.lineStart
+        var currentCell = 0
+        for (i, p) in ctx.pipes.enumerated() where p < col { currentCell = i }
+        guard currentCell > 0 else { return }
+        if let r = cellRange(ctx, cell: currentCell - 1) {
+            setSelectedRange(r)
+        } else {
+            let pos = ctx.lineStart + ctx.pipes[currentCell - 1] + 1
+            setSelectedRange(NSRange(location: pos, length: 0))
+        }
+    }
+
+    // MARK: - slash commands & typewriter
+
+    override func insertText(_ string: Any, replacementRange: NSRange) {
+        super.insertText(string, replacementRange: replacementRange)
+        guard let typed = string as? String, typed == "/" else { return }
+        let (line, _) = currentLineToCaret()
+        if line.trimmingCharacters(in: .whitespaces) == "/" {
+            DispatchQueue.main.async { [weak self] in self?.onSlashCommand?() }
+        }
+    }
+
+    private func centerCaretIfNeeded() {
+        guard typewriterMode, let layoutManager, let textContainer else { return }
+        let sel = selectedRange()
+        let glyph = layoutManager.glyphRange(forCharacterRange: NSRange(location: sel.location, length: 0), actualCharacterRange: nil)
+        var rect = layoutManager.boundingRect(forGlyphRange: glyph, in: textContainer)
+        rect.origin.x += textContainerOrigin.x
+        rect.origin.y += textContainerOrigin.y
+        let visible = visibleRect
+        let target = rect.minY - visible.height / 2 + rect.height / 2
+        if abs(target - visible.origin.y) > 8 {
+            scroll(NSPoint(x: visible.origin.x, y: max(0, target)))
+        }
+    }
+
+    func refreshTypewriterScroll() { centerCaretIfNeeded() }
 
     // MARK: - image drag & drop
 

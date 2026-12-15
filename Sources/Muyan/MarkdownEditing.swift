@@ -282,6 +282,80 @@ enum MarkdownEditing {
         return WrapResult(text: newText, selection: NSRange(location: lineRange.location, length: (joined as NSString).length))
     }
 
+    /// Re-pad a markdown table around `offset` so every column lines up.
+    static func formatTable(at offset: Int, in text: String) -> WrapResult? {
+        let ns = text as NSString
+        let loc = min(offset, ns.length)
+        func contentLine(_ lr: NSRange) -> String {
+            var len = lr.length
+            while len > 0 {
+                let c = ns.character(at: lr.location + len - 1)
+                if c == 10 || c == 13 { len -= 1 } else { break }
+            }
+            return ns.substring(with: NSRange(location: lr.location, length: len))
+        }
+        var lr = ns.lineRange(for: NSRange(location: loc, length: 0))
+        guard contentLine(lr).trimmingCharacters(in: .whitespaces).hasPrefix("|") else { return nil }
+        var blockStart = lr.location
+        var blockEnd = lr.location + lr.length
+        // expand up
+        while blockStart > 0 {
+            let prev = ns.lineRange(for: NSRange(location: blockStart - 1, length: 0))
+            if prev.location < blockStart, contentLine(prev).trimmingCharacters(in: .whitespaces).hasPrefix("|") {
+                blockStart = prev.location
+            } else { break }
+        }
+        // expand down
+        while blockEnd < ns.length {
+            let next = ns.lineRange(for: NSRange(location: blockEnd, length: 0))
+            if next.location == blockEnd, contentLine(next).trimmingCharacters(in: .whitespaces).hasPrefix("|") {
+                blockEnd = next.location + next.length
+            } else { break }
+        }
+        let block = ns.substring(with: NSRange(location: blockStart, length: blockEnd - blockStart))
+        var lines = block.components(separatedBy: "\n")
+        var trailingNewline = false
+        if lines.last == "" { trailingNewline = true; lines.removeLast() }
+        func cells(_ line: String) -> [String] {
+            var trimmed = line.trimmingCharacters(in: .whitespaces)
+            if trimmed.hasPrefix("|") { trimmed.removeFirst() }
+            if trimmed.hasSuffix("|") { trimmed.removeLast() }
+            return trimmed.components(separatedBy: "|").map { $0.trimmingCharacters(in: .whitespaces) }
+        }
+        let rows = lines.map(cells)
+        guard let cols = rows.map({ $0.count }).max(), cols >= 1 else { return nil }
+        let isSep: (String) -> Bool = { c in
+            let t = c.replacingOccurrences(of: ":", with: "").replacingOccurrences(of: "-", with: "").trimmingCharacters(in: .whitespaces)
+            return t.isEmpty && c.contains("-")
+        }
+        var widths = Array(repeating: 3, count: cols)
+        var sepIndex: Int?
+        for (ri, r) in rows.enumerated() {
+            if r.allSatisfy(isSep) && r.contains(where: { $0.contains("-") }) { sepIndex = ri; continue }
+            for ci in 0..<cols where ci < r.count {
+                widths[ci] = max(widths[ci], min(42, r[ci].count))
+            }
+        }
+        func pad(_ s: String, _ w: Int) -> String {
+            s.count >= w ? s : s + String(repeating: " ", count: w - s.count)
+        }
+        var out: [String] = []
+        let sepRow = "| " + (0..<cols).map { String(repeating: "-", count: widths[$0]) }.joined(separator: " | ") + " |"
+        for (ri, r) in rows.enumerated() {
+            if sepIndex == nil && ri == 0 {
+                out.append("| " + (0..<cols).map { ci in pad(ci < r.count ? r[ci] : "", widths[ci]) }.joined(separator: " | ") + " |")
+                out.append(sepRow)
+                continue
+            }
+            if ri == sepIndex { out.append(sepRow); continue }
+            out.append("| " + (0..<cols).map { ci in pad(ci < r.count ? r[ci] : "", widths[ci]) }.joined(separator: " | ") + " |")
+        }
+        var joined = out.joined(separator: "\n")
+        if trailingNewline { joined += "\n" }
+        let newText = ns.replacingCharacters(in: NSRange(location: blockStart, length: blockEnd - blockStart), with: joined)
+        return WrapResult(text: newText, selection: NSRange(location: blockStart, length: (joined as NSString).length))
+    }
+
     // MARK: - status metrics
 
     /// Word count: CJK characters count individually, Latin runs count as words.

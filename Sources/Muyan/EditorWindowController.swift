@@ -151,6 +151,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         }
         textView.onSmartPaste = { [weak self] in self?.handleSmartPaste() ?? false }
         textView.onFormat = { [weak self] kind in self?.applyFormat(kind) }
+        textView.onSlashCommand = { [weak self] in self?.showSlashMenu() }
         scroll.contentView.postsBoundsChangedNotifications = true
         NotificationCenter.default.addObserver(self, selector: #selector(editorDidScroll),
                                                name: NSView.boundsDidChangeNotification,
@@ -447,6 +448,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         NotificationCenter.default.addObserver(self, selector: #selector(refreshLocalizedChrome),
                                                name: L10n.changedNotification, object: nil)
         refreshAppearanceIcon()
+        applyTypewriterSetting()
     }
 
 
@@ -784,6 +786,64 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         isDirty = true
         save()
         renderToPreview()
+    }
+
+    // MARK: - slash commands / typewriter / table format
+
+    func applyTypewriterSetting() {
+        textView.typewriterMode = UserDefaults.standard.bool(forKey: "muyan.typewriter")
+    }
+
+    @objc func insertMermaid() {
+        let block = "\n```mermaid\ngraph TD\n  A[开始] --> B[结束]\n```\n"
+        let start = insertAtCaret(block)
+        let inside = start + "\n```mermaid\n".count
+        textView.setSelectedRange(NSRange(location: inside, length: 0))
+    }
+
+    @objc func formatTableAtCaret() {
+        let loc = textView.selectedRange().location
+        guard let r = MarkdownEditing.formatTable(at: loc, in: textView.string) else {
+            NSSound.beep()
+            return
+        }
+        applyWrap(r)
+    }
+
+    private func showSlashMenu() {
+        guard !presentationMode else { return }
+        let sel = textView.selectedRange()
+        let ns = textView.string as NSString
+        if sel.location > 0, ns.character(at: sel.location - 1) == 47 {
+            let range = NSRange(location: sel.location - 1, length: 1)
+            if textView.shouldChangeText(in: range, replacementString: "") {
+                textView.textStorage?.replaceCharacters(in: range, with: "")
+                textView.didChangeText()
+                textView.setSelectedRange(NSRange(location: range.location, length: 0))
+            }
+        }
+        let entries: [(String, Selector)] = [
+            (L10n.t("表格", "Table"), #selector(insertTable)),
+            (L10n.t("图片…", "Image…"), #selector(insertImage)),
+            (L10n.t("公式块", "Math Block"), #selector(insertMathBlock)),
+            (L10n.t("代码块…", "Code Block…"), #selector(insertCodeBlock)),
+            (L10n.t("Mermaid 图", "Mermaid Diagram"), #selector(insertMermaid)),
+            (L10n.t("分页", "Slide Break"), #selector(insertSlideBreak)),
+            (L10n.t("演讲者备注", "Speaker Note"), #selector(insertSpeakerNote)),
+        ]
+        let menu = NSMenu(title: L10n.t("插入", "Insert"))
+        for (title, sel) in entries {
+            let it = NSMenuItem(title: title, action: sel, keyEquivalent: "")
+            it.target = self
+            menu.addItem(it)
+        }
+        let caret = textView.selectedRange().location
+        let screenRect = textView.firstRect(forCharacterRange: NSRange(location: caret, length: 0), actualRange: nil)
+        if let w = window, let root = w.contentView {
+            let inWindow = w.convertFromScreen(screenRect)
+            let p = root.convert(NSPoint(x: inWindow.minX, y: inWindow.minY), from: nil)
+            menu.popUp(positioning: nil, at: NSPoint(x: p.x, y: p.y - 6), in: root)
+        }
     }
 
     private func refreshAppearanceIcon() {

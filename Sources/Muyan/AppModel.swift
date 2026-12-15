@@ -48,6 +48,7 @@ final class AppModel {
     private var newDeckSheet: NewDeckSheet?
     private var themeSheet: ThemeSheet?
     private var settingsWindow: SettingsWindowController?
+    private var searchWindow: LibrarySearchWindowController?
     var audienceWindow: AudienceWindowController?
     var welcomeWindow: WelcomeWindowController?
     var presenterWindow: PresenterWindowController?
@@ -164,6 +165,14 @@ final class AppModel {
         settingsWindow?.close()
         settingsWindow = nil
         if reopenSettings { showSettings() }
+    }
+
+    func debugSearchWindowVisible() -> Bool { searchWindow?.window?.isVisible ?? false }
+
+    func showLibrarySearch() {
+        if searchWindow == nil { searchWindow = LibrarySearchWindowController() }
+        searchWindow?.showWindow(nil)
+        NSApplication.shared.activate(ignoringOtherApps: true)
     }
 
     func showSettings() {

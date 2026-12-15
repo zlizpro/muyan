@@ -1326,5 +1326,68 @@ extension AppDelegate {
             }
         }
 
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_EDITOR3"] == "1" {
+            let tmp = "/tmp/muyan_edit3.md"
+            try? "# Fence\n".write(toFile: tmp, atomically: true, encoding: .utf8)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                MainActor.assumeIsolated { AppModel.shared.openPath(tmp) }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    let tv = ed.textView
+                    // 1. code fence autoclose
+                    ed.applyTextReplacement("```swift")
+                    tv.setSelectedRange(NSRange(location: (ed.currentText() as NSString).length, length: 0))
+                    tv.insertNewline(nil)
+                    let t1 = ed.currentText()
+                    print("ED3_FENCE: autoClosed=\(t1 == "```swift\n\n```") caret=\(tv.selectedRange().location)")
+                    // inside fence Enter keeps indentation
+                    tv.setSelectedRange(NSRange(location: 10, length: 0))
+                    ed.applyTextReplacement("```swift\n    let a = 1\n```")
+                    let end = (ed.currentText() as NSString).length
+                    tv.setSelectedRange(NSRange(location: end - 3, length: 0))
+                    // place caret after "    let a = 1" (before newline+```)
+                    tv.setSelectedRange(NSRange(location: 22, length: 0))
+                    tv.insertNewline(nil)
+                    let t2 = ed.currentText()
+                    print("ED3_INDENT: kept=\(t2.contains("    let a = 1\n    "))")
+                    // 2. table tab navigation + row add
+                    ed.applyTextReplacement("| A | B |\n| --- | --- |\n| x | y |\n")
+                    tv.setSelectedRange(NSRange(location: 3, length: 0)) // in A cell
+                    tv.insertTab(nil)
+                    let sel1 = tv.selectedRange()
+                    let cellText = (ed.currentText() as NSString).substring(with: sel1)
+                    print("ED3_TAB1: selected=[\(cellText)] loc=\(sel1.location)")
+                    tv.insertTab(nil)
+                    let t3 = ed.currentText()
+                    print("ED3_TAB_ROW: rows=\(t3.components(separatedBy: "\n").filter { $0.hasPrefix("|") }.count) tail=\(t3.components(separatedBy: "\n").last ?? "-") sel=\(tv.selectedRange().location)")
+                    // 3. format table
+                    ed.applyTextReplacement("| A | B |\n| --- | --- |\n| longer | x |\n")
+                    tv.setSelectedRange(NSRange(location: 3, length: 0))
+                    ed.formatTableAtCaret()
+                    print("ED3_FMT_TABLE: ok=\(ed.currentText().contains("| A      | B   |") || ed.currentText().contains("| A       |")) text=\(ed.currentText().replacingOccurrences(of: "\n", with: "⏎"))")
+                    // 4. typewriter toggle
+                    UserDefaults.standard.set(true, forKey: "muyan.typewriter")
+                    ed.applyTypewriterSetting()
+                    print("ED3_TYPEWRITER: on=\(tv.typewriterMode)")
+                    UserDefaults.standard.set(false, forKey: "muyan.typewriter")
+                    ed.applyTypewriterSetting()
+                    // 5. library search
+                    let lib = URL(fileURLWithPath: "/tmp/muyan_search_lib")
+                    try? FileManager.default.createDirectory(at: lib, withIntermediateDirectories: true)
+                    try? "# Alpha\nfind me here\n".write(to: lib.appendingPathComponent("a.md"), atomically: true, encoding: .utf8)
+                    try? "# Beta\nFIND ME too\n".write(to: lib.appendingPathComponent("b.md"), atomically: true, encoding: .utf8)
+                    let hits = LibrarySearchWindowController.searchLibrary(root: lib, query: "find me", limit: 50)
+                    print("ED3_SEARCH: hits=\(hits.count) files=\(hits.map { ($0.path as NSString).lastPathComponent + ":" + String($0.line) }.sorted().joined(separator: ","))")
+                    AppModel.shared.showLibrarySearch()
+                    print("ED3_SEARCHWIN: visible=\(AppModel.shared.debugSearchWindowVisible())")
+                    fflush(stdout)
+                    exit(0)
+                }
+            }
+        }
+
     }
 }

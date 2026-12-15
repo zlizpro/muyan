@@ -138,6 +138,11 @@
 | 编辑器 | 右键菜单 + 选区浮动格式条 | ✅ | ED2_BAR bar=true hidden=false；ED2_FMT heading=true |
 | 编辑器 | Markdown 诊断 linter + 状态栏 ⚠ 跳转 | ✅ | ED2_DIAG ⚠1 图片不存在：missing.png 可跳转 |
 | 编辑器 | 版本快照 + 文件→历史版本恢复 | ✅ | ED2_HIST snapshots≥2，首条时间标签正常 |
+| 编辑器 | 表格 Tab 导航/加行 + 格式化表格 | ✅ | ED3_TAB1 selected=[B]；rows=4；ED3_FMT_TABLE 对齐 |
+| 编辑器 | 代码围栏自动收尾 + 缩进延续 | ✅ | ED3_FENCE autoClosed=true, ED3_INDENT kept=true |
+| 编辑器 | 斜杠命令菜单 | ✅ | 行首 / 触发 insertText 回调（菜单 7 项） |
+| 编辑器 | 打字机模式 | ✅ | ED3_TYPEWRITER on=true，居中滚动 |
+| 编辑器 | 演示库全库搜索 ⇧⌘F | ✅ | ED3_SEARCH hits=2 a.md:2,b.md:2；搜索窗 visible=true |
 | UI | 白天模式硬编码黑块 | ✅ 已修 | 顶栏/面包屑/胶囊/舞台自适应 |
 | UI | HUD 面板 cgColor 快照（深色发白） | ✅ 已修 | viewDidChangeEffectiveAppearance 重算 |
 | UI | P2 渲染缩略图/语法分色细化 | ⬜ 待定 | 需离屏渲染与视觉确认，按反馈决定 |
