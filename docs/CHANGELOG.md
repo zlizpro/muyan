@@ -4,6 +4,12 @@
 
 ## 2026-12-15
 
+### `/` 命令补齐 Reveal 全部单页功能
+- 斜杠菜单 Reveal 分组扩展为：片段动画、分步编号片段、单页换页动画、背景色、背景图、渐变背景、两栏/三栏布局、提示框，以及新增的「本页设置…（动画 / 背景色）」直接打开当前页设置弹窗
+- 基础项（表格/图片/公式块/代码块/Mermaid/分页/演讲者备注）保持不变；所有 RevealCatalog 条目（除 frontmatter 文档级配置外）均可在 `/` 菜单找到
+
+## 2026-12-15
+
 ### 单页独立动画与背景色
 - 解析器：每页开头的多条 `<!-- .slide: … -->` 注释现在会合并（以前只处理第一条），备注注释可共存
 - 新增 `MarkdownPipeline.updateSlideMeta`：按页设置/清除 `data-transition` / `data-background` / `data-background-gradient`，保留其他页与正文

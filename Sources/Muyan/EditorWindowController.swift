@@ -871,10 +871,13 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         let revealQuick: [(String, String)] = [
             (L10n.t("片段动画", "Fragment"), "fragment"),
             (L10n.t("分步编号片段", "Fragment with index"), "fragment-index"),
+            (L10n.t("单页换页动画", "Slide Transition"), "slide-transition"),
             (L10n.t("背景色", "Background Color"), "bg-color"),
             (L10n.t("背景图", "Background Image"), "bg-image"),
-            (L10n.t("单页换页动画", "Slide Transition"), "slide-transition"),
+            (L10n.t("渐变背景", "Gradient Background"), "bg-gradient"),
             (L10n.t("两栏布局", "Two Columns"), "columns"),
+            (L10n.t("三栏布局", "Three Columns"), "columns-3"),
+            (L10n.t("提示框", "Callout"), "callout"),
         ]
         for (title, id) in revealQuick {
             let it = NSMenuItem(title: "Reveal · " + title, action: #selector(slashRevealById(_:)), keyEquivalent: "")
@@ -882,6 +885,10 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             it.representedObject = id
             menu.addItem(it)
         }
+        let settingsItem = NSMenuItem(title: L10n.t("本页设置…（动画 / 背景色）", "Slide Settings… (transition / background)"),
+                                      action: #selector(showCurrentSlideSettings), keyEquivalent: "")
+        settingsItem.target = self
+        menu.addItem(settingsItem)
         let caret = textView.selectedRange().location
         let screenRect = textView.firstRect(forCharacterRange: NSRange(location: caret, length: 0), actualRange: nil)
         if let w = window, let root = w.contentView {
@@ -900,7 +907,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         showSlideSettings(for: row)
     }
 
-    func showCurrentSlideSettings() {
+    @objc func showCurrentSlideSettings() {
         showSlideSettings(for: currentCursorSlideIndex())
     }
 

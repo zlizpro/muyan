@@ -148,6 +148,7 @@
 | Reveal | 斜杠菜单/插入菜单 Reveal 子菜单 | ✅ | REVEAL_INSERT fragment=true caret 位于占位符 |
 | 模板 | Reveal 功能总览（reveal-kit） | ✅ | REVEAL_TPL has=true total=15 fragment/bg/mermaid 全含 |
 | Reveal | 单页换页动画 + 背景色（大纲右键/显示菜单） | ✅ | SLIDEMETA merge/set/clear 通过，reveal-kit zoom 页双属性生效 |
+| Reveal | `/` 斜杠命令覆盖全部 Reveal 项（含本页设置…） | ✅ | 片段/背景/渐变/两栏三栏/提示框/单页动画/本页设置 |
 | UI | 白天模式硬编码黑块 | ✅ 已修 | 顶栏/面包屑/胶囊/舞台自适应 |
 | UI | HUD 面板 cgColor 快照（深色发白） | ✅ 已修 | viewDidChangeEffectiveAppearance 重算 |
 | UI | P2 渲染缩略图/语法分色细化 | ⬜ 待定 | 需离屏渲染与视觉确认，按反馈决定 |
