@@ -4,6 +4,16 @@
 
 ## 2026-12-15
 
+### P0/P1 收口：多屏桌面分组、响应式 HUD、语言即时生效、探针迁移、导出回归
+- `DesktopSpaces`：Space 增加 `displayID / displayLabel`，通过 CGDisplay UUID 匹配 SkyLight 显示器；HUD 与菜单的桌面按显示器分组；`moveAudience(toSpaceID:)` 跨显示器时先切到目标屏（外接→全屏 / 主屏→浮窗）再设置 Space
+- HUD 宽度响应式：窗口 ≥1200 → 320、≥1020 → 280、否则 240；窗口 <1150 时自动收起 168pt 提纲，窗口放大恢复（`windowDidResize` 实时重算）
+- 设置切换语言即时生效：`L10n.changedNotification` → 重建菜单栏、刷新编辑器 chrome（模式/侧栏/开始演讲/状态栏/预览信息）与 HUD 文案，并重开设置窗；不再弹「重启后生效」
+- 冒烟探针收口：AppDelegate 中 1200 行 `SD_SMOKE_*` 迁入 `Sources/Muyan/DebugProbes.swift` 的 `installDebugProbes()`，AppDelegate 1646→446 行
+- 导出回归通过：PNG 序列 6 页、PDF 6 页 950,583 字节
+- ROADMAP/PROGRESS 同步当前行为（单屏观众浮窗、多屏移动等过时描述已修正）
+
+## 2026-12-15
+
 ### 应用名本地化：中文系统显示「幕演」，英文系统显示「Muyan」
 - `build_app.sh` 生成 `Contents/Resources/zh-Hans.lproj/InfoPlist.strings`（CFBundleDisplayName/CFBundleName=幕演）和 `en.lproj`（Muyan），并写入 `LSHasLocalizedDisplayName=true`、`CFBundleDevelopmentRegion=en`、`CFBundleLocalizations`
 - Info.plist 基础值改为 Muyan（英文回退），同时修正文档类型名本地化

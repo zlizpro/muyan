@@ -76,6 +76,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     private var editorMode: EditorMode = .split
     private var previewTrailing: NSLayoutConstraint?
     private var hudPaneConstraints: [NSLayoutConstraint] = []
+    private var hudWidthConstraint: NSLayoutConstraint?
     private var previewToHUDRight: NSLayoutConstraint?
     private var fillConstraints: [NSLayoutConstraint] = []
     private var canvasConstraints: [NSLayoutConstraint] = []
@@ -421,6 +422,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
                                                name: Notification.Name("MuyanLibraryChanged"), object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(appearanceChanged),
                                                name: Notification.Name("MuyanAppearanceChanged"), object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(refreshLocalizedChrome),
+                                               name: L10n.changedNotification, object: nil)
         refreshAppearanceIcon()
     }
 
@@ -554,6 +557,42 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             strip.heightAnchor.constraint(equalToConstant: 60),
         ])
         presentZoomStrip = strip
+    }
+
+    /// Keep the presenter layout usable in narrow windows: shrink the HUD
+    /// column and drop the outline when there isn't room for both.
+    private func applyPresentationResponsiveLayout() {
+        guard presentationMode, let w = window else { return }
+        let width = w.frame.width
+        let hudW: CGFloat = width >= 1200 ? 320 : (width >= 1020 ? 280 : 240)
+        hudWidthConstraint?.constant = hudW
+        if savedOutlineVisible {
+            let showOutline = width >= 1150
+            sideView?.isHidden = !showOutline
+            outlineWidth?.constant = showOutline ? 168 : 0
+            outlineScroll?.isHidden = !showOutline
+            deckScroll?.isHidden = true
+        }
+    }
+
+    func windowDidResize(_ notification: Notification) {
+        if presentationMode { applyPresentationResponsiveLayout() }
+    }
+
+    @objc func refreshLocalizedChrome() {
+        updateWindowTitle()
+        modeControl?.setLabel(L10n.t("编辑", "Edit"), forSegment: 0)
+        modeControl?.setLabel(L10n.t("分屏", "Split"), forSegment: 1)
+        modeControl?.setLabel(L10n.t("预览", "Preview"), forSegment: 2)
+        sidebarSegment?.setLabel(L10n.t("幻灯片", "Slides"), forSegment: 0)
+        sidebarSegment?.setLabel(L10n.t("演示库", "Library"), forSegment: 1)
+        presentButton?.title = L10n.t("▶ 开始演讲", "▶ Present")
+        appearanceButton?.toolTip = L10n.t("切换白天 / 黑夜模式", "Toggle light / dark mode")
+        quickButton?.toolTip = L10n.t("主题与换页动画", "Theme & transition")
+        updateFrontBar()
+        updatePreviewInfo(page: currentCursorSlideIndex() + 1)
+        updateStatusBar()
+        hud?.refreshLocalization()
     }
 
     private func refreshAppearanceIcon() {
@@ -1084,11 +1123,13 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         // second presentation would otherwise show a zero-sized HUD.
         if let host = previewPane, let panel = hud {
             if hudPaneConstraints.isEmpty {
+                let widthC = panel.widthAnchor.constraint(equalToConstant: 320)
+                hudWidthConstraint = widthC
                 hudPaneConstraints = [
                     panel.trailingAnchor.constraint(equalTo: host.trailingAnchor, constant: -16),
                     panel.topAnchor.constraint(equalTo: host.topAnchor, constant: 16),
                     panel.bottomAnchor.constraint(lessThanOrEqualTo: host.bottomAnchor, constant: -16),
-                    panel.widthAnchor.constraint(equalToConstant: 320),
+                    widthC,
                 ]
             }
             NSLayoutConstraint.activate(hudPaneConstraints)
@@ -1111,6 +1152,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             preview.evaluateJavaScript("Reveal.slide(\(index))", completionHandler: nil)
         }
         hud?.startTimer()
+        applyPresentationResponsiveLayout()
         updatePresentItem(presenting: AppModel.shared.isPresenting)
         window?.makeFirstResponder(preview)
     }
@@ -1214,6 +1256,10 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         guard let doc = AppModel.shared.document else { return }
         hud?.setMoveAvailable(AppModel.shared.audienceWindow?.isWindowedDisplay ?? false)
         hud?.update(deck: doc.deck, index: index, forceNotes: forceNotes)
+    }
+
+    func debugResponsiveInfo() -> String {
+        "winW=\(Int(window?.frame.width ?? 0)) hudW=\(Int(hudWidthConstraint?.constant ?? -1)) sideHidden=\(sideView?.isHidden ?? true) outlineW=\(Int(outlineWidth?.constant ?? -1)) previewW=\(Int(preview.frame.width))"
     }
 
     func debugMoveButton() -> String { "moveHidden=\(hud?.debugMoveHidden ?? true) moveFrame=\(hud?.debugMoveFrame ?? .zero) windowedAud=\(AppModel.shared.audienceWindow?.isWindowedDisplay ?? false) audMask=\(AppModel.shared.audienceWindow?.window.map { Int($0.styleMask.rawValue) } ?? -1)" }

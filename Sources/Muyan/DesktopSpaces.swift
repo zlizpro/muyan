@@ -1,4 +1,5 @@
 import AppKit
+import CoreGraphics
 import Darwin
 import Foundation
 
@@ -11,8 +12,12 @@ import Foundation
 enum DesktopSpaces {
     struct Space: Identifiable {
         let id: UInt64
+        /// "桌面 1" (localized, 1-based within its display)
         let label: String
         let isCurrent: Bool
+        /// Physical display this space belongs to (0 if it could not be matched).
+        let displayID: UInt32
+        let displayLabel: String
     }
 
     struct Display: Identifiable {
@@ -57,7 +62,26 @@ enum DesktopSpaces {
         return fn()
     }
 
-    /// All regular desktops (skips fullscreen apps), in Mission Control order.
+    /// UUID string for a display, matching the format SkyLight uses in
+    /// "Display Identifier" (lowercased, no dashes). The main display is
+    /// reported as "Main" instead of a UUID.
+    private static func uuidString(for screen: NSScreen) -> String? {
+        let id = CGDirectDisplayID(displayID(of: screen))
+        guard id != 0, let uuid = CGDisplayCreateUUIDFromDisplayID(id)?.takeRetainedValue(),
+              let s = CFUUIDCreateString(nil, uuid) as String? else { return nil }
+        return s.lowercased().replacingOccurrences(of: "-", with: "")
+    }
+
+    private static func screen(forIdentifier identifier: String) -> NSScreen? {
+        if identifier == "Main" {
+            return NSScreen.screens.first
+        }
+        let norm = identifier.lowercased().replacingOccurrences(of: "-", with: "")
+        return NSScreen.screens.first(where: { uuidString(for: $0) == norm })
+    }
+
+    /// All regular desktops (skips fullscreen apps), grouped by display in
+    /// Mission Control order.
     static func list() -> [Space] {
         guard connectionID != 0,
               let copyFn = symbol("CGSCopyManagedDisplaySpaces", as: CopyDisplaySpacesFn.self),
@@ -65,8 +89,11 @@ enum DesktopSpaces {
               let displays = array as? [[String: Any]] else { return [] }
 
         var result: [Space] = []
-        let multipleDisplays = displays.count > 1
         for (di, display) in displays.enumerated() {
+            let identifier = (display["Display Identifier"] as? String) ?? ""
+            let screen = screen(forIdentifier: identifier)
+            let dID = screen.map { displayID(of: $0) } ?? 0
+            let dLabel = screen?.localizedName ?? L10n.t("显示器 \(di + 1)", "Display \(di + 1)")
             let rawSpaces = (display["Spaces"] as? [[String: Any]]) ?? []
             let currentID = (display["Current Space"] as? [String: Any])?["ManagedSpaceID"] as? NSNumber
             var desktopIndex = 0
@@ -76,11 +103,10 @@ enum DesktopSpaces {
                 if type != 0 { continue }
                 desktopIndex += 1
                 guard let sid = raw["ManagedSpaceID"] as? NSNumber else { continue }
-                let name = multipleDisplays
-                    ? L10n.t("显示器 \(di + 1) · 桌面 \(desktopIndex)", "Display \(di + 1) · Desktop \(desktopIndex)")
-                    : L10n.t("桌面 \(desktopIndex)", "Desktop \(desktopIndex)")
-                result.append(Space(id: sid.uint64Value, label: name,
-                                    isCurrent: sid == currentID))
+                result.append(Space(id: sid.uint64Value,
+                                    label: L10n.t("桌面 \(desktopIndex)", "Desktop \(desktopIndex)"),
+                                    isCurrent: sid == currentID,
+                                    displayID: dID, displayLabel: dLabel))
             }
         }
         return result

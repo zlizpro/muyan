@@ -25,6 +25,11 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
     }()
     private var editSlideButton: NSButton?
     private var moveSpaceButton: NSButton?
+    private var titleLabel: NSTextField?
+    private var nextTitleLabel: NSTextField?
+    private var prevButton: NSButton?
+    private var nextButton: NSButton?
+    private var endButton: NSButton?
     private weak var nextBoxView: NSView?
     private let pageLabel = NSTextField(labelWithString: "1/1")
     private let timerLabel = NSTextField(labelWithString: "00:00")
@@ -49,6 +54,7 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
 
     private func build() {
         let title = NSTextField(labelWithString: L10n.t("演讲控制", "Presenter"))
+        titleLabel = title
         title.font = .systemFont(ofSize: 11, weight: .semibold)
         title.textColor = .secondaryLabelColor
         let titleSpacer = NSView()
@@ -93,6 +99,7 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         notes.translatesAutoresizingMaskIntoConstraints = false
 
         let nextTitle = NSTextField(labelWithString: L10n.t("下一页", "Next slide"))
+        nextTitleLabel = nextTitle
         nextTitle.font = .systemFont(ofSize: 11, weight: .semibold)
         nextTitle.textColor = .secondaryLabelColor
 
@@ -109,12 +116,15 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         nextBox.addSubview(nextView)
 
         let prev = NSButton(title: L10n.t("← 上一页", "← Prev"), target: self, action: #selector(prevTapped))
+        prevButton = prev
         prev.bezelStyle = .rounded
         prev.controlSize = .large
         let next = NSButton(title: L10n.t("下一页 →", "Next →"), target: self, action: #selector(nextTapped))
+        nextButton = next
         next.bezelStyle = .rounded
         next.controlSize = .large
         let end = NSButton(title: L10n.t("结束演讲", "End Talk"), target: self, action: #selector(endTapped))
+        endButton = end
         end.bezelStyle = .rounded
         end.controlSize = .large
         end.contentTintColor = .systemRed
@@ -164,6 +174,18 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
     var debugMoveHidden: Bool { moveSpaceButton?.isHidden ?? true }
     var debugMoveFrame: NSRect { moveSpaceButton?.frame ?? .zero }
 
+    /// Re-apply localized text after the user switches language in Settings.
+    func refreshLocalization() {
+        titleLabel?.stringValue = L10n.t("演讲控制", "Presenter")
+        moveSpaceButton?.title = L10n.t("⇥ 移动…", "⇥ Move…")
+        moveSpaceButton?.toolTip = L10n.t("把观众窗移到某块显示器或某个桌面", "Move the audience window to a display or desktop")
+        notes.placeholderString = L10n.t("本页无备注", "No notes on this slide")
+        nextTitleLabel?.stringValue = L10n.t("下一页", "Next slide")
+        prevButton?.title = L10n.t("← 上一页", "← Prev")
+        nextButton?.title = L10n.t("下一页 →", "Next →")
+        endButton?.title = L10n.t("结束演讲", "End Talk")
+    }
+
     func setMoveAvailable(_ available: Bool) {
         moveSpaceButton?.isHidden = !available
     }
@@ -187,16 +209,35 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
             menu.addItem(.separator())
         }
         let spaces = spaceLister?() ?? []
-        let spaceHeader = NSMenuItem(title: L10n.t("当前显示的桌面", "Desktops on This Display"), action: nil, keyEquivalent: "")
-        spaceHeader.isEnabled = false
-        if !spaces.isEmpty { menu.addItem(spaceHeader) }
-        for space in spaces {
-            let suffix = space.isCurrent ? L10n.t("（当前）", " (current)") : ""
-            let item = NSMenuItem(title: space.label + suffix,
-                                  action: #selector(spaceChosen(_:)), keyEquivalent: "")
-            item.target = self
-            item.representedObject = NSNumber(value: space.id)
-            menu.addItem(item)
+        var addedSpace = false
+        for d in displays {
+            let mine = spaces.filter { $0.displayID == d.id }
+            if mine.isEmpty { continue }
+            let header = NSMenuItem(title: L10n.t("桌面 · \(d.label)", "Desktops · \(d.label)"), action: nil, keyEquivalent: "")
+            header.isEnabled = false
+            menu.addItem(header)
+            for space in mine {
+                let suffix = space.isCurrent ? L10n.t("（当前）", " (current)") : ""
+                let item = NSMenuItem(title: space.label + suffix,
+                                      action: #selector(spaceChosen(_:)), keyEquivalent: "")
+                item.target = self
+                item.representedObject = NSNumber(value: space.id)
+                menu.addItem(item)
+            }
+            addedSpace = true
+        }
+        if !addedSpace {
+            let spaceHeader = NSMenuItem(title: L10n.t("桌面", "Desktops"), action: nil, keyEquivalent: "")
+            spaceHeader.isEnabled = false
+            if !spaces.isEmpty { menu.addItem(spaceHeader) }
+            for space in spaces {
+                let suffix = space.isCurrent ? L10n.t("（当前）", " (current)") : ""
+                let item = NSMenuItem(title: space.label + suffix,
+                                      action: #selector(spaceChosen(_:)), keyEquivalent: "")
+                item.target = self
+                item.representedObject = NSNumber(value: space.id)
+                menu.addItem(item)
+            }
         }
         if menu.items.isEmpty {
             let empty = NSMenuItem(title: L10n.t("（没有可用桌面）", "(No desktops)"), action: nil, keyEquivalent: "")

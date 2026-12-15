@@ -418,7 +418,7 @@ final class SettingsWindowController: NSWindowController {
         let old = L10n.override
         L10n.override = all[sender.indexOfSelectedItem]
         if old != L10n.override {
-            NSAlert(error: L10n.t("语言已更改，重启幕演后生效。", "Language changed — restart Muyan to apply.")).runModal()
+            AppModel.shared.languageDidChange()
         }
     }
 

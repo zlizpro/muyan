@@ -156,6 +156,16 @@ final class AppModel {
         }
     }
 
+    /// Apply a language change immediately: rebuild menus and chrome, and
+    /// reopen Settings so its own labels switch language right away.
+    func languageDidChange() {
+        NotificationCenter.default.post(name: L10n.changedNotification, object: nil)
+        let reopenSettings = settingsWindow?.window?.isVisible == true
+        settingsWindow?.close()
+        settingsWindow = nil
+        if reopenSettings { showSettings() }
+    }
+
     func showSettings() {
         if settingsWindow == nil {
             settingsWindow = SettingsWindowController()
@@ -383,11 +393,26 @@ final class AppModel {
 
     /// Move the audience window to a specific Mission Control desktop.
     func moveAudience(toSpaceID id: UInt64) {
+        guard let space = DesktopSpaces.list().first(where: { $0.id == id }) else { return }
         let ac = ensureAudienceWindow()
         guard let w = ac.window else { return }
+        // Cross-display desktop: first put the window on that display in the
+        // right style (external → borderless fullscreen, editor display →
+        // local floating window), then send it to the chosen desktop.
+        if space.displayID != 0, let targetScreen = DesktopSpaces.screen(forDisplayID: space.displayID),
+           targetScreen !== w.screen {
+            let editorScreen = editorWindow?.window?.screen
+            if targetScreen !== editorScreen {
+                ac.present(on: targetScreen)
+            } else {
+                ac.leavePresentationStyle()
+                ac.presentWindowed(on: targetScreen)
+            }
+            editorWindow?.refreshHUDMoveButton()
+        }
         DesktopSpaces.move(w, toSpaceID: id)
         // If the target is the desktop we're on, make sure it is visible.
-        if let space = DesktopSpaces.list().first(where: { $0.id == id }), space.isCurrent {
+        if space.isCurrent {
             w.orderFrontRegardless()
         }
     }

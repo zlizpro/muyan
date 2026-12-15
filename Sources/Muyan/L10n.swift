@@ -19,6 +19,7 @@ enum L10n {
     }
 
     private static let overrideKey = "muyan.language"
+    static let changedNotification = Notification.Name("MuyanLanguageChanged")
 
     static var override: Lang {
         get { Lang(rawValue: UserDefaults.standard.string(forKey: overrideKey) ?? "system") ?? .system }
