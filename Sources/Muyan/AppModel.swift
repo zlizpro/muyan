@@ -194,6 +194,7 @@ final class AppModel {
     // MARK: - presentation mode (one action)
 
     private(set) var isPresenting = false
+    private(set) var isBlackedOut = false
     /// Called whenever presentation mode starts or ends (toolbar state).
     var onPresentationChange: ((Bool) -> Void)?
     private var escMonitor: Any?
@@ -218,6 +219,7 @@ final class AppModel {
             return
         }
         isPresenting = true
+        isBlackedOut = false
         onPresentationChange?(true)
         NotificationCenter.default.addObserver(self, selector: #selector(screenParametersChanged),
                                                name: NSApplication.didChangeScreenParametersNotification, object: nil)
@@ -352,6 +354,9 @@ final class AppModel {
         }
         NotificationCenter.default.removeObserver(self, name: NSApplication.didChangeScreenParametersNotification, object: nil)
         screenObserverInstalled = false
+        isBlackedOut = false
+        editorWindow?.setBlackout(false)
+        audienceWindow?.setBlackout(false)
         audienceWindow?.leavePresentationStyle()
         audienceWindow?.close()
         presenterWindow?.applyFill(false, screen: nil)
@@ -378,6 +383,13 @@ final class AppModel {
                     return nil
                 }
                 self.endPresentation()
+                return nil
+            }
+            if let chars = event.charactersIgnoringModifiers?.lowercased(), chars == "b",
+               !event.modifierFlags.contains(.command),
+               self.editorWindow?.isEditorFocused() != true,
+               self.isPresenting {
+                self.toggleBlackout()
                 return nil
             }
             return event
@@ -685,6 +697,14 @@ final class AppModel {
     func presenterMoved(to index: Int) {
         lastPresentedIndex = index
         audienceWindow?.goTo(index)
+    }
+
+    /// Black screen toggle (B): hides preview and audience until pressed again.
+    func toggleBlackout() {
+        guard isPresenting else { return }
+        isBlackedOut.toggle()
+        editorWindow?.setBlackout(isBlackedOut)
+        audienceWindow?.setBlackout(isBlackedOut)
     }
 
     /// Fragment-only step inside the current slide: mirror to the audience.

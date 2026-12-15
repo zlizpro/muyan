@@ -16,6 +16,7 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
     var displayLister: (() -> [DesktopSpaces.Display])?
     var onMoveAudienceToSpace: ((UInt64) -> Void)?
     var onMoveAudienceToDisplay: ((UInt32) -> Void)?
+    var onBlackout: (() -> Void)?
 
     private let notes = NSTextField()
     private let nextView: PreviewWebView = {
@@ -30,6 +31,7 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
     private var prevButton: NSButton?
     private var nextButton: NSButton?
     private var endButton: NSButton?
+    private var blackoutButton: NSButton?
     private weak var nextBoxView: NSView?
     private let pageLabel = NSTextField(labelWithString: "1/1")
     private let timerLabel = NSTextField(labelWithString: "00:00")
@@ -65,7 +67,13 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         moveBtn.font = .systemFont(ofSize: 11, weight: .medium)
         moveBtn.toolTip = L10n.t("把观众窗移到某块显示器或某个桌面", "Move the audience window to a display or desktop")
         moveSpaceButton = moveBtn
-        let headerRow = NSStackView(views: [title, titleSpacer, moveBtn])
+        let black = NSButton(title: "■", target: self, action: #selector(blackoutTapped))
+        black.bezelStyle = .rounded
+        black.controlSize = .small
+        black.font = .systemFont(ofSize: 11, weight: .semibold)
+        black.toolTip = L10n.t("黑屏（B）", "Black screen (B)")
+        blackoutButton = black
+        let headerRow = NSStackView(views: [title, titleSpacer, black, moveBtn])
         headerRow.orientation = .horizontal
 
         pageLabel.font = .monospacedDigitSystemFont(ofSize: 22, weight: .semibold)
@@ -185,6 +193,13 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         prevButton?.title = L10n.t("← 上一页", "← Prev")
         nextButton?.title = L10n.t("下一页 →", "Next →")
         endButton?.title = L10n.t("结束演讲", "End Talk")
+    }
+
+    @objc private func blackoutTapped() { onBlackout?() }
+
+    func setBlackoutActive(_ on: Bool) {
+        blackoutButton?.title = on ? "▶" : "■"
+        blackoutButton?.toolTip = on ? L10n.t("恢复画面（B）", "Resume (B)") : L10n.t("黑屏（B）", "Black screen (B)")
     }
 
     func setMoveAvailable(_ available: Bool) {

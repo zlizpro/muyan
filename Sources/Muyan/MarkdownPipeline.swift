@@ -543,9 +543,15 @@ public enum MarkdownPipeline {
     static func parseSlideMeta(_ text: String) -> [String: String] {
         var out: [String: String] = [:]
         for pair in text.components(separatedBy: ",") {
-            guard let eq = pair.firstIndex(of: "=") else { continue }
-            let key = pair[pair.startIndex..<eq].trimmingCharacters(in: .whitespaces)
-            var value = String(pair[pair.index(after: eq)...]).trimmingCharacters(in: .whitespaces)
+            let token = pair.trimmingCharacters(in: .whitespaces)
+            guard !token.isEmpty else { continue }
+            guard let eq = token.firstIndex(of: "=") else {
+                // Valueless boolean attribute, e.g. `data-auto-animate`.
+                out[token] = ""
+                continue
+            }
+            let key = token[token.startIndex..<eq].trimmingCharacters(in: .whitespaces)
+            var value = String(token[token.index(after: eq)...]).trimmingCharacters(in: .whitespaces)
             if value.count >= 2, (value.first == "\"" || value.first == "'") {
                 value = String(value.dropFirst().dropLast())
             }

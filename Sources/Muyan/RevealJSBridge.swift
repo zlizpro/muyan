@@ -34,6 +34,8 @@ enum RevealJSBridge {
           .reveal .slide-number { left:20px; right:auto; bottom:20px; font-size:14px; }
           /* Editing preview shows every fragment; presenting keeps Reveal's step-by-step reveal. */
           html.muyan-edit-preview .reveal .fragment { opacity: 1 !important; visibility: visible !important; transform: none !important; }
+          /* Presenter blackout (B key / HUD button) covers the whole webview. */
+          html.muyan-blackout body::after { content: ""; position: fixed; inset: 0; background: #000; z-index: 99999; }
           .reveal-4x { }
         </style>
         </head>
@@ -80,6 +82,11 @@ enum RevealJSBridge {
           clickAdvance: false,
           setClickAdvance: function(on) {
             window.Muyan.clickAdvance = !!on;
+          },
+          blackout: false,
+          setBlackout: function(on) {
+            window.Muyan.blackout = !!on;
+            document.documentElement.classList.toggle('muyan-blackout', !!on);
           },
           current: [0, 0],
           total: 0,

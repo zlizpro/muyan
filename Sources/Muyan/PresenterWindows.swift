@@ -52,6 +52,14 @@ final class AudienceWindowController: NSWindowController, NSWindowDelegate {
         web.goToSlide(index, fragment: fragment)
     }
 
+    func setBlackout(_ on: Bool) { web.setBlackout(on) }
+
+    func debugBlackout(_ completion: @escaping (String) -> Void) {
+        web.evaluateJavaScript("JSON.stringify({blackout: document.documentElement.classList.contains('muyan-blackout'), f: Reveal.getIndices().f})") { result, _ in
+            completion((result as? String) ?? "err")
+        }
+    }
+
     func debugFragmentState(_ completion: @escaping (String) -> Void) {
         web.evaluateJavaScript("JSON.stringify({idx: Reveal.getIndices(), visible: document.querySelectorAll('.fragment.visible').length})") { result, _ in
             completion((result as? String) ?? "err")

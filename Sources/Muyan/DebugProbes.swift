@@ -1559,5 +1559,54 @@ extension AppDelegate {
             }
         }
 
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_P0"] == "1" {
+            let src = "# A\n\n---\n\n<!-- .slide: data-auto-animate -->\n\n## B\n\n---\n\n<!-- .slide: data-auto-animate -->\n\n## C\n"
+            let deck = MarkdownPipeline.render(text: src)
+            print("P0_AUTOANIM: slide1Has=\(deck.slides[1].meta["data-auto-animate"] != nil) slide2Has=\(deck.slides[2].meta["data-auto-animate"] != nil) value=[\(deck.slides[1].meta["data-auto-animate"] ?? "nil")]")
+            let tmp = "/tmp/muyan_p0.md"
+            try? "# Frag\n\n<span class=\"fragment\">第一段</span>\n".write(toFile: tmp, atomically: true, encoding: .utf8)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    AppModel.shared.openPath(tmp)
+                    ed.applyTextReplacement("")
+                    ed.textView.setSelectedRange(NSRange(location: 0, length: 0))
+                    ed.insertRevealSnippet("frag-fade-up")
+                    ed.insertRevealSnippet("code-lines")
+                    let t = ed.currentText()
+                    print("P0_CATALOG: fadeUp=\(t.contains("fragment fade-up")) codeLines=\(t.contains("data-line-numbers")) entries=\(RevealCatalog.entries.count)")
+                    AppModel.shared.openPath(tmp)
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) { MainActor.assumeIsolated { AppModel.shared.startPresentation() } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.5) {
+                MainActor.assumeIsolated {
+                    AppModel.shared.toggleBlackout()
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                        MainActor.assumeIsolated {
+                            AppModel.shared.editorWindow?.debugEval("JSON.stringify({blackout: document.documentElement.classList.contains('muyan-blackout')})") { r in
+                                AppModel.shared.audienceWindow?.debugBlackout { a in
+                                    print("P0_BLACKOUT_ON: editor=\(r ?? "nil") audience=\(a)")
+                                    AppModel.shared.toggleBlackout()
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                                        MainActor.assumeIsolated {
+                                            AppModel.shared.editorWindow?.debugEval("JSON.stringify({blackout: document.documentElement.classList.contains('muyan-blackout')})") { r2 in
+                                                AppModel.shared.audienceWindow?.debugBlackout { a2 in
+                                                    print("P0_BLACKOUT_OFF: editor=\(r2 ?? "nil") audience=\(a2)")
+                                                    fflush(stdout)
+                                                    exit(0)
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
     }
 }

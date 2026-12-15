@@ -872,6 +872,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         add(menu, L10n.t("图片…", "Image…"), #selector(insertImage))
         add(menu, L10n.t("公式块", "Math Block"), #selector(insertMathBlock))
         add(menu, L10n.t("代码块…", "Code Block…"), #selector(insertCodeBlock))
+        add(menu, L10n.t("代码逐行高亮（分步）", "Code line highlight (steps)"), #selector(slashRevealById(_:)), "code-lines")
         add(menu, L10n.t("Mermaid 图", "Mermaid Diagram"), #selector(insertMermaid))
         add(menu, L10n.t("分页（新的一页）", "New Slide"), #selector(insertSlideBreak))
         add(menu, L10n.t("演讲者备注", "Speaker Note"), #selector(insertSpeakerNote))
@@ -882,6 +883,25 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         let anim = NSMenu(title: L10n.t("本页动画", "Slide Animation"))
         add(anim, L10n.t("文字逐条出现（点一下出一条）", "Reveal text step by step (fragment)"), #selector(slashRevealById(_:)), "fragment")
         add(anim, L10n.t("文字按编号顺序出现", "Reveal in numbered order (fragment index)"), #selector(slashRevealById(_:)), "fragment-index")
+        let variantRoot = NSMenuItem(title: L10n.t("文字出现方式 ▸", "Reveal Effect ▸"), action: nil, keyEquivalent: "")
+        let variantMenu = NSMenu(title: L10n.t("文字出现方式", "Reveal Effect"))
+        let variants: [(String, String)] = [
+            (L10n.t("淡入上移", "Fade up"), "frag-fade-up"),
+            (L10n.t("淡入下移", "Fade down"), "frag-fade-down"),
+            (L10n.t("从左滑入", "From left"), "frag-fade-right"),
+            (L10n.t("从右滑入", "From right"), "frag-fade-left"),
+            (L10n.t("放大进入", "Zoom in"), "frag-zoom-in"),
+            (L10n.t("放大强调", "Grow"), "frag-grow"),
+            (L10n.t("删除线", "Strike"), "frag-strike"),
+            (L10n.t("红色高亮", "Highlight red"), "frag-highlight-red"),
+            (L10n.t("先显示、点击后消失", "Fade out"), "frag-fade-out"),
+        ]
+        for (title, id) in variants {
+            add(variantMenu, title, #selector(slashRevealById(_:)), id)
+        }
+        variantRoot.submenu = variantMenu
+        anim.addItem(variantRoot)
+        add(anim, L10n.t("自动动画（两页平滑变形）", "Auto-Animate (two slides)"), #selector(slashRevealById(_:)), "auto-animate")
         anim.addItem(.separator())
         for t in DeckTemplates.transitions {
             add(anim, L10n.t("本页换页：\(t.title)", "Slide transition: \(t.title)"), #selector(slashSetSlideTransition(_:)), t.id)
@@ -990,6 +1010,13 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         guard outlineItems.indices.contains(row) else { return }
         showSlideSettings(for: row)
     }
+
+    func setBlackout(_ on: Bool) {
+        preview.setBlackout(on)
+        hud?.setBlackoutActive(on)
+    }
+
+    func isEditorFocused() -> Bool { window?.firstResponder === textView }
 
     /// Advance one step during a talk: next fragment first, then next slide.
     func advancePresentation() {
@@ -1633,6 +1660,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
                 self?.preview.evaluateJavaScript("Reveal.next()", completionHandler: nil)
             }
             panel.onEnd = { AppModel.shared.endPresentation() }
+            panel.onBlackout = { AppModel.shared.toggleBlackout() }
             panel.spaceLister = { DesktopSpaces.list() }
             panel.displayLister = {
                 DesktopSpaces.displays(audienceScreen: AppModel.shared.audienceWindow?.window?.screen,

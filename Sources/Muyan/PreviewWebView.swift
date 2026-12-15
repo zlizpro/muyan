@@ -8,6 +8,7 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
     private var pageReady = false
     private var editPreview = false
     private var clickAdvance = false
+    private var blackout = false
     private var pendingDeck: (deck: MarkdownDeck, jumpTo: Int?, demo: Bool, clean: Bool)?
     private var configured = false
     /// Debug label so probe output can be attributed to a window.
@@ -83,6 +84,17 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
         evaluateJavaScript("window.Muyan && Muyan.setClickAdvance(\(clickAdvance ? "true" : "false"))", completionHandler: nil)
     }
 
+    /// Black screen overlay (speaker presses B): covers preview + audience.
+    func setBlackout(_ on: Bool) {
+        blackout = on
+        applyBlackout()
+    }
+
+    private func applyBlackout() {
+        guard pageReady else { return }
+        evaluateJavaScript("window.Muyan && Muyan.setBlackout(\(blackout ? "true" : "false"))", completionHandler: nil)
+    }
+
     private func applyEditPreview() {
         guard pageReady else { return }
         evaluateJavaScript("window.Muyan && Muyan.setEditingPreview(\(editPreview ? "true" : "false"))", completionHandler: nil)
@@ -147,6 +159,7 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
         pageReady = true
         applyEditPreview()
         applyClickAdvance()
+        applyBlackout()
         if let pending = pendingDeck {
             pendingDeck = nil
             push(deck: pending.deck, jumpTo: pending.jumpTo, demo: pending.demo, clean: pending.clean)

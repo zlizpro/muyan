@@ -143,6 +143,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         startItem.target = self
         let endItem = viewMenu.addItem(withTitle: L10n.t("结束演讲", "End Talk"), action: #selector(endPresentationAction), keyEquivalent: "")
         endItem.target = self
+        let blackoutItem = viewMenu.addItem(withTitle: L10n.t("黑屏 / 恢复（演讲中按 B）", "Black Screen / Resume (B while presenting)"), action: #selector(toggleBlackoutAction), keyEquivalent: "")
+        blackoutItem.target = self
         let editSlideItem = viewMenu.addItem(withTitle: L10n.t("编辑当前页", "Edit Current Slide"), action: #selector(editSlideAction), keyEquivalent: "e")
         editSlideItem.target = self
         let slideSettingsItem = viewMenu.addItem(withTitle: L10n.t("本页设置…", "Slide Settings…"), action: #selector(showSlideSettingsAction), keyEquivalent: "")
@@ -408,6 +410,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func showRevealHelpAction() { AppModel.shared.showRevealHelp() }
 
     @objc func showSlideSettingsAction() { AppModel.shared.editorWindow?.showCurrentSlideSettings() }
+
+    @objc func toggleBlackoutAction() { AppModel.shared.toggleBlackout() }
 
     @objc func insertRevealByIdAction(_ sender: NSMenuItem) {
         guard let id = sender.representedObject as? String else { return }

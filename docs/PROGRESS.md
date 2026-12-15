@@ -154,6 +154,9 @@
 | Reveal | 修复编辑预览 fragment 不可见 | ✅ | 编辑预览强制可见；演讲模式恢复 0/hidden |
 | 演示 | 演讲中点击画面推进片段/翻页 | ✅ | CLICKADV visible 0→1；HUD 下一页/键盘同 Reveal.next() |
 | 演示 | 观众窗同步 fragment 步骤 + 点观众窗也能推进 | ✅ | FRAGSYNC 步骤1/2 双方 visible 一致；fragmentshown/hidden 桥 |
+| Reveal | Auto-Animate 布尔属性 + `/` 两页示例 | ✅ | P0_AUTOANIM slide1Has/slide2Has；目录 34 条 |
+| Reveal | Fragment 动效 9 种 + 代码逐行高亮 `/` 命令 | ✅ | P0_CATALOG fadeUp/codeLines 插入成功 |
+| 演示 | 黑屏 B + HUD ■ + 观众窗同步 | ✅ | P0_BLACKOUT_ON 双方 blackout=true；OFF 双方 false |
 | UI | 白天模式硬编码黑块 | ✅ 已修 | 顶栏/面包屑/胶囊/舞台自适应 |
 | UI | HUD 面板 cgColor 快照（深色发白） | ✅ 已修 | viewDidChangeEffectiveAppearance 重算 |
 | UI | P2 渲染缩略图/语法分色细化 | ⬜ 待定 | 需离屏渲染与视觉确认，按反馈决定 |

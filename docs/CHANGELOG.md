@@ -4,6 +4,15 @@
 
 ## 2026-12-15
 
+### Reveal P0：Auto-Animate、Fragment 动效、代码逐行高亮、黑屏
+- `parseSlideMeta` 支持无值布尔属性（如 `data-auto-animate`）；`setAttribute(k,"")` 满足 Reveal 的 hasAttribute 判断
+- RevealCatalog 新增 13 条：自动动画两页示例 / 本页开启自动动画、9 种 fragment 动效（fade-up/down/right/left、zoom-in、grow、strike、highlight-red、fade-out）、代码逐行高亮 `data-line-numbers`
+- `/` 菜单：基础项新增「代码逐行高亮」；本页动画新增「文字出现方式 ▸」9 项与「自动动画（两页平滑变形）」
+- 黑屏：Reveal 模板 `Muyan.setBlackout` + `html.muyan-blackout body::after` 全屏黑色遮罩；AppModel `toggleBlackout`，演讲中按 B（编辑源码聚焦时不触发）或 HUD 标题栏 ■ 按钮；同步编辑器预览与观众窗；退出演讲自动复位
+- 验证（SD_SMOKE_P0）：auto-animate meta 存在且值为空、fragment/代码行目录插入成功、黑屏开关双方 class 同步
+
+## 2026-12-15
+
 ### 修复：观众窗不同步片段（fragment）变化
 - 原因：观众窗只在 `slidechanged` 时同步页码；片段在**同一页内**变化，没有事件通知，所以观众窗看不到 fragment 出现
 - 修复：Reveal 4.3 没有 fragmentschanged 事件 → 模板同时监听 `fragmentshown` / `fragmenthidden`，把 `Reveal.getIndices()` 的 `h` 与 `f`（含 -1 表示片段全隐藏）通过 `fragmentchanged` 消息发给原生；`PreviewWebView.onFragmentChanged` → `AppModel.presenterFragmentMoved` → 观众窗 `Reveal.slide(h, v, f)`
