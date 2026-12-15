@@ -10,6 +10,42 @@ final class MarkdownTextView: NSTextView, NSTextViewDelegate {
     var onSelectionChange: (() -> Void)?
     /// Dropped image files (copied into the deck folder by the controller).
     var onDropImages: (([URL]) -> Void)?
+    /// Smart paste: image → assets/, TSV → table, URL over selection → link.
+    /// Return true when handled (default paste is skipped).
+    var onSmartPaste: (() -> Bool)?
+    /// Formatting requested from the context menu / selection pill.
+    var onFormat: ((String) -> Void)?
+
+    override func paste(_ sender: Any?) {
+        if onSmartPaste?() == true { return }
+        super.paste(sender)
+    }
+
+    // MARK: - context menu
+
+    override func menu(for event: NSEvent) -> NSMenu? {
+        let menu = super.menu(for: event) ?? NSMenu()
+        guard selectedRange().length > 0 else { return menu }
+        let entries: [(kind: String, title: String)] = [
+            ("bold", L10n.t("加粗", "Bold")),
+            ("italic", L10n.t("斜体", "Italic")),
+            ("code", L10n.t("行内代码", "Inline Code")),
+            ("link", L10n.t("链接…", "Link…")),
+        ]
+        for (i, e) in entries.enumerated() {
+            let item = NSMenuItem(title: e.title, action: #selector(contextFormat(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = e.kind
+            menu.insertItem(item, at: i)
+        }
+        menu.insertItem(.separator(), at: entries.count)
+        return menu
+    }
+
+    @objc private func contextFormat(_ sender: NSMenuItem) {
+        guard let kind = sender.representedObject as? String else { return }
+        onFormat?(kind)
+    }
 
     func textDidChange(_ notification: Notification) {
         needsDisplay = true

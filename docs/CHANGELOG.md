@@ -4,6 +4,16 @@
 
 ## 2026-12-15
 
+### 编辑器二期：智能粘贴、选区格式条、Markdown 诊断、版本快照
+- `MarkdownTextView`：新增 `paste` 拦截（截图/图片→`assets/<文档>-时间.png` 并插入；TSV→GFM 表格；选中文字粘贴 http(s) URL→`[文字](url)`）、右键上下文菜单（加粗/斜体/行内代码/链接）、`onFormat` 回调
+- `SelectionFormatBar`：选区上方浮动胶囊（B/I/</>/🔗/H1/H2/•/❝），按钮 `refusesFirstResponder` 不丢选区；滚动/取消选区自动隐藏
+- `MarkdownEditing`：`markdownTable(fromTSV:)`、`toggleLinePrefix`（标题按层级切换、列表/引用切换）
+- `MarkdownDiagnostics` + 状态栏 ⚠ N：未闭合围栏、frontmatter 异常、`$` 不成对、本地图片缺失；菜单点击跳到对应源码行
+- `DeckHistory`：保存前把磁盘旧版快照到 App Support（每文档保留 10 版）；文件 → 历史版本 ▸ 可恢复（恢复前当前版本也会先入快照）
+- 验证（SD_SMOKE_EDITOR2）：TSV 表格、图片写入 assets、诊断 ⚠1、选区条显示、H2 切换全部通过
+
+## 2026-12-15
+
 ### 菜单整理：去重 + 观众窗收进子菜单
 - 显示菜单重排为四段：布局（分栏/大纲/专注/焦点到预览）、演示（开始/结束/编辑当前页 ⌘E/主题与动画）、观众窗子菜单、编辑器窗口/重新渲染
 - 删除重复/遗留项：`观众窗（全屏放映）`（与 打开/关闭观众窗 重复）、`演讲者窗 ⌘P`、`关闭演讲者窗`、`演讲中编辑内容 ⌘E`（与 编辑当前页 重复，保留一个 ⌘E 聚焦实时编辑器）；移除无用的 `quickEditAction`

@@ -6,6 +6,7 @@ import Foundation
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var recentMenu: NSMenu?
     private var audienceSpaceMenu: NSMenu?
+    private var historyMenu: NSMenu?
     private var presenterFillItem: NSMenuItem?
     /// Dock click / app reopen: bring the editor back even if every window
     /// was closed while a talk was ending.
@@ -106,6 +107,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         fileMenu.addItem(.separator())
         let saveItem = fileMenu.addItem(withTitle: L10n.t("保存", "Save"), action: #selector(save), keyEquivalent: "s")
         saveItem.target = self
+        let historyItem = fileMenu.addItem(withTitle: L10n.t("历史版本", "Version History"), action: nil, keyEquivalent: "")
+        let hist = NSMenu(title: L10n.t("历史版本", "Version History"))
+        hist.delegate = self
+        historyMenu = hist
+        historyItem.submenu = hist
         let exportPDFItem = fileMenu.addItem(withTitle: L10n.t("导出 PDF…", "Export PDF…"), action: #selector(exportPDFAction), keyEquivalent: "")
         exportPDFItem.target = self
         let exportImagesItem = fileMenu.addItem(withTitle: L10n.t("导出图片序列…", "Export Image Sequence…"), action: #selector(exportImagesAction), keyEquivalent: "")
@@ -272,6 +278,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             fillAudienceSpaceMenu(menu)
             return
         }
+        if menu === historyMenu {
+            fillHistoryMenu(menu)
+            return
+        }
         guard menu === recentMenu else { return }
         menu.removeAllItems()
         let paths = RecentFiles.paths().filter { FileManager.default.fileExists(atPath: $0) }
@@ -289,6 +299,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(.separator())
         let clear = menu.addItem(withTitle: L10n.t("清除菜单", "Clear Menu"), action: #selector(clearRecent), keyEquivalent: "")
         clear.target = self
+    }
+
+    private func fillHistoryMenu(_ menu: NSMenu) {
+        menu.removeAllItems()
+        guard let url = AppModel.shared.document?.fileURL else {
+            let it = menu.addItem(withTitle: L10n.t("（未打开文档）", "(No document)"), action: nil, keyEquivalent: "")
+            it.isEnabled = false
+            return
+        }
+        let snaps = DeckHistory.snapshots(for: url)
+        if snaps.isEmpty {
+            let it = menu.addItem(withTitle: L10n.t("（暂无历史版本，保存后生成）", "(No versions yet — saved on each save)"), action: nil, keyEquivalent: "")
+            it.isEnabled = false
+            return
+        }
+        for snap in snaps {
+            let item = menu.addItem(withTitle: DeckHistory.label(for: snap), action: #selector(restoreHistoryItem(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = snap
+        }
+    }
+
+    @objc private func restoreHistoryItem(_ sender: NSMenuItem) {
+        guard let url = sender.representedObject as? URL else { return }
+        AppModel.shared.editorWindow?.restoreFromHistory(url)
     }
 
     @objc private func openRecent(_ sender: NSMenuItem) {

@@ -1273,5 +1273,58 @@ extension AppDelegate {
             }
         }
 
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_EDITOR2"] == "1" {
+            let tmp = "/tmp/muyan_edit2.md"
+            if let src = try? Data(contentsOf: URL(fileURLWithPath: "sample/slides.md")) {
+                try? src.write(to: URL(fileURLWithPath: tmp))
+                try? FileManager.default.removeItem(atPath: "/tmp/assets")
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                MainActor.assumeIsolated { AppModel.shared.openPath(tmp) }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    // --- smart paste TSV ---
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString("名称\t数量\n苹果\t3\n香蕉\t5", forType: .string)
+                    ed.textView.setSelectedRange(NSRange(location: (ed.currentText() as NSString).length, length: 0))
+                    let tsvOK = ed.debugSmartPaste()
+                    let textAfterTSV = ed.currentText()
+                    print("ED2_TSV: handled=\(tsvOK) hasTable=\(textAfterTSV.contains("| 名称 | 数量 |") && textAfterTSV.contains("| 苹果 | 3 |"))")
+                    // --- smart paste image ---
+                    NSPasteboard.general.clearContents()
+                    let img = NSImage(size: NSSize(width: 8, height: 8))
+                    img.lockFocus(); NSColor.red.setFill(); NSRect(x: 0, y: 0, width: 8, height: 8).fill(); img.unlockFocus()
+                    NSPasteboard.general.writeObjects([img])
+                    ed.textView.setSelectedRange(NSRange(location: (ed.currentText() as NSString).length, length: 0))
+                    let imgOK = ed.debugSmartPaste()
+                    let assets = (try? FileManager.default.contentsOfDirectory(atPath: "/tmp/assets")) ?? []
+                    print("ED2_IMG: handled=\(imgOK) assets=\(assets.count) name=\(assets.first ?? "-") inText=\(ed.currentText().contains("![](assets/"))")
+                    // --- diagnostics: unclosed fence + bad image + odd $ ---
+                    ed.applyTextReplacement("# T\n\n```swift\nlet x = 1\n```\n\n$x + $y\n\n![](missing.png)\n")
+                    ed.updateStatusBar()
+                    print("ED2_DIAG: \(ed.debugDiagnostics())")
+                    // --- history snapshots ---
+                    ed.save()
+                    ed.applyTextReplacement("# T\n\nchanged body\n")
+                    ed.save()
+                    let snaps = DeckHistory.snapshots(for: URL(fileURLWithPath: tmp))
+                    print("ED2_HIST: snapshots=\(snaps.count) first=\(snaps.first.map { DeckHistory.label(for: $0) } ?? "-")")
+                    // --- selection format bar ---
+                    ed.window?.makeFirstResponder(ed.textView)
+                    ed.textView.setSelectedRange(NSRange(location: 0, length: 3))
+                    ed.updateSelectionBar()
+                    print("ED2_BAR: \(ed.debugFormatBar())")
+                    let before = ed.currentText()
+                    ed.applyFormat("h2")
+                    print("ED2_FMT: heading=\(ed.currentText().contains("## # T") || ed.currentText().hasPrefix("## ")) before=\(before.prefix(8)) after=\(ed.currentText().prefix(16))")
+                    fflush(stdout)
+                    exit(0)
+                }
+            }
+        }
+
     }
 }

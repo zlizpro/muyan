@@ -65,3 +65,12 @@
 - [x] 应用图标 AppIcon.icns；安装到 /Applications；应用名本地化（zh-Hans 幕演 / en Muyan）
 - [x] 冒烟探针收口：AppDelegate 1200 行探针迁到 `DebugProbes.swift`（launch 路径只留 `installDebugProbes()`）
 - [x] 导出回归：PNG 序列 6 页 + PDF 6 页 950KB 实测通过
+
+
+## 编辑器增强 · 二期（2026-12-15）
+
+- [x] 粘贴增强：剪贴板截图/图片自动存入 `assets/` 并插入相对路径；Excel/Numbers 复制的 TSV 自动转 GFM 表格；选中文字后粘贴 URL 自动生成 `[文字](url)`
+- [x] 右键上下文菜单：选区右键出现 加粗 / 斜体 / 行内代码 / 链接…
+- [x] 选区浮动格式条：选中文字时浮出 B / I / `</>` / 🔗 / H1 / H2 / • / ❝，按钮不抢焦点
+- [x] Markdown 诊断 linter：未闭合代码围栏、frontmatter 缺结束 `---`/坏行、`$` 公式不成对、本地图片路径不存在；状态栏 ⚠ N 按钮弹出问题列表，点击跳转对应行
+- [x] 版本快照：每次保存前把磁盘旧版存 `Application Support/Muyan/history/`（每文档保留 10 版）；文件 → 历史版本 可恢复

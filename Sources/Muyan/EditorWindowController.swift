@@ -77,6 +77,9 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     private var previewTrailing: NSLayoutConstraint?
     private var hudPaneConstraints: [NSLayoutConstraint] = []
     private var hudWidthConstraint: NSLayoutConstraint?
+    private var diagButton: NSButton?
+    private var diagnostics: [MarkdownDiagnostic] = []
+    private var formatBar: SelectionFormatBar?
     private var previewToHUDRight: NSLayoutConstraint?
     private var fillConstraints: [NSLayoutConstraint] = []
     private var canvasConstraints: [NSLayoutConstraint] = []
@@ -146,6 +149,12 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         textView.onDropImages = { [weak self] urls in
             self?.importImages(urls)
         }
+        textView.onSmartPaste = { [weak self] in self?.handleSmartPaste() ?? false }
+        textView.onFormat = { [weak self] kind in self?.applyFormat(kind) }
+        scroll.contentView.postsBoundsChangedNotifications = true
+        NotificationCenter.default.addObserver(self, selector: #selector(editorDidScroll),
+                                               name: NSView.boundsDidChangeNotification,
+                                               object: scroll.contentView)
 
         scroll.documentView = textView
         scroll.hasVerticalScroller = true
@@ -285,6 +294,15 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         statusLabel.textColor = .secondaryLabelColor
         statusLabel.translatesAutoresizingMaskIntoConstraints = false
         left.addSubview(statusLabel)
+        let diag = NSButton(title: "⚠", target: self, action: #selector(showDiagnosticsMenu(_:)))
+        diag.isBordered = false
+        diag.font = .systemFont(ofSize: 11, weight: .medium)
+        diag.contentTintColor = .systemOrange
+        diag.toolTip = L10n.t("查看 Markdown 问题", "Show Markdown issues")
+        diag.translatesAutoresizingMaskIntoConstraints = false
+        diag.isHidden = true
+        left.addSubview(diag)
+        diagButton = diag
         scroll.translatesAutoresizingMaskIntoConstraints = false
         let ow = side.widthAnchor.constraint(equalToConstant: 236)
         outlineWidth = ow
@@ -321,6 +339,10 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             scroll.trailingAnchor.constraint(equalTo: left.trailingAnchor),
             statusLabel.leadingAnchor.constraint(equalTo: scroll.leadingAnchor, constant: 12),
             statusLabel.bottomAnchor.constraint(equalTo: left.bottomAnchor, constant: -6),
+            statusLabel.trailingAnchor.constraint(lessThanOrEqualTo: diag.leadingAnchor, constant: -8),
+            diag.trailingAnchor.constraint(equalTo: left.trailingAnchor, constant: -12),
+            diag.centerYAnchor.constraint(equalTo: statusLabel.centerYAnchor),
+            diag.heightAnchor.constraint(equalToConstant: 18),
         ])
 
         let right = NSView()
@@ -595,6 +617,175 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         hud?.refreshLocalization()
     }
 
+    // MARK: - smart paste / formatting / diagnostics / history
+
+    private func handleSmartPaste() -> Bool {
+        let pb = NSPasteboard.general
+        let sel = textView.selectedRange()
+        if let raw = pb.string(forType: .string), !raw.isEmpty {
+            let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            // URL pasted over a selection → markdown link
+            if sel.length > 0, !trimmed.contains("\n"), !trimmed.contains(" "),
+               let url = URL(string: trimmed), let scheme = url.scheme?.lowercased(),
+               scheme == "http" || scheme == "https" {
+                let selected = (textView.string as NSString).substring(with: sel)
+                let link = "[\(selected)](\(trimmed))"
+                if textView.shouldChangeText(in: sel, replacementString: link) {
+                    textView.textStorage?.replaceCharacters(in: sel, with: link)
+                    textView.didChangeText()
+                    textView.setSelectedRange(NSRange(location: sel.location + (link as NSString).length, length: 0))
+                }
+                return true
+            }
+            // Spreadsheet cells (TSV) → GFM table
+            if let table = MarkdownEditing.markdownTable(fromTSV: raw) {
+                let atLineStart = sel.location == 0
+                    || (textView.string as NSString).character(at: sel.location - 1) == 10
+                let block = (atLineStart ? "" : "\n") + table + "\n"
+                let start = insertAtCaret(block)
+                textView.setSelectedRange(NSRange(location: start + (block as NSString).length, length: 0))
+                return true
+            }
+            return false
+        }
+        // Clipboard image (screenshot / copied picture) → assets/
+        guard let image = NSImage(pasteboard: pb),
+              let tiff = image.tiffRepresentation,
+              let rep = NSBitmapImageRep(data: tiff),
+              let png = rep.representation(using: .png, properties: [:]),
+              let docURL = AppModel.shared.document?.fileURL else { return false }
+        let base = docURL.deletingLastPathComponent()
+        let assets = base.appendingPathComponent("assets", isDirectory: true)
+        try? FileManager.default.createDirectory(at: assets, withIntermediateDirectories: true)
+        let f = DateFormatter(); f.dateFormat = "yyyyMMdd-HHmmss"
+        let stem = docURL.deletingPathExtension().lastPathComponent
+        var name = "\(stem)-\(f.string(from: Date())).png"
+        var n = 2
+        while FileManager.default.fileExists(atPath: assets.appendingPathComponent(name).path) {
+            name = "\(stem)-\(f.string(from: Date()))-\(n).png"; n += 1
+        }
+        do {
+            try png.write(to: assets.appendingPathComponent(name))
+        } catch { return false }
+        let md = "![](assets/\(name))"
+        insertAtCaret(md)
+        return true
+    }
+
+    func applyFormat(_ kind: String) {
+        switch kind {
+        case "bold": boldSelection()
+        case "italic": italicSelection()
+        case "code": codeSelection()
+        case "link": linkSelection()
+        case "h1": applyWrap(MarkdownEditing.toggleLinePrefix(textView.string, range: textView.selectedRange(), prefix: "# "))
+        case "h2": applyWrap(MarkdownEditing.toggleLinePrefix(textView.string, range: textView.selectedRange(), prefix: "## "))
+        case "bullet": applyWrap(MarkdownEditing.toggleLinePrefix(textView.string, range: textView.selectedRange(), prefix: "- "))
+        case "quote": applyWrap(MarkdownEditing.toggleLinePrefix(textView.string, range: textView.selectedRange(), prefix: "> "))
+        default: break
+        }
+    }
+
+    private func ensureFormatBar() -> SelectionFormatBar {
+        if let b = formatBar { return b }
+        let b = SelectionFormatBar()
+        b.onFormat = { [weak self] kind in self?.applyFormat(kind) }
+        window?.contentView?.addSubview(b)
+        b.isHidden = true
+        formatBar = b
+        return b
+    }
+
+    private func hideFormatBar() {
+        formatBar?.isHidden = true
+    }
+
+    @objc private func editorDidScroll() {
+        hideFormatBar()
+    }
+
+    func updateSelectionBar() {
+        guard !presentationMode, editorMode != .preview, !(leftPane?.isHidden ?? true),
+              let root = window?.contentView else { hideFormatBar(); return }
+        let sel = textView.selectedRange()
+        guard sel.length > 0, window?.firstResponder === textView else { hideFormatBar(); return }
+        guard let layout = textView.layoutManager, let tc = textView.textContainer else { hideFormatBar(); return }
+        let glyph = layout.glyphRange(forCharacterRange: sel, actualCharacterRange: nil)
+        var rect = layout.boundingRect(forGlyphRange: glyph, in: tc)
+        rect.origin.x += textView.textContainerOrigin.x
+        rect.origin.y += textView.textContainerOrigin.y
+        let inWindow = textView.convert(rect, to: nil)
+        let inRoot = root.convert(inWindow, from: nil)
+        let bar = ensureFormatBar()
+        let size = bar.fittingSize
+        var x = inRoot.midX - size.width / 2
+        x = max(8, min(x, root.bounds.width - size.width - 8))
+        var y = inRoot.maxY + 6
+        if y + size.height > root.bounds.height - 8 {
+            y = inRoot.minY - size.height - 6
+        }
+        bar.frame = NSRect(x: round(x), y: round(y), width: size.width, height: size.height)
+        bar.isHidden = false
+    }
+
+    func refreshDiagnostics() {
+        let base = AppModel.shared.document?.fileURL.deletingLastPathComponent()
+        diagnostics = MarkdownDiagnostics.check(text: textView.string, baseURL: base)
+        diagButton?.isHidden = diagnostics.isEmpty
+        if !diagnostics.isEmpty {
+            diagButton?.title = L10n.t("⚠ \(diagnostics.count)", "⚠ \(diagnostics.count)")
+        }
+    }
+
+    func debugSmartPaste() -> Bool { handleSmartPaste() }
+    func debugFormatBar() -> String {
+        "bar=\(formatBar != nil) hidden=\(formatBar?.isHidden ?? true) frame=\(formatBar?.frame ?? .zero)"
+    }
+
+    func debugDiagnostics() -> String {
+        "diag=\(diagnostics.count) buttonHidden=\(diagButton?.isHidden ?? true) title=\(diagButton?.title ?? "-") items=\(diagnostics.map { "L\($0.line):\($0.message)" }.joined(separator: ";"))" 
+    }
+
+    @objc private func showDiagnosticsMenu(_ sender: NSButton) {
+        guard !diagnostics.isEmpty else { return }
+        let menu = NSMenu(title: L10n.t("Markdown 问题", "Markdown issues"))
+        for (i, d) in diagnostics.enumerated() {
+            let item = NSMenuItem(title: L10n.t("第 \(d.line) 行 · \(d.message)", "Line \(d.line) · \(d.message)"),
+                                  action: #selector(diagnosticChosen(_:)), keyEquivalent: "")
+            item.target = self
+            item.tag = i
+            menu.addItem(item)
+        }
+        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: sender.bounds.height + 4), in: sender)
+    }
+
+    @objc private func diagnosticChosen(_ item: NSMenuItem) {
+        guard diagnostics.indices.contains(item.tag) else { return }
+        jumpToDiagnostic(line: diagnostics[item.tag].line)
+    }
+
+    func jumpToDiagnostic(line: Int) {
+        let text = textView.string
+        let offset = min(MarkdownEditing.utf16Offset(ofLine: line, in: text), (text as NSString).length)
+        window?.makeFirstResponder(textView)
+        textView.setSelectedRange(NSRange(location: offset, length: 0))
+        textView.scrollRangeToVisible(NSRange(location: offset, length: 1))
+        let idx = MarkdownPipeline.slideIndex(forUTF16Offset: offset, in: text)
+        previewSlideIndex = idx
+        preview.goToSlide(idx)
+    }
+
+    /// Restore a snapshot from local history; the current content is itself
+    /// snapshotted first by the save path, so nothing is lost.
+    func restoreFromHistory(_ snapshot: URL) {
+        guard let text = DeckHistory.read(snapshot) else { return }
+        applyTextReplacement(text)
+        textView.setSelectedRange(NSRange(location: 0, length: 0))
+        isDirty = true
+        save()
+        renderToPreview()
+    }
+
     private func refreshAppearanceIcon() {
         let dark = EditorStyle.currentPalette.bg.brightnessComponent < 0.5
         appearanceButton?.title = dark ? "☀" : "☾"
@@ -848,6 +1039,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     /// Caret moved: jump the preview after a short debounce (arrow-key bursts
     /// shouldn't re-render anything, just Reveal.slide).
     private func selectionMoved() {
+        updateSelectionBar()
         selectionTask?.cancel()
         selectionTask = Task { [weak self] in
             try? await Task.sleep(nanoseconds: 120_000_000)
@@ -1047,6 +1239,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             }
         }
         doc.text = textView.string
+        DeckHistory.snapshotBeforeSave(url: doc.fileURL)
         doc.save()
         isDirty = false
         lastSaveAt = Date()
@@ -1657,6 +1850,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     // MARK: - status bar
 
     func updateStatusBar() {
+        refreshDiagnostics()
         let total = max(1, lastSlideCount)
         let page = min(currentCursorSlideIndex() + 1, total)
         let state: String

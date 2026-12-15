@@ -202,6 +202,86 @@ enum MarkdownEditing {
         }
     }
 
+    // MARK: - smart paste / line formatting
+
+    /// Convert tab-separated spreadsheet cells into a GFM table.
+    /// Returns nil when the text doesn't look like a 2+ column, 2+ row table.
+    static func markdownTable(fromTSV raw: String) -> String? {
+        let normalized = raw.replacingOccurrences(of: "\r\n", with: "\n")
+            .replacingOccurrences(of: "\r", with: "\n")
+        let lines = normalized.components(separatedBy: "\n")
+            .filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+        guard lines.count >= 2 else { return nil }
+        let rows = lines.map { line in
+            line.components(separatedBy: "\t").map {
+                $0.trimmingCharacters(in: .whitespaces)
+                    .replacingOccurrences(of: "|", with: "\\|")
+            }
+        }
+        guard let cols = rows.map({ $0.count }).max(), cols >= 2,
+              rows.filter({ $0.count >= 2 }).count >= 2 else { return nil }
+        func format(_ cells: [String]) -> String {
+            let padded = (0..<cols).map { i -> String in
+                guard i < cells.count, !cells[i].isEmpty else { return " " }
+                return cells[i]
+            }
+            return "| " + padded.joined(separator: " | ") + " |"
+        }
+        var out: [String] = [format(rows[0]), "| " + Array(repeating: "---", count: cols).joined(separator: " | ") + " |"]
+        for r in rows.dropFirst() { out.append(format(r)) }
+        return out.joined(separator: "\n")
+    }
+
+    private static func removingHeadingPrefix(_ line: String) -> (String, Bool) {
+        let ns = line as NSString
+        var i = 0
+        while i < ns.length && ns.character(at: i) == 32 { i += 1 }
+        var hashes = 0
+        while i + hashes < ns.length && ns.character(at: i + hashes) == 35 { hashes += 1 }
+        var j = i + hashes
+        if hashes >= 1 && hashes <= 6 && j < ns.length && ns.character(at: j) == 32 {
+            j += 1
+            let rest = ns.substring(from: j)
+            return (String(repeating: " ", count: i) + rest, true)
+        }
+        return (line, false)
+    }
+
+    /// Toggle a line prefix (heading `# `, `- `, `> `) on all selected lines.
+    static func toggleLinePrefix(_ text: String, range: NSRange, prefix: String) -> WrapResult {
+        let ns = text as NSString
+        let lineRange = ns.lineRange(for: range)
+        let block = ns.substring(with: lineRange)
+        var parts = block.components(separatedBy: "\n")
+        var trailingNewline = false
+        if parts.last == "" { trailingNewline = true; parts.removeLast() }
+        let nonEmpty = parts.filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+        let isHeading = prefix.hasPrefix("#")
+        var allHave = !nonEmpty.isEmpty
+        for l in nonEmpty {
+            if isHeading {
+                // Exact heading level: "# t" has prefix "# " but not "## ".
+                let trimmed = String(l.drop(while: { $0 == " " }))
+                if !trimmed.hasPrefix(prefix) { allHave = false }
+            } else if !l.hasPrefix(prefix) { allHave = false }
+        }
+        let newParts: [String] = parts.map { l in
+            if l.trimmingCharacters(in: .whitespaces).isEmpty { return l }
+            if allHave {
+                if isHeading { return removingHeadingPrefix(l).0 }
+                return String(l.dropFirst(prefix.count))
+            } else {
+                if isHeading { return prefix + removingHeadingPrefix(l).0 }
+                if l.hasPrefix(prefix) { return l }
+                return prefix + l
+            }
+        }
+        var joined = newParts.joined(separator: "\n")
+        if trailingNewline { joined += "\n" }
+        let newText = ns.replacingCharacters(in: lineRange, with: joined)
+        return WrapResult(text: newText, selection: NSRange(location: lineRange.location, length: (joined as NSString).length))
+    }
+
     // MARK: - status metrics
 
     /// Word count: CJK characters count individually, Latin runs count as words.

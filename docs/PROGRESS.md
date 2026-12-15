@@ -134,6 +134,10 @@
 | 本地化 | 设置内切换语言即时生效 | ✅ | LANG_EN present=▶ Present / LANG_ZH present=▶ 开始演讲 |
 | 导出 | PNG+PDF 回归 | ✅ | EXPORT_IMAGES 6 files / EXPORT_PDF pages=6 bytes=950583 |
 | UI | 菜单整理（去重、观众窗子菜单） | ✅ | 显示菜单 14 项 + 观众窗子菜单 6 项，AX 验证 |
+| 编辑器 | 智能粘贴（图片→assets / TSV→表格 / URL→链接） | ✅ | ED2_TSV hasTable=true；ED2_IMG assets=1 inText=true |
+| 编辑器 | 右键菜单 + 选区浮动格式条 | ✅ | ED2_BAR bar=true hidden=false；ED2_FMT heading=true |
+| 编辑器 | Markdown 诊断 linter + 状态栏 ⚠ 跳转 | ✅ | ED2_DIAG ⚠1 图片不存在：missing.png 可跳转 |
+| 编辑器 | 版本快照 + 文件→历史版本恢复 | ✅ | ED2_HIST snapshots≥2，首条时间标签正常 |
 | UI | 白天模式硬编码黑块 | ✅ 已修 | 顶栏/面包屑/胶囊/舞台自适应 |
 | UI | HUD 面板 cgColor 快照（深色发白） | ✅ 已修 | viewDidChangeEffectiveAppearance 重算 |
 | UI | P2 渲染缩略图/语法分色细化 | ⬜ 待定 | 需离屏渲染与视觉确认，按反馈决定 |
