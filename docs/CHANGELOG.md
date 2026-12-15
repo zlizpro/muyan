@@ -4,6 +4,14 @@
 
 ## 2026-12-15
 
+### PDF 编辑模式界面专属整理
+- PDF 模式下隐藏 Markdown 专用控件：编辑|分屏|预览分段、✦ 主题与动画、☾ 外观切换；新增「缩略图」按钮（文件夹网格图标，打开 PDF 缩略图导航面板）
+- PDF 模式强制隐藏 leftPane：reloadDocument / setEditorMode / showWindow / windowDidResize 都重新收起并 layout，预览全宽显示，消除截图里的空白白色编辑栏与重复 chips/状态栏
+- 顶栏新建/打开保持 large 尺寸（82pt 最小宽度，高 32）与开始演讲按钮同级
+- 验证（SD_SMOKE_PDFSWITCH）：MD→PDF 切换 leftHidden=true、mode/quick/appearance 隐藏、pdfThumb 显示；切回 MD 全部恢复；截图 PDF 红页居中全宽（约 15%–85%），OCR 顶栏只出现「缩略图」「▶ 开始演讲」
+
+## 2026-12-15
+
 ### 修复：顶栏「新建/打开」按钮偏小；PDF 编辑模式残留空白左栏
 - 顶栏：新建/打开改成 `.large` 控件（13pt），高度 32、最小宽度 82，与模式分段（高 32）/ ☾✦ / ▶ 开始演讲同一档尺寸
 - PDF 编辑模式：`showWindow` 之前在 PDF 模式下仍按 45% 设置 splitView 位置，导致左侧空白编辑栏出现在预览左边；现 PDF 模式 showWindow 直接隐藏 leftPane/preview 全宽

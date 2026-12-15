@@ -56,6 +56,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     private var previewStage: NSView?
     var presentButton: NSButton?
     var quickButton: NSButton?
+    private var pdfThumbButton: NSButton?
     var appearanceButton: NSButton?
     private var quickPopover: NSPopover?
     private var modeControl: NSSegmentedControl?
@@ -580,8 +581,20 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         present.translatesAutoresizingMaskIntoConstraints = false
         presentButton = present
 
+        let pdfThumb = NSButton(title: L10n.t("缩略图", "Thumbnails"), target: self, action: #selector(headerPDFThumbnails))
+        pdfThumb.image = NSImage(systemSymbolName: "rectangle.grid.2x2", accessibilityDescription: L10n.t("缩略图", "Thumbnails"))
+        pdfThumb.imagePosition = .imageLeading
+        pdfThumb.imageScaling = .scaleProportionallyDown
+        pdfThumb.bezelStyle = .rounded
+        pdfThumb.controlSize = .large
+        pdfThumb.font = .systemFont(ofSize: 13, weight: .medium)
+        pdfThumb.toolTip = L10n.t("PDF 页面缩略图", "PDF page thumbnails")
+        pdfThumb.translatesAutoresizingMaskIntoConstraints = false
+        pdfThumb.isHidden = true
+        pdfThumbButton = pdfThumb
         bar.addSubview(newBtn)
         bar.addSubview(openBtn)
+        bar.addSubview(pdfThumb)
         bar.addSubview(title)
         bar.addSubview(path)
         bar.addSubview(mode)
@@ -611,6 +624,9 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             mode.centerXAnchor.constraint(equalTo: bar.centerXAnchor),
             mode.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
             mode.heightAnchor.constraint(equalToConstant: 32),
+            pdfThumb.trailingAnchor.constraint(equalTo: present.leadingAnchor, constant: -12),
+            pdfThumb.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
+            pdfThumb.heightAnchor.constraint(equalToConstant: 32),
             quick.trailingAnchor.constraint(equalTo: present.leadingAnchor, constant: -12),
             quick.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
             quick.widthAnchor.constraint(equalToConstant: 32),
@@ -631,6 +647,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     }
 
     @objc private func sidebarNewDeck() { AppModel.shared.presentNewDeck() }
+    @objc private func headerPDFThumbnails() { AppModel.shared.togglePDFThumbnails() }
 
     @objc private func toggleAppearanceMode() { AppModel.shared.toggleAppearance() }
 
@@ -670,7 +687,23 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     }
 
     func windowDidResize(_ notification: Notification) {
+        if isPDFMode {
+            leftPane?.isHidden = true
+            previewPane?.isHidden = false
+            splitView.adjustSubviews()
+            window?.contentView?.layoutSubtreeIfNeeded()
+            return
+        }
         if presentationMode { applyPresentationResponsiveLayout() }
+    }
+
+    private func applyPDFChromeVisibility() {
+        let pdf = isPDFMode
+        modeControl?.isHidden = pdf
+        quickButton?.isHidden = pdf
+        appearanceButton?.isHidden = pdf
+        pdfThumbButton?.isHidden = !pdf
+        pdfThumbButton?.title = L10n.t("缩略图", "Thumbnails")
     }
 
     @objc func refreshLocalizedChrome() {
@@ -683,6 +716,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         presentButton?.title = L10n.t("▶ 开始演讲", "▶ Present")
         appearanceButton?.toolTip = L10n.t("切换白天 / 黑夜模式", "Toggle light / dark mode")
         quickButton?.toolTip = L10n.t("主题与换页动画", "Theme & transition")
+        applyPDFChromeVisibility()
         updateFrontBar()
         updatePreviewInfo(page: currentCursorSlideIndex() + 1)
         updateStatusBar()
@@ -1296,6 +1330,10 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     }
     func debugHUDPageJumpVisible() -> Bool { hud?.debugPageJumpVisible ?? false }
 
+    func debugPDFUIState() -> String {
+        "modeHidden=\(modeControl?.isHidden ?? true) quickHidden=\(quickButton?.isHidden ?? true) appearanceHidden=\(appearanceButton?.isHidden ?? true) pdfThumbHidden=\(pdfThumbButton?.isHidden ?? true) leftHidden=\(leftPane?.isHidden ?? true)"
+    }
+
     func debugHeaderLayout() -> String {
         let tbVisible = window?.toolbar?.isVisible ?? false
         guard let bar = headerBar else { return "toolbarVisible=\(tbVisible) no-header" }
@@ -1547,6 +1585,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         if isPDFMode {
             leftPane?.isHidden = true
             previewPane?.isHidden = false
+            splitView.adjustSubviews()
+            window?.contentView?.layoutSubtreeIfNeeded()
             return
         }
         switch mode {
@@ -1655,6 +1695,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         if isPDFMode {
             leftPane?.isHidden = true
             previewPane?.isHidden = false
+            splitView.adjustSubviews()
+            window?.contentView?.layoutSubtreeIfNeeded()
             return
         }
         splitView.adjustSubviews()
@@ -1696,11 +1738,14 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         }
         hud?.invalidateDeck()
         if !doc.isPDF { pdfNavigator?.hide() }
+        applyPDFChromeVisibility()
         if doc.isPDF {
             textView.isEditable = false
             textView.string = ""
             leftPane?.isHidden = true
             previewPane?.isHidden = false
+            splitView.adjustSubviews()
+            window?.contentView?.layoutSubtreeIfNeeded()
             previewSlideIndex = 0
             jumpOverride = 0
             isDirty = false

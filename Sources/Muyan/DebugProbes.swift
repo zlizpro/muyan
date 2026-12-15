@@ -2968,5 +2968,32 @@ extension AppDelegate {
             }
         }
 
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_PDFSWITCH"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let md = "/tmp/muyan_switch.md"
+            try? "# MD\n\n内容".write(toFile: md, atomically: true, encoding: .utf8)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath(md) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
+                MainActor.assumeIsolated {
+                    print("SWITCH_MD: \(AppModel.shared.editorWindow?.debugPDFChrome() ?? "nil")")
+                    AppModel.shared.openPath("/tmp/muyan_pdf_test.pdf")
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5.0) {
+                MainActor.assumeIsolated {
+                    print("SWITCH_PDF: \(AppModel.shared.editorWindow?.debugPDFChrome() ?? "nil")")
+                    print("SWITCH_UI: \(AppModel.shared.editorWindow?.debugPDFUIState() ?? "nil")")
+                    AppModel.shared.openPath(md)
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 6.5) {
+                MainActor.assumeIsolated {
+                    print("SWITCH_BACK_MD: \(AppModel.shared.editorWindow?.debugPDFUIState() ?? "nil")")
+                    exit(0)
+                }
+            }
+        }
+
     }
 }
