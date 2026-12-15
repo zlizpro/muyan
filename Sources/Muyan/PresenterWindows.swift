@@ -12,6 +12,10 @@ final class AudienceWindowController: NSWindowController, NSWindowDelegate {
     }()
     private var currentIndex = 0
     var currentPageIndex: Int { currentIndex }
+    private var isFilled = false
+    private var savedWindowedFrame: NSRect?
+    private var fillEscMonitor: Any?
+    var isFullScreenFilled: Bool { isFilled }
 
     init() {
         let window = NSWindow(
@@ -76,6 +80,82 @@ final class AudienceWindowController: NSWindowController, NSWindowDelegate {
             width: w, height: h)
         window.setFrame(frame, display: true)
         window.orderFrontRegardless()
+        hookZoomButton()
+    }
+
+    /// Clicking the green zoom button (or View menu) makes the audience view
+    /// truly edge-to-edge borderless fullscreen on its screen — no titlebar,
+    /// no native fullscreen Space. Esc or the same command restores the window.
+    private func hookZoomButton() {
+        guard let zoom = window?.standardWindowButton(.zoomButton) else { return }
+        zoom.target = self
+        zoom.action = #selector(audienceZoomPressed)
+    }
+
+    @objc private func audienceZoomPressed() {
+        toggleFill()
+    }
+
+    func toggleFill() {
+        if isFilled { exitFill() } else if isWindowedDisplay { fillScreen() }
+    }
+
+    func fillScreen() {
+        guard let w = window, let screen = w.screen ?? NSScreen.main, !isFilled else { return }
+        savedWindowedFrame = w.frame
+        isFilled = true
+        w.styleMask = [.borderless]
+        w.level = .floating
+        w.ignoresMouseEvents = false
+        w.collectionBehavior = [.managed]
+        w.setFrame(screen.frame, display: true)
+        w.orderFrontRegardless()
+        if w.styleMask.contains(.titled) == false {
+            fillEscMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+                guard event.keyCode == 53 else { return event }
+                var consumed = false
+                MainActor.assumeIsolated {
+                    consumed = self?.exitFillIfNeeded() == true
+                }
+                return consumed ? nil : event
+            }
+        }
+    }
+
+    /// Returns true if it was filled fullscreen and has now been restored.
+    @discardableResult
+    func exitFillIfNeeded() -> Bool {
+        guard isFilled else { return false }
+        exitFill()
+        return true
+    }
+
+    func exitFill() {
+        guard let w = window, isFilled else { return }
+        isFilled = false
+        if let m = fillEscMonitor {
+            NSEvent.removeMonitor(m)
+            fillEscMonitor = nil
+        }
+        w.styleMask = [.titled, .closable, .resizable, .fullSizeContentView]
+        w.title = L10n.t("幕演 — 观众窗", "Muyan — Audience")
+        w.titleVisibility = .visible
+        w.titlebarAppearsTransparent = false
+        w.level = .floating
+        w.ignoresMouseEvents = false
+        w.collectionBehavior = [.managed]
+        if let f = savedWindowedFrame { w.setFrame(f, display: true) }
+        savedWindowedFrame = nil
+        w.orderFrontRegardless()
+        hookZoomButton()
+    }
+
+    func windowShouldZoom(_ window: NSWindow, toFrame newFrame: NSRect) -> Bool {
+        if window === self.window, isWindowedDisplay, !isFilled {
+            fillScreen()
+            return false
+        }
+        return true
     }
 
     /// Fill a whole display, borderless and click-through, so the presenter
@@ -104,6 +184,12 @@ final class AudienceWindowController: NSWindowController, NSWindowDelegate {
     /// Restore a normal window so the controller can be reused later.
     func leavePresentationStyle() {
         guard let window else { return }
+        isFilled = false
+        if let m = fillEscMonitor {
+            NSEvent.removeMonitor(m)
+            fillEscMonitor = nil
+        }
+        savedWindowedFrame = nil
         window.styleMask = [.titled, .closable, .resizable, .fullSizeContentView]
         window.level = .normal
         window.ignoresMouseEvents = false

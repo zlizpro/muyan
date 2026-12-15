@@ -85,6 +85,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
 
+        if ProcessInfo.processInfo.environment["SD_SMOKE_AUDFILL"] == "1" {
+            UserDefaults.standard.set(true, forKey: "muyan.presentationIntegrated")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                MainActor.assumeIsolated { AppModel.shared.openPath(URL(fileURLWithPath: "sample/slides.md").path) }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
+                MainActor.assumeIsolated { AppModel.shared.startPresentation() }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
+                MainActor.assumeIsolated {
+                    let ac = AppModel.shared.audienceWindow
+                    let w = ac?.window
+                    let before = w?.frame ?? .zero
+                    ac?.fillScreen()
+                    let scr = w?.screen?.frame ?? .zero
+                    print("AUD_FILL: filled=\(ac?.isFullScreenFilled ?? false) style=\(Int(w?.styleMask.rawValue ?? 0)) frame=\(w?.frame ?? .zero) screen=\(scr) before=\(before)")
+                    ac?.toggleFill()
+                    print("AUD_UNFILL: filled=\(ac?.isFullScreenFilled ?? false) style=\(Int(w?.styleMask.rawValue ?? 0)) frame=\(w?.frame ?? .zero) titled=\(w?.styleMask.contains(.titled) ?? false) frameRestored=\(w?.frame.origin == before.origin && w?.frame.size == before.size)")
+                    fflush(stdout)
+                    exit(0)
+                }
+            }
+        }
+
         if ProcessInfo.processInfo.environment["SD_SMOKE_SPACES"] == "1" {
             UserDefaults.standard.set(true, forKey: "muyan.presentationIntegrated")
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
@@ -1233,6 +1257,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         spaceMenu.delegate = self
         audienceSpaceMenu = spaceMenu
         moveAudienceItem.submenu = spaceMenu
+        let audFillItem = viewMenu.addItem(withTitle: L10n.t("切换观众窗全屏", "Toggle Audience Fullscreen"), action: #selector(toggleAudienceFullscreen), keyEquivalent: "")
+        audFillItem.target = self
         let editorItem = viewMenu.addItem(withTitle: L10n.t("编辑器窗口", "Editor Window"), action: #selector(showEditorAction), keyEquivalent: "0")
         editorItem.target = self
         let closePresenterItem = viewMenu.addItem(withTitle: L10n.t("关闭演讲者窗", "Close Presenter Window"), action: #selector(closePresenterAction), keyEquivalent: "")
@@ -1442,6 +1468,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func openAudienceWindow() { AppModel.shared.ensureAudienceWindow().showWindow(nil) }
 
     @objc func moveAudienceToCurrentSpace() { AppModel.shared.moveAudienceToCurrentSpace() }
+
+    @objc func toggleAudienceFullscreen() { AppModel.shared.toggleAudienceFill() }
 
     @objc func moveAudienceToSpace(_ item: NSMenuItem) {
         guard let n = item.representedObject as? NSNumber else { return }

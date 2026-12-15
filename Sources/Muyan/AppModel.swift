@@ -294,6 +294,9 @@ final class AppModel {
         escMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard let self else { return event }
             if event.keyCode == 53 { // Esc
+                if self.audienceWindow?.exitFillIfNeeded() == true {
+                    return nil
+                }
                 self.endPresentation()
                 return nil
             }
@@ -318,6 +321,11 @@ final class AppModel {
 
     func moveAudienceToCurrentSpace() {
         ensureAudienceWindow().moveToActiveSpace()
+    }
+
+    /// Toggle the local audience window between floating window and borderless fill.
+    func toggleAudienceFill() {
+        ensureAudienceWindow().toggleFill()
     }
 
     /// Move the audience window to a specific Mission Control desktop.

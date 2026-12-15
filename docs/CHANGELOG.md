@@ -4,6 +4,14 @@
 
 ## 2026-12-15
 
+### 观众窗点绿色缩放按钮 = 真全屏（无边框铺满屏幕）
+- 单屏浮窗观众窗拦截绿色缩放按钮（重设 zoomButton target/action + `windowShouldZoom`）：点击后切为无边框（borderless）铺满当前屏幕，覆盖菜单栏与标题栏，不进入系统原生全屏 Space
+- 再点菜单 显示 → 切换观众窗全屏、或按 Esc 恢复原浮窗位置和大小；Esc 只退出全屏不结束演讲，再按一次才结束
+- 无边框全屏时也装了本地 Esc 监听（演示外手动打开观众窗也能退出）
+- 验证：`AUD_FILL filled=true style=0 frame=(0,0,1512,982)==screen`；`AUD_UNFILL style=32779 titled=true frameRestored=true`
+
+## 2026-12-15
+
 ### 观众窗可移动到指定桌面（列出桌面后选择）
 - 新增 `Sources/Muyan/DesktopSpaces.swift`：通过 SkyLight `CGSCopyManagedDisplaySpaces` 列出各桌面，`CGSMoveWindowsToManagedSpace` 把窗口移到指定 ManagedSpaceID（私有 API 走 dlsym，符号缺失时降级为空/无操作）
 - HUD 按钮改为「**⇥ 桌面…**」：点击弹出桌面菜单（「桌面 1（当前）」「桌面 2」…），选哪个就移到哪个桌面
