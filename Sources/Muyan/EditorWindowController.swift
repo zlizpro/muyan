@@ -137,6 +137,14 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         // independent of the deck theme (themes only style the preview).
         EditorStyle.applySurface(to: textView)
         textView.allowsUndo = true
+        // Markdown syntax must survive typing: macOS text substitutions turn
+        // "---" into an em dash and quotes into curly quotes, which breaks
+        // slide breaks (---), YAML and code samples.
+        textView.isAutomaticDashSubstitutionEnabled = false
+        textView.isAutomaticQuoteSubstitutionEnabled = false
+        textView.isAutomaticTextReplacementEnabled = false
+        textView.isAutomaticSpellingCorrectionEnabled = false
+        textView.isAutomaticLinkDetectionEnabled = false
         textView.delegate = textView
         textView.onChange = { [weak self] in
             self?.onTextChanged()

@@ -1389,5 +1389,27 @@ extension AppDelegate {
             }
         }
 
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_DASH"] == "1" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    let tv = ed.textView
+                    ed.applyTextReplacement("")
+                    tv.setSelectedRange(NSRange(location: 0, length: 0))
+                    tv.insertText("---", replacementRange: NSRange(location: 0, length: 0))
+                    print("DASH_FLAGS: dashOff=\(!tv.isAutomaticDashSubstitutionEnabled) quoteOff=\(!tv.isAutomaticQuoteSubstitutionEnabled) text=[\(ed.currentText())]")
+                    // emulate key typing of individual dashes
+                    ed.applyTextReplacement("")
+                    for ch in "---" {
+                        tv.insertText(String(ch), replacementRange: tv.selectedRange())
+                    }
+                    print("DASH_TYPED: text=[\(ed.currentText())]")
+                    fflush(stdout)
+                    exit(0)
+                }
+            }
+        }
+
     }
 }

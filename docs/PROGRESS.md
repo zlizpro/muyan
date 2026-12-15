@@ -143,6 +143,7 @@
 | 编辑器 | 斜杠命令菜单 | ✅ | 行首 / 触发 insertText 回调（菜单 7 项） |
 | 编辑器 | 打字机模式 | ✅ | ED3_TYPEWRITER on=true，居中滚动 |
 | 编辑器 | 演示库全库搜索 ⇧⌘F | ✅ | ED3_SEARCH hits=2 a.md:2,b.md:2；搜索窗 visible=true |
+| 编辑器 | 修复 `---` 被智能破折号替换 | ✅ | DASH_FLAGS dashOff=true；输入保持 [---] |
 | UI | 白天模式硬编码黑块 | ✅ 已修 | 顶栏/面包屑/胶囊/舞台自适应 |
 | UI | HUD 面板 cgColor 快照（深色发白） | ✅ 已修 | viewDidChangeEffectiveAppearance 重算 |
 | UI | P2 渲染缩略图/语法分色细化 | ⬜ 待定 | 需离屏渲染与视觉确认，按反馈决定 |

@@ -4,6 +4,13 @@
 
 ## 2026-12-15
 
+### 修复：输入 `---` 被系统智能替换破坏
+- 原因：NSTextView 默认开启 macOS 智能破折号/智能引号/文本替换，`---` 会被自动改成单个长破折号，影响分页符 `---`、YAML 与代码示例
+- 修复：编辑器关闭 `isAutomaticDashSubstitutionEnabled` / `isAutomaticQuoteSubstitutionEnabled` / `isAutomaticTextReplacementEnabled` / `isAutomaticSpellingCorrectionEnabled` / `isAutomaticLinkDetectionEnabled`（拼写检查下划线保留）
+- 验证（SD_SMOKE_DASH）：`dashOff=true quoteOff=true`；整段输入 `---` → `[---]`，逐字符输入 → `[---]`
+
+## 2026-12-15
+
 ### 编辑器三期：表格键盘编辑、代码块智能、/ 命令、打字机、全库搜索
 - `MarkdownTextView`：表格内 Tab/Shift-Tab 在单元格间移动、行尾 Tab 自动新增同列数空行；代码块内回车延续缩进（`{`/`:` 自动 +4 空格）、输入 ```lang 回车自动生成空白行+收尾 ```；块内 Tab 4 空格；`/` 行首触发斜杠命令回调；打字机模式居中滚动
 - 插入菜单新增「格式化表格」「Mermaid 图」；`MarkdownEditing.formatTable` 对齐列宽并补齐分隔行
