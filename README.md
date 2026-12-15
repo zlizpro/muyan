@@ -2,48 +2,72 @@
 
 [English](README.en.md) | 简体中文
 
-**本地优先的 macOS Markdown 演示 App**：内置 Markdown 编辑器 + Reveal.js 实时预览 + 集成演讲者界面 + 观众窗。纯 Swift 实现，零 Node、零浏览器依赖，资源全部内嵌，首次启动即可完全离线使用。
+**本地优先的 macOS 演示 App**：内置 Markdown 编辑器 + Reveal.js 实时预览 + 集成演讲者界面 + 观众窗，同时支持把 **PDF 直接作为演示文稿** 播放。纯 Swift 实现，零 Node、零浏览器依赖，资源全部内嵌，首次启动即可完全离线使用。
 
-> 当前版本：**v0.4.0**（macOS 14+ · Apple Silicon arm64）
+> 当前版本：**v0.4.0**（macOS 14+ · Apple Silicon arm64）；main 分支持续增加功能，最新能力见下方功能说明。
 
 > **本项目使用 Hermes + deepseek-flash 编程工具开发（Hermes Agent + DeepSeek Flash）。** 欢迎感兴趣的朋友一起来增加新的功能、完善程序——欢迎提交 Issue 和 Pull Request！
 
 ## 功能亮点
 
-### 写作与实时预览
+### PDF 演示（PDF Presentation）
+- **直接打开 PDF**：顶栏「打开」/ 文件菜单 / 命令行 / 拖入，复用同一个集成演讲者界面与观众窗；**源 PDF 只读**，不会被保存逻辑改写
+- **左侧固定侧边栏**：PDF 书签大纲（按层级缩进，无书签时回退为页面列表），每行显示 360px 页面缩略图、页码/标题、备注圆点，当前页自动高亮、点击跳页
+- **导航**：点击侧边栏或预览翻页；⌃G 返回上一页（当前页与上一访问页切换）；HUD 页码 `▾` 菜单列出 PDF 书签 + 全部页面（含「页面缩略图…」「搜索 PDF…」）；显示菜单可打开**悬浮缩略图导航面板**（页面缩略图 + 全文搜索 + 下一个循环）
+- **PDF 全文搜索**：基于 PDFKit 文本层（扫描件无文本层时搜不到），大小写不敏感、返回上下文片段，点击结果或按回车跳转
+- **每页备注**：HUD 备注框在 PDF 模式可编辑，自动保存到旁车 `<pdf>.muyan-notes.json`，重新打开或 PDF 自动重载后保留
+- **PDF 变化自动重载**：FSEvents 检测到 PDF 被重新编译覆盖后自动重建页面并保留当前页与备注
+- **按需渲染与缓存**：页面通过 `muyan-pdf://` 自定义 scheme 按需由 PDFKit 渲染为 PNG，全局 NSCache（128MB / 80 张）淘汰旧页；长文档按页数自适应分辨率（≤60 页 1600px / 61–150 页 1200px / >150 页 1000px）；导航缩略图与文本提取均按需生成
+- **复用全部演示能力**：幻灯片/观众窗同步、HUD 计时与下一页缩略图、黑屏 B / 白屏 W、激光 L、画笔批注 P、白画布 ⌃⇧K、跨页淡入、手机遥控
+- **导出**：批注按页保存到 `<pdf>.muyan-ink.json`（不修改 PDF）；「批注文件 → 导出带批注 PDF…」用 CoreGraphics 保留原 PDF 矢量页并叠加幻灯片笔迹（白画布笔迹不混入）；「导出当前页（含批注）PNG…」同样可用
+
+### Markdown 写作与实时预览
 - 内置 Markdown 编辑器：行号、语法高亮、光标跟随预览、自动保存、外部修改冲突提示
+- **预览模式保留侧边栏大纲**（隐藏源码编辑区），点击大纲项直接跳转预览页
 - 大纲侧栏、全库搜索（⌘⇧F）、演示库模板、新建面板（模板/主题/动画实时预览）
 - 编辑器增强：表格 Tab 导航与格式化、代码围栏自动收尾、斜杠命令 `/`、打字机模式
 - 右键选中文字 →「设为逐条出现 ▸」10 种 fragment 效果，无需手写 HTML
+- 顶栏：新建 / 打开 / 文件名与路径 / 编辑·分屏·预览 / ☾ / ✦ / ▶ 开始演讲（PDF 模式下隐藏 Markdown 专用控件，改为显示「缩略图」按钮）
 
 ### Reveal 演讲能力
 - **主题与动画**：11 套 Reveal 主题、6 种换页动画，支持导入自定义 CSS 主题
-- **片段动画**：`fragment` 逐条出现、`data-fragment-index`，9 种动效（淡入上移/下移、左右滑入、放大进入、放大强调、删除线、红色高亮、先显后隐）
-- **Auto-Animate**：`data-auto-animate` 跨页元素平滑变形（解析器支持无值布尔属性）
+- **跨页淡入**：显示菜单可开启「跨页淡入（0.4s）」（fade），Markdown 与 PDF 演示均适用
+- **片段动画**：`fragment` 逐条出现、`data-fragment-index`、10 种动效（淡入上移/下移、左右滑入、放大进入、放大强调、删除线、红色高亮、先显后隐等）
+- **Auto-Animate**：`data-auto-animate` 跨页元素平滑变形（支持无值布尔属性）
 - **垂直子页**：`--` 分隔二维导航，与扁平页序、大纲、HUD、观众窗保持同步
 - **代码逐行高亮**：`data-line-numbers="1-2|3|4"` 分步高亮
 - **公式与图表**：KaTeX 数学公式、Mermaid 流程图、highlight.js 代码高亮（全部本地）
 - **单页样式**：`<!-- .slide: ... -->` 逐页设置过渡、背景色/图、背景视频、iframe、背景过渡动画、自动翻页
 - **自动播放**：整份 `autoSlide` 或单页 `data-autoslide`
-- **搜索插件**：⌃⇧F 打开 Reveal 搜索，匹配高亮并回车循环跳转
+- **搜索**：⌃⇧F 打开 Reveal 搜索（Markdown）；PDF 模式使用「显示 → PDF 全文搜索…」
 - **总览与缩放**：HUD 总览按钮 / O；Reveal zoom 插件（Alt+点击）
-- **导出**：PNG 逐页图片、PDF 整份导出（含垂直子页回归）
-- **PDF 演示（P0/P1）**：可直接打开 `.pdf` 作为演示（PDFKit 渲染页面），复用集成演讲者界面、观众窗、HUD、黑屏、激光与画笔批注（旁车 `<pdf>.muyan-ink.json`）；支持 PDF 变化自动重载保留页码、HUD 页码 ▾ 书签/页面跳转菜单、每页备注旁车 `<pdf>.muyan-notes.json`、悬浮页面缩略图导航面板、PDF 全文搜索、导出带笔迹 PDF（保留原 PDF 矢量）；演示支持黑屏 B / 白屏 W、画笔撤销 Z / 重做 ⇧Z、白画布 ⌃⇧K、跨页淡入、激光外观（激光/圆点/圆环/自定义编辑器与配置导入导出）、局域网手机遥控（显示菜单「手机遥控…」：4 位口令 + 二维码 + 备注/计时同步 + SSE 实时推送）；PDF 大文件按需渲染与缓存淘汰；源 PDF 只读不修改
-- **批注按页隔离并自动保存**：笔迹按页保存到 Markdown 旁的 `<文件名>.muyan-ink.json` 旁车文件（不修改 `.md` 源文件），下次开始演讲自动恢复；显示菜单 → 批注文件 可导出/导入 JSON、导出当前页含批注 PNG；「清除全部批注」同步删除旁车文件
+- **导出**：Markdown PNG 逐页图片、PDF 整份导出（含垂直子页回归）
 
 ### 集成演讲者界面（唯一演讲界面）
-- 编辑器窗口即为演讲控制台：左侧提纲 + Markdown、中间预览、右侧 HUD
-- HUD 工具栏一行四等分大按钮：**总览 / 画笔 / 激光 / 黑屏**（图标 + 文字 + 开启态高亮）
-- 页码、计时（⏸ 暂停 / ↺ 重置 / ◎ 目标时长，超时变红）、可编辑备注、下一页缩略图、上一页/下一页/结束演讲
-- **观众窗黑屏（B）**：只让观众窗变黑，本机预览/HUD 保持可见；黑屏期间冻结翻页、键盘、画笔、激光，恢复后回到原页
-- **激光笔（L）**：带渐隐拖尾，同步观众窗
-- **画笔批注（P）**：在预览画面按住拖动绘制，观众窗实时镜像；笔刷可选**圆珠笔**（实色圆头）或**荧光笔**（半透明宽笔画）；7 种颜色、3 档粗细，按笔画记忆；开启后 HUD 出现笔刷条，可**撤销上笔（Z）**、**清除本页**；显示菜单可「清除全部批注」
-- 演讲中点击预览画面即可推进片段/翻页
+- 编辑器窗口即为演讲控制台：左侧大纲侧边栏、中间预览、右侧 HUD（PDF 模式左侧为书签/页面缩略图列表）
+- HUD 工具栏一行等分大按钮：**总览 / 画笔 / 激光 / 黑屏 / 白屏**（图标 + 中文/英文文字 + 开启态高亮）
+- **白屏（W）**：观众窗显示白色幕布，只影响观众窗、演讲者预览与 HUD 保持可见，期间冻结翻页，与黑屏互斥
+- 页码、计时（⏸ 暂停 / ↺ 重置 / ◎ 目标时长，超时变红）、可编辑备注、下一页缩略图、上一页/下一页/结束演讲、页码 `▾` 跳转菜单
+- 演讲时点击预览画面即可推进片段/翻页
+- **Go Back（⌃G）**：在当前页与上一访问页之间切换
+
+### 画笔批注 / 白画布 / 激光
+- **画笔批注（P）**：在预览画面按住拖动绘制，观众窗实时镜像；笔刷可选**圆珠笔**（实色圆头）或**荧光笔**（半透明宽笔画）；7 种颜色、3 档粗细，按笔画记忆；开启后 HUD 出现笔刷条，可**撤销上笔（Z）**、**重做（⇧Z）**、**白画布**、**清除本页**；显示菜单可「清除全部批注」
+- **按页隔离 + 自动保存**：笔迹按页保存到旁车 `<文件名>.muyan-ink.json`（不修改源文件），下次开始演讲自动恢复；观众窗同步；「批注文件」菜单可导出/导入批注 JSON、导出当前页含批注 PNG、导出带批注 PDF（PDF 演示）
+- **白画布（⌃⇧K）**：每页拥有独立白色画布与独立笔迹层（`sNw`），切换不丢失幻灯片或白画布上的笔迹；观众窗同步；撤销/重做/清页按当前可见画布操作
+- **激光笔（L）**：带渐隐拖尾，同步观众窗；显示 → 激光外观提供 红色激光 / 白色圆点 / 红色圆环 三档预设 + **自定义外观编辑器**（圆点/圆环/靶心/方形、颜色、8–80px 大小、边框粗细/颜色、阴影、实时预览），支持外观配置 JSON 导入/导出
 
 ### 观众窗
-- 单屏：右上角 16:9 浮窗（不遮挡编辑器）；多屏：外接屏无边框全屏，支持显示器热插拔与按桌面/显示器移动
+- 单屏：16:9 浮窗（不遮挡编辑器）；多屏：外接屏无边框全屏，支持显示器热插拔与按桌面/显示器移动
 - **可直接操作**：左键/触屏点按下一页，右键上一页；方向键、空格、PageUp/PageDown、Home/End 导航；所有操作回传主演讲界面，编辑器、HUD、观众窗完全同步
 - 窗口可自由移动桌面、切换全屏、退出/恢复
+
+### 手机遥控（局域网）
+- 显示菜单 →「手机遥控…（局域网）」开启，弹窗显示局域网 URL、4 位口令与二维码（手机扫码直达）
+- 手机浏览器页面：上一页 / 下一页 / 返回上页 / 白画布 / 计时暂停继续 / 黑屏 / 白屏 / 结束演讲；实时显示页码、备注与计时
+- **实时推送**：`/api/events`（SSE，约 350ms 推送状态）；动作接口 `/api/next` `/prev` `/back` `/black` `/white` `/whitecanvas` `/timer` `/end` `/start`
+- 口令校验 `?k=`：无口令或口令错误返回 403；仅用于可信局域网
+- 技术：Network.framework NWListener 本地 HTTP 服务，端口 8765，无第三方库
 
 ### 其他
 - 简体中文 / English 双语界面，跟随系统语言可覆盖
@@ -57,13 +81,15 @@
 | 语言 / 构建 | Swift 6（SwiftPM）、arm64、macOS 14+ |
 | 界面 | AppKit（NSWindow / NSTextView / NSToolbar）、WKWebView |
 | 幻灯片运行时 | Reveal.js 4.3.1（随 App 内嵌，含 highlight / math / notes / zoom / search 插件） |
+| PDF | PDFKit（打开/渲染/大纲/搜索/导出）、CoreGraphics（矢量 PDF + 笔迹叠加）、自定义 `muyan-pdf://` URL scheme handler、NSCache |
 | Markdown | cmark-gfm（`swift-cmark-gfm`）+ Yams（YAML frontmatter） |
 | 公式/图表 | KaTeX 0.16.11、Mermaid 10.9.1、highlight.js |
+| 手机遥控 | Network.framework（NWListener 本地 HTTP/SSE）、CoreImage（二维码） |
 | 其他 | FSEvents（C shim）、SkyLight 私有 API（桌面/显示器移动，dlsym 容错降级） |
 | 分发 | SwiftPM release binary + 手工 .app bundle + ad-hoc 签名 + DMG（hdiutil） |
 | AI 编程工具 | **Hermes Agent + deepseek-flash (DeepSeek Flash)** |
 
-运行期**不访问网络**（背景 iframe 功能除外，由用户在文档中显式指定）。
+运行期**不访问外部网络**（背景 iframe 由用户在文档中显式指定除外）；手机遥控默认关闭，仅在你主动开启后监听本机局域网端口。
 
 ## 安装（DMG）
 
@@ -103,12 +129,16 @@ bash Scripts/make_dmg.sh         # 上一步 + 生成并校验 build/Muyan-0.4.0
 | ⌘\\ | 切换分栏 |
 | ⌘. | 焦点到预览 |
 | ⌘⇧F | 演示库搜索 |
-| ⌃⇧F | 在幻灯片中搜索（Reveal Search） |
+| ⌃⇧F | 在幻灯片中搜索（Reveal Search；PDF 用显示菜单的 PDF 全文搜索） |
 | O | 总览模式 |
 | B | 观众窗黑屏 / 恢复（黑屏时锁定导航） |
+| W | 观众窗白屏 / 恢复（白屏时锁定导航） |
 | L | 激光笔（演讲中） |
 | P | 画笔批注（演讲中） |
 | Z | 撤销上一笔批注（演讲中） |
+| ⇧Z | 重做上一笔批注（演讲中） |
+| ⌃⇧K | 白画布 / 回到当前页（每页独立笔迹层） |
+| ⌃G | 返回上一页（当前页与上一访问页切换） |
 | ← → ↑ ↓ / Space / PageUp / PageDown | 翻页（演讲中） |
 | 观众窗内：左键 / 右键 | 下一页 / 上一页 |
 
@@ -119,13 +149,19 @@ Sources/
 ├── FSEventsShim/            FSEvents C 封装（SDK 27 回调签名）
 └── Muyan/
     ├── main.swift / AppDelegate.swift       入口 + 菜单
-    ├── AppModel.swift                       Document + 演示状态 + 多窗协调
+    ├── AppModel.swift                       Document + 演示状态 + 多窗协调 + 手机遥控状态
     ├── MarkdownPipeline.swift               YAML/frontmatter、--- 与 -- 分页、cmark-gfm→HTML
-    ├── RevealJSBridge.swift                 Reveal 模板 + JS 桥（导航/片段/批注/激光/黑屏/搜索）
-    ├── PreviewWebView.swift                 WKWebView 封装（消息桥、远程导航、预览模式）
-    ├── EditorWindowController.swift         分栏编辑器 + 集成演讲者界面
-    ├── PresentationHUD.swift                右侧 HUD（工具栏/计时/备注/下一页）
+    ├── RevealJSBridge.swift                 Reveal 模板 + JS 桥（导航/片段/批注/激光/白板/黑屏/白屏/搜索）
+    ├── PreviewWebView.swift                 WKWebView 封装（消息桥、远程导航、PDF scheme）
+    ├── EditorWindowController.swift         分栏编辑器 + 集成演讲者界面 + PDF 侧边栏/大纲
+    ├── PresentationHUD.swift                右侧 HUD（工具栏/计时/备注/下一页/页码 ▾ 菜单）
     ├── PresenterWindows.swift               观众窗（浮窗/全屏/显示器与桌面/悬停控件）
+    ├── PDFDeck.swift                        PDFKit 读取、书签/搜索、备注、按需缩略图
+    ├── PDFSchemeHandler.swift               muyan-pdf:// 按需渲染 + NSCache
+    ├── PDFInkExporter.swift                 导出带批注 PDF（保留矢量 + 叠加笔迹）
+    ├── PDFNavigatorController.swift         PDF 悬浮缩略图面板 + 全文搜索
+    ├── RemoteControlServer.swift            局域网 HTTP/SSE 手机遥控服务
+    ├── PointerSettingsWindowController.swift 自定义激光/指针外观编辑器
     ├── RevealCatalog.swift                  速查表目录（fragment/背景/Auto-Animate/代码行等）
     ├── RevealHelpWindow.swift               速查表窗口（⌘/）
     ├── MarkdownTextView.swift / MarkdownEditing.swift / MarkdownHighlighter.swift
@@ -139,7 +175,7 @@ Assets/SlideView/            Reveal.js 4.3.1 + 主题 + 插件 + KaTeX + Mermaid
 Scripts/build_app.sh         release 构建 + .app 打包 + 签名 + 安装
 Scripts/make_dmg.sh          DMG 打包 + 校验
 Tests/                       MarkdownPipeline / 编辑 / 桥接单元测试
-docs/                        ARCHITECTURE / CHANGELOG / PROGRESS / ROADMAP 等
+docs/                        ARCHITECTURE / CHANGELOG / PROGRESS / ROADMAP / PDF 系列文档等
 ```
 
 ## 文档
@@ -148,6 +184,9 @@ docs/                        ARCHITECTURE / CHANGELOG / PROGRESS / ROADMAP 等
 - 进度仪表盘：[docs/PROGRESS.md](docs/PROGRESS.md)
 - 更新日志：[docs/CHANGELOG.md](docs/CHANGELOG.md)
 - 路线图：[docs/ROADMAP.md](docs/ROADMAP.md)
+- PDF 演示方案与架构：[docs/PDF_PRESENTATION_PLAN.md](docs/PDF_PRESENTATION_PLAN.md)、[docs/PDF_ARCHITECTURE.md](docs/PDF_ARCHITECTURE.md)
+- PDF P1/P2/P3 进度：[PDF_P1_PLAN.md](docs/PDF_P1_PLAN.md)、[PDF_P2_PLAN.md](docs/PDF_P2_PLAN.md)、[PDF_P3_PLAN.md](docs/PDF_P3_PLAN.md)
+- PDF 后续增强方案（P4–P7）：[docs/PDF_ENHANCEMENT_PLAN.md](docs/PDF_ENHANCEMENT_PLAN.md)
 - 第三方组件声明：[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
 
 ## 参与贡献
@@ -168,4 +207,8 @@ docs/                        ARCHITECTURE / CHANGELOG / PROGRESS / ROADMAP 等
 
 - 仅支持 macOS 14+、Apple Silicon（arm64）
 - ad-hoc 签名，未做 Apple 开发者公证（首次启动需右键打开）
-- 不实现多设备遥控（Multiplex）；背景 iframe 需要联网
+- PDF 演示当前不支持：PDF 内部链接/表单/内嵌视频/JS 动作、演讲时局部缩放平移、扫描件 OCR、PDF 内嵌 `/Text` 注释读取、搜索命中在页面上的高亮框（这些已纳入 P4–P7 计划）
+- PDF 仅支持无密码可打开的文档；加密/损坏 PDF 会提示无法打开
+- 白画布笔迹暂不写入「导出带批注 PDF」；仅导出幻灯片层笔迹
+- 手机遥控为局域网 HTTP + 4 位口令（无 TLS/设备配对记忆），仅用于可信局域网
+- 不实现多设备 Multiplex；背景 iframe 需要联网

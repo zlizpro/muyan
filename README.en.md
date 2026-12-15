@@ -1,8 +1,8 @@
-# Muyan (幕演) — Markdown Presentations for macOS
+# Muyan (幕演) — Markdown & PDF Presentations for macOS
 
-A **local-first macOS presentation app** with a built-in Markdown editor, live Reveal.js preview, an integrated presenter console, and a directly operable audience window. Pure Swift, zero Node, zero browser dependency — all assets are bundled, so it works completely offline from first launch.
+A **local-first macOS presentation app** with a built-in Markdown editor, live Reveal.js preview, an integrated presenter console, a directly operable audience window — and **PDF decks presented with the same experience**. Pure Swift, zero Node, zero browser dependency, all assets bundled offline from first launch.
 
-> Current version: **v0.4.0** · macOS 14+ · Apple Silicon (arm64)
+> Current version: **v0.4.0** · macOS 14+ · Apple Silicon (arm64); main keeps receiving new features (see below).
 
 [简体中文 README](README.md)
 
@@ -10,43 +10,69 @@ A **local-first macOS presentation app** with a built-in Markdown editor, live R
 
 ## Features
 
+### PDF presentation
+- **Open PDF directly**: header Open button / File menu / command line / drag-in; uses the same integrated presenter console and audience window; **source PDF is read-only** and never rewritten
+- **Docked left sidebar**: PDF bookmark outline (indented; falls back to page list when no bookmarks), 360px page thumbnails, titles/page numbers, note dot, auto-highlighted current page and click-to-jump
+- **Navigation**: click sidebar or preview to move; ⌃G Go Back toggles current / previously visited page; HUD page-number `▾` menu lists PDF bookmarks + all pages (with "Page Thumbnails…" and "Search PDF…"); View menu opens the **floating thumbnail navigator** (thumbnails + full-text search + next-match cycle)
+- **PDF full-text search**: uses the PDFKit text layer (scanned pages without a text layer return no hits); case-insensitive, snippets, click result or press Return to jump
+- **Per-page notes**: editable HUD notes in PDF mode, auto-saved to `<pdf>.muyan-notes.json`; restored on reopen and after PDF auto-reload
+- **PDF auto-reload**: FSEvents watches the file; when the PDF is rebuilt/overwritten, pages are rebuilt while keeping the current page and notes
+- **On-demand rendering & cache**: pages are rendered to PNG on demand via the `muyan-pdf://` custom scheme handler with a global NSCache (128MB / 80 images evicting old pages); adaptive resolution for long PDFs (≤60 pages 1600px / 61–150 pages 1200px / >150 pages 1000px); navigator thumbnails and text extraction are lazy
+- **Reuses all presentation tools**: audience sync, HUD timer and next-slide thumbnail, blackout B / white screen W, laser L, ink P, white canvas ⌃⇧K, crossfade, phone remote
+- **Export**: ink saved per page to `<pdf>.muyan-ink.json` (PDF untouched); "Annotation Files → Export Annotated PDF…" keeps the original vector PDF pages and flattens slide ink on top (white-canvas ink is not mixed in); "Export Current Slide (with ink) as PNG…" works too
+
 ### Writing & live preview
 - Built-in Markdown editor: line numbers, syntax highlight, cursor-synced preview, autosave, external-change conflict banner
+- **Preview mode keeps the outline sidebar** (Markdown source pane hidden); clicking outline items jumps the preview
 - Outline sidebar, library search (⌘⇧F), new-deck sheet with live template/theme/transition preview
 - Slash commands `/`, table Tab navigation/formatting, code-fence auto-close, typewriter mode
 - Right-click selected text → **Reveal as Fragment** with 10 effects
+- Header bar: New / Open / file name & path / Edit·Split·Preview / ☾ / ✦ / ▶ Present (PDF mode hides Markdown-only controls and shows a "Thumbnails" button instead)
 
 ### Reveal.js 4.3.1 presentation features (all bundled offline)
 - 11 Reveal themes, 6 slide transitions, importable custom CSS themes
-- Fragments + 9 effects (fade up/down, slide from left/right, zoom in, grow, strike, highlight red, fade out)
+- **Crossfade**: View menu "Crossfade Slides (0.4s)" applies `fade` to Markdown and PDF decks
+- Fragments + 10 effects (fade up/down, slide from left/right, zoom in, grow, strike, highlight red, fade out, etc.)
 - **Auto-Animate** (`data-auto-animate`, valueless boolean attributes supported)
 - **Vertical sub-slides** with `--`, kept in sync with outline/HUD/audience/export
 - Step-by-step code line highlighting via `data-line-numbers="1-2|3|4"`
 - KaTeX math, Mermaid diagrams, highlight.js code highlighting
 - Per-slide meta via `<!-- .slide: ... -->`: transition, background color/image/video/iframe, background transition, auto-advance (`data-autoslide`)
 - Deck-wide auto-advance (`autoSlide`)
-- Reveal Search plugin (⌃⇧F)
+- Reveal Search plugin (⌃⇧F) for Markdown; PDF uses View → PDF Full-Text Search…
 - Overview mode (O), Zoom plugin (Alt+click)
 - PNG per-slide export and PDF export (vertical slides included)
 
 ### Integrated presenter console (the only presenter UI)
-- The editor window *is* the presenter console: outline + Markdown source, center preview, right HUD
-- HUD tool row with four large equal buttons: **Overview / Ink / Laser / Blackout** (icon + label + active state)
-- Page number, timer (pause / reset / target duration with red overtime), editable speaker notes, next-slide thumbnail, prev/next/end controls
-- **Audience blackout (B)**: only the audience window turns black while the presenter preview/HUD stays visible; navigation, keyboard, ink and laser are frozen during blackout; restore returns to the exact slide/fragment
-- **Laser pointer (L)**: fading trail, mirrored to the audience window
-- **Ink annotation (P)**: draw directly on the preview while presenting, mirrored to the audience window
+- The editor window *is* the presenter console: sidebar/list on the left, center preview, right HUD (PDF mode shows PDF bookmark/page thumbnails on the left)
+- HUD tool row with five equal large buttons: **Overview / Ink / Laser / Black / White** (icon + label + active state)
+- **White screen (W)**: white curtain on the audience window only; presenter preview and HUD stay visible, navigation is frozen, mutually exclusive with blackout
+- Page number, timer (pause / reset / target duration with red overtime), editable speaker notes, next-slide thumbnail, prev/next/end controls, page `▾` jump menu
+- Clicking the preview advances fragments/slides while presenting
+- **Go Back (⌃G)**: toggle between current and previously visited page
+
+### Ink / White Canvas / Laser
+- **Ink annotation (P)**: draw directly on the preview while presenting, mirrored live to the audience window
   - Brushes: **Pen** (solid round) and **Highlighter** (translucent, 3× width)
   - 7 colors × 3 widths (thin/medium/thick), per-stroke style memory
-  - Contextual brush bar in the HUD: brush picker, Undo (Z), Clear Page
+  - Contextual brush bar in the HUD: brush picker, Undo (Z), Redo (⇧Z), White Canvas, Clear Page
   - Clear All Annotations from the View menu
-  - Annotations are per-slide (never bleed into other slides) and are **auto-saved** to a sidecar file `<deck>.muyan-ink.json` next to the Markdown file (the `.md` itself is never modified); they restore automatically the next time you present
-  - View → Annotation Files: export current slide with ink as PNG, export/import annotation JSON
+  - Annotations are per-slide and **auto-saved** to a sidecar `<deck>.muyan-ink.json` (source file is never modified); restored automatically next time
+  - View → Annotation Files: export current slide with ink as PNG, export/import annotation JSON, export annotated PDF (PDF decks)
+- **White canvas (⌃⇧K)**: each slide has its own white canvas and ink layer (`sNw`); toggling preserves both slide and white-canvas strokes; mirrored to the audience window; undo/redo/clear operate on the active canvas
+- **Laser pointer (L)**: fading trail, mirrored to the audience window; View → Laser Style has Red Laser / White Dot / Red Ring presets plus a **Custom Appearance editor** (dot/ring/target/square, color, 8–80px size, border width/color, shadow, live preview) and JSON export/import of appearance config
 
 ### Audience window
 - Single display: 16:9 floating window in the top-right corner (never covers the editor)
 - Multiple displays: borderless fullscreen on the external screen, hot-plug aware, movable to a chosen display/desktop
-- **Directly operable**: left click / tap = next, right click = previous; arrow keys, Space, PageUp/PageDown, Home/End; all input is forwarded to the main presenter so editor, HUD and audience stay perfectly in sync
+- **Directly operable**: left click / tap = next, right click = previous; arrow keys, Space, PageUp/PageDown, Home/End; all input is forwarded to the main presenter so editor, HUD and audience stay in sync
+
+### Phone remote (LAN)
+- View menu → "Phone Remote… (LAN)": shows a LAN URL, a 4-digit access code and a QR code (scan to open directly)
+- Phone browser page: Previous / Next / Go Back / White Canvas / Timer pause-resume / Black / White / End Presentation; live page number, speaker notes and timer
+- **Live push**: `/api/events` (SSE, ~350ms state pushes); actions `/api/next` `/prev` `/back` `/black` `/white` `/whitecanvas` `/timer` `/end` `/start`
+- Access code `?k=` required; missing/wrong code returns 403; trusted local network only
+- Built with Network.framework NWListener on port 8765, no third-party libraries
 
 ### Other
 - Simplified Chinese / English UI (follows system language, can be overridden)
@@ -60,13 +86,15 @@ A **local-first macOS presentation app** with a built-in Markdown editor, live R
 | Language / build | Swift 6, SwiftPM, macOS 14+, arm64 |
 | UI | AppKit (NSWindow / NSTextView / NSToolbar) + WKWebView |
 | Slide runtime | Reveal.js 4.3.1 (vendored offline; highlight / math / notes / zoom / search plugins) |
+| PDF | PDFKit (open/render/outline/search/export), CoreGraphics (vector PDF + ink overlay), custom `muyan-pdf://` URL scheme handler, NSCache |
 | Markdown | cmark-gfm (`swift-cmark-gfm`) + Yams (YAML frontmatter) |
 | Math / diagrams | KaTeX 0.16.11, Mermaid 10.9.1, highlight.js |
+| Phone remote | Network.framework (NWListener local HTTP/SSE), CoreImage (QR code) |
 | System integration | FSEvents C shim; SkyLight private APIs via dlsym (desktop/display moves, graceful fallback) |
 | Distribution | SwiftPM release binary + hand-built `.app` bundle + ad-hoc code signature + DMG (hdiutil UDZO) |
 | AI development tools | **Hermes Agent + DeepSeek Flash (deepseek-flash)** |
 
-The app makes **no network requests at runtime** (except background iframes explicitly added by the deck author).
+The app makes **no external network requests at runtime** (except background iframes explicitly added by the deck author). The phone remote is off by default and only listens on the local network port when you enable it.
 
 ## Install (DMG)
 
@@ -101,14 +129,65 @@ bash Scripts/make_dmg.sh         # same + build & verify build/Muyan-0.4.0-arm64
 | ⌘\\ | Toggle split view |
 | ⌘. | Focus preview |
 | ⌘⇧F | Library search |
-| ⌃⇧F | Search slides (Reveal Search) |
+| ⌃⇧F | Search slides (Reveal Search; PDF uses View → PDF Full-Text Search…) |
 | O | Overview |
 | B | Audience blackout / restore (navigation frozen while black) |
+| W | Audience white screen / restore (navigation frozen while white) |
 | L | Laser pointer (while presenting) |
 | P | Ink annotation (while presenting) |
 | Z | Undo last stroke (while presenting) |
+| ⇧Z | Redo last stroke (while presenting) |
+| ⌃⇧K | White canvas / back to slide (per-slide ink layer) |
+| ⌃G | Go Back (toggle current / previously visited page) |
 | Arrows / Space / PageUp / PageDown | Navigate during presentation |
 | Audience window: left / right click | Next / previous |
+
+## Project structure
+
+```
+Sources/
+├── FSEventsShim/            FSEvents C shim
+└── Muyan/
+    ├── main.swift / AppDelegate.swift       Entry point + menus
+    ├── AppModel.swift                       Document + presentation state + window sync + remote state
+    ├── MarkdownPipeline.swift               YAML/frontmatter, --- and -- splitting, cmark-gfm → HTML
+    ├── RevealJSBridge.swift                 Reveal template + JS bridge (nav/fragments/ink/laser/whiteboard/curtains/search)
+    ├── PreviewWebView.swift                 WKWebView wrapper (message bridge, remote nav, PDF scheme)
+    ├── EditorWindowController.swift         Split editor + integrated presenter UI + PDF sidebar/outline
+    ├── PresentationHUD.swift                Right HUD (tools/timer/notes/next/page ▾ menu)
+    ├── PresenterWindows.swift               Audience window (floating/fullscreen/display & desktop)
+    ├── PDFDeck.swift                        PDFKit reading, outline/search, notes, lazy thumbnails
+    ├── PDFSchemeHandler.swift               muyan-pdf:// on-demand rendering + NSCache
+    ├── PDFInkExporter.swift                 Annotated PDF export (vector page + ink overlay)
+    ├── PDFNavigatorController.swift         PDF floating thumbnail panel + full-text search
+    ├── RemoteControlServer.swift            LAN HTTP/SSE phone remote
+    ├── PointerSettingsWindowController.swift Custom laser/pointer appearance editor
+    ├── RevealCatalog.swift                  Reveal cheat-sheet catalog
+    ├── RevealHelpWindow.swift               Cheat-sheet window (⌘/)
+    ├── MarkdownTextView.swift / MarkdownEditing.swift / MarkdownHighlighter.swift
+    ├── DeckTemplates.swift / NewDeckSheet.swift / ThemeSheet.swift
+    ├── DesktopSpaces.swift                  Desktop enumeration/move (SkyLight)
+    ├── LibrarySearchWindow.swift            Library search window
+    ├── SettingsWindow.swift / SettingsStore.swift
+    ├── WelcomeWindow.swift / EditorToolbar.swift / EditorStyle.swift
+    ├── FileWatcher.swift / DeckHistory.swift / L10n.swift / DebugProbes.swift
+Assets/SlideView/            Reveal.js 4.3.1 + themes + plugins + KaTeX + Mermaid (offline)
+Scripts/build_app.sh         Release build + .app + sign + install
+Scripts/make_dmg.sh          DMG build + verify
+Tests/                       MarkdownPipeline / editing / bridge unit tests
+docs/                        ARCHITECTURE / CHANGELOG / PROGRESS / ROADMAP / PDF docs
+```
+
+## Docs
+
+- Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- Progress dashboard: [docs/PROGRESS.md](docs/PROGRESS.md)
+- Changelog: [docs/CHANGELOG.md](docs/CHANGELOG.md)
+- Roadmap: [docs/ROADMAP.md](docs/ROADMAP.md)
+- PDF plans & architecture: [docs/PDF_PRESENTATION_PLAN.md](docs/PDF_PRESENTATION_PLAN.md), [docs/PDF_ARCHITECTURE.md](docs/PDF_ARCHITECTURE.md)
+- PDF P1/P2/P3 progress: [PDF_P1_PLAN.md](docs/PDF_P1_PLAN.md), [PDF_P2_PLAN.md](docs/PDF_P2_PLAN.md), [PDF_P3_PLAN.md](docs/PDF_P3_PLAN.md)
+- PDF future enhancements (P4–P7): [docs/PDF_ENHANCEMENT_PLAN.md](docs/PDF_ENHANCEMENT_PLAN.md)
+- Third-party notices: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
 
 ## Contributing
 
@@ -128,4 +207,8 @@ Contributions of all kinds are welcome — bug reports, feature ideas, documenta
 
 - macOS 14+ / Apple Silicon (arm64) only
 - Ad-hoc signed, not notarized (first launch needs right-click → Open)
+- PDF decks currently do not support: internal PDF links/forms/embedded video/JS actions, in-presentation zoom & pan, OCR for scanned PDFs, embedded `/Text` sticky-note reading, search-highlight boxes over the page image (planned for P4–P7)
+- Encrypted PDFs are not supported; damaged/encrypted PDFs show an error
+- White-canvas strokes are not included in "Export Annotated PDF…" (slide-layer ink only)
+- Phone remote is LAN HTTP with a 4-digit code (no TLS / trusted-device memory); trusted networks only
 - No multi-device multiplex; background iframes require network access
