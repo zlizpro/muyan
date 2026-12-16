@@ -3742,5 +3742,65 @@ extension AppDelegate {
             }
         }
 
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_P10FRAME"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let pdfURL = URL(fileURLWithPath: "/tmp/muyan_frames.pdf")
+            try? FileManager.default.removeItem(at: pdfURL)
+            let texts = ["Agenda Alpha Beta", "Agenda Alpha Beta Gamma", "Agenda Alpha Beta Gamma Delta", "Conclusion Omega Sigma"]
+            let data = NSMutableData()
+            if let consumer = CGDataConsumer(data: data as CFMutableData) {
+                var box = CGRect(x: 0, y: 0, width: 1280, height: 720)
+                if let ctx = CGContext(consumer: consumer, mediaBox: &box, nil) {
+                    for t in texts {
+                        ctx.beginPDFPage(nil)
+                        NSGraphicsContext.saveGraphicsState()
+                        NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: false)
+                        NSString(string: t).draw(at: NSPoint(x: 80, y: 340), withAttributes: [
+                            .font: NSFont.boldSystemFont(ofSize: 52), .foregroundColor: NSColor.black
+                        ])
+                        NSGraphicsContext.restoreGraphicsState()
+                        ctx.endPDFPage()
+                    }
+                    ctx.closePDF()
+                }
+            }
+            if let pdf = PDFDocument(data: data as Data) { pdf.write(to: pdfURL) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath(pdfURL.path) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.8) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow, let doc = AppModel.shared.document, let pdf = doc.pdfDeck else { return }
+                    print("P10FRAME_GROUPS: \(pdf.frames().map { "[\($0.start)-\($0.end)]" }.joined(separator: ",")) step1=\(pdf.frameStep(forPage: 1).index)/\(pdf.frameStep(forPage: 1).total) num2=\(pdf.frameNumber(forPage: 2))")
+                    AppModel.shared.applyNote(slideIndex: 1, note: "共享帧备注")
+                    print("P10FRAME_NOTES: keys=\(pdf.notesByPage.keys.sorted()) s0=\(doc.deck.slides[0].notes.first ?? "-") s2=\(doc.deck.slides[2].notes.first ?? "-") s3=\(doc.deck.slides[3].notes.first ?? "-")")
+                    AppModel.shared.startPresentation()
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
+                        MainActor.assumeIsolated {
+                            ed.jumpPresentationToPage(0)
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                                MainActor.assumeIsolated {
+                                    print("P10FRAME_INFO0: [\(ed.debugPreviewInfo())] idx=\(ed.presentationIndex)")
+                                    AppModel.shared.nextFramePresentation()
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                                        MainActor.assumeIsolated {
+                                            print("P10FRAME_NEXT: idx=\(ed.presentationIndex) info=[\(ed.debugPreviewInfo())]")
+                                            AppModel.shared.previousFramePresentation()
+                                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                                                MainActor.assumeIsolated {
+                                                    print("P10FRAME_PREV: idx=\(ed.presentationIndex)")
+                                                    AppModel.shared.endPresentation()
+                                                    exit(0)
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
     }
 }

@@ -85,6 +85,7 @@ final class PDFDeck {
     private var thumbnailCache: [Int: NSImage] = [:]
     private var pageTexts: [String]?
     private var embeddedNotesCache: [Int: String] = [:]
+    private var cachedFrames: [(start: Int, end: Int)]?
 
     /// Lazily renders a small navigator thumbnail (long edge 360px); avoids
     /// touching every page up front for very long PDFs.
@@ -104,7 +105,8 @@ final class PDFDeck {
     /// next-slide preview without re-rendering the page bitmaps.
     var deck: MarkdownDeck {
         let slides = pageHTML.enumerated().map { index, html in
-            let note = notesByPage["\(index)"] ?? ""
+            let frame = frame(forPage: index)
+            let note = notesByPage["\(index)"] ?? notesByPage["\(frame.start)"] ?? ""
             return Slide(html: html, notes: note.isEmpty ? [] : [note])
         }
         return MarkdownDeck(config: config, slides: slides)
@@ -237,6 +239,89 @@ final class PDFDeck {
             }
         }
         return hits
+    }
+
+    // MARK: - Beamer frame grouping (build steps / overlay pages)
+
+    private func allPageTexts() -> [String] {
+        if let cached = pageTexts { return cached }
+        var texts: [String] = []
+        texts.reserveCapacity(pdfDocument.pageCount)
+        for i in 0..<pdfDocument.pageCount {
+            texts.append(pdfDocument.page(at: i)?.string ?? "")
+        }
+        pageTexts = texts
+        return texts
+    }
+
+    private static func tokens(_ text: String) -> Set<String> {
+        let parts = text.lowercased().split { !$0.isLetter && !$0.isNumber }
+        return Set(parts.map(String.init).filter { !$0.isEmpty })
+    }
+
+    private static func sameFrame(_ a: String, _ b: String, pageA: PDFPage?, pageB: PDFPage?) -> Bool {
+        guard let pa = pageA, let pb = pageB else { return false }
+        let ba = pa.bounds(for: .mediaBox), bb = pb.bounds(for: .mediaBox)
+        guard abs(ba.width - bb.width) < 1, abs(ba.height - bb.height) < 1 else { return false }
+        let ta = tokens(a), tb = tokens(b)
+        let minCount = min(ta.count, tb.count)
+        guard minCount >= 3 else { return false }
+        let shared = ta.intersection(tb).count
+        return Double(shared) / Double(minCount) >= 0.85
+    }
+
+    /// Consecutive pages whose text largely repeats (Beamer overlay build steps)
+    /// are grouped into one frame. Conservative: needs ≥3 shared tokens and 85% containment.
+    func frames() -> [(start: Int, end: Int)] {
+        if let cached = cachedFrames { return cached }
+        let texts = allPageTexts()
+        guard pageCount > 0 else { cachedFrames = []; return [] }
+        var groups: [(start: Int, end: Int)] = []
+        var start = 0
+        if pageCount > 1 {
+            for i in 1..<pageCount {
+                let same = PDFDeck.sameFrame(texts[i - 1], texts[i],
+                                             pageA: pdfDocument.page(at: i - 1),
+                                             pageB: pdfDocument.page(at: i))
+                if !same {
+                    groups.append((start, i - 1))
+                    start = i
+                }
+            }
+        }
+        groups.append((start, pageCount - 1))
+        cachedFrames = groups
+        return groups
+    }
+
+    func frame(forPage index: Int) -> (start: Int, end: Int) {
+        for f in frames() where index >= f.start && index <= f.end { return f }
+        return (index, index)
+    }
+
+    func frameStep(forPage index: Int) -> (index: Int, total: Int) {
+        let f = frame(forPage: index)
+        return (index - f.start, f.end - f.start + 1)
+    }
+
+    func frameNumber(forPage index: Int) -> Int {
+        let all = frames()
+        for (i, f) in all.enumerated() where index >= f.start && index <= f.end { return i + 1 }
+        return 1
+    }
+
+    func nextFramePage(after index: Int) -> Int? {
+        let f = frame(forPage: index)
+        let next = f.end + 1
+        return next < pageCount ? next : nil
+    }
+
+    func previousFramePage(before index: Int) -> Int? {
+        let f = frame(forPage: index)
+        if index > f.start { return f.start }
+        let all = frames()
+        if let i = all.firstIndex(where: { $0.start == f.start }), i > 0 { return all[i - 1].start }
+        return nil
     }
 
     /// Page indices with no extractable text layer (candidates for OCR).

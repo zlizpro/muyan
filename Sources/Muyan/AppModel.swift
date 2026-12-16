@@ -502,6 +502,12 @@ final class AppModel {
                 }
                 if chars == "b" { self.toggleBlackout(); return nil }
                 if chars == "w" { self.toggleWhiteout(); return nil }
+                if event.modifierFlags.contains(.shift), event.keyCode == 124 {
+                    self.nextFramePresentation(); return nil
+                }
+                if event.modifierFlags.contains(.shift), event.keyCode == 123 {
+                    self.previousFramePresentation(); return nil
+                }
                 if chars == "f" { self.toggleFreezeAudience(); return nil }
                 if chars == "l" { self.toggleLaser(); return nil }
                 if chars == "p" { self.toggleInk(); return nil }
@@ -928,6 +934,19 @@ final class AppModel {
     func goBackPresentation() {
         guard isPresenting, let prev = previousPresentedIndex, prev != lastPresentedIndex else { return }
         editorWindow?.goToPresentationIndex(prev)
+    }
+
+    /// Beamer frame navigation: jump over build steps of the current frame.
+    func nextFramePresentation() {
+        guard isPresenting, let doc = document, doc.isPDF, let pdf = doc.pdfDeck else { return }
+        let cur = editorWindow?.presentationIndex ?? lastPresentedIndex
+        if let target = pdf.nextFramePage(after: cur) { editorWindow?.jumpPresentationToPage(target) }
+    }
+
+    func previousFramePresentation() {
+        guard isPresenting, let doc = document, doc.isPDF, let pdf = doc.pdfDeck else { return }
+        let cur = editorWindow?.presentationIndex ?? lastPresentedIndex
+        if let target = pdf.previousFramePage(before: cur) { editorWindow?.jumpPresentationToPage(target) }
     }
 
     /// Black screen toggle (B): hides preview and audience until pressed again.
@@ -1747,10 +1766,14 @@ final class AppModel {
         if let doc = document, doc.isPDF {
             guard let pdf = doc.pdfDeck, slideIndex >= 0, slideIndex < pdf.pageCount else { return }
             let trimmed = note
-            if trimmed.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                pdf.notesByPage.removeValue(forKey: "\(slideIndex)")
-            } else {
-                pdf.notesByPage["\(slideIndex)"] = trimmed
+            // Beamer build steps share one note across the whole frame.
+            let frame = pdf.frame(forPage: slideIndex)
+            for p in frame.start...frame.end {
+                if trimmed.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    pdf.notesByPage.removeValue(forKey: "\(p)")
+                } else {
+                    pdf.notesByPage["\(p)"] = trimmed
+                }
             }
             savePDFNotes()
             return

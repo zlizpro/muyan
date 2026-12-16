@@ -4,6 +4,15 @@
 
 ## 2026-12-16
 
+### v0.6.5 · P10-4 Beamer 帧分组（build steps）
+- `PDFDeck.frames()`：文本层 token 包含度 ≥85% 且共享 ≥3 tokens 的同尺寸连续页自动归为一帧（Beamer overlay）；`frame(forPage:)` / `frameStep` / `frameNumber` / `nextFramePage` / `previousFramePage`
+- 快捷键 ⇧→ / ⇧← 按帧跳转（演讲中且非输入状态）；显示菜单新增「PDF 下一帧 / 上一帧」
+- 同帧共享备注：HUD 编辑备注写入整帧所有步骤；`deck` 构建时步骤页回退到帧首页备注
+- 预览信息栏显示「帧 X/Y · 步骤 a/b」；非多步骤帧保持原样
+- 验证 P10FRAME：4 页 PDF frames=[0-2],[3-3]；step1=1/3；applyNote 写入 keys 0,1,2 且 s0/s2=共享备注、s3 空；info「帧 1/2 步骤 1/3」；next 3 → prev 0；单测 18/18
+
+## 2026-12-16
+
 ### v0.6.4 · P10-3 PDF 分屏备注（Split Notes）
 - `PDFSplitNotesMode`：off / notesRight / notesLeft / notesTop / notesBottom；显示菜单「PDF 分屏备注」子菜单选择，按 PDF 路径存 UserDefaults
 - `PDFDeck` 支持 splitMode：图片 URL 带 `split=`；链接与搜索高亮按 slideClip 重映射；提取备注半区文本层到 `splitNotesByPage`，HUD 备注下方以「分屏备注：」显示（与内嵌 `/Text` 合并）

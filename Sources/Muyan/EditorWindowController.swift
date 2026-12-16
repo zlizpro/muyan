@@ -1431,6 +1431,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     func debugHUDNotesText() -> String { hud?.debugNotesString ?? "" }
     func debugHUDEmbeddedNotes() -> String { hud?.debugEmbeddedNotes ?? "" }
     func debugAudienceHUDTitle() -> String { hud?.debugAudienceTitle ?? "" }
+    func debugPreviewInfo() -> String { previewInfo?.stringValue ?? "" }
     func debugHUDControlInfo() -> String { hud?.debugControlInfo() ?? "no-hud" }
     func debugFocusHUDNotes() -> Bool {
         hud?.debugFocusNotes()
@@ -1780,8 +1781,16 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         if isPDFMode {
             let base = L10n.t("PDF · 第 \(min(page, total))/\(total) 页 · 只读",
                               "PDF · Page \(min(page, total))/\(total) · Read-only")
+            var info = base
+            if let pdf = AppModel.shared.document?.pdfDeck {
+                let fs = pdf.frameStep(forPage: max(0, min(page - 1, pdf.pageCount - 1)))
+                if fs.total > 1 {
+                    info += L10n.t(" · 帧 \(pdf.frameNumber(forPage: page - 1))/\(pdf.frames().count) 步骤 \(fs.index + 1)/\(fs.total)",
+                                   " · Frame \(pdf.frameNumber(forPage: page - 1))/\(pdf.frames().count) step \(fs.index + 1)/\(fs.total)")
+                }
+            }
             let ocr = AppModel.shared.ocrStatusText
-            previewInfo?.stringValue = ocr.isEmpty ? base : base + " · " + ocr
+            previewInfo?.stringValue = ocr.isEmpty ? info : info + " · " + ocr
             return
         }
         previewInfo?.stringValue = L10n.t("16:9 · 第 \(min(page, total))/\(total) 页 · ● 实时",

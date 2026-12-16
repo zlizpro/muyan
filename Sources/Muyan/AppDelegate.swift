@@ -273,6 +273,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             it.state = (AppModel.shared.currentSplitNotesMode == mode) ? .on : .off
         }
         splitRoot.submenu = splitMenu
+        let nextFrameItem = viewMenu.addItem(withTitle: L10n.t("PDF 下一帧（⇧→）", "PDF Next Frame (⇧→)"), action: #selector(nextFrameAction), keyEquivalent: "")
+        nextFrameItem.target = self
+        let prevFrameItem = viewMenu.addItem(withTitle: L10n.t("PDF 上一帧（⇧←）", "PDF Previous Frame (⇧←)"), action: #selector(previousFrameAction), keyEquivalent: "")
+        prevFrameItem.target = self
         let searchPDFItem = viewMenu.addItem(withTitle: L10n.t("PDF 全文搜索…", "PDF Full-Text Search…"), action: #selector(pdfSearchAction), keyEquivalent: "")
         searchPDFItem.target = self
         let thumbsItem = viewMenu.addItem(withTitle: L10n.t("PDF 页面缩略图", "PDF Page Thumbnails"), action: #selector(pdfThumbnailsAction), keyEquivalent: "")
@@ -725,6 +729,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func pdfThumbnailsAction() { AppModel.shared.togglePDFThumbnails() }
 
     @objc func pdfSearchAction() { AppModel.shared.showPDFSearch() }
+
+    @objc func nextFrameAction() { AppModel.shared.nextFramePresentation() }
+    @objc func previousFrameAction() { AppModel.shared.previousFramePresentation() }
 
     @objc func setSplitNotesAction(_ sender: NSMenuItem) {
         guard let raw = sender.representedObject as? String, let mode = PDFSplitNotesMode(rawValue: raw) else { return }
