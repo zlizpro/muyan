@@ -4,25 +4,25 @@
 
 ## 2026-12-16
 
-### 未发布 · 剩余三项：方向键 split 模式、Overview 文本筛选、PDF 原生逐帧片段导出
+### v0.32.0 · 剩余三项：方向键 split 模式、Overview 文本筛选、PDF 原生逐帧片段导出
 - `arrowMode: split`（frontmatter/设置中心/补全/速查片段）：←/→ 仅控制当前页 fragment，↑/↓ 忽略 fragment 直接翻页
 - Overview 模式输入任意文字即可按标题/正文过滤幻灯片，Backspace 删字、Esc 清空筛选（再按 Esc 关闭总览），顶部显示筛选提示
 - PDF 片段分页导出改用 Reveal 原生 `availableFragments().next` + `Reveal.next()` 逐帧推进并截图，正确还原 fade-out / current-visible 等状态语义
 - 未跑全量回归
 
-### 未发布 · 设置中心新增「演示」高级配置页
+### v0.32.0 · 设置中心新增「演示」高级配置页
 - 设置窗口新增「演示 / Presentation」页签：导航模式、换页速度、页码范围、代码高亮主题、画幅比例（16:9/4:3/9:16）、鼠标滚轮、循环、进度条、自动播放媒体
 - 修改写入当前文档 frontmatter（`EditorWindowController.applyDeckConfig` / `deckConfigString`），复用撤销与自动保存；PDF 模式不修改
 - 未跑全量回归
 
-### 未发布 · 画幅适配（4:3 / 竖屏 / 自定义 width/height）
+### v0.32.0 · 画幅适配（4:3 / 竖屏 / 自定义 width/height）
 - `MarkdownDeck.aspectRatio` 从 frontmatter `width`/`height` 计算（默认 16:9，限制 0.25–5）
 - 编辑器预览画布约束改为动态 `canvasAspectConstraint`，`renderToPreview` 开始时按文档画幅更新；PDF 仍固定 16:9
 - 导出快照裁剪比例按当前画幅计算，不再硬编码 9/16
 - 速查表新增 `config-aspect-4x3`、`config-aspect-portrait`；frontmatter 自动补全新增 `width:`/`height:` 及中文说明
 - 单测覆盖画幅计算与新条目；未跑全量回归
 
-### 未发布 · 收尾批次：质检/隐藏导出/触屏滑动/zoom 保护/配置片段
+### v0.32.0 · 收尾批次：质检/隐藏导出/触屏滑动/zoom 保护/配置片段
 - DeckPreflight：检查 `<video>/<audio>/<source>` 与 `data-background-video` 本地文件缺失；在线背景 iframe 提示；hidden/uncounted 页面 info 提示
 - 导出 PDF/PNG/PPTX 与 PDF 片段分页时跳过 `data-visibility="hidden"` 页（先生成图的 hidden 页不再输出）
 - RevealZoom：演示模式点击前进时跳过含 Alt/Ctrl/Meta/Shift 修饰键的点击，避免与 Alt+点击缩放冲突
@@ -30,86 +30,86 @@
 - 速查表新增 `data-state`、`config-misc`（rtl/shuffle/loop）片段；单测覆盖
 - 未跑全量回归
 
-### 未发布 · data-visibility="hidden" 支持（不破坏编辑索引）
+### v0.32.0 · data-visibility="hidden" 支持（不破坏编辑索引）
 - 模板强制 `showHiddenSlides: true`，保留 hidden section 在 DOM 中，使 flatMap/编辑索引/大纲对齐不破坏；非编辑预览下用 CSS 隐藏，并包装 `Reveal.next/prev/left/right/up/down/slide` 在演示时跳过 hidden 页（编辑预览内仍可显示并编辑 hidden 页）
 - navStateJS 增加 `hDisp/hDispTotal`（排除 hidden/uncounted 的横向计数值），HUD 详情显示「横向 2/2」等正确计数
 - 速查表/斜杠菜单新增「本页隐藏（hidden）」片段；单测覆盖 catalog id 与模板标记
 - 探针 `SD_SMOKE_HIDDEN`：A/hidden B/C 三页，`sections:3 hiddenSections:1`，演讲中从 A 按下一步直接跳到 C，`HIDDEN_OK: true`；未跑全量回归
 
-### 未发布 · PDF 导出支持「每个动画片段单独一页」
+### v0.32.0 · PDF 导出支持「每个动画片段单独一页」
 - 新增导出菜单「导出 PDF（每个动画片段单独一页）…」/ "Export PDF (One Page per Fragment)…"，对应 `EditorWindowController.presentExportPDFWithFragments()` 与 `exportSlides(..., separateFragments: true)`
 - 导出时临时关闭 edit-preview 强制全显示，按每个 slide 的 fragment 数输出初始页 + 每显示一条片段一页；writeExport 支持 `pageSlideMap`，让含备注/书签的 PDF 注释与标题对应正确 slide
 - 探针 `SD_SMOKE_FRAGPDF`：2 页 deck（第 1 页 2 个 fragment + 第 2 页 0 个）导出 4 页 PDF，`FRAGPDF_OK: true`；未跑全量回归
 
-### 未发布 · 演讲者 HUD 增加「?」快捷键帮助按钮
+### v0.32.0 · 演讲者 HUD 增加「?」快捷键帮助按钮
 - HUD 导航行右侧新增 `?` 按钮（与方向罗盘同高），点击直接打开「演讲快捷键」弹窗，不用进菜单找
 - 中英随系统语言；未跑全量回归
 
-### 未发布 · 代码高亮主题切换（monokai / zenburn）
+### v0.32.0 · 代码高亮主题切换（monokai / zenburn）
 - 模板给 highlight.js 样式表加 `id="hljs-theme"`，`load` 读取 frontmatter `codeTheme`（monokai/zenburn，非法值回落 monokai）并切换样式
 - 速查表新增 `config-code-theme`；frontmatter 自动补全新增 `codeTheme:` / 值候选 monokai、zenburn 及中文说明
 - 单测覆盖新增 id 与模板 link 存在；未跑全量回归
 
-### 未发布 · 高级配置条目 + frontmatter 自动补全
+### v0.32.0 · 高级配置条目 + frontmatter 自动补全
 - 速查表「全局配置」新增 `config-advanced`（navigationMode / mouseWheel / loop / transitionSpeed / showSlideNumber / progress）与 `config-parallax`（parallaxBackground*）片段
 - frontmatter 自动补全新增键：navigationMode、transitionSpeed、mouseWheel、loop、progress、showSlideNumber、autoPlayMedia、preloadIframes、autoAnimateDuration、autoAnimateEasing、autoAnimateUnmatched；并补齐值候选（default/linear/grid、fast/slow、all/speaker/print 等）
 - 对应键的中文友好标签纳入 `friendlyCompletionTitle`
 - 单测覆盖新增 id 与 frontmatter 补全；未跑全量回归
 
-### 未发布 · 媒体嵌入片段（视频/音频/iframe）
+### v0.32.0 · 媒体嵌入片段（视频/音频/iframe）
 - 速查表新增「媒体嵌入」分类与 4 个条目：本地视频、静音循环自动播放视频（data-autoplay）、本地音频、内容区 iframe
 - 斜杠菜单新增「媒体嵌入 ▸」子菜单（中英双语随系统语言）
 - 单测覆盖新增 4 个 id；未跑全量回归
 
-### 未发布 · Auto-Animate 高级属性接入
+### v0.32.0 · Auto-Animate 高级属性接入
 - 速查表 / 斜杠菜单「本页动画」新增 `data-auto-animate-duration`（时长）、`data-auto-animate-easing`（缓动曲线）、`data-auto-animate-unmatched="false"`（关闭未匹配元素淡入淡出）三个片段
 - RevealCatalog 对应 id：`auto-animate-duration`、`auto-animate-easing`、`auto-animate-unmatched`
 - 单测覆盖新增 3 个 id；未跑全量回归
 
-### 未发布 · P0 可见性：支持 data-visibility="uncounted"
+### v0.32.0 · P0 可见性：支持 data-visibility="uncounted"
 - `Slide.visibility/isHidden/isUncounted` + `MarkdownDeck.countedPageInfo(for:)`：uncounted 页正常播放但不计入页码总数
 - 演讲者 HUD 页码与顶部演示栏页码改用 countedPageInfo；速查表/斜杠菜单新增「本页不计数（uncounted）」片段
 - 单测 `testUncountedSlidePageInfo`（36+1 全部通过）
 - `hidden` 暂不接入：Reveal 初始化会直接移除 hidden section，导致 `flatMap`/slidechanged 的幕演页索引错位；需要专门做「编辑库索引 ↔ Reveal 播放索引」映射后再开放，避免半吊子支持。未跑全量回归
 
-### 未发布 · P0：补全 10 种 Fragment 效果、修 Shift+方向键被吞、演讲快捷键速查 + 背景属性片段
+### v0.32.0 · P0：补全 10 种 Fragment 效果、修 Shift+方向键被吞、演讲快捷键速查 + 背景属性片段
 - Fragment 速查/斜杠/右键「文字出现方式」补齐 Reveal 支持的 10 个效果：`shrink`、`fade-in-then-out`、`fade-in-then-semi-out`、`semi-fade-out`、`highlight-blue`、`highlight-green`、`highlight-current-red/blue/green`、`current-visible`（RevealCatalog 新增条目）
 - 修复 Markdown 演示中 Shift+←/→ 被 PDF 帧翻页拦截吞掉：`AppModel.shouldInterceptFrameShift(isPDF:keyCode:)` 仅在 PDF 时拦截，Markdown 放行给 Reveal 跳首/尾页
 - 新增「帮助 → 演讲快捷键…」原生弹窗，列出幕演实际按键（含 Alt+方向跳过片段、垂直子页 ↑/↓、B/W/F/L/P/Z 等），避免 Reveal `?` 帮助显示冲突的默认键位
 - 背景速查/斜杠菜单补 `data-background-opacity`、`data-background-size`、`data-background-position`、`data-background-repeat`、`data-background-video` 多源（mp4/webm）
 - 单测 36/36（新增 `testAdditionalFragmentCatalog` 含 10 fragment id、背景 id、Shift 拦截判定）；未跑全量回归
 
-### 未发布 · 新增「垂直子页」插入命令（--）
+### v0.32.0 · 新增「垂直子页」插入命令（--）
 - 斜杠菜单 / 右键插入新增「垂直子页（当前页下方）」/「Vertical Sub-slide」，插入 `\n--\n\n` 并定位到子页正文
 - 顶部「插入」菜单新增「垂直子页 --」/「Vertical Sub-slide --」；速查表新增 `vertical-break`（分页与备注）条目
 - 斜杠搜索关键词补齐：子页 / vertical / sub-slide / subslide / subpage / vslide
 - `MarkdownEditing.verticalSlideBreak()`；单测 `testVerticalSlideSnippet`（4+31 全部通过）；探针 `SD_SMOKE_VSLIDE`：`hasSep=true slides=2 vertical=1`；未跑全量回归
 
-### 未发布 · 演讲者 HUD 导航提示（方向罗盘 + fragment 进度 + 下一步预览）
+### v0.32.0 · 演讲者 HUD 导航提示（方向罗盘 + fragment 进度 + 下一步预览）
 - 演讲者 HUD 在下一页预览标题行加入 ← ↑ ↓ → 方向按钮（按 `Reveal.availableRoutes()` 点亮/禁用，可点击走 `Reveal.left/right/up/down()`），下方显示当前位置（横向/垂直层）+ `●●○ 2/3` fragment 进度 + `Alt+方向键跳过片段` 提示
 - 上一页/下一页按钮文案随动作动态变化：「下一条片段 1/2」「撤回上一条片段」「↓ 下一垂直子页」「↑ 上一垂直子页」「演示结束」等；碎片未显示完时下一预览标题显示「下一步：片段 1/2」
 - 下一页预览（方案 B）：`nextView` 关闭编辑全显示，按真实下一步渲染 —— 有未显示片段时显示当前页并只亮起 `visible+1` 条片段；否则显示下一张/下一垂直子页；片段显示完/垂直子页只读 DOM 切换 `.visible`
 - 新增 `HUDRouteState` + `RevealJSBridge.navStateJS()`；`onSlideChanged/onFragmentChanged/updateHUD` 后刷新状态；`hud.onDirection` 接到 `navigatePresentation(direction:)`
 - 探针 `SD_SMOKE_HUDNAV`：`HUDNAV_OK: true` —— INIT flat0 frag0/2 下一步片段1/2 + nextView fv=1/2；点 → 后 frag1/2；frag2/2 后 nextView h=1 fv=2/2；进入垂直栈 1/2 D=true 显示「↓ 下一垂直子页」；垂直子页 2/2 U=true；无 Auto Layout 冲突；未跑全量回归
 
-### 未发布 · 修复右键「设为逐条出现」多行/列表选择动画错误 + 动画全量核对
+### v0.32.0 · 修复右键「设为逐条出现」多行/列表选择动画错误 + 动画全量核对
 - 根因：`fragmentSelection` 把整段选中文本（含多行/列表）整体塞进单个 `<span class="fragment ...">`，列表标记被吞进 span，Markdown 结构被破坏，动画只作用于一个坏掉的块
 - 修复：多行或整行块选择改为逐行包裹并保留列表标记/引用/标题前缀（`- <span class="fragment fade-up">item</span>`）；单行行内选择保持原内联包裹；替换后选中范围同步调整
 - 动画核对：9 种效果类（fade-up/down/right/left、zoom-in、grow、strike、highlight-red、fade-out）与 Marp 的 `*` 分步列表（li.fragment）共存于 autoScaling 包装下仍能逐条推进：`n=11 steps=11 allShown=true marpLi=2 spans=9`
 - 探针 `SD_SMOKE_ANIM2`：右键多行列表选择后 buffer 为 `- <span class="fragment fade-up">item1</span>` / `item2`，预览 li 分别为 item1:1/item2:1，MarpA/MarpB:1，selectword 1；未跑全量回归
 
-### 未发布 · 修复输入被打断（语法高亮/渲染在 IME 组合期间干扰）
+### v0.32.0 · 修复输入被打断（语法高亮/渲染在 IME 组合期间干扰）
 - 根因：`onTextChanged` 每次按键同步调用 `MarkdownHighlighter.apply`，对整篇文本执行 `addAttribute(.font/.paragraphStyle/.foregroundColor)`；既在中文输入法 marked text 组合期间改字体/属性导致候选被提交/打断，又让大文档每次按键卡顿
 - 修复：高亮改为 180ms 防抖异步执行，`MarkdownHighlighter.apply` 遇到 `hasMarkedText()` 直接跳过（组合结束后再高亮）；渲染也改为跳过 marked text 组合期，每 220ms 重试直到组合结束再渲染
 - 探针 `SD_SMOKE_MARP25`：模拟插入 `abc` + marked text「ni」组合，`afterInsert=true`、`before=true after=true`、最终文本保留 abc；未跑全量回归
 
-### 未发布 · 斜杠/补全内容随系统语言自动切换（中/英）
+### v0.32.0 · 斜杠/补全内容随系统语言自动切换（中/英）
 - `MarkdownEditing.friendlyCompletionTitle` 全量改为 `L10n.t(中文, English)` 双语映射：换页动画、页码格式、公式、class、frontmatter 快捷片段、主题说明等
 - `RevealCatalog.categories/entries` 由 `static let` 改为计算属性，避免首次访问时把 L10n 结果固化；切换语言后由 `refreshLocalizedChrome()` 清斜杠缓存即时重建
 - 探针 `SD_SMOKE_MARP24`：zh 下「淡入 · fade / Gaia · 暖米色（gaia）/ 左侧分屏背景（左图右文）」，en 下「Fade · fade / Gaia · warm cream (gaia) / Split background: left 40%」
 - 单测同步更新（系统中文环境下通过）；未跑全量回归
 
-### 未发布 · 补全值也显示中文说明（换页动画/页码/公式/frontmatter 片段）
+### v0.32.0 · 补全值也显示中文说明（换页动画/页码/公式/frontmatter 片段）
 - `friendlyCompletionTitle` 补齐：transition（淡入/平移/缩放/凸面/凹面/无动画）、slideNumber 格式（当前页/总页数等）、katex/mathjax、lead、以及 frontmatter 快捷整行片段（主题/换页/页码/自动缩放/Marp 标题分页/公式）；插入仍是原值
 - 单测覆盖与探针 `SD_SMOKE_MARP23`（定向验证，未跑全量回归）
 

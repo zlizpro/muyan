@@ -195,22 +195,22 @@
 - [x] 深化：斜杠/补全文案人性化（v0.29.0）
 - [x] 深化：上下文感知斜杠命令（frontmatter / Marp 指令）（v0.30.0）
 - [x] 修复：斜杠命令面板跟随亮/暗主题（v0.31.0）
-- [x] 优化：补全值中文说明（transition / slideNumber / math / frontmatter 片段）（未发布）
-- [x] 优化：斜杠/补全/速查表文案随系统语言自动切换中/英（未发布）
-- [x] 修复：输入被打断（高亮/渲染避让中文输入法 marked text）（未发布）
-- [x] 修复：右键「设为逐条出现」多行/列表选择错误包裹；核对 Reveal/Marp 动画兼容（未发布）
-- [x] 演讲者 HUD 导航提示：←↑↓→ 可用方向、fragment 进度、垂直层位置、下一步预览（未发布）
-- [x] 新增「垂直子页」插入命令：斜杠/右键/插入菜单/速查表（未发布）
-- [x] P0 第一批：Fragment 全 19 种效果、修复 Markdown Shift+方向键、演讲快捷键弹窗、背景属性片段（未发布）
-- [x] P0 可见性：uncounted 页不计入 HUD/顶栏页码（未发布）；hidden 待播放索引映射后开放
-- [x] Auto-Animate 高级属性：duration / easing / unmatched（未发布）
-- [x] 媒体嵌入片段：本地视频/自动播放/音频/内容区 iframe（未发布）
-- [x] 高级配置片段 + frontmatter 自动补全（未发布）
-- [x] 代码高亮主题切换 monokai / zenburn（未发布）
-- [x] HUD 快捷键帮助按钮「?」（未发布）
-- [x] PDF 导出「每个动画片段单独一页」选项（未发布）
-- [x] `data-visibility="hidden"` 支持：演示跳过、编辑可见、索引不破坏（未发布）
-- [x] 收尾：预检媒体/可见性、导出跳过 hidden、zoom 修饰键保护、分享页触屏滑动、data-state/misc 片段（未发布）
-- [x] 画幅适配：4:3 / 竖屏 / 自定义 width/height（未发布）
-- [x] 设置中心「演示」页签高级配置 UI（未发布）
-- [x] 剩余三项：arrowMode split、Overview 文本筛选、PDF 原生逐帧片段导出（未发布）
+- [x] 优化：补全值中文说明（transition / slideNumber / math / frontmatter 片段）（v0.32.0）
+- [x] 优化：斜杠/补全/速查表文案随系统语言自动切换中/英（v0.32.0）
+- [x] 修复：输入被打断（高亮/渲染避让中文输入法 marked text）（v0.32.0）
+- [x] 修复：右键「设为逐条出现」多行/列表选择错误包裹；核对 Reveal/Marp 动画兼容（v0.32.0）
+- [x] 演讲者 HUD 导航提示：←↑↓→ 可用方向、fragment 进度、垂直层位置、下一步预览（v0.32.0）
+- [x] 新增「垂直子页」插入命令：斜杠/右键/插入菜单/速查表（v0.32.0）
+- [x] P0 第一批：Fragment 全 19 种效果、修复 Markdown Shift+方向键、演讲快捷键弹窗、背景属性片段（v0.32.0）
+- [x] P0 可见性：uncounted 页不计入 HUD/顶栏页码（v0.32.0）；hidden 待播放索引映射后开放
+- [x] Auto-Animate 高级属性：duration / easing / unmatched（v0.32.0）
+- [x] 媒体嵌入片段：本地视频/自动播放/音频/内容区 iframe（v0.32.0）
+- [x] 高级配置片段 + frontmatter 自动补全（v0.32.0）
+- [x] 代码高亮主题切换 monokai / zenburn（v0.32.0）
+- [x] HUD 快捷键帮助按钮「?」（v0.32.0）
+- [x] PDF 导出「每个动画片段单独一页」选项（v0.32.0）
+- [x] `data-visibility="hidden"` 支持：演示跳过、编辑可见、索引不破坏（v0.32.0）
+- [x] 收尾：预检媒体/可见性、导出跳过 hidden、zoom 修饰键保护、分享页触屏滑动、data-state/misc 片段（v0.32.0）
+- [x] 画幅适配：4:3 / 竖屏 / 自定义 width/height（v0.32.0）
+- [x] 设置中心「演示」页签高级配置 UI（v0.32.0）
+- [x] 剩余三项：arrowMode split、Overview 文本筛选、PDF 原生逐帧片段导出（v0.32.0）

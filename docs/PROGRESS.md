@@ -6,7 +6,7 @@
 
 | 项 | 值 |
 |---|---|
-| 版本 | 未发布（Auto-Animate 高级属性片段） |
+| 版本 | v0.32.0（Auto-Animate 高级属性片段） |
 | 更新于 | 2026-12-15 |
 | 单测 | 18/18 通过 |
 | 源码规模 | ~10.7k 行（Sources 10.3k + Tests 0.35k，27 个 Swift 文件） |
@@ -217,12 +217,12 @@
 | v0.11.7 | 自动补全 P0+P1+P2：CompletionPopup；斜杠输入过滤+键盘/鼠标选择；frontmatter 自动补全（修复行尾边界）；代码围栏语言；图片/md 路径补全 | ✅ | SD_SMOKE_AUTOCOMPLETE: FRONTMATTER count=1→theme: white；CODE count=1→```swift；PATH count=1→assets/cover.png；SLASH count=1(/表)→插入表格且 /表 移除 |
 | v0.11.8 | 安全加固：WKWebView 导航白名单；PDF scheme 仅当前 PDF+尺寸 clamp；遥控 header/HttpOnly cookie、去 query token、连接上限与 stop 取消、去 CORS*；指针颜色 hex 校验 | ✅ | SD_SMOKE_SECURITY: none=false pdf=true other=false clamp 2400/320；nav template/asset/iframe/pdf=allow outside/webMain/link=deny；remote header=200 cookie=200 query=401 old=401 new=200；regression PASS=14 FAIL=0 |
 | v0.11.9 | PDF 演讲保留左侧大纲/页面侧边栏（168 紧凑全高）；resize 保持；退出恢复 236 编辑侧栏 | ✅ | SD_SMOKE_PDFPRESENTSIDE: leftHidden=false sideHidden=false outlineHidden=false outlineW=168 rows=3 splitX=206 preview=675x685；after splitX=274 outlineW=236 |
-| 未发布 | 垂直子页插入入口：斜杠/右键插入 + 插入菜单 + 速查表 vertical-break + 搜索关键词 | ✅ | swift test 35/35；SD_SMOKE_VSLIDE: hasSep=true slides=2 vertical=1；未全测 |
-| 未发布 | 演讲者 HUD：方向罗盘（availableRoutes）、fragment 进度、垂直层位置、动态按钮文案、nextView 按下一步预览（含 fragment visible 数） | ✅ | SD_SMOKE_HUDNAV: HUDNAV_OK=true（INIT nextF 0/2 nextView fv=1/2；FRAG1 1/2；FRAG2 nextView h=1 fv=2/2；垂直栈 D=true 下一垂直子页；VERT U=true 垂直 2/2）；未全测 |
-| 未发布 | 动画全量核对（Reveal 9 效果 + Marp 分步列表 + autoScaling 共存）；修复右键逐条出现多行/列表包裹 | ✅ | SD_SMOKE_ANIM2: n=11 steps=11 allShown=true marpLi=2 spans=9；listOK=true wordOK=true li item1:1/item2:1 MarpA/B:1；未全测 |
-| 未发布 | 修复输入被打断：高亮 180ms 防抖 + marked text 跳过，渲染避让 IME 组合 | ✅ | SD_SMOKE_MARP25: afterInsert=true marked before=true after=true hasABC=true；定向验证，未全测 |
-| 未发布 | 斜杠/补全/速查表文案随系统语言中英自动切换；RevealCatalog 去静态固化 | ✅ | SD_SMOKE_MARP24 zh 淡入/暖米色/左侧分屏背景，en Fade/warm cream/Split background；未全测 |
-| 未发布 | 补全值中文说明：transition/slideNumber/math/lead/frontmatter 片段 | ✅ | swift test 34/34；SD_SMOKE_MARP23 淡入/凹面/平移/无动画/总页数/KaTeX 均中文；未全测 |
+| v0.32.0 | 垂直子页插入入口：斜杠/右键插入 + 插入菜单 + 速查表 vertical-break + 搜索关键词 | ✅ | swift test 35/35；SD_SMOKE_VSLIDE: hasSep=true slides=2 vertical=1；未全测 |
+| v0.32.0 | 演讲者 HUD：方向罗盘（availableRoutes）、fragment 进度、垂直层位置、动态按钮文案、nextView 按下一步预览（含 fragment visible 数） | ✅ | SD_SMOKE_HUDNAV: HUDNAV_OK=true（INIT nextF 0/2 nextView fv=1/2；FRAG1 1/2；FRAG2 nextView h=1 fv=2/2；垂直栈 D=true 下一垂直子页；VERT U=true 垂直 2/2）；未全测 |
+| v0.32.0 | 动画全量核对（Reveal 9 效果 + Marp 分步列表 + autoScaling 共存）；修复右键逐条出现多行/列表包裹 | ✅ | SD_SMOKE_ANIM2: n=11 steps=11 allShown=true marpLi=2 spans=9；listOK=true wordOK=true li item1:1/item2:1 MarpA/B:1；未全测 |
+| v0.32.0 | 修复输入被打断：高亮 180ms 防抖 + marked text 跳过，渲染避让 IME 组合 | ✅ | SD_SMOKE_MARP25: afterInsert=true marked before=true after=true hasABC=true；定向验证，未全测 |
+| v0.32.0 | 斜杠/补全/速查表文案随系统语言中英自动切换；RevealCatalog 去静态固化 | ✅ | SD_SMOKE_MARP24 zh 淡入/暖米色/左侧分屏背景，en Fade/warm cream/Split background；未全测 |
+| v0.32.0 | 补全值中文说明：transition/slideNumber/math/lead/frontmatter 片段 | ✅ | swift test 34/34；SD_SMOKE_MARP23 淡入/凹面/平移/无动画/总页数/KaTeX 均中文；未全测 |
 | v0.31.0 | 斜杠/补全面板跟随 App 主题：动态 updateLayer 解析颜色、appearance 变化重绘 | ✅ | SD_SMOKE_MARP22: dark=true bgLum=0.20 titleLight=true visible=true（定向验证，未全测） |
 | v0.30.0 | 上下文感知斜杠：frontmatter 值/整行、Marp 指令值/快捷插入、主题友好显示 | ✅ | swift test 34/34；SD_SMOKE_MARP21 c1=[gaia] c2=[fade] c3 含 _class: lead -->（定向验证，未全测） |
 | v0.29.0 | 斜杠/速查表 Marp 标题去技术符号改人话；补全候选友好显示（仅本页自动缩放/开启关闭等） | ✅ | swift test 33/33；SD_SMOKE_MARP20 labels/clean=true；回归含 MARP20 |
