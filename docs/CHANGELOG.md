@@ -4,6 +4,13 @@
 
 ## 2026-12-16
 
+### HUD 备注焦点修复
+- 在备注框写完后鼠标移出备注框时：立即 flush 备注保存，并把第一响应者交回预览 WebView，键盘翻页/快捷键无需再点预览即可恢复
+- 新增 `NotesTextField`（NSTrackingArea 检测 mouseExited）+ `onNotesEditingFinished`；仅当备注实际处于编辑状态时触发，避免鼠标经过误切换
+- 定向验证 `SD_SMOKE_NOTEBLUR`：`NOTEBLUR_FOCUSED: fr=NSTextView textInput=true notesEditing=true previewFR=false` → `NOTEBLUR_EXITED: fr=PreviewWebView textInput=false notesEditing=false previewFR=true`
+
+## 2026-12-16
+
 ### v0.11.2 · 移动到其他桌面自动全屏
 - `AppModel.moveAudience(toSpaceID:)`：移动到**非当前桌面**（同一主显示器，如 桌面 2）时，观众窗自动切换为无边框全屏（填满该桌面，`styleMask=0`, `level=25`, `filled=true`）；移动回**当前桌面**时恢复 16:9 可移动窗口（titled，16:9 尺寸）
 - `AudienceWindowController.enterDedicatedDesktopFullscreen(on:)` + `fillScreen(on:orderFront:)`：可在不抢当前桌面的情况下把窗口填满目标桌面

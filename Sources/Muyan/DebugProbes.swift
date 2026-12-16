@@ -4027,5 +4027,31 @@ extension AppDelegate {
             }
         }
 
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_NOTEBLUR"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            UserDefaults.standard.set(true, forKey: "muyan.presentationIntegrated")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { MainActor.assumeIsolated { AppModel.shared.openPath("sample/slides.md") } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { MainActor.assumeIsolated { AppModel.shared.startPresentation() } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.8) {
+                MainActor.assumeIsolated {
+                    print("NOTEBLUR_BEFORE: \(AppModel.shared.editorWindow?.debugFocusInfo() ?? "-")")
+                    AppModel.shared.editorWindow?.debugSimulateFocusNotes()
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.3) {
+                MainActor.assumeIsolated {
+                    print("NOTEBLUR_FOCUSED: \(AppModel.shared.editorWindow?.debugFocusInfo() ?? "-")")
+                    AppModel.shared.editorWindow?.debugSimulateNotesMouseExit()
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.8) {
+                MainActor.assumeIsolated {
+                    print("NOTEBLUR_EXITED: \(AppModel.shared.editorWindow?.debugFocusInfo() ?? "-")")
+                    exit(0)
+                }
+            }
+        }
+
     }
 }

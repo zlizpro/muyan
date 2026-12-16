@@ -13,6 +13,7 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
     var onNext: (() -> Void)?
     var onEnd: (() -> Void)?
     var onNoteChanged: ((_ note: String) -> Void)?
+    var onNotesEditingFinished: (() -> Void)?
     var spaceLister: (() -> [DesktopSpaces.Space])?
     var displayLister: (() -> [DesktopSpaces.Display])?
     var onToggleAudience: (() -> Void)?
@@ -37,7 +38,7 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
     var onOpenThumbnails: (() -> Void)?
     var onOpenPDFSearch: (() -> Void)?
 
-    private let notes = NSTextField()
+    private let notes = NotesTextField()
     private let embeddedNotesLabel = NSTextField(labelWithString: "")
     private var embeddedNotesHeight: NSLayoutConstraint?
     private let nextView: PreviewWebView = {
@@ -336,6 +337,7 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         notes.maximumNumberOfLines = 0
         notes.placeholderString = L10n.t("本页无备注", "No notes on this slide")
         notes.delegate = self
+        notes.onMouseExited = { [weak self] in self?.finishNotesEditingIfNeeded() }
         notes.translatesAutoresizingMaskIntoConstraints = false
         embeddedNotesLabel.font = .systemFont(ofSize: 11.5)
         embeddedNotesLabel.textColor = .secondaryLabelColor
@@ -437,6 +439,23 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         embHeight.isActive = true
         embeddedNotesHeight = embHeight
         refreshToolStyles()
+    }
+
+    private func finishNotesEditingIfNeeded() {
+        guard let win = window, let fr = win.firstResponder else { return }
+        let editor = notes.currentEditor() as? NSTextView
+        let editingField = fr === notes || (editor != nil && (fr as AnyObject) === editor)
+        guard editingField else { return }
+        noteTask?.cancel()
+        onNoteChanged?(notes.stringValue)
+        onNotesEditingFinished?()
+    }
+
+    func debugSimulateNotesMouseExit() { finishNotesEditingIfNeeded() }
+    var debugNotesIsFirstResponder: Bool {
+        guard let fr = window?.firstResponder else { return false }
+        let editor = notes.currentEditor() as? NSTextView
+        return fr === notes || (editor != nil && (fr as AnyObject) === editor)
     }
 
     @objc private func toggleNotesExpand() {
@@ -1153,5 +1172,28 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
             guard !Task.isCancelled, self != nil else { return }
             self?.onNoteChanged?(text)
         }
+    }
+}
+
+
+/// Notes field that reports the mouse leaving its bounds so the presenter
+/// can commit the note and hand keyboard paging back to the preview.
+final class NotesTextField: NSTextField {
+    var onMouseExited: (() -> Void)?
+    private var exitTrackingArea: NSTrackingArea?
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let area = exitTrackingArea { removeTrackingArea(area) }
+        let area = NSTrackingArea(rect: bounds,
+                                  options: [.mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect],
+                                  owner: self, userInfo: nil)
+        addTrackingArea(area)
+        exitTrackingArea = area
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        super.mouseExited(with: event)
+        onMouseExited?()
     }
 }

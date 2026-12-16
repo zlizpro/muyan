@@ -1417,6 +1417,11 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
 
     func debugPDFThumbsInfo() -> String { pdfNavigator?.debugInfo ?? "none" }
     func debugHUDInkInfo() -> String { hud?.debugInkBarInfo() ?? "none" }
+    func debugSimulateNotesMouseExit() { hud?.debugSimulateNotesMouseExit() }
+    func debugFocusInfo() -> String {
+        let fr = window?.firstResponder
+        return "fr=\(fr.map { String(describing: type(of: $0)) } ?? "nil") textInput=\(isTextInputActive()) notesEditing=\(hud?.debugNotesIsFirstResponder ?? false) previewFR=\(fr === preview)"
+    }
     func debugHUDBottomRects() -> String { hud?.debugBottomRects() ?? "none" }
     func debugHUDScreenRect() -> String {
         guard let hud, let win = window else { return "none" }
@@ -1512,6 +1517,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         return isTextInputActive()
     }
     func debugClickAudienceHUD() { hud?.debugClickAudience() }
+    func debugSimulateFocusNotes() { _ = debugFocusHUDNotes() }
 
     func refreshPDFHUDForDebug() {
         guard let doc = AppModel.shared.document, let hud else { return }
@@ -2383,6 +2389,10 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             panel.onNoteChanged = { [weak self] note in
                 guard let self, let index = self.hud?.index else { return }
                 AppModel.shared.applyNote(slideIndex: index, note: note)
+            }
+            panel.onNotesEditingFinished = { [weak self] in
+                guard let self else { return }
+                self.window?.makeFirstResponder(self.preview)
             }
             panel.pageJumpProvider = { AppModel.shared.pdfJumpMenuItems() }
             panel.onJumpToPage = { [weak self] index in self?.jumpPresentationToPage(index) }
