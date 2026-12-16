@@ -3,6 +3,7 @@ import Foundation
 import WebKit
 import PDFKit
 import UniformTypeIdentifiers
+import CoreImage
 
 /// Split editor window: left = markdown source (NSTextView), right = live
 /// Reveal.js preview (WKWebView). `⌘\` toggles the split.
@@ -104,6 +105,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     private var diagnostics: [MarkdownDiagnostic] = []
     private var overflowSlides: Set<Int> = []
     private var overflowCheckTask: Task<Void, Never>?
+    private var lanShareServer: LANShareServer?
     private var formatBar: SelectionFormatBar?
     private var bgPopupTarget: NSObject?
     private var previewToHUDRight: NSLayoutConstraint?
@@ -3580,6 +3582,74 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             guard resp == .OK, let url = panel.url else { return }
             let n = self?.exportNotesTXT(to: url) ?? 0
             self?.reportExport(.success(n), url: url)
+        }
+    }
+
+    @discardableResult
+    func startLANShare() -> [String]? {
+        guard let doc = AppModel.shared.document, !doc.isPDF, !doc.deck.slides.isEmpty else { return nil }
+        let tmp = FileManager.default.temporaryDirectory
+            .appendingPathComponent("muyan-share-\(UUID().uuidString).html")
+        do {
+            let base = doc.fileURL.deletingPathExtension().lastPathComponent
+            _ = try StandaloneHTMLExporter.export(deck: doc.deck, title: base, to: tmp)
+            let data = try Data(contentsOf: tmp)
+            try? FileManager.default.removeItem(at: tmp)
+            stopLANShare()
+            let server = LANShareServer(html: data)
+            let info = try server.start()
+            lanShareServer = server
+            let ips = LANShareServer.localIPv4Addresses()
+            let hosts = ips.isEmpty ? ["127.0.0.1"] : ips
+            return hosts.map { "http://\($0):\(info.port)/s/\(info.token)/" }
+        } catch {
+            return nil
+        }
+    }
+
+    func stopLANShare() {
+        lanShareServer?.stop()
+        lanShareServer = nil
+    }
+
+    private func qrImage(for string: String) -> NSImage? {
+        guard let filter = CIFilter(name: "CIQRCodeGenerator") else { return nil }
+        filter.setValue(string.data(using: .utf8), forKey: "inputMessage")
+        filter.setValue("M", forKey: "inputCorrectionLevel")
+        guard let output = filter.outputImage else { return nil }
+        let scaled = output.transformed(by: CGAffineTransform(scaleX: 8, y: 8))
+        let rep = NSCIImageRep(ciImage: scaled)
+        let img = NSImage(size: rep.size)
+        img.addRepresentation(rep)
+        return img
+    }
+
+    func presentLANShare() {
+        guard let urls = startLANShare() else {
+            let alert = NSAlert()
+            alert.messageText = L10n.t("无法开启局域网分享", "Could not start LAN share")
+            alert.informativeText = L10n.t("请确认当前是 Markdown 演示且本机网络可用。", "Make sure the current deck is Markdown and the network is up.")
+            if let window { alert.beginSheetModal(for: window) }
+            return
+        }
+        let alert = NSAlert()
+        alert.messageText = L10n.t("局域网分享已开启", "LAN share is on")
+        alert.informativeText = L10n.t("同一 Wi-Fi 下用手机/电脑浏览器打开（链接含随机访问令牌，停止分享即失效）：", "Open in a phone/computer browser on the same Wi-Fi (token-protected; stops when sharing ends):")
+        let container = NSView(frame: NSRect(x: 0, y: 0, width: 460, height: 200))
+        let imageView = NSImageView(frame: NSRect(x: 8, y: 10, width: 190, height: 190))
+        imageView.image = qrImage(for: urls[0])
+        imageView.imageScaling = .scaleProportionallyUpOrDown
+        container.addSubview(imageView)
+        let field = NSTextField(wrappingLabelWithString: urls.joined(separator: "\n"))
+        field.frame = NSRect(x: 210, y: 12, width: 242, height: 176)
+        field.isSelectable = true
+        field.font = NSFont.monospacedSystemFont(ofSize: 12, weight: .regular)
+        container.addSubview(field)
+        alert.accessoryView = container
+        alert.addButton(withTitle: L10n.t("好", "OK"))
+        alert.addButton(withTitle: L10n.t("停止分享", "Stop Sharing"))
+        alert.beginSheetModal(for: window!) { [weak self] resp in
+            if resp == .alertSecondButtonReturn { self?.stopLANShare() }
         }
     }
 

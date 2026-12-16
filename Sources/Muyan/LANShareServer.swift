@@ -1,0 +1,134 @@
+import Foundation
+import Network
+
+/// Ephemeral LAN share server: serves one self-contained HTML deck under a
+/// random token path, bound to all interfaces. Read-only, single-purpose,
+/// no directory listing. Stop via `stop()` (or when the app closes).
+private final class PortBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value: UInt16 = 0
+    func set(_ v: UInt16) { lock.lock(); value = v; lock.unlock() }
+    func get() -> UInt16 { lock.lock(); defer { lock.unlock() }; return value }
+}
+
+final class LANShareServer: @unchecked Sendable {
+    enum ShareError: LocalizedError {
+        case startFailed
+        var errorDescription: String? { "LAN share failed to start" }
+    }
+
+    private let queue = DispatchQueue(label: "dev.muyan.lanshare")
+    private let html: Data
+    private let token: String
+    private var listener: NWListener?
+    private var connections: [ObjectIdentifier: NWConnection] = [:]
+    private let maxConnections = 24
+
+    init(html: Data, token: String? = nil) {
+        self.html = html
+        self.token = token ?? (UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased()
+            + UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased())
+    }
+
+    /// Starts on an ephemeral port and returns (port, path token).
+    func start() throws -> (port: UInt16, token: String) {
+        stop()
+        let params = NWParameters.tcp
+        params.allowLocalEndpointReuse = true
+        let listener = try NWListener(using: params)
+        let sem = DispatchSemaphore(value: 0)
+        let portBox = PortBox()
+        listener.stateUpdateHandler = { state in
+            if case .ready = state {
+                portBox.set(listener.port?.rawValue ?? 0)
+                sem.signal()
+            } else if case .failed = state {
+                sem.signal()
+            }
+        }
+        listener.newConnectionHandler = { [weak self] conn in self?.handle(conn) }
+        listener.start(queue: queue)
+        let ready = sem.wait(timeout: .now() + 5) == .success
+        let boundPort = portBox.get()
+        if !ready || boundPort == 0 {
+            listener.cancel()
+            throw ShareError.startFailed
+        }
+        self.listener = listener
+        return (boundPort, token)
+    }
+
+    func stop() {
+        listener?.cancel()
+        listener = nil
+        queue.sync {
+            connections.values.forEach { $0.cancel() }
+            connections.removeAll()
+        }
+    }
+
+    private func handle(_ conn: NWConnection) {
+        queue.async { [weak self] in
+            guard let self else { conn.cancel(); return }
+            if self.connections.count >= self.maxConnections { conn.cancel(); return }
+            let key = ObjectIdentifier(conn)
+            self.connections[key] = conn
+            conn.stateUpdateHandler = { [weak self] state in
+                if case .cancelled = state { self?.queue.async { self?.connections.removeValue(forKey: key) } }
+                if case .failed = state { self?.queue.async { self?.connections.removeValue(forKey: key) } }
+            }
+            conn.start(queue: self.queue)
+            conn.receive(minimumIncompleteLength: 1, maximumLength: 16_384) { [weak self] data, _, _, _ in
+                guard let self else { conn.cancel(); return }
+                let request = data.flatMap { String(data: $0, encoding: .utf8) } ?? ""
+                let firstLine = request.components(separatedBy: "\r\n").first ?? ""
+                let parts = firstLine.split(separator: " ")
+                let method = parts.count >= 1 ? String(parts[0]) : ""
+                let rawPath = parts.count >= 2 ? String(parts[1]) : "/"
+                let path = rawPath.components(separatedBy: "?").first ?? "/"
+                let methodOK = method == "GET" || method == "HEAD"
+                let ok = methodOK && (path == "/s/\(self.token)" || path == "/s/\(self.token)/")
+                let response: Data
+                if methodOK && !ok {
+                    let body = Data("Not Found\n".utf8)
+                    let head = "HTTP/1.1 404 Not Found\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: \(body.count)\r\nConnection: close\r\n\r\n"
+                    response = Data(head.utf8) + body
+                } else if ok {
+                    let head = "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: \(self.html.count)\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nX-Robots-Tag: noindex, nofollow\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n"
+                    response = Data(head.utf8) + self.html
+                } else {
+                    let body = Data("Not Found\n".utf8)
+                    let head = "HTTP/1.1 404 Not Found\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: \(body.count)\r\nConnection: close\r\n\r\n"
+                    response = Data(head.utf8) + body
+                }
+                conn.send(content: response, completion: .contentProcessed { _ in
+                    conn.cancel()
+                })
+            }
+        }
+    }
+
+    static func localIPv4Addresses() -> [String] {
+        var addrs: [String] = []
+        var ifaddr: UnsafeMutablePointer<ifaddrs>?
+        guard getifaddrs(&ifaddr) == 0 else { return [] }
+        defer { freeifaddrs(ifaddr) }
+        var ptr = ifaddr
+        while let p = ptr {
+            let interface = p.pointee
+            if let sa = interface.ifa_addr, sa.pointee.sa_family == UInt8(AF_INET) {
+                let name = String(cString: interface.ifa_name)
+                if name.hasPrefix("en") || name.hasPrefix("bridge") {
+                    var addr = sa.withMemoryRebound(to: sockaddr_in.self, capacity: 1) { $0.pointee }
+                    var buf = [CChar](repeating: 0, count: Int(NI_MAXHOST))
+                    if getnameinfo(sa, socklen_t(sa.pointee.sa_len), &buf, socklen_t(buf.count), nil, 0, NI_NUMERICHOST) == 0 {
+                        let ip = String(cString: buf)
+                        if !ip.isEmpty && !ip.hasPrefix("169.254") && !addrs.contains(ip) { addrs.append(ip) }
+                    }
+                }
+            }
+            ptr = interface.ifa_next
+        }
+        return addrs
+    }
+}

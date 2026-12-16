@@ -6,7 +6,7 @@
 
 | 项 | 值 |
 |---|---|
-| 版本 | 0.23.0（导出前体检 Preflight Check） |
+| 版本 | 0.24.0（局域网分享页 LAN Share） |
 | 更新于 | 2026-12-15 |
 | 单测 | 18/18 通过 |
 | 源码规模 | ~10.7k 行（Sources 10.3k + Tests 0.35k，27 个 Swift 文件） |
@@ -217,6 +217,7 @@
 | v0.11.7 | 自动补全 P0+P1+P2：CompletionPopup；斜杠输入过滤+键盘/鼠标选择；frontmatter 自动补全（修复行尾边界）；代码围栏语言；图片/md 路径补全 | ✅ | SD_SMOKE_AUTOCOMPLETE: FRONTMATTER count=1→theme: white；CODE count=1→```swift；PATH count=1→assets/cover.png；SLASH count=1(/表)→插入表格且 /表 移除 |
 | v0.11.8 | 安全加固：WKWebView 导航白名单；PDF scheme 仅当前 PDF+尺寸 clamp；遥控 header/HttpOnly cookie、去 query token、连接上限与 stop 取消、去 CORS*；指针颜色 hex 校验 | ✅ | SD_SMOKE_SECURITY: none=false pdf=true other=false clamp 2400/320；nav template/asset/iframe/pdf=allow outside/webMain/link=deny；remote header=200 cookie=200 query=401 old=401 new=200；regression PASS=14 FAIL=0 |
 | v0.11.9 | PDF 演讲保留左侧大纲/页面侧边栏（168 紧凑全高）；resize 保持；退出恢复 236 编辑侧栏 | ✅ | SD_SMOKE_PDFPRESENTSIDE: leftHidden=false sideHidden=false outlineHidden=false outlineW=168 rows=3 splitX=206 preview=675x685；after splitX=274 outlineW=236 |
+| v0.24.0 | 局域网分享：临时端口 + 随机令牌路径服务单文件 HTML，QR 弹窗 + 停止分享 | ✅ | SD_SMOKE_MARP13: tokenLen=64 good=true bad=true ips=1；回归含 MARP13 |
 | v0.23.0 | 导出前体检：空页/缺图/坏链接/重复标题/溢出检查 + 菜单与报告弹窗 | ✅ | SD_SMOKE_MARP12: count=5 检出 nope-missing.png、does-not-exist.md、溢出、重复标题、没有可见内容；回归含 MARP12 |
 | v0.22.0 | 内置 Marp 风格主题 default/gaia/uncover CSS + 主题列表/描述/色块/元数据 | ✅ | swift test 31/31；SD_SMOKE_MARP11 gaia/uncover/default resolved=true list=true；gaia 渲染 bg=rgb(255,248,231) color=rgb(59,59,59) h1=rgb(31,58,95) |
 | v0.21.0 | 单文件 HTML 导出内嵌 fitHeadings + applyAutoScaling，resize 重新适配 | ✅ | SD_SMOKE_MARP10: n=2 size=5237460 fit=true scale=true；Chrome file:// 验证 ready=true slides=2 fit=true fs=49 zoom=0.362628 |

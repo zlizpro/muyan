@@ -4373,6 +4373,35 @@ extension AppDelegate {
             }
         }
 
+        if ProcessInfo.processInfo.environment["SD_SMOKE_MARP13"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let server = LANShareServer(html: Data("<html><body><h1>LAN OK</h1></body></html>".utf8))
+            do {
+                let info = try server.start()
+                func curl(_ url: String) -> String {
+                    let p = Process()
+                    p.executableURL = URL(fileURLWithPath: "/usr/bin/curl")
+                    p.arguments = ["-s", "--max-time", "3", url]
+                    let pipe = Pipe()
+                    p.standardOutput = pipe
+                    p.standardError = Pipe()
+                    try? p.run()
+                    p.waitUntilExit()
+                    return String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+                }
+                let good = curl("http://127.0.0.1:\(info.port)/s/\(info.token)/")
+                let bad = curl("http://127.0.0.1:\(info.port)/")
+                let ok = good.contains("LAN OK") && bad.contains("Not Found") && info.token.count >= 32
+                print("MARP13_INFO: port=\(info.port) tokenLen=\(info.token.count) good=\(good.contains("LAN OK")) bad=\(bad.contains("Not Found")) ips=\(LANShareServer.localIPv4Addresses().count)")
+                print("MARP13_OK: \(ok)")
+                server.stop()
+            } catch {
+                print("MARP13_ERR: \(error)")
+                print("MARP13_OK: false")
+            }
+            exit(0)
+        }
+
         if ProcessInfo.processInfo.environment["SD_SMOKE_MARP12"] == "1" {
             setvbuf(stdout, nil, _IONBF, 0)
             let path = "/tmp/muyan_preflight.md"

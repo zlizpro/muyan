@@ -130,6 +130,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         exportMenu.addItem(.separator())
         let preflightItem = exportMenu.addItem(withTitle: L10n.t("导出前体检…", "Preflight Check…"), action: #selector(preflightAction), keyEquivalent: "")
         preflightItem.target = self
+        let lanShareItem = exportMenu.addItem(withTitle: L10n.t("分享到局域网…（手机浏览）", "Share on LAN… (phone browser)"), action: #selector(lanShareAction), keyEquivalent: "")
+        lanShareItem.target = self
         let exportNotesItem = exportMenu.addItem(withTitle: L10n.t("导出演讲备注（TXT）…", "Export Speaker Notes (TXT)…"), action: #selector(exportNotesTXTAction), keyEquivalent: "")
         exportNotesItem.target = self
         let exportHTMLItem = exportMenu.addItem(withTitle: L10n.t("导出单文件 HTML…", "Export Standalone HTML…"), action: #selector(exportStandaloneHTMLAction), keyEquivalent: "")
@@ -570,6 +572,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     @objc func exportPPTXAction() { AppModel.shared.editorWindow?.presentExportPPTX() }
     @objc func exportThemeCSSAction() { AppModel.shared.editorWindow?.presentExportThemeCSS() }
     @objc func preflightAction() { AppModel.shared.editorWindow?.presentPreflight() }
+    @objc func lanShareAction() { AppModel.shared.editorWindow?.presentLANShare() }
     @objc func exportImagesAction() { AppModel.shared.editorWindow?.presentExport(asPDF: false) }
     @objc func exportNotesTXTAction() { AppModel.shared.editorWindow?.presentExportNotesTXT() }
     @objc func exportStandaloneHTMLAction() { AppModel.shared.editorWindow?.presentExportStandaloneHTML() }
