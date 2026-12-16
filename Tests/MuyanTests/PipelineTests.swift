@@ -492,6 +492,14 @@ final class PipelineTests: XCTestCase {
         XCTAssertFalse(html.contains("<style scoped>"))
     }
 
+    func testPreflightAltAndNotes() {
+        let issues = DeckPreflight.check(text: "# T\n\n![pic](https://example.com/a.png)\n\n<img src=\"https://example.com/b.png\">", fileURL: nil)
+        XCTAssertTrue(issues.contains { $0.message.contains("alt") })
+        XCTAssertTrue(issues.contains { $0.message.contains("演讲者备注") })
+        let good = DeckPreflight.check(text: "# T\n\n![pic](https://example.com/a.png)\n\n<!-- note -->", fileURL: nil)
+        XCTAssertFalse(good.contains { $0.message.contains("演讲者备注") })
+    }
+
     func testSettingsStoreCentral() {
         let oldTW = SettingsStore.typewriter, oldCF = SettingsStore.crossfade
         SettingsStore.typewriter = true

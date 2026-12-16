@@ -60,6 +60,17 @@ enum DeckPreflight {
                 }
             }
 
+            // 2a. images without alt text (accessibility reminder)
+            if let imgRe = try? NSRegularExpression(pattern: #"<img\b[^>]*>"#, options: .caseInsensitive) {
+                let ins = html as NSString
+                for m in imgRe.matches(in: html, range: NSRange(location: 0, length: ins.length)) {
+                    let tag = ins.substring(with: m.range)
+                    if !tag.lowercased().contains("alt=") {
+                        issues.append(PreflightIssue(severity: .info, slide: n, message: "第 \(n) 页图片缺少替代文字（alt）"))
+                    }
+                }
+            }
+
             // 2b. missing local media + remote iframe reminder
             var mediaSources: [String] = []
             if let re = try? NSRegularExpression(pattern: #"<(?:video|audio|source)[^>]+src=["']([^"']+)["']"#, options: .caseInsensitive) {
@@ -136,6 +147,9 @@ enum DeckPreflight {
             if overflowSlides.contains(idx) {
                 issues.append(PreflightIssue(severity: .warning, slide: n, message: "第 \(n) 页内容可能溢出安全区（可尝试 autoScaling: true 或精简内容）"))
             }
+        }
+        if !parsed.slides.isEmpty && parsed.slides.allSatisfy({ $0.notes.allSatisfy { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty } }) {
+            issues.append(PreflightIssue(severity: .info, slide: nil, message: "整份演示还没有演讲者备注，可在每页写 <!-- 备注 -->"))
         }
         return issues
     }
