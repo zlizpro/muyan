@@ -44,6 +44,11 @@ final class SettingsWindowController: NSWindowController {
         themesItem.view = makeThemesView()
         tabView.addTabViewItem(themesItem)
 
+        let presentationItem = NSTabViewItem(identifier: "presentation")
+        presentationItem.label = L10n.t("演示", "Presentation")
+        presentationItem.view = makePresentationView()
+        tabView.addTabViewItem(presentationItem)
+
         let dataItem = NSTabViewItem(identifier: "data")
         dataItem.label = L10n.t("数据", "Data")
         dataItem.view = makeDataView()
@@ -57,6 +62,94 @@ final class SettingsWindowController: NSWindowController {
     required init?(coder: NSCoder) { fatalError() }
 
     // MARK: - tabs
+
+    private func makePresentationView() -> NSView {
+        let v = NSView(frame: NSRect(x: 0, y: 0, width: 700, height: 500))
+        let title = NSTextField(labelWithString: L10n.t("当前演示高级配置（写入 frontmatter）", "Current Deck Advanced Settings (frontmatter)"))
+        title.font = .systemFont(ofSize: 15, weight: .semibold)
+        title.frame = NSRect(x: 28, y: 448, width: 520, height: 20)
+        v.addSubview(title)
+        var y: CGFloat = 400
+        func row(_ label: String, _ control: NSView, width: CGFloat = 280) {
+            let l = NSTextField(labelWithString: label)
+            l.alignment = .right
+            l.frame = NSRect(x: 28, y: y + 3, width: 160, height: 18)
+            control.frame = NSRect(x: 202, y: y, width: width, height: 26)
+            v.addSubview(l)
+            v.addSubview(control)
+            y -= 38
+        }
+        let ed = AppModel.shared.editorWindow
+        func popup(_ key: String, _ values: [String], _ fallback: String) -> NSPopUpButton {
+            let p = NSPopUpButton()
+            p.addItems(withTitles: values)
+            let cur = ed?.deckConfigString(key, default: fallback) ?? fallback
+            if values.contains(cur) { p.selectItem(withTitle: cur) }
+            p.target = self
+            p.action = #selector(deckPopupChanged(_:))
+            p.identifier = NSUserInterfaceItemIdentifier(key)
+            return p
+        }
+        row(L10n.t("导航模式", "Navigation mode"), popup("navigationMode", ["default", "linear", "grid"], "default"))
+        row(L10n.t("换页速度", "Transition speed"), popup("transitionSpeed", ["default", "fast", "slow"], "default"))
+        row(L10n.t("页码显示位置", "Slide numbers"), popup("slideNumber", ["false", "c/t", "c", "h/v"], "false"))
+        row(L10n.t("代码高亮主题", "Code highlight theme"), popup("codeTheme", ["monokai", "zenburn"], "monokai"))
+        let aspect = NSPopUpButton()
+        aspect.addItems(withTitles: ["16:9", "4:3", "9:16"])
+        let curW = ed?.deckConfigString("width", default: "1280") ?? "1280"
+        let curH = ed?.deckConfigString("height", default: "720") ?? "720"
+        if curW == "1024" && curH == "768" { aspect.selectItem(withTitle: "4:3") }
+        else if curW == "720" && curH == "1280" { aspect.selectItem(withTitle: "9:16") }
+        aspect.target = self
+        aspect.action = #selector(deckAspectChanged(_:))
+        row(L10n.t("画幅比例", "Aspect ratio"), aspect)
+
+        func check(_ title: String, _ key: String, _ fallback: Bool) -> NSButton {
+            let b = NSButton(checkboxWithTitle: title, target: self, action: #selector(deckCheckChanged(_:)))
+            b.identifier = NSUserInterfaceItemIdentifier(key)
+            let cur = ed?.deckConfigString(key, default: fallback ? "true" : "false") ?? (fallback ? "true" : "false")
+            b.state = cur.lowercased() == "true" ? .on : .off
+            return b
+        }
+        let c1 = check(L10n.t("鼠标滚轮翻页", "Mouse wheel navigation"), "mouseWheel", false)
+        let c2 = check(L10n.t("循环播放", "Loop"), "loop", false)
+        let c3 = check(L10n.t("显示进度条", "Show progress bar"), "progress", true)
+        let c4 = check(L10n.t("整份自动播放媒体", "Autoplay media"), "autoPlayMedia", false)
+        for c in [c1, c2, c3, c4] {
+            c.frame = NSRect(x: 202, y: y, width: 300, height: 24)
+            v.addSubview(c)
+            y -= 36
+        }
+        let hint = NSTextField(wrappingLabelWithString: L10n.t("这些选项会写入当前文档开头的 frontmatter；无打开文档时控件不可用。", "These options are written to the current document's frontmatter; controls are disabled when no document is open."))
+        hint.font = .systemFont(ofSize: 11)
+        hint.textColor = .secondaryLabelColor
+        hint.frame = NSRect(x: 28, y: 30, width: 640, height: 36)
+        v.addSubview(hint)
+        return v
+    }
+
+    @objc private func deckPopupChanged(_ sender: NSPopUpButton) {
+        guard let key = sender.identifier?.rawValue, let title = sender.titleOfSelectedItem else { return }
+        if key == "slideNumber" {
+            AppModel.shared.editorWindow?.applyDeckConfig(["slideNumber": title == "false" ? "" : title])
+        } else {
+            AppModel.shared.editorWindow?.applyDeckConfig([key: title])
+        }
+    }
+
+    @objc private func deckAspectChanged(_ sender: NSPopUpButton) {
+        let preset = sender.titleOfSelectedItem ?? "16:9"
+        switch preset {
+        case "4:3": AppModel.shared.editorWindow?.applyDeckConfig(["width": "1024", "height": "768"])
+        case "9:16": AppModel.shared.editorWindow?.applyDeckConfig(["width": "720", "height": "1280"])
+        default: AppModel.shared.editorWindow?.applyDeckConfig(["width": "1280", "height": "720"])
+        }
+    }
+
+    @objc private func deckCheckChanged(_ sender: NSButton) {
+        guard let key = sender.identifier?.rawValue else { return }
+        AppModel.shared.editorWindow?.applyDeckConfig([key: sender.state == .on ? "true" : "false"])
+    }
 
     private func makeDataView() -> NSView {
         let v = NSView(frame: NSRect(x: 0, y: 0, width: 700, height: 500))

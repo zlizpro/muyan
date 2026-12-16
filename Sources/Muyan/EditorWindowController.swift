@@ -1959,6 +1959,23 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         preview.evaluateJavaScript("window.Reveal && Reveal.toggleOverview()", completionHandler: nil)
     }
 
+    func deckConfigString(_ key: String, default def: String = "") -> String {
+        guard let v = AppModel.shared.document?.deck.config[key]?.value else { return def }
+        if let s = v as? String { return s }
+        if let b = v as? Bool { return b ? "true" : "false" }
+        if let i = v as? Int { return String(i) }
+        if let d = v as? Double { return String(d) }
+        return "\(v)"
+    }
+
+    func applyDeckConfig(_ updates: [String: String]) {
+        guard !isPDFMode else { return }
+        let newText = MarkdownPipeline.updateFrontmatter(in: textView.string, updates: updates)
+        guard newText != textView.string else { return }
+        applyTextReplacementPreservingCaret(newText)
+        renderToPreview()
+    }
+
     /// Global auto-advance (frontmatter autoSlide). 0 turns it off.
     func setDeckAutoSlide(seconds: Int) {
         let newText = MarkdownPipeline.updateFrontmatter(in: textView.string,

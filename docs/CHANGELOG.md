@@ -4,6 +4,11 @@
 
 ## 2026-12-16
 
+### 未发布 · 设置中心新增「演示」高级配置页
+- 设置窗口新增「演示 / Presentation」页签：导航模式、换页速度、页码范围、代码高亮主题、画幅比例（16:9/4:3/9:16）、鼠标滚轮、循环、进度条、自动播放媒体
+- 修改写入当前文档 frontmatter（`EditorWindowController.applyDeckConfig` / `deckConfigString`），复用撤销与自动保存；PDF 模式不修改
+- 未跑全量回归
+
 ### 未发布 · 画幅适配（4:3 / 竖屏 / 自定义 width/height）
 - `MarkdownDeck.aspectRatio` 从 frontmatter `width`/`height` 计算（默认 16:9，限制 0.25–5）
 - 编辑器预览画布约束改为动态 `canvasAspectConstraint`，`renderToPreview` 开始时按文档画幅更新；PDF 仍固定 16:9
