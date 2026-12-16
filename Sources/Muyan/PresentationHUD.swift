@@ -107,6 +107,7 @@ final class PresentationHUD: NSView, NSTextViewDelegate {
     private var hudLayoutPreset = 0
     private var layoutCycleButton: NSButton?
     private weak var nextBoxRef: NSView?
+    private weak var notesCardView: NSView?
     private var timeButton: FlatBigButton?
     private var toolsCaptionLabel: NSTextField?
     private var audienceCaptionLabel: NSTextField?
@@ -273,19 +274,19 @@ final class PresentationHUD: NSView, NSTextViewDelegate {
 
         // ── Tool buttons: 画笔 / 激光, big and visible ───────────────────────
         let inkBtn = FlatBigButton()
-        inkBtn.configure(title: L10n.t("画笔", "Ink"), symbol: "pencil.tip", action: #selector(inkTapped), target: self, fontSize: 13.5, hPad: 12, height: 44)
+        inkBtn.configure(title: L10n.t("画笔", "Ink"), symbol: "pencil.tip", action: #selector(inkTapped), target: self, fontSize: 13.5, hPad: 12, height: 40)
         inkBtn.setButtonType(.pushOnPushOff)
         inkBtn.toolTip = L10n.t("画笔批注（P）", "Ink annotation (P)")
         inkButton = inkBtn
         let laserBtn = FlatBigButton()
-        laserBtn.configure(title: L10n.t("激光", "Laser"), symbol: "smallcircle.filled.circle", action: #selector(laserTapped), target: self, fontSize: 13.5, hPad: 12, height: 44)
+        laserBtn.configure(title: L10n.t("激光", "Laser"), symbol: "smallcircle.filled.circle", action: #selector(laserTapped), target: self, fontSize: 13.5, hPad: 12, height: 40)
         laserBtn.setButtonType(.pushOnPushOff)
         laserBtn.toolTip = L10n.t("激光笔（L）", "Laser pointer (L)")
         laserButton = laserBtn
         let toolsRow = NSStackView(views: [inkBtn, laserBtn])
         toolsRow.orientation = .horizontal
         toolsRow.distribution = .fillEqually
-        toolsRow.spacing = 12
+        toolsRow.spacing = 8
 
         // ── Contextual ink bar: 2 rows, big dropdowns + big action buttons ───
         let brushPopup = NSPopUpButton(frame: .zero, pullsDown: false)
@@ -355,18 +356,20 @@ final class PresentationHUD: NSView, NSTextViewDelegate {
         expand.configure(title: L10n.t("展开 ↑", "Expand ↑"), symbol: nil, action: #selector(toggleNotesExpand), target: self, fontSize: 11, hPad: 8, height: 30)
         expandNotesButton = expand
         let layoutBtn = FlatBigButton()
-        layoutBtn.configure(title: L10n.t("布局：标准", "Layout: Standard"), symbol: nil, action: #selector(cycleHUDLayout), target: self, fontSize: 11, hPad: 8, height: 30)
-        layoutBtn.toolTip = L10n.t("切换演讲者布局（标准 / 备注优先 / 下一页优先）", "Cycle presenter layout (Standard / Notes / Next)")
+        layoutBtn.configure(title: L10n.t("布局 ▾", "Layout ▾"), symbol: nil, action: #selector(showHUDLayoutMenu), target: self, fontSize: 11, hPad: 8, height: 30)
+        layoutBtn.toolTip = L10n.t("切换演讲者布局（标准 / 备注优先 / 下一页优先）", "Presenter layout (Standard / Notes / Next)")
         layoutCycleButton = layoutBtn
         let notesCapRow = NSStackView(views: [notesCap, capSpacer, layoutBtn, expand])
         notesCapRow.orientation = .horizontal
         notesCapRow.alignment = .centerY
-        notesCapRow.spacing = 4
+        notesCapRow.spacing = 6
+        layoutBtn.widthAnchor.constraint(equalToConstant: 70).isActive = true
+        expand.widthAnchor.constraint(equalToConstant: 64).isActive = true
         notes.isEditable = true
         notes.isSelectable = true
         notes.isRichText = false
-        notes.drawsBackground = true
-        notes.backgroundColor = .textBackgroundColor
+        notes.drawsBackground = false
+        notes.backgroundColor = .clear
         notes.font = .systemFont(ofSize: 13)
         notes.textColor = .labelColor
         notes.allowsUndo = true
@@ -384,9 +387,9 @@ final class PresentationHUD: NSView, NSTextViewDelegate {
         notesScroll.documentView = notes
         notesScroll.hasVerticalScroller = true
         notesScroll.autohidesScrollers = true
-        notesScroll.borderType = .bezelBorder
-        notesScroll.drawsBackground = true
-        notesScroll.backgroundColor = .textBackgroundColor
+        notesScroll.borderType = .noBorder
+        notesScroll.drawsBackground = false
+        notesScroll.backgroundColor = .clear
         notesScroll.translatesAutoresizingMaskIntoConstraints = false
         notes.translatesAutoresizingMaskIntoConstraints = true
         embeddedNotesLabel.font = .systemFont(ofSize: 11.5)
@@ -486,7 +489,27 @@ final class PresentationHUD: NSView, NSTextViewDelegate {
 
         let flexSpacer = NSView()
         flexSpacer.setContentHuggingPriority(.init(1), for: .vertical)
-        let stack = NSStackView(views: [timerRow, toolsRow, inkStack, notesCapRow, notesScroll, embeddedNotesLabel, navHeader, navDetail, nextBox, flexSpacer, buttons])
+        let notesCard = NSView()
+        notesCard.translatesAutoresizingMaskIntoConstraints = false
+        notesCard.wantsLayer = true
+        notesCard.layer?.cornerRadius = 12
+        notesCard.layer?.borderWidth = 1
+        notesCardView = notesCard
+        notesCapRow.translatesAutoresizingMaskIntoConstraints = false
+        notesScroll.translatesAutoresizingMaskIntoConstraints = false
+        notesCard.addSubview(notesCapRow)
+        notesCard.addSubview(notesScroll)
+        NSLayoutConstraint.activate([
+            notesCapRow.topAnchor.constraint(equalTo: notesCard.topAnchor),
+            notesCapRow.leadingAnchor.constraint(equalTo: notesCard.leadingAnchor, constant: 10),
+            notesCapRow.trailingAnchor.constraint(equalTo: notesCard.trailingAnchor, constant: -10),
+            notesCapRow.heightAnchor.constraint(equalToConstant: 32),
+            notesScroll.topAnchor.constraint(equalTo: notesCapRow.bottomAnchor),
+            notesScroll.leadingAnchor.constraint(equalTo: notesCard.leadingAnchor, constant: 8),
+            notesScroll.trailingAnchor.constraint(equalTo: notesCard.trailingAnchor, constant: -8),
+            notesScroll.bottomAnchor.constraint(equalTo: notesCard.bottomAnchor, constant: -8)
+        ])
+        let stack = NSStackView(views: [timerRow, toolsRow, inkStack, notesCard, embeddedNotesLabel, navHeader, navDetail, nextBox, flexSpacer, buttons])
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = 10
@@ -505,8 +528,8 @@ final class PresentationHUD: NSView, NSTextViewDelegate {
             inkStack.widthAnchor.constraint(equalTo: stack.widthAnchor),
             ctxRow1.widthAnchor.constraint(equalTo: stack.widthAnchor),
             ctxRow2.widthAnchor.constraint(equalTo: stack.widthAnchor),
-            notesCapRow.widthAnchor.constraint(equalTo: stack.widthAnchor),
-            notesScroll.widthAnchor.constraint(equalTo: stack.widthAnchor),
+            notesCard.widthAnchor.constraint(equalTo: stack.widthAnchor),
+            notesScroll.widthAnchor.constraint(equalTo: notesCard.widthAnchor, constant: -16),
             notesScroll.heightAnchor.constraint(greaterThanOrEqualToConstant: 110),
             nh,
             embeddedNotesLabel.widthAnchor.constraint(equalTo: stack.widthAnchor),
@@ -520,6 +543,9 @@ final class PresentationHUD: NSView, NSTextViewDelegate {
             nextView.bottomAnchor.constraint(equalTo: nextBox.bottomAnchor),
             buttons.widthAnchor.constraint(equalTo: stack.widthAnchor),
         ])
+        let cardH = notesCard.heightAnchor.constraint(equalTo: notesScroll.heightAnchor, constant: 40)
+        cardH.priority = .defaultHigh
+        cardH.isActive = true
         let embHeight = embeddedNotesLabel.heightAnchor.constraint(equalToConstant: 0)
         embHeight.isActive = true
         embeddedNotesHeight = embHeight
@@ -545,6 +571,33 @@ final class PresentationHUD: NSView, NSTextViewDelegate {
     var debugLayoutPresetInfo: String { "preset=\(hudLayoutPreset) notesH=\(Int(notesHeightConstraint?.constant ?? -1)) nextHidden=\(nextBoxRef?.isHidden ?? false)" }
     func debugCycleHUDLayout() { cycleHUDLayout() }
 
+    @objc private func showHUDLayoutMenu() {
+        let menu = NSMenu(title: L10n.t("演讲者布局", "Presenter Layout"))
+        let titles = [L10n.t("标准视图", "Standard"), L10n.t("备注优先（大备注）", "Notes priority"), L10n.t("下一页优先（大预览）", "Next-slide priority")]
+        for (i, title) in titles.enumerated() {
+            let item = NSMenuItem(title: title, action: #selector(layoutMenuChosen(_:)), keyEquivalent: "")
+            item.target = self
+            item.tag = i
+            item.state = (hudLayoutPreset == i) ? .on : .off
+            menu.addItem(item)
+        }
+        menu.addItem(.separator())
+        let exp = NSMenuItem(title: notesExpanded ? L10n.t("收起备注", "Collapse notes") : L10n.t("展开备注", "Expand notes"), action: #selector(toggleNotesExpand), keyEquivalent: "")
+        exp.target = self
+        menu.addItem(exp)
+        if let btn = layoutCycleButton {
+            menu.popUp(positioning: nil, at: NSPoint(x: 0, y: btn.bounds.height + 4), in: btn)
+        } else {
+            menu.popUp(positioning: nil, at: NSPoint(x: 0, y: 0), in: self)
+        }
+    }
+
+    @objc private func layoutMenuChosen(_ sender: NSMenuItem) {
+        let preset = max(0, min(2, sender.tag))
+        hudLayoutPreset = preset
+        applyHUDLayoutPreset()
+    }
+
     @objc private func cycleHUDLayout() {
         hudLayoutPreset = (hudLayoutPreset + 1) % 3
         applyHUDLayoutPreset()
@@ -567,7 +620,8 @@ final class PresentationHUD: NSView, NSTextViewDelegate {
             b.setFlatTitle(hudLayoutPreset == 1 ? L10n.t("收起 ↓", "Collapse ↓") : L10n.t("展开 ↑", "Expand ↑"))
         }
         let names = [L10n.t("标准", "Standard"), L10n.t("备注优先", "Notes"), L10n.t("下一页优先", "Next")][hudLayoutPreset]
-        (layoutCycleButton as? FlatBigButton)?.setFlatTitle(L10n.t("布局：\(names)", "Layout: \(names)"))
+        (layoutCycleButton as? FlatBigButton)?.setFlatTitle(L10n.t("布局 ▾", "Layout ▾"))
+        layoutCycleButton?.toolTip = L10n.t("当前：\(names) · 点击切换布局", "Current: \(names) · Click to switch layout")
     }
 
     @objc private func toggleNotesExpand() {
@@ -903,6 +957,8 @@ final class PresentationHUD: NSView, NSTextViewDelegate {
         effectiveAppearance.performAsCurrentDrawingAppearance {
             layer?.backgroundColor = NSColor.windowBackgroundColor.cgColor
             nextBoxView?.layer?.borderColor = NSColor.separatorColor.cgColor
+            notesCardView?.layer?.borderColor = NSColor.separatorColor.withAlphaComponent(0.75).cgColor
+            notesCardView?.layer?.backgroundColor = NSColor.controlBackgroundColor.withAlphaComponent(0.35).cgColor
             let sep = NSColor.separatorColor.withAlphaComponent(0.75).cgColor
             let fill = NSColor.controlBackgroundColor.withAlphaComponent(0.45).cgColor
             for box in [stageStepperBox, timerCardBox, toolsBox, modeChipBox] {
