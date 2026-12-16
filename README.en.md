@@ -10,7 +10,16 @@ A **local-first macOS presentation app** with a built-in Markdown editor, live R
 
 ## Features
 
-### What's new (v0.11.x)
+### Unreleased development updates (after v0.33.0)
+- **Unified directives**: block YAML / Marp directives / Reveal `.slide` meta normalize into one `SlideDirectives` model rendered to Reveal attributes (see `docs/DIRECTIVES.md`); legacy syntax grouped under Compatibility (Marp)
+- **Unified centers**: Export Center (format/range/options adapt to Markdown/PDF), Unified Search (document / presentation / folder), Share Center (remote / LAN / HTML / package), Theme Center (selected-theme swatch preview)
+- **Presenter experience**: HUD notes on a dedicated NSTextView (draft commit, save/exit commit, Esc returns to preview); `[click]` / `[click:n]` note markers synced with phone remote highlight; 3 HUD layout presets; same-step `data-fragment-index` entries and step-group counting/preview
+- **Semantic syntax & content**: 12 `layout:` presets; code fence attributes `maxHeight/lineNumbers/src/group/title` with tabbed code groups; 22 offline icons `:icon-name:`; global layers `globalTop/globalBottom` with `{{page}}/{{total}}`; block YAML frontmatter; Auto-Animate id/restart, 6 background transitions, 19 fragment effects
+- **Phone remote**: configure/pair before the talk starts with a waiting state and Start button; Clicker mode
+- **Data & export**: `.muyan` packages for both Markdown and PDF; PDF slide-range export and current-slide PNG; preflight image-alt and missing-notes hints; SettingsStore centralizes typewriter/crossfade with Settings UI
+- **Stage state**: unified `StageState` (normal/black/white/frozen/break), white canvas auto-collapses on special states
+
+### Historical updates (v0.11.x)
 - **Presenter split choice (v0.11.4)**: Settings → General → Presenter split, or `Presentation → Presenter Split ▸` — choose Side by side or Preview on top / editor below; the vertical layout keeps the slide outline as a full-height left column and the HUD full height on the right, with a draggable persisted divider
 - **Auto-freeze while editing (v0.11.5)**: editing source during a talk freezes the audience on the current page; autosave releases the automatic freeze (manual freezes stay); decks are stashed, never pushed live while frozen
 - **Editor autocomplete (v0.33.0)**: `/` slash commands work anywhere and filter live by Chinese/English keywords (`/table`, `/code`, ...) with ↑/↓/Enter/Tab/Esc/mouse; automatic frontmatter key/value completion; code-fence language hints; local image/md path completion

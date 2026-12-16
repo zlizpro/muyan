@@ -68,8 +68,8 @@
 
 ## 节点 N7：质量、文档与发布准备
 - [~] 预检增强：图片 alt / 缺备注提示已完成；对比度/字号下限待做
-- [ ] README/README.en、CHANGELOG、PROGRESS、ROADMAP、DIRECTIVES 全面同步
-- [ ] 全量回归（仅在哥明确要求时）→ 升版本 → 推送/Release
+- [x] README/README.en、CHANGELOG、PROGRESS、ROADMAP、DIRECTIVES 全面同步（README 更新区块 + DIRECTIVES + 变更记录）
+- [ ] 全量回归（仅在哥明确要求时）→ 升版本 → 推送/Release（待哥指令）
 
 ## 推荐实施顺序
 N0 → N1 → N2 → N3 → N4 → N5 → N6 → N7
