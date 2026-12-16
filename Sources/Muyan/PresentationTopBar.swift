@@ -11,54 +11,41 @@ import Foundation
 final class FlatBigButton: NSButton {
     enum Kind { case normal, primary, destructive }
     var baseTitle: String = ""
-    var hPad: CGFloat = 14
-    var fixedH: CGFloat = 44
-    var fontSize: CGFloat = 13.5
     var kind: Kind = .normal
     var isSelectedStyle: Bool = false
     private var iconName: String?
 
-    override var intrinsicContentSize: NSSize {
-        let sz = super.intrinsicContentSize
-        return NSSize(width: sz.width + hPad * 2, height: fixedH)
-    }
-
-    override func viewDidChangeEffectiveAppearance() {
-        super.viewDidChangeEffectiveAppearance()
-        applyStyle()
-    }
-
     func configure(title: String, symbol: String?, action: Selector, target: AnyObject, kind: Kind = .normal,
-                   fontSize: CGFloat = 13.5, hPad: CGFloat = 14, height: CGFloat = 44) {
+                   fontSize: CGFloat = 13, hPad: CGFloat = 14, height: CGFloat = 32) {
         self.baseTitle = title
         self.kind = kind
-        self.fontSize = fontSize
-        self.hPad = hPad
-        self.fixedH = height
         self.iconName = symbol
         self.target = target
         self.action = action
-        isBordered = false
-        wantsLayer = true
-        layer?.cornerRadius = 11
-        layer?.borderWidth = 1
+        bezelStyle = .rounded
+        controlSize = .large
+        isBordered = true
+        wantsLayer = false
+        font = .systemFont(ofSize: kind == .primary ? 14 : 13, weight: kind == .primary ? .semibold : .medium)
         if let symbol {
             image = NSImage(systemSymbolName: symbol, accessibilityDescription: title)
             imagePosition = .imageLeading
             imageScaling = .scaleProportionallyDown
+        } else {
+            image = nil
         }
+        self.title = baseTitle
         applyStyle()
-        invalidateIntrinsicContentSize()
     }
 
     func setFlatTitle(_ text: String) {
         baseTitle = text
         applyStyle()
-        invalidateIntrinsicContentSize()
     }
 
     func setSelected(_ on: Bool) {
         isSelectedStyle = on
+        state = on ? .on : .off
         applyStyle()
     }
 
@@ -67,52 +54,34 @@ final class FlatBigButton: NSButton {
         if let symbol {
             image = NSImage(systemSymbolName: symbol, accessibilityDescription: baseTitle)
             imagePosition = .imageLeading
+            imageScaling = .scaleProportionallyDown
         } else {
             image = nil
         }
-        applyStyle()
     }
 
     func applyStyle() {
-        let font = NSFont.systemFont(ofSize: fontSize, weight: kind == .primary ? .semibold : .medium)
-        var textColor: NSColor = .labelColor
-        var borderColor: NSColor = NSColor.separatorColor.withAlphaComponent(0.75)
-        var bgColor: NSColor = NSColor.controlBackgroundColor
+        let font: NSFont
+        let color: NSColor
         switch kind {
         case .primary:
-            textColor = .white
-            borderColor = NSColor.controlAccentColor
-            bgColor = .controlAccentColor
+            bezelColor = .controlAccentColor
+            contentTintColor = .white
+            font = .systemFont(ofSize: 14, weight: .semibold)
+            color = .white
         case .destructive:
-            textColor = .systemRed
-            borderColor = NSColor.separatorColor.withAlphaComponent(0.75)
-            bgColor = NSColor.controlBackgroundColor
+            bezelColor = nil
+            contentTintColor = .systemRed
+            font = .systemFont(ofSize: 13, weight: .medium)
+            color = .systemRed
         case .normal:
-            if isSelectedStyle {
-                textColor = .controlAccentColor
-                borderColor = NSColor.controlAccentColor.withAlphaComponent(0.55)
-                bgColor = NSColor.controlAccentColor.withAlphaComponent(0.10)
-            }
+            bezelColor = nil
+            contentTintColor = isSelectedStyle ? .controlAccentColor : .labelColor
+            font = .systemFont(ofSize: 13, weight: .medium)
+            color = isSelectedStyle ? .controlAccentColor : .labelColor
         }
-        if isSelectedStyle && kind != .normal {
-            borderColor = NSColor.controlAccentColor.withAlphaComponent(0.55)
-        }
-        title = ""
-        attributedTitle = NSAttributedString(string: baseTitle, attributes: [.font: font, .foregroundColor: textColor])
-        contentTintColor = kind == .primary ? .white : (kind == .destructive ? .systemRed : (isSelectedStyle ? .controlAccentColor : .labelColor))
-        layer?.cornerRadius = 9
-        layer?.borderWidth = 1
-        layer?.borderColor = borderColor.cgColor
-        layer?.backgroundColor = bgColor.cgColor
-        layer?.shadowColor = NSColor.black.cgColor
-        layer?.shadowOpacity = kind == .primary ? 0.18 : 0.08
-        layer?.shadowRadius = 1.5
-        layer?.shadowOffset = CGSize(width: 0, height: -1)
-        if let symbol = iconName {
-            image = NSImage(systemSymbolName: symbol, accessibilityDescription: baseTitle)
-            imagePosition = .imageLeading
-            imageScaling = .scaleProportionallyDown
-        }
+        self.font = font
+        attributedTitle = NSAttributedString(string: baseTitle, attributes: [.font: font, .foregroundColor: color])
     }
 }
 

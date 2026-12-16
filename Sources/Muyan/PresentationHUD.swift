@@ -252,7 +252,7 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
 
         // ── Contextual ink bar: 2 rows, big dropdowns + big action buttons ───
         let brushPopup = NSPopUpButton(frame: .zero, pullsDown: false)
-        brushPopup.controlSize = .regular
+        brushPopup.controlSize = .large
         brushPopup.font = .systemFont(ofSize: 12.5, weight: .semibold)
         for (t, id) in [(L10n.t("圆珠笔", "Pen"), "pen"), (L10n.t("荧光笔", "Highlighter"), "highlighter")] {
             brushPopup.addItem(withTitle: t)
@@ -262,10 +262,10 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         brushPopup.action = #selector(inkBrushChanged(_:))
         brushPopup.toolTip = L10n.t("笔刷类型（圆珠笔 / 荧光笔）", "Brush type (pen / highlighter)")
         brushPopup.translatesAutoresizingMaskIntoConstraints = false
-        brushPopup.heightAnchor.constraint(equalToConstant: 38).isActive = true
+        brushPopup.heightAnchor.constraint(equalToConstant: 32).isActive = true
         inkBrushPopup = brushPopup
         let colorPopup = NSPopUpButton(frame: .zero, pullsDown: false)
-        colorPopup.controlSize = .regular
+        colorPopup.controlSize = .large
         colorPopup.font = .systemFont(ofSize: 12.5, weight: .semibold)
         for (t, hex) in [(L10n.t("红色", "Red"), "#ff3b30"), (L10n.t("黄色", "Yellow"), "#ffd60a"), (L10n.t("绿色", "Green"), "#32d74b"), (L10n.t("蓝色", "Blue"), "#0a84ff")] {
             colorPopup.addItem(withTitle: t)
@@ -275,7 +275,7 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         colorPopup.action = #selector(inkColorChanged(_:))
         colorPopup.toolTip = L10n.t("墨迹颜色", "Ink color")
         colorPopup.translatesAutoresizingMaskIntoConstraints = false
-        colorPopup.heightAnchor.constraint(equalToConstant: 38).isActive = true
+        colorPopup.heightAnchor.constraint(equalToConstant: 32).isActive = true
         inkColorPopup = colorPopup
         let ctxRow1 = NSStackView(views: [brushPopup, colorPopup])
         ctxRow1.orientation = .horizontal
