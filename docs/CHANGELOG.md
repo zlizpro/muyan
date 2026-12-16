@@ -4,6 +4,12 @@
 
 ## 2026-12-16
 
+### 未发布 · Slidev 借鉴 M1：演讲者 HUD 三种布局预设
+- 备注标题行新增「布局：标准 / 备注优先 / 下一页优先」循环按钮（中英双语），一键切换并保留手动展开备注功能
+- 标准：备注 150 + 下一页预览；备注优先：备注 280 + 隐藏下一页预览；下一页优先：备注 110 + 显示下一页预览
+- 新探针 `SD_SMOKE_HUDPRESET` 验证循环三态与回到标准；`HUDPRESET_OK: true`
+- 未跑全量回归
+
 ### 未发布 · Slidev 借鉴 M1：HUD 步骤计数与下一步预览按 data-fragment-index 分组
 - `navStateJS` fragmentVisible/fragmentTotal 从“DOM 元素个数”改成“步骤组数”：相同 data-fragment-index 算同一步；隐式 fragment 各自一步
 - HUD 下一页预览 JS 同步按步骤组显示（同组片段在同一步一起出现），不再按元素 index 截断

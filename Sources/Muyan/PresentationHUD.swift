@@ -104,6 +104,9 @@ final class PresentationHUD: NSView, NSTextViewDelegate {
     private var expandNotesButton: NSButton?
     private var inkColorPopup: NSPopUpButton?
     private var notesExpanded = false
+    private var hudLayoutPreset = 0
+    private var layoutCycleButton: NSButton?
+    private weak var nextBoxRef: NSView?
     private var timeButton: FlatBigButton?
     private var toolsCaptionLabel: NSTextField?
     private var audienceCaptionLabel: NSTextField?
@@ -351,7 +354,11 @@ final class PresentationHUD: NSView, NSTextViewDelegate {
         let expand = FlatBigButton()
         expand.configure(title: L10n.t("展开 ↑", "Expand ↑"), symbol: nil, action: #selector(toggleNotesExpand), target: self, fontSize: 11, hPad: 8, height: 30)
         expandNotesButton = expand
-        let notesCapRow = NSStackView(views: [notesCap, capSpacer, expand])
+        let layoutBtn = FlatBigButton()
+        layoutBtn.configure(title: L10n.t("布局：标准", "Layout: Standard"), symbol: nil, action: #selector(cycleHUDLayout), target: self, fontSize: 11, hPad: 8, height: 30)
+        layoutBtn.toolTip = L10n.t("切换演讲者布局（标准 / 备注优先 / 下一页优先）", "Cycle presenter layout (Standard / Notes / Next)")
+        layoutCycleButton = layoutBtn
+        let notesCapRow = NSStackView(views: [notesCap, capSpacer, layoutBtn, expand])
         notesCapRow.orientation = .horizontal
         notesCapRow.alignment = .centerY
         notesCapRow.spacing = 4
@@ -436,6 +443,7 @@ final class PresentationHUD: NSView, NSTextViewDelegate {
         nextView.translatesAutoresizingMaskIntoConstraints = false
         let nextBox = NSView()
         nextBoxView = nextBox
+        nextBoxRef = nextBox
         nextBox.wantsLayer = true
         nextBox.layer?.borderWidth = 1
         nextBox.layer?.cornerRadius = 8
@@ -534,6 +542,33 @@ final class PresentationHUD: NSView, NSTextViewDelegate {
     var debugNotesEditingText: String { notes.stringValue }
     var debugNotesIsFirstResponder: Bool { window?.firstResponder === notes }
     var currentFragmentVisibleForRemote: Int { lastNavigation?.fragmentVisible ?? 0 }
+    var debugLayoutPresetInfo: String { "preset=\(hudLayoutPreset) notesH=\(Int(notesHeightConstraint?.constant ?? -1)) nextHidden=\(nextBoxRef?.isHidden ?? false)" }
+    func debugCycleHUDLayout() { cycleHUDLayout() }
+
+    @objc private func cycleHUDLayout() {
+        hudLayoutPreset = (hudLayoutPreset + 1) % 3
+        applyHUDLayoutPreset()
+    }
+
+    private func applyHUDLayoutPreset() {
+        notesExpanded = false
+        switch hudLayoutPreset {
+        case 1: // notes first
+            notesHeightConstraint?.constant = 280
+            nextBoxRef?.isHidden = true
+        case 2: // next slide first
+            notesHeightConstraint?.constant = 110
+            nextBoxRef?.isHidden = false
+        default:
+            notesHeightConstraint?.constant = 150
+            nextBoxRef?.isHidden = false
+        }
+        if let b = expandNotesButton as? FlatBigButton {
+            b.setFlatTitle(hudLayoutPreset == 1 ? L10n.t("收起 ↓", "Collapse ↓") : L10n.t("展开 ↑", "Expand ↑"))
+        }
+        let names = [L10n.t("标准", "Standard"), L10n.t("备注优先", "Notes"), L10n.t("下一页优先", "Next")][hudLayoutPreset]
+        (layoutCycleButton as? FlatBigButton)?.setFlatTitle(L10n.t("布局：\(names)", "Layout: \(names)"))
+    }
 
     @objc private func toggleNotesExpand() {
         notesExpanded.toggle()

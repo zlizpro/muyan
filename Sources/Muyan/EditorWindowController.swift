@@ -2132,6 +2132,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     }
 
     var currentHUDFragmentVisible: Int { hud?.currentFragmentVisibleForRemote ?? 0 }
+    func debugHUDLayout() -> String { hud?.debugLayoutPresetInfo ?? "no-hud" }
+    func debugCycleHUDLayout() { hud?.debugCycleHUDLayout() }
     func debugTimerState() -> String { hud?.debugTimerState() ?? "no-hud" }
     func debugTimerButtonsInfo() -> String { hud?.debugTimerButtonsInfo() ?? "no-hud" }
     func debugPauseTimer() { hud?.debugTogglePause() }

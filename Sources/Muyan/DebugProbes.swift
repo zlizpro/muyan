@@ -4373,6 +4373,30 @@ extension AppDelegate {
             }
         }
 
+        if ProcessInfo.processInfo.environment["SD_SMOKE_HUDPRESET"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let path = "/tmp/muyan_hudpreset.md"
+            try? "# A\n\nbody\n\n<!-- note -->\n\n---\n\n# B".write(toFile: path, atomically: true, encoding: .utf8)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { MainActor.assumeIsolated { AppModel.shared.openPath(path) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { MainActor.assumeIsolated { AppModel.shared.startPresentation() } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.2) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    let a = ed.debugHUDLayout()
+                    ed.debugCycleHUDLayout()
+                    let b = ed.debugHUDLayout()
+                    ed.debugCycleHUDLayout()
+                    let c = ed.debugHUDLayout()
+                    ed.debugCycleHUDLayout()
+                    let d = ed.debugHUDLayout()
+                    let ok = a.contains("preset=0") && b.contains("preset=1") && b.contains("nextHidden=true") && c.contains("preset=2") && c.contains("nextHidden=false") && d.contains("preset=0")
+                    print("HUDPRESET_INFO: \(a) | \(b) | \(c) | \(d)")
+                    print("HUDPRESET_OK: \(ok)")
+                    exit(0)
+                }
+            }
+        }
+
         if ProcessInfo.processInfo.environment["SD_SMOKE_FRAGTRANSFORM"] == "1" {
             setvbuf(stdout, nil, _IONBF, 0)
             let path = "/tmp/muyan_fragtransform.md"
