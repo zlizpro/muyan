@@ -492,6 +492,17 @@ final class PipelineTests: XCTestCase {
         XCTAssertFalse(html.contains("<style scoped>"))
     }
 
+    func testIconShortcodes() {
+        let html = MarkdownPipeline.render(text: "状态 :check: 完成，代码 `:check:` 不动，未知 :nope:").slides[0].html
+        XCTAssertTrue(html.contains("muyan-icon"))
+        XCTAssertTrue(html.contains("<svg"))
+        XCTAssertTrue(html.contains(":check:"))
+        XCTAssertTrue(html.contains(":nope:"))
+        XCTAssertNotNil(RevealCatalog.entry(id: "icon-check"))
+        let fenced = MarkdownPipeline.render(text: "```\n:check:\n```").slides[0].html
+        XCTAssertFalse(fenced.contains("muyan-icon"))
+    }
+
     func testCodeGroups() {
         let md = "```ts group=api title=main.ts\nlet a = 1\n```\n\n```json group=api title=data.json\n{}\n```"
         let html = MarkdownPipeline.render(text: md).slides[0].html

@@ -225,6 +225,7 @@
 - [x] 备注框替换为独立 NSTextView（彻底告别 NSTextField field editor）（未发布）
 - [x] 修复内联 span 的 zoom-in / grow 等 transform 动画无效（未发布）
 - [x] 右键「设为逐条出现」补全 19 种效果 + 交替出现（未发布）
+- [x] Slidev 借鉴 M2：离线图标子集 + :icon: 短写（未发布）
 - [x] Slidev 借鉴 M2：代码分组标签页 + 手机 Clicker 模式（未发布）
 - [x] Slidev 借鉴 M2：代码 fence 属性 maxHeight/lineNumbers/src（未发布）
 - [x] Slidev 借鉴 M2：layout 语义布局指令（12 种）+ 斜杠/速查本地化（未发布）

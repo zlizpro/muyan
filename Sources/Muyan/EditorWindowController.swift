@@ -1254,6 +1254,13 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         }
         layoutPresetRoot.submenu = layoutPresetMenu
         menu.addItem(layoutPresetRoot)
+        let iconRoot = NSMenuItem(title: L10n.t("图标 ▸", "Icon ▸"), action: nil, keyEquivalent: "")
+        let iconMenu = NSMenu(title: L10n.t("图标", "Icon"))
+        for item in MuyanIcons.all {
+            add(iconMenu, L10n.t("图标：\(item.zh) (:\(item.name):)", "Icon: \(item.en) (:\(item.name):)"), #selector(slashRevealById(_:)), "icon-\(item.name)")
+        }
+        iconRoot.submenu = iconMenu
+        menu.addItem(iconRoot)
         add(menu, L10n.t("代码逐行高亮（分步）", "Code line highlight (steps)"), #selector(slashRevealById(_:)), "code-lines")
         add(menu, L10n.t("Mermaid 图", "Mermaid Diagram"), #selector(insertMermaid))
         add(menu, L10n.t("分页（新的一页）", "New Slide"), #selector(insertSlideBreak))

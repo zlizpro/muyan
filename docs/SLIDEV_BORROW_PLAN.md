@@ -13,7 +13,7 @@
 - [x] Layouts：`layout:` frontmatter / `<!-- _layout: ... -->` 映射 layout-* 样式（12 种），斜杠/速查同步
 - [x] 代码块 fence 属性：`maxHeight=` / `lineNumbers` / `src=./file#Lx-Ly` / `group=`+`title=` 分组标签页交互
 - [x] 手机遥控 Clicker 模式（大按钮 + 备注 [click] 高亮 + 计时状态）
-- [ ] 本地离线图标子集 + `:icon-name:` 短写（斜杠/速查双语）
+- [x] 本地离线图标子集（22 个）+ `:icon-name:` 短写（斜杠/速查双语）
 - 验收：单测 + 探针；斜杠/速查/右键菜单同步
 
 ## 节点 M3：交互编辑与录制（P2）

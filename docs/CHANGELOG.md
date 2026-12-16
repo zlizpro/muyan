@@ -4,6 +4,13 @@
 
 ## 2026-12-16
 
+### 未发布 · Slidev 借鉴 M2 收尾：本地离线图标子集 + :icon-name: 短写
+- 新增 `MuyanIcons`：22 个内置 Feather 风格离线 SVG 图标（check/x/箭头/star/heart/warning/info/lightbulb/rocket/code/link/clock/user/flag/lock/mail/home/play/pause/search 等，不联网、不引 CDN）
+- Markdown 支持 `:icon-name:` 内联短写 → `<span class="muyan-icon"><svg…></svg></span>`；跳过代码 fence 和行内 code，未知名称原样保留
+- 速查表新增「图标」分类 22 条；斜杠菜单新增「图标 ▸」子菜单（中英双语）
+- 模板 CSS 添加 `.muyan-icon` 尺寸/基线对齐；单测 testIconShortcodes；swift test 40/40+4/4
+- M2 节点全部完成；未跑全量回归
+
 ### 未发布 · Slidev 借鉴 M2：代码分组标签页 + 手机 Clicker 模式
 - 代码 fence `group=名` + `title=标签` 合并同组代码块为标签页（`.muyan-code-tabs`，点击切换 active panel，阻止事件冒泡不翻页）；模板 CSS/JS 注入 MuyanCodeTabs
 - 速查表/斜杠新增「代码分组（标签页切换）」双语条目

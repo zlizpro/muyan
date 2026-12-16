@@ -207,6 +207,7 @@ public enum MarkdownPipeline {
             var meta: [String: String] = [:]
             Self.applyMarpDirectives(effective, to: &meta)
             for (k, v) in explicitMeta { meta[k] = v }
+            Self.transformIconShortcodes(&markdown)
             Self.transformFitHeadings(&markdown)
             let codeBlockAttrs = Self.transformCodeFences(&markdown, baseURL: baseURL)
             Self.transformFragmentLists(&markdown)
@@ -379,6 +380,47 @@ public enum MarkdownPipeline {
 
     /// Convert Marp fragmented lists (`* item` / `1) item`) into Reveal
     /// fragment lists. Skips fenced code blocks and preserves inline markdown.
+    /// Replace `:icon-name:` shortcodes (outside code fences and inline code)
+    /// with bundled inline SVG.
+    private static func transformIconShortcodes(_ markdown: inout String) {
+        guard let re = try? NSRegularExpression(pattern: ":([a-z0-9-]+):") else { return }
+        let lines = markdown.components(separatedBy: "\n")
+        var out: [String] = []
+        var inFence = false
+        var fenceMarker = ""
+        for line in lines {
+            let t = line.trimmingCharacters(in: .whitespaces)
+            if t.hasPrefix("```") || t.hasPrefix("~~~") {
+                let marker = String(t.prefix(3))
+                if !inFence { inFence = true; fenceMarker = marker }
+                else if marker == fenceMarker { inFence = false }
+                out.append(line); continue
+            }
+            if inFence { out.append(line); continue }
+            let parts = line.components(separatedBy: "`")
+            var rebuilt: [String] = []
+            for (idx, part) in parts.enumerated() {
+                if idx % 2 == 1 { rebuilt.append(part); continue }
+                let ns = part as NSString
+                let matches = re.matches(in: part, range: NSRange(location: 0, length: ns.length))
+                if matches.isEmpty { rebuilt.append(part); continue }
+                var seg = ""
+                var cursor = 0
+                for m in matches {
+                    let name = ns.substring(with: m.range(at: 1))
+                    seg += ns.substring(with: NSRange(location: cursor, length: m.range.location - cursor))
+                    if let svg = MuyanIcons.svg(named: name) { seg += svg }
+                    else { seg += ns.substring(with: m.range) }
+                    cursor = m.range.location + m.range.length
+                }
+                seg += ns.substring(with: NSRange(location: cursor, length: ns.length - cursor))
+                rebuilt.append(seg)
+            }
+            out.append(rebuilt.joined(separator: "`"))
+        }
+        markdown = out.joined(separator: "\n")
+    }
+
     private final class FragmentListNode {
         let marker: String
         let content: String

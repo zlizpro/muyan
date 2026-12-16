@@ -122,6 +122,8 @@ enum RevealJSBridge {
           .reveal .slides .muyan-code-tab-btn.active { opacity: 1; border-color: currentColor; font-weight: 600; }
           .muyan-code-tab-panel { display: none; }
           .muyan-code-tab-panel.active { display: block; }
+          .muyan-icon { display: inline-flex; align-items: center; vertical-align: -0.125em; }
+          .muyan-icon svg { width: 1em; height: 1em; }
         </style>
         </head>
         <body>
