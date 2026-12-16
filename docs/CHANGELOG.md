@@ -4,6 +4,15 @@
 
 ## 2026-12-16
 
+### v0.11.9 · PDF 演讲保留侧边栏大纲
+- 修复 PDF 进入演讲模式时 `leftPane?.isHidden = isPDFMode` 把整个左侧栏隐藏的问题
+- PDF 演讲时左侧保留紧凑大纲/页面侧边栏（宽 168、隐藏 Markdown 源码面板、全高显示），右侧 HUD 与中间预览不变；点击大纲条目仍跳页
+- `applyPresentationResponsiveLayout` / `windowDidResize` 在 PDF 演讲时保持侧边栏 168（不再误走 236 编辑布局）
+- 退出演讲恢复 PDF 编辑布局（侧边栏 236，`setPreviewOutlineSidebar(false)`）
+- 验证 `SD_SMOKE_PDFPRESENTSIDE`：演讲中 leftHidden=false previewHidden=false sideHidden=false outlineHidden=false outlineW=168 rows=3 splitX=206 preview=675x685；退出后 splitX=274 outlineW=236
+
+## 2026-12-16
+
 ### v0.11.8 · 安全加固（P1 + 指针颜色校验）
 - `PreviewWebView` 导航白名单（`WKNavigationDelegate.decidePolicyFor`）：仅允许 staged 模板及资产目录 `file://`、`about:blank`、`muyan-pdf://` 与 HTTP(S) 子 frame（背景 iframe）；主 frame 外链改为 `NSWorkspace.open` 并取消导航，防止恶意 Markdown/链接替换预览 UI
 - `PDFSchemeHandler`：只服务当前打开的 PDF（`setAllowedPDF` 白名单，`open`/`openPDF` 更新）；`w` 限制 320–2400（split 渲染上限 4800）；split 仅接受 off/notesRight/notesLeft/notesTop/notesBottom

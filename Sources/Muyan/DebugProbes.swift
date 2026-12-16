@@ -4310,5 +4310,25 @@ extension AppDelegate {
             }
         }
 
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_PDFPRESENTSIDE"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            UserDefaults.standard.set(true, forKey: "muyan.presentationIntegrated")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { MainActor.assumeIsolated { AppModel.shared.openPath("/tmp/muyan_pdf_test.pdf") } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { MainActor.assumeIsolated { AppModel.shared.startPresentation() } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.4) {
+                MainActor.assumeIsolated {
+                    print("PDFSIDE_PRESENT: \(AppModel.shared.editorWindow?.debugPDFPresentSidebar() ?? "-")")
+                    AppModel.shared.endPresentation()
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4.4) {
+                MainActor.assumeIsolated {
+                    print("PDFSIDE_AFTER: \(AppModel.shared.editorWindow?.debugPDFPresentSidebar() ?? "-")")
+                    exit(0)
+                }
+            }
+        }
+
     }
 }

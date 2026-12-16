@@ -910,13 +910,13 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         let width = w.frame.width
         let hudW: CGFloat = width >= 1180 ? 360 : (width >= 1060 ? 320 : 296)
         hudWidthConstraint?.constant = hudW
-        if savedOutlineVisible {
+        if savedOutlineVisible || isPDFMode {
             if presentationVerticalActive {
                 sideView?.isHidden = false
                 outlineScroll?.isHidden = false
                 deckScroll?.isHidden = true
             } else {
-                let showOutline = width >= 1150
+                let showOutline = isPDFMode ? true : width >= 1150
                 sideView?.isHidden = !showOutline
                 outlineWidth?.constant = showOutline ? 168 : 0
                 outlineScroll?.isHidden = !showOutline
@@ -927,6 +927,13 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
 
     func windowDidResize(_ notification: Notification) {
         if isPDFMode {
+            if presentationMode {
+                applyPresentationResponsiveLayout()
+                window?.contentView?.layoutSubtreeIfNeeded()
+                splitView.adjustSubviews()
+                splitView.setPosition(168, ofDividerAt: 0)
+                return
+            }
             leftPane?.isHidden = false
             previewPane?.isHidden = false
             setPreviewOutlineSidebar(false)
@@ -1958,6 +1965,9 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
 
     func debugPDFThumbsInfo() -> String { pdfNavigator?.debugInfo ?? "none" }
     func debugHUDInkInfo() -> String { hud?.debugInkBarInfo() ?? "none" }
+    func debugPDFPresentSidebar() -> String {
+        "leftHidden=\(leftPane?.isHidden ?? true) previewHidden=\(previewPane?.isHidden ?? true) sideHidden=\(sideView?.isHidden ?? true) outlineHidden=\(outlineScroll?.isHidden ?? true) outlineW=\(Int(outlineWidth?.constant ?? -1)) rows=\(outlineItems.count) splitX=\(Int(splitView.subviews.first?.frame.width ?? -1)) preview=\(Int(preview.frame.width))x\(Int(preview.frame.height))"
+    }
     func debugCompletionInfo() -> String { debugCompletionSnapshot() }
     func debugCompletionAccept() { completionPopup.acceptSelected() }
     func debugSetCaretForTest(_ offset: Int) {
@@ -2918,17 +2928,22 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         useCanvasLayout(false)
         suppressedMode = editorMode
         editorMode = .split
-        leftPane?.isHidden = isPDFMode
+        leftPane?.isHidden = false
         previewPane?.isHidden = false
+        if isPDFMode {
+            // PDF reads are different: keep the outline/page sidebar visible
+            // (no Markdown source pane) as a compact live table of contents.
+            setPreviewOutlineSidebar(false)
+        }
         headerBar?.isHidden = true
         installPresentZoomStripIfNeeded()
         presentZoomStrip?.isHidden = false
-        frontBar?.isHidden = false
+        frontBar?.isHidden = isPDFMode
         savedSplitX = sv.subviews.first?.frame.width ?? 576
         // The outline's fixed width would floor the editor pane at 176pt;
         // collapse it so the preview can truly fill the window.
         savedOutlineVisible = outlineVisible
-        if outlineVisible && !isPDFMode {
+        if outlineVisible || isPDFMode {
             // Keep a narrow outline as a live table of contents while talking.
             sideView?.isHidden = false
             outlineWidth?.constant = 168
@@ -3006,7 +3021,13 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             previewToHUDRight?.isActive = true
         }
         hud?.isHidden = false
-        sv.setPosition(0, ofDividerAt: 0)
+        if isPDFMode {
+            window?.contentView?.layoutSubtreeIfNeeded()
+            sv.adjustSubviews()
+            sv.setPosition(168, ofDividerAt: 0)
+        } else {
+            sv.setPosition(0, ofDividerAt: 0)
+        }
         window?.toolbar?.isVisible = false
         // One page number only: the HUD owns it while presenting.
         preview.evaluateJavaScript("Reveal.configure({slideNumber:false})", completionHandler: nil)
