@@ -4,6 +4,17 @@
 
 ## 2026-12-16
 
+### 未发布 · 方案B：原生侧边栏 + 原生 NSToolbar（通栏）
+- 窗口去掉 `.fullSizeContentView` 与自定义 60pt 顶部栏，改为原生统一 NSToolbar（窗口标题栏一体化）
+- 侧边栏迁移为 `NSSplitViewController` + `NSSplitViewItem(sidebarWithViewController:)`：原生分隔线拖拽改宽、折叠/展开动画、canCollapse、NSSplitView autosaveName（MuyanEditorNativeSidebar）
+- Toolbar 项：sidebar.left 切换、新建、打开、视图模式分段（编辑/分屏/预览）、主题/动画下拉、外观切换、主题与动画 popover、开始演讲
+- 演讲者模式支持原生侧栏 168pt 紧凑宽度 + 顶部栏纯图标 sidebar 开关；PDF 模式保持 canCollapse=false 固定侧边栏
+- 保留 SettingsStore.sidebarVisible / presentationSidebarVisible 状态；编辑/预览 split 保留原 NSSplitView 行为
+- 备份：~/Backups/Muyan/Muyan-backup-20261216-native-sidebar/
+- 全量回归 51/51 通过（本地构建，未推送）
+
+## 2026-12-16
+
 ### v0.34.2 · 演讲者顶部栏侧栏按钮改为纯图标
 - 移除「侧栏 / Sidebar」文字，仅保留 sidebar.left 图标（44×44，与编辑器顶部栏按钮一致），tooltip 仍提示显示/隐藏侧边栏
 - build 通过；已重装本地 App
