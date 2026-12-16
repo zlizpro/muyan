@@ -4331,6 +4331,48 @@ extension AppDelegate {
         }
 
 
+        if ProcessInfo.processInfo.environment["SD_SMOKE_MARP1"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let path = "/tmp/muyan_marp1.md"
+            let fixture = """
+            ---
+            header: P1 Header
+            ---
+            ![bg left:40%](sample.png)
+            <!-- _class: lead -->
+
+            # Split BG
+
+            <!-- 备注：第一页备注 -->
+            ---
+            <style scoped>
+            h1 { color: rgb(255, 0, 0); }
+            </style>
+            # Scoped
+
+            <!-- 备注：第二页备注 -->
+            """
+            try? fixture.write(toFile: path, atomically: true, encoding: .utf8)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { MainActor.assumeIsolated { AppModel.shared.openPath(path) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    let deck = ed.debugMarpDeckInfo()
+                    let notesURL = URL(fileURLWithPath: "/tmp/muyan_marp1_notes.txt")
+                    let n = ed.exportNotesTXT(to: notesURL)
+                    let notes = (try? String(contentsOf: notesURL, encoding: .utf8)) ?? ""
+                    let ok = deck.contains("slides=2")
+                        && deck.contains("marp-bg-left")
+                        && deck.contains("scoped=true")
+                        && n == 2 && notes.contains("第一页备注") && notes.contains("第二页备注")
+                    print("MARP1_DECK: \(deck)")
+                    print("MARP1_NOTES: n=\(n) hasNotes=\(notes.contains("第二页备注"))")
+                    print("MARP1_OK: \(ok)")
+                    exit(0)
+                }
+            }
+        }
+
         if ProcessInfo.processInfo.environment["SD_SMOKE_MARP0"] == "1" {
             setvbuf(stdout, nil, _IONBF, 0)
             UserDefaults.standard.set(true, forKey: "muyan.presentationIntegrated")

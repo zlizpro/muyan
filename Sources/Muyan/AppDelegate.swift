@@ -119,6 +119,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         exportPDFItem.target = self
         let exportImagesItem = exportMenu.addItem(withTitle: L10n.t("导出图片序列…", "Export Image Sequence…"), action: #selector(exportImagesAction), keyEquivalent: "")
         exportImagesItem.target = self
+        let exportNotesItem = exportMenu.addItem(withTitle: L10n.t("导出演讲备注（TXT）…", "Export Speaker Notes (TXT)…"), action: #selector(exportNotesTXTAction), keyEquivalent: "")
+        exportNotesItem.target = self
         exportMenu.addItem(.separator())
         let annPDF = exportMenu.addItem(withTitle: L10n.t("导出带批注 PDF…（PDF 演示）", "Export Annotated PDF… (PDF decks)"), action: #selector(exportAnnotatedPDFAction), keyEquivalent: "")
         annPDF.target = self
@@ -551,6 +553,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
 
     @objc func exportPDFAction() { AppModel.shared.editorWindow?.presentExport(asPDF: true) }
     @objc func exportImagesAction() { AppModel.shared.editorWindow?.presentExport(asPDF: false) }
+    @objc func exportNotesTXTAction() { AppModel.shared.editorWindow?.presentExportNotesTXT() }
     @objc func completeAction() { AppModel.shared.editorWindow?.startCompletion() }
     @objc func toggleSpellAction() {
         SettingsStore.spellCheck.toggle()

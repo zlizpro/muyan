@@ -160,12 +160,25 @@ public enum MarkdownPipeline {
             for dirs in Self.extractInlineMarpDirectives(&markdown) {
                 Self.updateDirectiveState(dirs, carried: &carriedLocal, spot: &spot)
             }
+            let bgSpecs = Self.extractBackgroundImages(&markdown)
+            var scopedStyles: [String] = []
+            Self.extractScopedStyles(&markdown, into: &scopedStyles)
             let effective = carriedLocal.merging(spot) { _, spotValue in spotValue }
             var meta: [String: String] = [:]
             Self.applyMarpDirectives(effective, to: &meta)
             for (k, v) in explicitMeta { meta[k] = v }
+            let scopeClass = "marp-scope-\(slidesOut.count)"
+            if !scopedStyles.isEmpty { Self.addClass(scopeClass, to: &meta) }
+            let bgPaneHTML = Self.applyBackgroundImages(bgSpecs, to: &meta)
 
             var html = Self.cmarkToHTML(markdown)
+            if !scopedStyles.isEmpty {
+                let css = scopedStyles.map { Self.scopeCSS($0, scope: scopeClass) }.joined(separator: "\n")
+                html = "<style>\(css)</style>" + html
+            }
+            if !bgPaneHTML.isEmpty {
+                html = bgPaneHTML + html
+            }
             if notes.isEmpty {
                 notes = Self.extractNoteComments(from: markdown)
             }
@@ -266,6 +279,165 @@ public enum MarkdownPipeline {
             markdown.removeSubrange(open.lowerBound..<close.upperBound)
             searchStart = open.lowerBound
         }
+        return out
+    }
+
+    private struct BackgroundSpec {
+        let url: String
+        let side: String?
+        let percent: Int?
+        let size: String?
+        let vertical: Bool
+    }
+
+    private static func addClass(_ cls: String, to meta: inout [String: String]) {
+        let existing = meta["class"] ?? ""
+        if existing.split(separator: " ").map(String.init).contains(cls) { return }
+        meta["class"] = existing.isEmpty ? cls : existing + " " + cls
+    }
+
+    /// Extract Marp `![bg ...](url)` lines from a slide and remove them.
+    private static func extractBackgroundImages(_ markdown: inout String) -> [BackgroundSpec] {
+        let pattern = try! NSRegularExpression(pattern: #"^\s*!\[bg(?:\s+([^\]]*))?\]\(\s*([^)]+?)\s*\)\s*$"#)
+        var specs: [BackgroundSpec] = []
+        var out: [String] = []
+        var inFence = false
+        var fenceMarker = ""
+        for line in markdown.components(separatedBy: "\n") {
+            let t = line.trimmingCharacters(in: .whitespaces)
+            if t.hasPrefix("```") || t.hasPrefix("~~~") {
+                let marker = String(t.prefix(3))
+                if !inFence { inFence = true; fenceMarker = marker }
+                else if marker == fenceMarker { inFence = false }
+                out.append(line)
+                continue
+            }
+            if !inFence {
+                let ns = line as NSString
+                if let m = pattern.firstMatch(in: line, range: NSRange(location: 0, length: ns.length)) {
+                    let opts = m.range(at: 1).location == NSNotFound ? "" : ns.substring(with: m.range(at: 1))
+                    let url = ns.substring(with: m.range(at: 2)).trimmingCharacters(in: .whitespaces)
+                    specs.append(parseBackgroundOptions(opts, url: cleanCSSURL(url)))
+                    continue
+                }
+            }
+            out.append(line)
+        }
+        markdown = out.joined(separator: "\n")
+        return specs
+    }
+
+    private static func parseBackgroundOptions(_ raw: String, url: String) -> BackgroundSpec {
+        var side: String?
+        var percent: Int?
+        var size: String?
+        var vertical = false
+        for token in raw.split(whereSeparator: { $0 == " " || $0 == "\t" }) {
+            let t = token.lowercased()
+            if t == "left" || t == "right" {
+                side = t
+            } else if t.hasPrefix("left:") || t.hasPrefix("right:") {
+                let parts = t.split(separator: ":")
+                side = String(parts[0])
+                if parts.count > 1, let n = Int(parts[1].replacingOccurrences(of: "%", with: "")) {
+                    percent = min(90, max(10, n))
+                }
+            } else if t == "vertical" {
+                vertical = true
+            } else if ["cover", "contain", "fit", "auto"].contains(t) {
+                size = t == "fit" ? "contain" : t
+            } else if t.hasSuffix("%"), let _ = Int(t.dropLast()) {
+                size = String(token)
+            }
+        }
+        return BackgroundSpec(url: url, side: side, percent: percent, size: size, vertical: vertical)
+    }
+
+    private static func escapedCSSURL(_ url: String) -> String {
+        url.replacingOccurrences(of: "\\", with: "\\\\")
+            .replacingOccurrences(of: "'", with: "\\'")
+            .replacingOccurrences(of: "\"", with: "%22")
+    }
+
+    private static func applyBackgroundImages(_ specs: [BackgroundSpec], to meta: inout [String: String]) -> String {
+        guard !specs.isEmpty else { return "" }
+        if specs.count == 1, specs[0].side == nil {
+            let s = specs[0]
+            meta["data-background-image"] = s.url
+            meta["data-background-size"] = s.size ?? "cover"
+            meta["data-background-position"] = "center"
+            return ""
+        }
+        let hasSplit = specs.contains { $0.side != nil }
+        let vertical = specs.contains { $0.vertical }
+        if hasSplit {
+            let side = specs.reversed().compactMap { $0.side }.first ?? "left"
+            let pct = specs.reversed().compactMap { $0.percent }.first ?? 50
+            let chosen = specs.filter { $0.side == side || $0.side == nil }
+            addClass("marp-bg-\(side)", to: &meta)
+            addClass("marp-has-bg", to: &meta)
+            if vertical { addClass("marp-bg-vertical", to: &meta) }
+            let existingStyle = meta["style"] ?? ""
+            let varPart = "--marp-split:\(pct)%"
+            meta["style"] = existingStyle.isEmpty ? varPart : existingStyle + ";" + varPart
+            var images = ""
+            for spec in chosen {
+                let bgURL = escapedCSSURL(spec.url)
+                images += "<div class=\"marp-bg-image\" style=\"background-image:url('" + bgURL + "')\"></div>"
+            }
+            return "<div class=\"marp-bg-pane\">\(images)</div>"
+        }
+        addClass("marp-has-bg", to: &meta)
+        if vertical { addClass("marp-bg-vertical", to: &meta) }
+        var images = ""
+        for spec in specs {
+            let bgURL = escapedCSSURL(spec.url)
+            images += "<div class=\"marp-bg-image\" style=\"background-image:url('" + bgURL + "')\"></div>"
+        }
+        return "<div class=\"marp-bg-pane marp-bg-full\">\(images)</div>"
+    }
+
+    private static func extractScopedStyles(_ markdown: inout String, into styles: inout [String]) {
+        let pattern = try! NSRegularExpression(pattern: #"<style\s+scoped[^>]*>(.*?)</style>"#,
+                                               options: [.caseInsensitive, .dotMatchesLineSeparators])
+        let ns = markdown as NSString
+        let matches = pattern.matches(in: markdown, range: NSRange(location: 0, length: ns.length))
+        guard !matches.isEmpty else { return }
+        var result = markdown as NSString
+        for m in matches.reversed() {
+            if m.numberOfRanges > 1 { styles.insert(result.substring(with: m.range(at: 1)), at: 0) }
+            result = result.replacingCharacters(in: m.range, with: "") as NSString
+        }
+        markdown = result as String
+    }
+
+    private static func scopeCSS(_ css: String, scope: String) -> String {
+        let pattern = try! NSRegularExpression(pattern: #"([^{}@]+)\{([^{}]*)\}"#)
+        let ns = css as NSString
+        let matches = pattern.matches(in: css, range: NSRange(location: 0, length: ns.length))
+        guard !matches.isEmpty else { return css }
+        var out = ""
+        var last = 0
+        for m in matches {
+            out += ns.substring(with: NSRange(location: last, length: m.range.location - last))
+            let selectors = ns.substring(with: m.range(at: 1))
+                .split(separator: ",")
+                .map { sel -> String in
+                    let t = sel.trimmingCharacters(in: .whitespacesAndNewlines)
+                    if t == "section" { return ".reveal section.\(scope)" }
+                    if t.hasPrefix("section") {
+                        let rest = String(t.dropFirst(7))
+                        if rest.isEmpty || rest.hasPrefix(".") || rest.hasPrefix(":") || rest.hasPrefix("#") || rest.hasPrefix(" ") || rest.hasPrefix(">") {
+                            return ".reveal section.\(scope)" + rest
+                        }
+                    }
+                    return ".reveal section.\(scope) " + t
+                }
+                .joined(separator: ", ")
+            out += selectors + "{" + ns.substring(with: m.range(at: 2)) + "}"
+            last = NSMaxRange(m.range)
+        }
+        out += ns.substring(from: last)
         return out
     }
 

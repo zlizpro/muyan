@@ -4,6 +4,13 @@
 
 ## 2026-12-16
 
+### v0.13.0 · Marp 借鉴 P1（第一批：背景图语法 + scoped 样式 + 备注导出）
+- **背景图语法**：`![bg](url)` 单图走 Reveal 原生 `data-background-image` + `cover/contain/auto/百分比`；`![bg left:40%]` / `right` 分屏背景生成 `.marp-bg-pane` + `--marp-split`，内容自动避让；多图 `![bg](a) ![bg](b)` 全屏 flex 排列；`vertical` 纵向排列；代码围栏内不解析
+- **`<style scoped>`**：提取作用域样式，自动加唯一 `marp-scope-N` class 并把选择器前缀为 `.reveal section.marp-scope-N …`，不污染其他页；`section.xxx` 选择器特殊处理
+- **导出演讲备注（TXT）**：文件 → 导出 → 导出演讲备注（TXT）…，输出每页备注稿（Marp `--notes` 风格）
+- 新增单测：无 `marp: true` 兼容、背景图三种形态、scoped 作用域；测试总数 29（MuyanTests 25 + Core 4）
+- 新增探针 `SD_SMOKE_MARP1`：分屏背景 + scoped + header + 备注导出
+
 ### v0.12.0 · Marp 借鉴 P0（指令子集 + 补全 + 诊断 + 溢出检测）
 - 新增 `docs/MARP_BORROW_PLAN.md`（P0/P1/P2 路线图）与开发前备份
 - **Marp 风格指令子集**（`MarkdownPipeline`）：

@@ -453,4 +453,42 @@ final class PipelineTests: XCTestCase {
         XCTAssertTrue(joined.contains("_colour"))
         XCTAssertTrue(joined.contains("spin"))
     }
+
+    func testMarpWithoutFlagStillRenders() {
+        let md = "---\ntheme: gaia\npaginate: true\nheader: H\n---\n<!-- _class: lead -->\n# A\n\n---\n<!-- backgroundColor: #123456 -->\n# B"
+        let deck = MarkdownPipeline.render(text: md)
+        XCTAssertEqual(deck.config["theme"]?.value as? String, "beige")
+        XCTAssertEqual(deck.config["slideNumber"]?.value as? String, "c/t")
+        XCTAssertEqual(deck.slides[0].meta["class"], "lead")
+        XCTAssertTrue(deck.slides[0].html.contains("H"))
+        XCTAssertEqual(deck.slides[1].meta["data-background-color"], "#123456")
+    }
+
+    func testMarpBackgroundImageSyntax() {
+        let single = MarkdownPipeline.render(text: "![bg](cover.png)\n# Hi")
+        XCTAssertEqual(single.slides[0].meta["data-background-image"], "cover.png")
+        XCTAssertEqual(single.slides[0].meta["data-background-size"], "cover")
+        XCTAssertFalse(single.slides[0].html.contains("![bg"))
+
+        let split = MarkdownPipeline.render(text: "![bg left:40%](a.png)\n# Split")
+        XCTAssertTrue(split.slides[0].meta["class"]?.contains("marp-bg-left") == true)
+        XCTAssertTrue(split.slides[0].meta["style"]?.contains("--marp-split:40%") == true)
+        XCTAssertTrue(split.slides[0].html.contains("marp-bg-pane"))
+        XCTAssertTrue(split.slides[0].html.contains("a.png"))
+
+        let multi = MarkdownPipeline.render(text: "![bg](a.png)\n![bg vertical](b.png)\n# Multi")
+        XCTAssertTrue(multi.slides[0].meta["class"]?.contains("marp-has-bg") == true)
+        XCTAssertTrue(multi.slides[0].meta["class"]?.contains("marp-bg-vertical") == true)
+        XCTAssertEqual(multi.slides[0].html.components(separatedBy: "marp-bg-image").count - 1, 2)
+    }
+
+    func testMarpScopedStyleIsScoped() {
+        let md = "<style scoped>\nh1 { color: red; }\nsection.lead h2 { color: blue; }\n</style>\n# Scoped"
+        let deck = MarkdownPipeline.render(text: md)
+        let html = deck.slides[0].html
+        XCTAssertTrue(deck.slides[0].meta["class"]?.contains("marp-scope-0") == true)
+        XCTAssertTrue(html.contains(".reveal section.marp-scope-0 h1"))
+        XCTAssertTrue(html.contains(".reveal section.marp-scope-0.lead h2"))
+        XCTAssertFalse(html.contains("<style scoped>"))
+    }
 }

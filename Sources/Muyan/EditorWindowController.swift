@@ -2026,7 +2026,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         let nums = (deck.config["slideNumber"]?.value as? String) ?? "\(deck.config["slideNumber"]?.value ?? "-")"
         let m0 = deck.slides.first?.meta ?? [:]
         let hasH = deck.slides.first?.html.contains("marp-header") ?? false
-        return "slides=\(deck.slides.count) theme=\(theme) slideNumber=\(nums) meta0=\(m0) header=\(hasH) overflow=\(overflowSlides.sorted())"
+        let scoped = deck.slides.contains { ($0.meta["class"] ?? "").contains("marp-scope-") }
+        return "slides=\(deck.slides.count) theme=\(theme) slideNumber=\(nums) meta0=\(m0) header=\(hasH) scoped=\(scoped) overflow=\(overflowSlides.sorted())"
     }
     func debugPDFPresentSidebar() -> String {
         "leftHidden=\(leftPane?.isHidden ?? true) previewHidden=\(previewPane?.isHidden ?? true) sideHidden=\(sideView?.isHidden ?? true) outlineHidden=\(outlineScroll?.isHidden ?? true) outlineW=\(Int(outlineWidth?.constant ?? -1)) rows=\(outlineItems.count) splitX=\(Int(splitView.subviews.first?.frame.width ?? -1)) preview=\(Int(preview.frame.width))x\(Int(preview.frame.height))"
@@ -3536,6 +3537,36 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         case emptyDeck
         case snapshotFailed
         var errorDescription: String? { "export failed" }
+    }
+
+    /// Export presenter notes as a plain-text script (Marp `--notes` style).
+    @discardableResult
+    func exportNotesTXT(to url: URL) -> Int {
+        guard let doc = AppModel.shared.document, !doc.isPDF else { return 0 }
+        var lines: [String] = ["# \(doc.fileURL.deletingPathExtension().lastPathComponent) — 演讲备注", ""]
+        for (i, slide) in doc.deck.slides.enumerated() {
+            lines.append("## Slide \(i + 1)")
+            if slide.notes.isEmpty {
+                lines.append("（无备注）")
+            } else {
+                lines.append(slide.notes.joined(separator: "\n\n"))
+            }
+            lines.append("")
+        }
+        try? lines.joined(separator: "\n").write(to: url, atomically: true, encoding: .utf8)
+        return doc.deck.slides.count
+    }
+
+    func presentExportNotesTXT() {
+        guard let doc = AppModel.shared.document, !doc.isPDF, !doc.deck.slides.isEmpty else { return }
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = doc.fileURL.deletingPathExtension().lastPathComponent + "-notes.txt"
+        panel.allowedContentTypes = [.plainText]
+        panel.beginSheetModal(for: window!) { [weak self] resp in
+            guard resp == .OK, let url = panel.url else { return }
+            let n = self?.exportNotesTXT(to: url) ?? 0
+            self?.reportExport(.success(n), url: url)
+        }
     }
 
     func presentExport(asPDF: Bool) {

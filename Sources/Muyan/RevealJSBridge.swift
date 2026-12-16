@@ -41,6 +41,15 @@ enum RevealJSBridge {
           .reveal section.lead { text-align: center; }
           .reveal .marp-header { position: absolute; top: 16px; left: 32px; right: 32px; font-size: 16px; opacity: .72; pointer-events: none; }
           .reveal .marp-footer { position: absolute; bottom: 16px; left: 32px; right: 32px; font-size: 16px; opacity: .72; pointer-events: none; }
+          .reveal section.marp-has-bg > *:not(.marp-bg-pane):not(.marp-header):not(.marp-footer):not(style) { position: relative; z-index: 1; }
+          .reveal .marp-bg-pane { position: absolute; z-index: 0; display: flex; overflow: hidden; pointer-events: none; }
+          .reveal .marp-bg-pane.marp-bg-full { inset: 0; }
+          .reveal section.marp-bg-left .marp-bg-pane { left: 0; top: 0; bottom: 0; width: var(--marp-split, 50%); }
+          .reveal section.marp-bg-right .marp-bg-pane { right: 0; top: 0; bottom: 0; width: var(--marp-split, 50%); }
+          .reveal .marp-bg-image { flex: 1; min-width: 0; background-size: cover; background-position: center; background-repeat: no-repeat; }
+          .reveal section.marp-bg-vertical .marp-bg-pane { flex-direction: column; }
+          .reveal section.marp-bg-left { padding-left: calc(var(--marp-split, 50%) + 28px) !important; }
+          .reveal section.marp-bg-right { padding-right: calc(var(--marp-split, 50%) + 28px) !important; }
           .reveal .slides section:has(.pdf-slide) { padding: 0 !important; top: 0 !important; height: 100% !important; }
           .pdf-slide { position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: #000; overflow: hidden; }
           .pdf-zoom-layer { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; transform-origin: 50% 50%; will-change: transform; }
