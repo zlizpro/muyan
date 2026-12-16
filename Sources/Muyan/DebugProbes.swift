@@ -3676,5 +3676,71 @@ extension AppDelegate {
             }
         }
 
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_P10SPLIT"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let pdfURL = URL(fileURLWithPath: "/tmp/muyan_split.pdf")
+            try? FileManager.default.removeItem(at: pdfURL)
+            let data = NSMutableData()
+            if let consumer = CGDataConsumer(data: data as CFMutableData) {
+                var box = CGRect(x: 0, y: 0, width: 1280, height: 720)
+                if let ctx = CGContext(consumer: consumer, mediaBox: &box, nil) {
+                    ctx.beginPDFPage(nil)
+                    ctx.setFillColor(CGColor(red: 0.9, green: 0.1, blue: 0.1, alpha: 1))
+                    ctx.fill(CGRect(x: 0, y: 0, width: 640, height: 720))
+                    ctx.setFillColor(CGColor(red: 0.1, green: 0.2, blue: 0.9, alpha: 1))
+                    ctx.fill(CGRect(x: 640, y: 0, width: 640, height: 720))
+                    NSGraphicsContext.saveGraphicsState()
+                    NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: false)
+                    NSString(string: "SLIDE SIDE TEXT").draw(at: NSPoint(x: 120, y: 340), withAttributes: [
+                        .font: NSFont.boldSystemFont(ofSize: 44), .foregroundColor: NSColor.white
+                    ])
+                    NSString(string: "NOTES SIDE TEXT").draw(at: NSPoint(x: 760, y: 340), withAttributes: [
+                        .font: NSFont.boldSystemFont(ofSize: 36), .foregroundColor: NSColor.white
+                    ])
+                    NSGraphicsContext.restoreGraphicsState()
+                    ctx.endPDFPage(); ctx.closePDF()
+                }
+            }
+            if let pdf = PDFDocument(data: data as Data) { pdf.write(to: pdfURL) }
+            UserDefaults.standard.removeObject(forKey: AppModel.splitNotesDefaultsKey)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath(pdfURL.path) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.8) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    let js = "JSON.stringify({nw:(document.querySelector('section.present .pdf-slide img')||{naturalWidth:0}).naturalWidth, nh:(document.querySelector('section.present .pdf-slide img')||{naturalHeight:0}).naturalHeight, src:(document.querySelector('section.present .pdf-slide img')||{}).src||''})"
+                    ed.debugEval(js) { b in
+                        print("P10SPLIT_BASE: \(b ?? "nil")")
+                        AppModel.shared.setSplitNotesMode(.notesRight)
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) {
+                            MainActor.assumeIsolated {
+                                let pdf = AppModel.shared.document?.pdfDeck
+                                print("P10SPLIT_MODE: mode=\(pdf?.splitMode.rawValue ?? "-") notes=[\(pdf?.splitNotes(at: 0) ?? "")]")
+                                ed.debugEval(js) { s1 in
+                                    print("P10SPLIT_RIGHT: \(s1 ?? "nil")")
+                                    AppModel.shared.startPresentation()
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                                        MainActor.assumeIsolated {
+                                            print("P10SPLIT_HUD: [\(ed.debugHUDEmbeddedNotes().replacingOccurrences(of: "\n", with: " / "))]")
+                                            AppModel.shared.setSplitNotesMode(.off)
+                                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                                MainActor.assumeIsolated {
+                                                    ed.debugEval(js) { z in
+                                                        print("P10SPLIT_OFF: \(z ?? "nil")")
+                                                        AppModel.shared.endPresentation()
+                                                        exit(0)
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
     }
 }

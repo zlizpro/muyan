@@ -22,7 +22,9 @@ final class PDFSchemeHandler: NSObject, WKURLSchemeHandler {
             return
         }
         let maxDim = Double(comps.queryItems?.first(where: { $0.name == "w" })?.value ?? "1600") ?? 1600
-        let key = "\(file)#\(index)#\(Int(maxDim))" as NSString
+        let split = comps.queryItems?.first(where: { $0.name == "split" })?.value ?? "off"
+        let splitActive = split != "off"
+        let key = "\(file)#\(index)#\(Int(maxDim))#\(split)" as NSString
         if let cached = PDFSchemeHandler.cache.object(forKey: key) {
             respond(urlSchemeTask, url: url, data: cached as Data)
             return
@@ -34,17 +36,38 @@ final class PDFSchemeHandler: NSObject, WKURLSchemeHandler {
         }
         let box = page.bounds(for: .mediaBox)
         let w = max(1, box.width), h = max(1, box.height)
-        let scale = CGFloat(maxDim) / max(w, h)
+        // Split notes render the full page at 2x so the visible slide half keeps full resolution.
+        let renderDim = splitActive ? maxDim * 2 : maxDim
+        let scale = CGFloat(renderDim) / max(w, h)
         let size = CGSize(width: max(1, (w * scale).rounded()), height: max(1, (h * scale).rounded()))
         let image = page.thumbnail(of: size, for: .mediaBox)
         var png: Data?
         if let tiff = image.tiffRepresentation,
            let rep = NSBitmapImageRep(data: tiff) {
-            png = rep.representation(using: .png, properties: [:])
+            if splitActive, let raw = rep.cgImage,
+               let rect = PDFSchemeHandler.cropRect(split: split, width: raw.width, height: raw.height),
+               let cropped = raw.cropping(to: rect) {
+                let cRep = NSBitmapImageRep(cgImage: cropped)
+                png = cRep.representation(using: .png, properties: [:])
+            } else {
+                png = rep.representation(using: .png, properties: [:])
+            }
         }
         guard let data = png else { fail(urlSchemeTask); return }
         PDFSchemeHandler.cache.setObject(data as NSData, forKey: key, cost: data.count)
         respond(urlSchemeTask, url: url, data: data)
+    }
+
+    /// Slide-half crop rectangle in CGImage pixel coordinates (origin top-left).
+    private static func cropRect(split: String, width: Int, height: Int) -> CGRect? {
+        let w = CGFloat(width), h = CGFloat(height)
+        switch split {
+        case "notesRight": return CGRect(x: 0, y: 0, width: w / 2, height: h)          // slide = left half
+        case "notesLeft": return CGRect(x: w / 2, y: 0, width: w / 2, height: h)        // slide = right half
+        case "notesTop": return CGRect(x: 0, y: h / 2, width: w, height: h / 2)         // slide = bottom half
+        case "notesBottom": return CGRect(x: 0, y: 0, width: w, height: h / 2)          // slide = top half
+        default: return nil
+        }
     }
 
     func webView(_ webView: WKWebView, stop urlSchemeTask: WKURLSchemeTask) {

@@ -1344,7 +1344,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         let clamped = min(max(0, page), max(0, doc.deck.slides.count - 1))
         previewSlideIndex = clamped
         if presentationMode {
-            let emb = doc.isPDF ? (doc.pdfDeck?.embeddedNotes(at: clamped) ?? "") : ""
+            let emb = doc.isPDF ? (doc.pdfDeck?.auxiliaryNotes(at: clamped) ?? "") : ""
             hud?.update(deck: doc.deck, index: clamped, forceNotes: false, embeddedNote: emb)
         }
         jumpOverride = clamped
@@ -1440,7 +1440,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
 
     func refreshPDFHUDForDebug() {
         guard let doc = AppModel.shared.document, let hud else { return }
-        let emb = doc.isPDF ? (doc.pdfDeck?.embeddedNotes(at: hud.index) ?? "") : ""
+        let emb = doc.isPDF ? (doc.pdfDeck?.auxiliaryNotes(at: hud.index) ?? "") : ""
         hud.update(deck: doc.deck, index: hud.index, forceNotes: true, embeddedNote: emb)
     }
     func debugHUDPageJumpVisible() -> Bool { hud?.debugPageJumpVisible ?? false }
@@ -1931,7 +1931,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             updateHeader()
             updateWindowTitle()
             renderToPreview()
-            let emb = doc.isPDF ? (doc.pdfDeck?.embeddedNotes(at: 0) ?? "") : ""
+            let emb = doc.isPDF ? (doc.pdfDeck?.auxiliaryNotes(at: 0) ?? "") : ""
             if let hud { hud.update(deck: doc.deck, index: 0, forceNotes: false, embeddedNote: emb) }
             pdfNavigator?.refresh()
             syncToolbarToDocument()
@@ -2469,7 +2469,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     private func updateHUD(index: Int, forceNotes: Bool) {
         guard let doc = AppModel.shared.document else { return }
         hud?.setMoveAvailable(AppModel.shared.audienceWindow?.isWindowedDisplay ?? false)
-        let embedded = doc.isPDF ? (doc.pdfDeck?.embeddedNotes(at: index) ?? "") : ""
+        let embedded = doc.isPDF ? (doc.pdfDeck?.auxiliaryNotes(at: index) ?? "") : ""
         hud?.update(deck: doc.deck, index: index, forceNotes: forceNotes, embeddedNote: embedded)
     }
 

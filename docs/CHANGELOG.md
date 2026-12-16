@@ -4,6 +4,15 @@
 
 ## 2026-12-16
 
+### v0.6.4 · P10-3 PDF 分屏备注（Split Notes）
+- `PDFSplitNotesMode`：off / notesRight / notesLeft / notesTop / notesBottom；显示菜单「PDF 分屏备注」子菜单选择，按 PDF 路径存 UserDefaults
+- `PDFDeck` 支持 splitMode：图片 URL 带 `split=`；链接与搜索高亮按 slideClip 重映射；提取备注半区文本层到 `splitNotesByPage`，HUD 备注下方以「分屏备注：」显示（与内嵌 `/Text` 合并）
+- `PDFSchemeHandler`：split 模式全页按 2× 分辨率渲染后裁剪出幻灯片半区（notesRight→左半、notesLeft→右半、notesTop→下半、notesBottom→上半），缓存键含 split；保持分辨率
+- `.muyan` 数据包设置新增 `splitNotesMode`，导入后自动应用
+- 验证 P10SPLIT：基础 1600x900；notesRight 后 1600x1800 且 src 含 split=notesRight；notes=[NOTES SIDE TEXT]；HUD 显示分屏备注；关闭后回到 1600x900；单测 18/18
+
+## 2026-12-16
+
 ### v0.6.3 · P10-2 手机遥控增强（指针 / 缩放 / 设置计时）
 - 遥控服务 `actionHandler` 改为接收 query 参数；新增 `/api/pointer?x=&y=&on=`、`/api/zoomin|zoomout|zoomreset`、`/api/settimer?minutes=`
 - 手机页面：顶部大触控板拖动显示远程激光指针（audience + presenter 同步，松手消失）；🔍 放大/缩小/1:1 按钮；⏲ 设置倒计时按钮；状态栏显示缩放与倒计时目标

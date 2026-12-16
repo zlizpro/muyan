@@ -264,6 +264,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         autoSlideRoot.submenu = autoSlideMenu
         let rerunOCRItem = viewMenu.addItem(withTitle: L10n.t("重新运行 PDF OCR", "Re-run PDF OCR"), action: #selector(rerunPDFOCRAction), keyEquivalent: "")
         rerunOCRItem.target = self
+        let splitRoot = viewMenu.addItem(withTitle: L10n.t("PDF 分屏备注", "PDF Split Notes"), action: nil, keyEquivalent: "")
+        let splitMenu = NSMenu(title: L10n.t("PDF 分屏备注", "PDF Split Notes"))
+        for mode in PDFSplitNotesMode.allCases {
+            let it = splitMenu.addItem(withTitle: mode.label, action: #selector(setSplitNotesAction(_:)), keyEquivalent: "")
+            it.target = self
+            it.representedObject = mode.rawValue
+            it.state = (AppModel.shared.currentSplitNotesMode == mode) ? .on : .off
+        }
+        splitRoot.submenu = splitMenu
         let searchPDFItem = viewMenu.addItem(withTitle: L10n.t("PDF 全文搜索…", "PDF Full-Text Search…"), action: #selector(pdfSearchAction), keyEquivalent: "")
         searchPDFItem.target = self
         let thumbsItem = viewMenu.addItem(withTitle: L10n.t("PDF 页面缩略图", "PDF Page Thumbnails"), action: #selector(pdfThumbnailsAction), keyEquivalent: "")
@@ -716,6 +725,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func pdfThumbnailsAction() { AppModel.shared.togglePDFThumbnails() }
 
     @objc func pdfSearchAction() { AppModel.shared.showPDFSearch() }
+
+    @objc func setSplitNotesAction(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String, let mode = PDFSplitNotesMode(rawValue: raw) else { return }
+        AppModel.shared.setSplitNotesMode(mode)
+        if let items = sender.menu?.items {
+            for it in items { it.state = ((it.representedObject as? String) == mode.rawValue) ? .on : .off }
+        }
+    }
 
     @objc func showPairedDevicesAction() { AppModel.shared.showPairedRemoteDevices() }
     @objc func exportDataPackageAction() { AppModel.shared.showExportDataPackagePanel() }

@@ -6,7 +6,7 @@
 
 | 项 | 值 |
 |---|---|
-| 版本 | 0.6.3（… + P10-2 手机指针/缩放/设计时） |
+| 版本 | 0.6.4（… + P10-3 PDF 分屏备注） |
 | 更新于 | 2026-12-15 |
 | 单测 | 18/18 通过 |
 | 源码规模 | ~10.7k 行（Sources 10.3k + Tests 0.35k，27 个 Swift 文件） |
@@ -198,6 +198,7 @@
 | P9b | 倒计时/秒表 + 分级警告 + 高清缩放 + 结束页 | ✅ | 倒计时 -00:02 red；HD nw 1600→3200→1600；nextEnd last overlayHidden=false；TIMER 4 按钮 79x50/96x50 |
 | P10-1 | .muyan 数据包导出/导入 + 已存文档数据管理 | ✅ | EXPORT 491B；IMPORT notes=2 ink=true ocr=2 crossfade=true timerMode=countdown；STORED n=2 含 PDF 缺失标记；MANAGER visible=true |
 | P10-2 | 手机遥控增强：指针 / 缩放 / 设置计时 | ✅ | zoom 1→1.25→1；settimer→countdown 300；pointer [0.4,0.6,true] 状态同步 |
+| P10-3 | PDF 分屏备注（Split Notes） | ✅ | BASE 1600x900；notesRight→1600x1800 src含split；notes=[NOTES SIDE TEXT]；HUD 分屏备注；off→1600x900 |
 | P2 | 跨页淡入 + 激光外观 + 手机遥控 + 大 PDF 自适应分辨率 | ✅ | P2R：slide→fade→slide，dot18px/ring30px 双窗；REMOTE curl：1→2→3→2，white true/false，HTML，end false |
 | P3 | 大 PDF 按需渲染缓存 + 手机遥控口令/二维码/备注计时同步 | ✅ | PDFVIEW scheme 1600px；remote 无口令 403、k=2468 state notes/elapsed、next/timer、页面 token |
 | P3 | P3-3 指针自定义编辑器（形状/颜色/大小/边框/阴影/实时预览） | ✅ | POINTER：40px 绿方形 6px 白边预览/观众一致；面板 visible=true |

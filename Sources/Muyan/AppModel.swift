@@ -126,8 +126,35 @@ final class AppModel {
 
     /// Open a PDF presentation (read-only source, presented with the same
     /// integrated console + audience window as Markdown decks).
+    static let splitNotesDefaultsKey = "muyan.splitNotesByPath"
+
+    func splitNotesMode(for url: URL) -> PDFSplitNotesMode {
+        let dict = (UserDefaults.standard.dictionary(forKey: AppModel.splitNotesDefaultsKey) as? [String: String]) ?? [:]
+        return PDFSplitNotesMode(rawValue: dict[url.path] ?? "off") ?? .off
+    }
+
+    var currentSplitNotesMode: PDFSplitNotesMode {
+        guard let doc = document, doc.isPDF else { return .off }
+        return splitNotesMode(for: doc.fileURL)
+    }
+
+    func setSplitNotesMode(_ mode: PDFSplitNotesMode) {
+        guard let doc = document, doc.isPDF, let old = doc.pdfDeck else { return }
+        var dict = (UserDefaults.standard.dictionary(forKey: AppModel.splitNotesDefaultsKey) as? [String: String]) ?? [:]
+        dict[doc.fileURL.path] = mode.rawValue
+        UserDefaults.standard.set(dict, forKey: AppModel.splitNotesDefaultsKey)
+        guard let fresh = PDFDeck(url: doc.fileURL, splitMode: mode) else { return }
+        fresh.notesByPage = old.notesByPage
+        fresh.ocrTextsByPage = old.ocrTextsByPage
+        let page = editorWindow?.currentPreviewSlideIndex ?? 0
+        doc.pdfDeck = fresh
+        editorWindow?.reloadPDFDeck(keeping: page)
+        NotificationCenter.default.post(name: PDFOCRService.updatedNotification, object: nil)
+        editorWindow?.refreshPDFOCRStatus()
+    }
+
     func openPDF(url: URL, bookmark: Data? = nil) {
-        guard let pdf = PDFDeck(url: url) else {
+        guard let pdf = PDFDeck(url: url, splitMode: splitNotesMode(for: url)) else {
             NSAlert(error: L10n.t("无法打开 PDF（可能已加密、损坏或为空）",
                                   "Can't open PDF (encrypted, damaged, or empty).")).runModal()
             return
@@ -1323,7 +1350,8 @@ final class AppModel {
         let ink = loadSavedInkJSON() ?? editorWindow?.inkMapJSONSync()
         guard let data = try? MuyanDataPackageStore.encode(pdfURL: doc.fileURL, pageCount: pdf.pageCount,
                                                            notes: pdf.notesByPage, inkJSON: ink,
-                                                           ocr: pdf.ocrTextsByPage) else { return false }
+                                                           ocr: pdf.ocrTextsByPage,
+                                                           splitNotesMode: splitNotesMode(for: doc.fileURL).rawValue) else { return false }
         do {
             try data.write(to: url, options: .atomic)
             return true
@@ -1381,6 +1409,9 @@ final class AppModel {
         }
         if let tm = pkg.settings["timerMode"] { UserDefaults.standard.set(tm, forKey: "muyan.timerMode") }
         if let tt = pkg.settings["timerTarget"], let v = Int(tt) { UserDefaults.standard.set(v, forKey: "muyan.timerTarget") }
+        if let sp = pkg.settings["splitNotesMode"], let mode = PDFSplitNotesMode(rawValue: sp), mode != splitNotesMode(for: doc.fileURL) {
+            setSplitNotesMode(mode)
+        }
         editorWindow?.reloadPDFDeck(keeping: page)
         NotificationCenter.default.post(name: PDFOCRService.updatedNotification, object: nil)
         editorWindow?.refreshPDFOCRStatus()
@@ -1754,7 +1785,7 @@ final class AppModel {
               let mtime = attrs[.modificationDate] as? Date,
               let size = (attrs[.size] as? NSNumber)?.int64Value else { return }
         if mtime == doc.pdfModDate && size == doc.pdfFileSize { return }
-        guard let fresh = PDFDeck(url: doc.fileURL) else { return }
+        guard let fresh = PDFDeck(url: doc.fileURL, splitMode: splitNotesMode(for: doc.fileURL)) else { return }
         fresh.notesByPage = doc.pdfDeck?.notesByPage ?? [:]
         fresh.ocrTextsByPage = PDFOCRService.load(for: doc.fileURL)
         let page = isPresenting ? lastPresentedIndex : (editorWindow?.currentPreviewSlideIndex ?? 0)

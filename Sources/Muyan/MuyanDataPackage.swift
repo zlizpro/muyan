@@ -56,7 +56,9 @@ enum MuyanDataPackageStore {
         return out
     }
 
-    static func encode(pdfURL: URL, pageCount: Int, notes: [String: String], inkJSON: String?, ocr: [String: String]) throws -> Data {
+    static func encode(pdfURL: URL, pageCount: Int, notes: [String: String], inkJSON: String?, ocr: [String: String], splitNotesMode: String = "off") throws -> Data {
+        var settings = settingsSnapshot()
+        settings["splitNotesMode"] = splitNotesMode
         let pkg = MuyanDataPackage(
             sourceFileName: pdfURL.lastPathComponent,
             pageCount: pageCount,
@@ -64,7 +66,7 @@ enum MuyanDataPackageStore {
             notes: notes.filter { !$0.value.isEmpty },
             inkJSON: inkJSON,
             ocr: ocr.filter { !$0.value.isEmpty },
-            settings: settingsSnapshot())
+            settings: settings)
         let enc = JSONEncoder()
         enc.outputFormatting = [.prettyPrinted, .sortedKeys]
         return try enc.encode(pkg)

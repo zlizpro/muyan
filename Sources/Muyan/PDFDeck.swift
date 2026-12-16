@@ -5,6 +5,44 @@ import PDFKit
 /// Turns a PDF into a Reveal deck of image slides (one page per slide).
 /// Text/vector fidelity is preserved as high-resolution bitmaps; the PDF
 /// file itself is never modified. P0 keeps the rendered pages in memory.
+/// Which half of each PDF page holds presenter notes (SlidePilot-style "split notes").
+/// `notesRight` means the notes are on the right half and the slide is the left half.
+enum PDFSplitNotesMode: String, CaseIterable {
+    case off, notesRight, notesLeft, notesTop, notesBottom
+
+    var label: String {
+        switch self {
+        case .off: return L10n.t("关闭", "Off")
+        case .notesRight: return L10n.t("备注在右半", "Notes on right")
+        case .notesLeft: return L10n.t("备注在左半", "Notes on left")
+        case .notesTop: return L10n.t("备注在上半", "Notes on top")
+        case .notesBottom: return L10n.t("备注在下半", "Notes on bottom")
+        }
+    }
+
+    /// Slide region in normalized top-left coordinates (x,y,w,h).
+    var slideClip: CGRect {
+        switch self {
+        case .off: return CGRect(x: 0, y: 0, width: 1, height: 1)
+        case .notesRight: return CGRect(x: 0, y: 0, width: 0.5, height: 1)
+        case .notesLeft: return CGRect(x: 0.5, y: 0, width: 0.5, height: 1)
+        case .notesTop: return CGRect(x: 0, y: 0.5, width: 1, height: 0.5)
+        case .notesBottom: return CGRect(x: 0, y: 0, width: 1, height: 0.5)
+        }
+    }
+
+    /// Notes region in normalized top-left coordinates.
+    var notesClip: CGRect {
+        switch self {
+        case .off: return .zero
+        case .notesRight: return CGRect(x: 0.5, y: 0, width: 0.5, height: 1)
+        case .notesLeft: return CGRect(x: 0, y: 0, width: 0.5, height: 1)
+        case .notesTop: return CGRect(x: 0, y: 0, width: 1, height: 0.5)
+        case .notesBottom: return CGRect(x: 0, y: 0.5, width: 1, height: 0.5)
+        }
+    }
+}
+
 final class PDFDeck {
     struct OutlineEntry: Equatable {
         let title: String
@@ -36,6 +74,10 @@ final class PDFDeck {
     let outlineEntries: [OutlineEntry]
     /// OCR text per page (keyed by string index), loaded from `<pdf>.muyan-ocr.json`.
     var ocrTextsByPage: [String: String] = [:]
+    /// Selected split-notes layout for this deck.
+    let splitMode: PDFSplitNotesMode
+    /// Notes-half text extracted from the PDF text layer, keyed by page index string.
+    var splitNotesByPage: [String: String] = [:]
 
     private let config: [String: EncodableAny]
     private let pageHTML: [String]
@@ -71,13 +113,15 @@ final class PDFDeck {
     /// - Parameters:
     ///   - url: PDF file to open.
     ///   - maxDimension: Longest edge of each rendered page bitmap in pixels.
-    init?(url: URL, maxDimension: CGFloat? = nil) {
+    init?(url: URL, maxDimension: CGFloat? = nil, splitMode: PDFSplitNotesMode = .off) {
         guard let pdf = PDFDocument(url: url), pdf.pageCount > 0 else { return nil }
         self.url = url
         self.pageCount = pdf.pageCount
+        self.splitMode = splitMode
         // Memory optimization: adaptive page bitmap resolution for long PDFs.
         let effectiveDimension: CGFloat = maxDimension ?? (pdf.pageCount > 150 ? 1000 : (pdf.pageCount > 60 ? 1200 : 1600))
 
+        var splitNotes: [String: String] = [:]
         // Base config for a borderless image stage (no Reveal padding/margins).
         let base = MarkdownPipeline.render(text: """
         ---
@@ -110,20 +154,24 @@ final class PDFDeck {
             comps.scheme = "muyan-pdf"
             comps.host = "page"
             comps.path = "/\(index)"
-            comps.queryItems = [
+            var qItems = [
                 URLQueryItem(name: "file", value: url.path),
                 URLQueryItem(name: "w", value: "\(Int(effectiveDimension))"),
             ]
+            if splitMode != .off { qItems.append(URLQueryItem(name: "split", value: splitMode.rawValue)) }
+            comps.queryItems = qItems
             let src = (comps.string ?? "").replacingOccurrences(of: "&", with: "&amp;")
             let hdDimension = min(4096, max(2000, effectiveDimension * 2))
             var compsHD = comps
-            compsHD.queryItems = [
+            var qItemsHD = [
                 URLQueryItem(name: "file", value: url.path),
                 URLQueryItem(name: "w", value: "\(Int(hdDimension))"),
             ]
+            if splitMode != .off { qItemsHD.append(URLQueryItem(name: "split", value: splitMode.rawValue)) }
+            compsHD.queryItems = qItemsHD
             let srcHD = (compsHD.string ?? "").replacingOccurrences(of: "&", with: "&amp;")
             let alt = "PDF page \(index + 1)"
-            let links = PDFDeck.links(forPage: page, pageIndex: index, pdf: pdf)
+            let links = PDFDeck.links(forPage: page, pageIndex: index, pdf: pdf, split: splitMode)
             var linkAttr = ""
             if !links.isEmpty,
                let data = try? JSONSerialization.data(withJSONObject: links.map { d -> [String: Any] in
@@ -136,9 +184,14 @@ final class PDFDeck {
                     .replacingOccurrences(of: ">", with: "&gt;")
                 linkAttr = " data-links=\"\(escaped)\""
             }
+            if splitMode != .off {
+                let noteText = PDFDeck.extractNotesText(page: page, mode: splitMode)
+                if !noteText.isEmpty { splitNotes[String(index)] = noteText }
+            }
             pages.append("<div class=\"pdf-slide\"\(linkAttr)><div class=\"pdf-zoom-layer\"><img data-muyan-src=\"\(src)\" data-muyan-hd=\"\(srcHD)\" alt=\"\(alt)\"></div></div>")
         }
         self.pageHTML = pages
+        self.splitNotesByPage = splitNotes
         self.pdfDocument = pdf
         self.outlineEntries = PDFDeck.readOutline(pdf)
     }
@@ -228,7 +281,7 @@ final class PDFDeck {
     }
 
     /// Parse link annotations into normalized page rectangles (top-left origin).
-    private static func links(forPage page: PDFPage, pageIndex: Int, pdf: PDFDocument) -> [LinkInfo] {
+    private static func links(forPage page: PDFPage, pageIndex: Int, pdf: PDFDocument, split: PDFSplitNotesMode = .off) -> [LinkInfo] {
         let box = page.bounds(for: .mediaBox)
         guard box.width > 0, box.height > 0 else { return [] }
         var out: [LinkInfo] = []
@@ -255,8 +308,52 @@ final class PDFDeck {
             guard w > 0.001, h > 0.001, x > -0.05, x < 1.05, y > -0.05, y < 1.05 else { continue }
             out.append(LinkInfo(x: max(0, x), y: max(0, y), w: min(1, w), h: min(1, h), kind: kind, target: target))
         }
+        let mapped = mapLinkRectsToSlide(out, split: split)
         // Internal page links first so keyboard/mouse targeting is deterministic.
-        return out.filter { $0.kind == "page" } + out.filter { $0.kind != "page" }
+        return mapped.filter { $0.kind == "page" } + mapped.filter { $0.kind != "page" }
+    }
+
+    private static func mapLinkRectsToSlide(_ rects: [LinkInfo], split: PDFSplitNotesMode) -> [LinkInfo] {
+        guard split != .off else { return rects }
+        let clip = split.slideClip
+        return rects.compactMap { l in
+            let r = CGRect(x: l.x, y: l.y, width: l.w, height: l.h)
+            let c = r.intersection(clip)
+            guard !c.isNull, c.width > 0.002, c.height > 0.002 else { return nil }
+            return LinkInfo(x: Double((c.minX - clip.minX) / clip.width),
+                            y: Double((c.minY - clip.minY) / clip.height),
+                            w: Double(c.width / clip.width),
+                            h: Double(c.height / clip.height),
+                            kind: l.kind, target: l.target)
+        }
+    }
+
+    private static func extractNotesText(page: PDFPage, mode: PDFSplitNotesMode) -> String {
+        guard mode != .off else { return "" }
+        let box = page.bounds(for: .mediaBox)
+        guard box.width > 0, box.height > 0 else { return "" }
+        let clip = mode.notesClip
+        // Convert top-left normalized region to PDF page coordinates (origin bottom-left).
+        let rect = CGRect(x: box.minX + clip.minX * box.width,
+                          y: box.maxY - (clip.minY + clip.height) * box.height,
+                          width: clip.width * box.width,
+                          height: clip.height * box.height)
+        guard let sel = page.selection(for: rect) else { return "" }
+        return (sel.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    func splitNotes(at pageIndex: Int) -> String {
+        splitNotesByPage["\(pageIndex)"] ?? ""
+    }
+
+    /// Embedded /Text annotations plus split-notes text for the presenter area.
+    func auxiliaryNotes(at pageIndex: Int) -> String {
+        var parts: [String] = []
+        let e = embeddedNotes(at: pageIndex)
+        if !e.isEmpty { parts.append(e) }
+        let s = splitNotes(at: pageIndex)
+        if !s.isEmpty { parts.append(L10n.t("分屏备注：", "Split notes: ") + "\n" + s) }
+        return parts.joined(separator: "\n\n")
     }
 
     /// Convert a search hit's text range to normalized highlight rectangles.
@@ -266,14 +363,23 @@ final class PDFDeck {
         let box = page.bounds(for: .mediaBox)
         guard box.width > 0, box.height > 0 else { return [] }
         var out: [CGRect] = []
+        let clip = splitMode.slideClip
         for line in selection.selectionsByLine() {
             let b = line.bounds(for: page)
             guard b.width > 0, b.height > 0 else { continue }
-            let x = (b.minX - box.minX) / box.width
-            let w = b.width / box.width
-            let y = 1 - ((b.maxY - box.minY) / box.height)
-            let h = b.height / box.height
-            out.append(CGRect(x: x, y: y, width: w, height: h))
+            var r = CGRect(x: (b.minX - box.minX) / box.width,
+                           y: 1 - ((b.maxY - box.minY) / box.height),
+                           width: b.width / box.width,
+                           height: b.height / box.height)
+            if splitMode != .off {
+                r = r.intersection(clip)
+                guard !r.isNull, r.width > 0.002, r.height > 0.002 else { continue }
+                r = CGRect(x: (r.minX - clip.minX) / clip.width,
+                           y: (r.minY - clip.minY) / clip.height,
+                           width: r.width / clip.width,
+                           height: r.height / clip.height)
+            }
+            out.append(r)
         }
         return out
     }
