@@ -10,14 +10,17 @@ let package = Package(
     ],
     targets: [
         .target(name: "FSEventsShim"),
+        .target(name: "MuyanCore"),
         .executableTarget(
             name: "Muyan",
             dependencies: [
                 "FSEventsShim",
+                "MuyanCore",
                 .product(name: "CMarkGFM", package: "swift-cmark-gfm"),
                 .product(name: "Yams", package: "Yams"),
             ]
         ),
         .testTarget(name: "MuyanTests", dependencies: ["Muyan"]),
+        .testTarget(name: "MuyanCoreTests", dependencies: ["MuyanCore"]),
     ]
 )

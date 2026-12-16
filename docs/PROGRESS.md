@@ -6,7 +6,7 @@
 
 | 项 | 值 |
 |---|---|
-| 版本 | 0.6.7（… + P10-6 导航器列表/网格 + 单输入框） |
+| 版本 | 0.7.0（P10 全部完成 + 可编辑墨迹注释 PDF + MuyanCore + CI） |
 | 更新于 | 2026-12-15 |
 | 单测 | 18/18 通过 |
 | 源码规模 | ~10.7k 行（Sources 10.3k + Tests 0.35k，27 个 Swift 文件） |
@@ -202,6 +202,7 @@
 | P10-4 | Beamer 帧分组 / ⇧→⇧← 帧跳 / 同帧共享备注 | ✅ | frames [0-2],[3-3]；step 1/3；notes 0,1,2 共享；next 3 prev 0；info 帧 1/2 步骤 1/3 |
 | P10-5 | 遥控安全：限时配对码 / 刷新 / token 轮换 / 限流 | ✅ | pair 32；rotate old 401 new 200；错误 403×5→429；过期 403 code_expired→refresh 200 |
 | P10-6 | 导航器列表/网格 + 单输入框页码/搜索 | ✅ | LIST rows=3 items=3；GRID grid=true items=3；pageQuery 2 → submit page=1 field=[]；9 越界提示 |
+| P10-7 | 可编辑 PDF 墨迹注释导出 + MuyanCore + CI | ✅ | ANNOT：2 页各 1 条 Ink，p1 蓝线红底/p2 绿线白底；MuyanCoreTests 4/4 + MuyanTests 18/18 = 22 |
 | P2 | 跨页淡入 + 激光外观 + 手机遥控 + 大 PDF 自适应分辨率 | ✅ | P2R：slide→fade→slide，dot18px/ring30px 双窗；REMOTE curl：1→2→3→2，white true/false，HTML，end false |
 | P3 | 大 PDF 按需渲染缓存 + 手机遥控口令/二维码/备注计时同步 | ✅ | PDFVIEW scheme 1600px；remote 无口令 403、k=2468 state notes/elapsed、next/timer、页面 token |
 | P3 | P3-3 指针自定义编辑器（形状/颜色/大小/边框/阴影/实时预览） | ✅ | POINTER：40px 绿方形 6px 白边预览/观众一致；面板 visible=true |

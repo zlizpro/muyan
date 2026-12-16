@@ -4,6 +4,14 @@
 
 ## 2026-12-16
 
+### v0.7.0 · 可编辑墨迹注释 PDF + MuyanCore 模块 + CI
+- **真实 PDF 墨迹注释导出**：`PDFInkExporter.exportWithAnnotations` 为每笔生成一条 `PDFAnnotationInk`（真实 Ink 注释，可在预览中查看/编辑/打印）；白画布笔迹放在追加的纯白页上；批注文件菜单新增「导出可编辑墨迹注释 PDF…」；验证：2 页导出，p1/p2 各 1 条 Ink 注释，p1 中心蓝线 (59,130,247)/红底，p2 中心绿线 (92,201,87)/白底
+- **MuyanCore 模块**：新增 SwiftPM 库 target `MuyanCore`；提取 `PresentationTimerModel`（秒表/倒计时文本与分级颜色）与 `RemotePairingPolicy` + `PairingAttemptLimiter`（配对码过期/校验/限流）；HUD 计时、RemoteControlServer 改用 Core 实现
+- **测试与 CI**：新增 `MuyanCoreTests`（4 项 XCTest），共 22 测试通过；新增 `.github/workflows/ci.yml`（macos-15：swift test + release build）
+- P10 全部条目完成（数据包、分屏备注、手机增强、帧分组、遥控安全、导航器、可编辑墨迹导出）
+
+## 2026-12-16
+
 ### v0.6.7 · P10-6 导航器升级（列表/网格 + 单输入框页码/搜索）
 - PDF 缩略图浮动面板新增「列表 / 网格」分段控件（存 `muyan.pdfNavigatorGrid`）；网格用 NSCollectionViewFlowLayout + PDFGridItem（缩略图、页码、帧步骤、备注点、当前页高亮边框）
 - 单一输入框：纯数字显示「回车跳到第 N 页」并回车跳转（清空字段）；越界提示；其他文字走全文搜索（OCR/高亮不变）

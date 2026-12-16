@@ -238,6 +238,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         annPDF.target = self
         let annPDFWhite = annMenu.addItem(withTitle: L10n.t("导出带批注 PDF（含白画布）…", "Export Annotated PDF (with White Canvas)…"), action: #selector(exportAnnotatedPDFWhiteAction), keyEquivalent: "")
         annPDFWhite.target = self
+        let annPDFInk = annMenu.addItem(withTitle: L10n.t("导出可编辑墨迹注释 PDF…", "Export PDF with Editable Ink Annotations…"), action: #selector(exportAnnotatedPDFInkAction), keyEquivalent: "")
+        annPDFInk.target = self
         let annPNG = annMenu.addItem(withTitle: L10n.t("导出当前页（含批注）PNG…", "Export Current Slide (with ink) as PNG…"), action: #selector(exportAnnotatedPNGAction), keyEquivalent: "")
         annPNG.target = self
         let annExport = annMenu.addItem(withTitle: L10n.t("导出批注数据（JSON）…", "Export Annotations (JSON)…"), action: #selector(exportAnnotationsJSONAction), keyEquivalent: "")
@@ -615,6 +617,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func deckBaseName() -> String {
         AppModel.shared.document?.fileURL.deletingPathExtension().lastPathComponent ?? "slides"
+    }
+
+    @objc func exportAnnotatedPDFInkAction() {
+        guard let doc = AppModel.shared.document, doc.isPDF else {
+            NSAlert(error: L10n.t("只有 PDF 文档支持导出。", "Only PDF decks can be exported.")).runModal()
+            return
+        }
+        let panel = NSSavePanel()
+        panel.title = L10n.t("导出可编辑墨迹注释 PDF", "Export PDF with Ink Annotations")
+        let base = doc.fileURL.deletingPathExtension().lastPathComponent
+        panel.nameFieldStringValue = "\(base)-annotated-ink.pdf"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        if AppModel.shared.exportAnnotatedPDFWithInkAnnotations(to: url, includeWhiteCanvas: true) {
+            let a = NSAlert(); a.messageText = L10n.t("已导出", "Exported")
+            a.informativeText = url.path; a.runModal()
+        }
     }
 
     @objc func exportAnnotatedPDFAction() { exportPDF(includeWhite: false) }

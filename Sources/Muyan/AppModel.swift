@@ -2,6 +2,7 @@ import AppKit
 import CoreImage
 import Foundation
 import IOKit.pwr_mgt
+import MuyanCore
 import UniformTypeIdentifiers
 import WebKit
 
@@ -1176,7 +1177,7 @@ final class AppModel {
         return img
     }
 
-    func startRemoteControl(showAlert: Bool = true, port: UInt16 = 8765, accessCode: String? = nil, pairingTTL: TimeInterval = 600) -> Bool {
+    func startRemoteControl(showAlert: Bool = true, port: UInt16 = 8765, accessCode: String? = nil, pairingTTL: TimeInterval = RemotePairingPolicy.defaultTTL) -> Bool {
         remotePort = port
         if remoteServer == nil {
             let server = RemoteControlServer(port: port)
@@ -1204,7 +1205,7 @@ final class AppModel {
         } else if !remoteAccessCode.isEmpty {
             code = remoteAccessCode
         } else {
-            code = String(format: "%06d", Int.random(in: 0...999999))
+            code = RemotePairingPolicy.generateCode()
         }
         remoteAccessCode = code
         let tokens = RemotePairingStore.loadTokens()
@@ -1283,13 +1284,13 @@ final class AppModel {
     }
 
     /// Generate a fresh 6-digit pairing code (invalidates the previous one).
-    func refreshRemotePairingCode(showAlert: Bool = true, accessCode: String? = nil, pairingTTL: TimeInterval = 600, port: UInt16? = nil) -> Bool {
+    func refreshRemotePairingCode(showAlert: Bool = true, accessCode: String? = nil, pairingTTL: TimeInterval = RemotePairingPolicy.defaultTTL, port: UInt16? = nil) -> Bool {
         if !isRemoteControlOn {
             return startRemoteControl(showAlert: showAlert, port: port ?? remotePort, accessCode: accessCode, pairingTTL: pairingTTL)
         }
         let code: String
         if let accessCode, !accessCode.isEmpty { code = accessCode }
-        else { code = String(format: "%06d", Int.random(in: 0...999999)) }
+        else { code = RemotePairingPolicy.generateCode() }
         remoteAccessCode = code
         remoteServer?.pairingCode = code
         remoteServer?.pairingCodeExpiresAt = Date().addingTimeInterval(pairingTTL)
@@ -1703,6 +1704,13 @@ final class AppModel {
     }
 
     /// Export the current PDF with the saved per-page ink strokes flattened on top.
+    func exportAnnotatedPDFWithInkAnnotations(to url: URL, includeWhiteCanvas: Bool = true) -> Bool {
+        guard let doc = document, doc.isPDF else { return false }
+        let side = doc.fileURL.deletingPathExtension().appendingPathExtension("muyan-ink.json")
+        let ink = (try? String(contentsOf: side, encoding: .utf8)) ?? (editorWindow?.inkMapJSONSync())
+        return PDFInkExporter.exportWithAnnotations(pdfURL: doc.fileURL, inkJSON: ink, to: url, includeWhiteCanvas: includeWhiteCanvas)
+    }
+
     func exportAnnotatedPDF(to url: URL, includeWhiteCanvas: Bool = false) -> Bool {
         guard let doc = document, doc.isPDF else { return false }
         let side = doc.fileURL.deletingPathExtension().appendingPathExtension("muyan-ink.json")

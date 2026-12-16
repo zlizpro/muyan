@@ -3866,5 +3866,40 @@ extension AppDelegate {
             }
         }
 
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_P10ANNOT"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let pdfURL = URL(fileURLWithPath: "/tmp/muyan_annot_test.pdf")
+            try? FileManager.default.removeItem(at: pdfURL)
+            let pdf = PDFDocument()
+            let img = NSImage(size: NSSize(width: 1280, height: 720))
+            img.lockFocus(); NSColor.systemRed.setFill(); NSRect(x: 0, y: 0, width: 1280, height: 720).fill(); img.unlockFocus()
+            if let p = PDFPage(image: img) { pdf.insert(p, at: 0) }
+            pdf.write(to: pdfURL)
+            let ink = "{\"s0\":[{\"color\":\"#0a84ff\",\"width\":8,\"brush\":\"pen\",\"segs\":[[0.2,0.5,0.5,0.5],[0.5,0.5,0.8,0.5]]}],\"s0w\":[{\"color\":\"#00cc44\",\"width\":8,\"brush\":\"pen\",\"segs\":[[0.2,0.5,0.5,0.5],[0.5,0.5,0.8,0.5]]}]}"
+            try? ink.write(to: pdfURL.deletingPathExtension().appendingPathExtension("muyan-ink.json"), atomically: true, encoding: .utf8)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath(pdfURL.path) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.8) {
+                MainActor.assumeIsolated {
+                    let out = URL(fileURLWithPath: "/tmp/p10_annot_out.pdf")
+                    let ok = AppModel.shared.exportAnnotatedPDFWithInkAnnotations(to: out, includeWhiteCanvas: true)
+                    let d = PDFDocument(url: out)
+                    var info: [String] = []
+                    if let d {
+                        for i in 0..<d.pageCount {
+                            let types = d.page(at: i)?.annotations.map { $0.type ?? "?" } ?? []
+                            info.append("p\(i+1):anns=\(types.count)[\(types.joined(separator: ","))],bounds=\(d.page(at: i)?.bounds(for: .mediaBox) ?? .zero)")
+                            if let page = d.page(at: i), let tiff = page.thumbnail(of: NSSize(width: 1280, height: 720), for: .mediaBox).tiffRepresentation,
+                               let rep = NSBitmapImageRep(data: tiff), let png = rep.representation(using: .png, properties: [:]) {
+                                try? png.write(to: URL(fileURLWithPath: "/tmp/p10_annot_p\(i+1).png"))
+                            }
+                        }
+                    }
+                    print("P10ANNOT: ok=\(ok) pages=\(d?.pageCount ?? -1) " + info.joined(separator: " | "))
+                    exit(0)
+                }
+            }
+        }
+
     }
 }

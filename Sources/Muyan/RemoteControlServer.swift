@@ -1,4 +1,5 @@
 import Foundation
+import MuyanCore
 import Network
 
 /// Tiny LAN remote for presentations: serves a phone-friendly control page,
@@ -13,7 +14,7 @@ final class RemoteControlServer: @unchecked Sendable {
     var pairingCode: String = ""
     /// Pairing code expiry (nil = never expires).
     var pairingCodeExpiresAt: Date?
-    private var failedPairAttempts: [Date] = []
+    private var pairingLimiter = PairingAttemptLimiter()
     /// Tokens of paired phones.
     var trustedTokens: Set<String> = []
     /// Called when pairing adds a token (for Keychain persistence).
@@ -95,17 +96,17 @@ final class RemoteControlServer: @unchecked Sendable {
 
         if pathOnly == "/api/pair" {
             let now = Date()
-            failedPairAttempts = failedPairAttempts.filter { now.timeIntervalSince($0) < 60 }
-            if failedPairAttempts.count >= 5 {
+            if pairingLimiter.isLimited(now: now) {
                 send(status: "429 Too Many Requests", body: "{\"error\":\"too_many_attempts\"}", contentType: "application/json", conn: conn)
                 return
             }
-            if let exp = pairingCodeExpiresAt, now > exp {
+            if RemotePairingPolicy.codeExpired(pairingCodeExpiresAt, now: now) {
                 send(status: "403 Forbidden", body: "{\"error\":\"code_expired\"}", contentType: "application/json", conn: conn)
                 return
             }
-            guard let code = params["code"], !pairingCode.isEmpty, code == pairingCode else {
-                failedPairAttempts.append(now)
+            guard let code = params["code"],
+                  RemotePairingPolicy.isValidCode(code, expected: pairingCode, expiresAt: pairingCodeExpiresAt, now: now) else {
+                pairingLimiter.recordFailure(now: now)
                 send(status: "403 Forbidden", body: "{\"error\":\"invalid_code\"}", contentType: "application/json", conn: conn)
                 return
             }

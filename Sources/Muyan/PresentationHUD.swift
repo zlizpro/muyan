@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import MuyanCore
 import WebKit
 
 /// Presentation console that lives INSIDE the editor window as a real
@@ -821,24 +822,14 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         let secs = elapsedSeconds
         let green = NSColor(red: 0.16, green: 0.68, blue: 0.45, alpha: 1)
         let purple = NSColor(red: 0.68, green: 0.32, blue: 0.87, alpha: 1)
-        if timerMode == "countdown" {
-            let total = timerTarget > 0 ? timerTarget : 600
-            let remaining = total - secs
-            let absR = abs(remaining)
-            let sign = remaining < 0 ? "-" : ""
-            timerLabel.stringValue = sign + String(format: "%02d:%02d", absR / 60, absR % 60)
-            if remaining <= 0 {
-                timerLabel.textColor = .systemRed
-            } else if remaining <= 60 {
-                timerLabel.textColor = purple
-            } else if remaining <= 300 {
-                timerLabel.textColor = .systemOrange
-            } else {
-                timerLabel.textColor = green
-            }
-        } else {
-            timerLabel.stringValue = String(format: "%02d:%02d", secs / 60, secs % 60)
-            timerLabel.textColor = (timerTarget > 0 && secs >= timerTarget) ? .systemRed : green
+        let mode: PresentationTimerModel.Mode = timerMode == "countdown" ? .countdown : .stopwatch
+        let result = PresentationTimerModel.evaluate(elapsedSeconds: secs, targetSeconds: timerTarget, mode: mode)
+        timerLabel.stringValue = result.text
+        switch result.stage {
+        case .red: timerLabel.textColor = .systemRed
+        case .orange: timerLabel.textColor = .systemOrange
+        case .purple: timerLabel.textColor = purple
+        case .normal: timerLabel.textColor = green
         }
     }
 
