@@ -4,6 +4,15 @@
 
 ## 2026-12-16
 
+### v0.22.0 · 内置 Marp 风格主题 default / gaia / uncover
+- 新增 3 套内置主题 CSS（`Assets/SlideView/reveal/theme/{default,gaia,uncover}.css`）：
+  - `default`：白底、蓝色标题与链接、浅灰引用块/代码块
+  - `gaia`：暖米色底、深蓝标题、暗红强调、橙色链接
+  - `uncover`：炭黑底、白色粗标题、珊瑚橙强调
+- `theme: default/gaia/uncover` 不再映射到 white/beige/night，直接使用内置主题；主题列表展示名称/描述/色块，light/dark 缩略图与 mermaid 主题判定同步
+- 主题 CSS 带 `/* @theme name */` 元数据，可被 `@import` 继承与单文件 HTML/导出复用
+- 测试更新为 `theme: gaia` → `gaia`；探针 `SD_SMOKE_MARP11`：gaia 计算背景 rgb(255,248,231)、正文 rgb(59,59,59)、标题 rgb(31,58,95)，三主题与列表存在
+
 ### v0.21.0 · 单文件 HTML 同步 fitting header 与自动缩放
 - `StandaloneHTMLExporter` 内嵌 `fitHeadings()` 与 `applyAutoScaling()`：导出后的单文件 HTML 与 App 内一致支持 `# <!-- fit -->` 标题自动缩小和 `autoScaling: true` 内容缩放，并在 resize 时重新适配
 - 探针 `SD_SMOKE_MARP10`：导出单文件 5.2MB，含 marp-fit/applyAutoScaling/fitHeadings；真实浏览器打开验证 `ready=true slides=2 fit=true fs=49 zoom=0.362628`

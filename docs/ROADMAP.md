@@ -185,3 +185,4 @@
 - [x] 深化：PPTX 嵌入演讲者备注（v0.19.0）
 - [x] 深化：Marp fitting header `# <!-- fit -->` 标题自动缩放（v0.20.0）
 - [x] 深化：单文件 HTML 同步 fitting header 与自动缩放（v0.21.0）
+- [x] 深化：内置 Marp 风格主题 default / gaia / uncover（v0.22.0）

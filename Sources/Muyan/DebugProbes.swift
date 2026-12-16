@@ -4373,6 +4373,31 @@ extension AppDelegate {
             }
         }
 
+        if ProcessInfo.processInfo.environment["SD_SMOKE_MARP11"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let path = "/tmp/muyan_marp11.md"
+            let fixture = "---\ntheme: gaia\n---\n# Gaia 主题测试"
+            try? fixture.write(toFile: path, atomically: true, encoding: .utf8)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { MainActor.assumeIsolated { AppModel.shared.openPath(path) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    let gaiaOK = DeckTemplates.resolvedThemeCSS(id: "gaia")?.contains("@theme gaia") == true
+                    let uncoverOK = DeckTemplates.resolvedThemeCSS(id: "uncover")?.contains("@theme uncover") == true
+                    let defaultOK = DeckTemplates.resolvedThemeCSS(id: "default")?.contains("@theme default") == true
+                    let ids = Set(DeckTemplates.themes().map { $0.id })
+                    let listOK = ids.contains("default") && ids.contains("gaia") && ids.contains("uncover")
+                    ed.debugEval("JSON.stringify({bg:getComputedStyle(document.querySelector('.reveal-viewport')||document.documentElement).backgroundColor,color:getComputedStyle(Reveal.getCurrentSlide()).color,hcolor:getComputedStyle(document.querySelector('.reveal .slides h1')).color,theme:!!document.getElementById('sd-theme')})") { result in
+                        let info = result ?? "{}"
+                        let applied = info.contains("255, 248, 231") && info.contains("31, 58, 95") && info.contains("59, 59, 59")
+                        print("MARP11_INFO: gaia=\(gaiaOK) uncover=\(uncoverOK) default=\(defaultOK) list=\(listOK) style=\(info)")
+                        print("MARP11_OK: \(gaiaOK && uncoverOK && defaultOK && listOK && applied)")
+                        exit(0)
+                    }
+                }
+            }
+        }
+
         if ProcessInfo.processInfo.environment["SD_SMOKE_MARP10"] == "1" {
             setvbuf(stdout, nil, _IONBF, 0)
             let path = "/tmp/muyan_marp10.md"
@@ -4751,7 +4776,7 @@ extension AppDelegate {
                     guard let ed = AppModel.shared.editorWindow else { return }
                     let deck = ed.debugMarpDeckInfo()
                     let diag = ed.debugDiagnostics()
-                    let ok = deck.contains("slides=2 theme=beige slideNumber=c/t")
+                    let ok = deck.contains("slides=2 theme=gaia slideNumber=c/t")
                         && deck.contains("meta0=[\"class\": \"lead\"") || deck.contains("meta0=[\"data-background-color\": \"#123456\", \"class\": \"lead\"]")
                     let hasOverflow = deck.contains("overflow=[1]")
                     let hasDiag = diag.contains("diag=1 buttonHidden=false")

@@ -3338,7 +3338,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         }
         pdfOutlinePages = []
         let themeID = frontmatterParts(textView.string).theme.lowercased()
-        thumbIsLight = ["white", "beige", "sky", "serif", "simple", "solarized"].contains(themeID)
+        thumbIsLight = ["white", "beige", "sky", "serif", "simple", "solarized", "default", "gaia"].contains(themeID)
         outlineItems = MarkdownPipeline.slideTitles(in: textView.string)
         outlineTable?.reloadData()
         selectOutlineRow(currentCursorSlideIndex())

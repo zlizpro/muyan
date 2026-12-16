@@ -932,7 +932,7 @@ enum RevealJSBridge {
             // rendered locally (no CDN). Pick a mermaid theme close to the
             // deck's Reveal theme.
             const darkThemes = ['black', 'league', 'night', 'blood', 'moon',
-                                'dracula', 'simple', 'beige'];
+                                'dracula', 'simple', 'beige', 'uncover'];
             const fence = Array.from(deck.querySelectorAll('pre > code.language-mermaid'));
             for (const code of fence) {
               const div = document.createElement('div');

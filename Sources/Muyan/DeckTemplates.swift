@@ -24,6 +24,9 @@ enum DeckTemplates {
         .init(id: "league",    title: "League",    bg: "2B2B2B", fg: "EEEEEE"),
         .init(id: "blood",     title: "Blood",     bg: "222222", fg: "EEEEEE"),
         .init(id: "solarized", title: "Solarized", bg: "FDF6E3", fg: "657B83"),
+        .init(id: "default",   title: "Default",   bg: "FFFFFF", fg: "0288D1"),
+        .init(id: "gaia",      title: "Gaia",      bg: "FFF8E7", fg: "C0392B"),
+        .init(id: "uncover",   title: "Uncover",   bg: "151515", fg: "FF6E40"),
     ]
 
     /// One-line human description of a theme's look (localized).
@@ -40,6 +43,9 @@ enum DeckTemplates {
         case "league":    return L10n.t("暗灰 · 哥特标题", "League · gothic headlines")
         case "blood":     return L10n.t("深红 · 戏剧张力", "Blood · dramatic red")
         case "solarized": return L10n.t("日光 · 暖米黄", "Solarized · warm cream")
+        case "default":   return L10n.t("白底 · 蓝色标题（Marp 风格）", "White · blue headings (Marp style)")
+        case "gaia":      return L10n.t("暖米 · 红蓝标题（Marp 风格）", "Warm cream · red & blue headings (Marp style)")
+        case "uncover":   return L10n.t("炭黑 · 白色粗标题（Marp 风格）", "Charcoal · bold white type (Marp style)")
         default:          return L10n.t("自定义主题", "Custom theme")
         }
     }
@@ -116,7 +122,7 @@ enum DeckTemplates {
             .replacingOccurrences(of: "\"", with: "")
         if id.hasPrefix("theme/") { id.removeFirst(6) }
         if id.hasSuffix(".css") { id.removeLast(4) }
-        let alias = ["default": "white", "gaia": "beige", "uncover": "night"]
+        let alias = ["default": "default", "gaia": "gaia", "uncover": "uncover"]
         if themeURL(for: id) == nil, let mapped = alias[id.lowercased()] { id = mapped }
         guard !visited.contains(id), let url = themeURL(for: id),
               let css = try? String(contentsOf: url, encoding: .utf8) else { return nil }

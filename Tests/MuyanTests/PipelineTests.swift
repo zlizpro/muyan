@@ -378,7 +378,7 @@ final class PipelineTests: XCTestCase {
         """
         let deck = MarkdownPipeline.render(text: md)
         XCTAssertEqual(deck.slides.count, 4)
-        XCTAssertEqual(deck.config["theme"]?.value as? String, "beige")
+        XCTAssertEqual(deck.config["theme"]?.value as? String, "gaia")
         XCTAssertEqual(deck.config["slideNumber"]?.value as? String, "c/t")
         XCTAssertNil(deck.config["marp"])
         XCTAssertEqual(deck.slides[0].meta["class"], "lead")
@@ -457,7 +457,7 @@ final class PipelineTests: XCTestCase {
     func testMarpWithoutFlagStillRenders() {
         let md = "---\ntheme: gaia\npaginate: true\nheader: H\n---\n<!-- _class: lead -->\n# A\n\n---\n<!-- backgroundColor: #123456 -->\n# B"
         let deck = MarkdownPipeline.render(text: md)
-        XCTAssertEqual(deck.config["theme"]?.value as? String, "beige")
+        XCTAssertEqual(deck.config["theme"]?.value as? String, "gaia")
         XCTAssertEqual(deck.config["slideNumber"]?.value as? String, "c/t")
         XCTAssertEqual(deck.slides[0].meta["class"], "lead")
         XCTAssertTrue(deck.slides[0].html.contains("H"))

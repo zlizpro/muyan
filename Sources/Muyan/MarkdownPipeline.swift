@@ -51,7 +51,7 @@ public enum MarkdownPipeline {
     static let marpGlobalDirectiveKeys: Set<String> = [
         "marp", "paginate", "header", "footer", "headingDivider", "style", "math",
     ]
-    private static let marpThemeMap = ["default": "white", "gaia": "beige", "uncover": "night"]
+    private static let marpThemeMap = ["default": "default", "gaia": "gaia", "uncover": "uncover"]
     static let marpTransitionSet: Set<String> = ["none", "fade", "slide", "convex", "concave", "zoom"]
 
     /// Parse a markdown deck: YAML frontmatter (Yams) + `---` separators
