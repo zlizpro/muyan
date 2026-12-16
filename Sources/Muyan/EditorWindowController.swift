@@ -3583,6 +3583,23 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         }
     }
 
+    func preflightIssues() -> [PreflightIssue] {
+        guard let doc = AppModel.shared.document, !doc.isPDF else { return [] }
+        return DeckPreflight.check(text: textView.string, fileURL: doc.fileURL,
+                                   overflowSlides: overflowSlides, deck: doc.deck)
+    }
+
+    func presentPreflight() {
+        guard let doc = AppModel.shared.document, !doc.isPDF else { return }
+        let issues = preflightIssues()
+        let alert = NSAlert()
+        alert.messageText = issues.isEmpty
+            ? L10n.t("导出前体检通过", "Preflight passed")
+            : L10n.t("发现 \(issues.count) 项问题", "\(issues.count) issues found")
+        alert.informativeText = DeckPreflight.reportText(issues)
+        alert.beginSheetModal(for: window!)
+    }
+
     func presentExportPPTX() {
         guard lastSlideCount > 0 else { return }
         let panel = NSSavePanel()

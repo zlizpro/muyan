@@ -127,6 +127,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         exportPPTXItem.target = self
         let exportThemeItem = exportMenu.addItem(withTitle: L10n.t("导出当前主题 CSS…", "Export Current Theme CSS…"), action: #selector(exportThemeCSSAction), keyEquivalent: "")
         exportThemeItem.target = self
+        exportMenu.addItem(.separator())
+        let preflightItem = exportMenu.addItem(withTitle: L10n.t("导出前体检…", "Preflight Check…"), action: #selector(preflightAction), keyEquivalent: "")
+        preflightItem.target = self
         let exportNotesItem = exportMenu.addItem(withTitle: L10n.t("导出演讲备注（TXT）…", "Export Speaker Notes (TXT)…"), action: #selector(exportNotesTXTAction), keyEquivalent: "")
         exportNotesItem.target = self
         let exportHTMLItem = exportMenu.addItem(withTitle: L10n.t("导出单文件 HTML…", "Export Standalone HTML…"), action: #selector(exportStandaloneHTMLAction), keyEquivalent: "")
@@ -566,6 +569,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     @objc func exportBatchAction() { AppModel.shared.editorWindow?.presentBatchExport() }
     @objc func exportPPTXAction() { AppModel.shared.editorWindow?.presentExportPPTX() }
     @objc func exportThemeCSSAction() { AppModel.shared.editorWindow?.presentExportThemeCSS() }
+    @objc func preflightAction() { AppModel.shared.editorWindow?.presentPreflight() }
     @objc func exportImagesAction() { AppModel.shared.editorWindow?.presentExport(asPDF: false) }
     @objc func exportNotesTXTAction() { AppModel.shared.editorWindow?.presentExportNotesTXT() }
     @objc func exportStandaloneHTMLAction() { AppModel.shared.editorWindow?.presentExportStandaloneHTML() }

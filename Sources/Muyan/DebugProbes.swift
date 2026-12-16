@@ -4373,6 +4373,30 @@ extension AppDelegate {
             }
         }
 
+        if ProcessInfo.processInfo.environment["SD_SMOKE_MARP12"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let path = "/tmp/muyan_preflight.md"
+            let fixture = """
+            # 标题 A
+            ![x](nope-missing.png)
+            [坏链接](does-not-exist.md)
+
+            ---
+            # 标题 A
+
+            ---
+            <!-- 只是备注 -->
+            """
+            try? fixture.write(toFile: path, atomically: true, encoding: .utf8)
+            let issues = DeckPreflight.check(text: fixture, fileURL: URL(fileURLWithPath: path), overflowSlides: [0])
+            let joined = issues.map { $0.message }.joined(separator: " | ")
+            let ok = joined.contains("nope-missing.png") && joined.contains("does-not-exist.md")
+                && joined.contains("重复") && joined.contains("没有可见内容") && joined.contains("溢出")
+            print("MARP12_INFO: count=\(issues.count) \(joined)")
+            print("MARP12_OK: \(ok)")
+            exit(0)
+        }
+
         if ProcessInfo.processInfo.environment["SD_SMOKE_MARP11"] == "1" {
             setvbuf(stdout, nil, _IONBF, 0)
             let path = "/tmp/muyan_marp11.md"

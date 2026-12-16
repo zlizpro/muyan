@@ -4,6 +4,11 @@
 
 ## 2026-12-16
 
+### v0.23.0 · 导出前体检（Preflight Check）
+- 新增 `DeckPreflight`：导出前检查幻灯片空页、本地图片缺失（含背景图/分屏背景）、本地链接目标缺失、重复标题、内容溢出，并输出定位到页的清单
+- 文件 → 导出 → **导出前体检…**：弹窗显示通过或 N 项问题（❌/⚠️/ℹ️ + 第 N 页 + 说明）
+- 探针 `SD_SMOKE_MARP12`：fixture 同时检出缺图、坏链接、溢出、重复标题、空页 5 项，MARP12_OK=true
+
 ### v0.22.0 · 内置 Marp 风格主题 default / gaia / uncover
 - 新增 3 套内置主题 CSS（`Assets/SlideView/reveal/theme/{default,gaia,uncover}.css`）：
   - `default`：白底、蓝色标题与链接、浅灰引用块/代码块
