@@ -4,6 +4,14 @@
 
 ## 2026-12-16
 
+### 未发布 · 收尾批次：质检/隐藏导出/触屏滑动/zoom 保护/配置片段
+- DeckPreflight：检查 `<video>/<audio>/<source>` 与 `data-background-video` 本地文件缺失；在线背景 iframe 提示；hidden/uncounted 页面 info 提示
+- 导出 PDF/PNG/PPTX 与 PDF 片段分页时跳过 `data-visibility="hidden"` 页（先生成图的 hidden 页不再输出）
+- RevealZoom：演示模式点击前进时跳过含 Alt/Ctrl/Meta/Shift 修饰键的点击，避免与 Alt+点击缩放冲突
+- 局域网分享页加入触屏左右滑动切换（左滑 next / 右滑 prev，并暂停跟随主讲）
+- 速查表新增 `data-state`、`config-misc`（rtl/shuffle/loop）片段；单测覆盖
+- 未跑全量回归
+
 ### 未发布 · data-visibility="hidden" 支持（不破坏编辑索引）
 - 模板强制 `showHiddenSlides: true`，保留 hidden section 在 DOM 中，使 flatMap/编辑索引/大纲对齐不破坏；非编辑预览下用 CSS 隐藏，并包装 `Reveal.next/prev/left/right/up/down/slide` 在演示时跳过 hidden 页（编辑预览内仍可显示并编辑 hidden 页）
 - navStateJS 增加 `hDisp/hDispTotal`（排除 hidden/uncounted 的横向计数值），HUD 详情显示「横向 2/2」等正确计数

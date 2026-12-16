@@ -82,6 +82,20 @@ final class LANShareServer: @unchecked Sendable {
                 if (d) { latest = d; apply(d); label(); }
               }).catch(function(){}).finally(function(){ setTimeout(poll, 1000); });
           }
+          var sx = 0, sy = 0, st = 0;
+          document.addEventListener('touchstart', function(e){
+            if (!e.touches || !e.touches.length) return;
+            sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now();
+          }, { passive: true });
+          document.addEventListener('touchend', function(e){
+            if (!e.changedTouches || !e.changedTouches.length) return;
+            var dx = e.changedTouches[0].clientX - sx;
+            var dy = e.changedTouches[0].clientY - sy;
+            if (Date.now() - st > 800 || Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy)) return;
+            if (!(window.Reveal && Reveal.isReady && Reveal.isReady())) return;
+            following = false; label();
+            if (dx < 0) Reveal.next(); else Reveal.prev();
+          }, { passive: true });
           if (document.readyState === 'complete') poll(); else window.addEventListener('load', poll);
         })();
         </script>

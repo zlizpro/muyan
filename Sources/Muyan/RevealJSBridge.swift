@@ -112,6 +112,7 @@ enum RevealJSBridge {
           if (window.Muyan && window.Muyan.suppressClickUntil && Date.now() < window.Muyan.suppressClickUntil) return;
           // While presenting: a click anywhere advances fragments / slides.
           if (window.Muyan && window.Muyan.clickAdvance) {
+            if (ev.altKey || ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
             if (ev.target && ev.target.closest && ev.target.closest('a')) return;
             if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.clickAdvance) {
               window.webkit.messageHandlers.clickAdvance.postMessage({});

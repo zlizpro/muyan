@@ -4172,9 +4172,16 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         preview.evaluateJavaScript("Reveal.slide(\(index), 0)") { _, _ in
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.30) {
                 MainActor.assumeIsolated {
-                    self.preview.evaluateJavaScript("(function(){var s=Reveal.getCurrentSlide();return s?Array.prototype.slice.call(s.querySelectorAll('.fragment:not(.disabled)')).length:0;})()") { result, _ in
+                    self.preview.evaluateJavaScript("(function(){var s=Reveal.getCurrentSlide();return JSON.stringify({hidden:!!(s&&s.getAttribute('data-visibility')==='hidden'),n:s?Array.prototype.slice.call(s.querySelectorAll('.fragment:not(.disabled)')).length:0});})()") { result, _ in
                         MainActor.assumeIsolated {
-                            let n = (result as? NSNumber)?.intValue ?? (result as? Int) ?? 0
+                            let str = (result as? String) ?? ""
+                            if str.contains("\"hidden\":true") {
+                                self.separateSlideStep(index + 1, total: total, images: images, pageMap: pageMap,
+                                                       destination: destination, originalTransition: originalTransition,
+                                                       includeNotes: includeNotes, restoreEditing: restoreEditing, completion: completion)
+                                return
+                            }
+                            let n = Int((str.components(separatedBy: "\"n\":").last ?? "").components(separatedBy: "}").first ?? "") ?? 0
                             self.separateFragmentStep(slideIndex: index, fragmentStep: 0, fragmentTotal: n,
                                                       total: total, images: images, pageMap: pageMap,
                                                       destination: destination, originalTransition: originalTransition,
@@ -4249,7 +4256,28 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         preview.evaluateJavaScript("Reveal.slide(\(index), 0)") { _, _ in
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.28) {
                 MainActor.assumeIsolated {
-                    let cfg = WKSnapshotConfiguration()
+                    self.preview.evaluateJavaScript("(function(){var s=Reveal.getCurrentSlide();return !!(s && s.getAttribute('data-visibility')==='hidden');})()") { hiddenResult, _ in
+                        MainActor.assumeIsolated {
+                            if (hiddenResult as? Bool) == true {
+                                self.exportStep(index + 1, total: total, asPDF: asPDF, destination: destination,
+                                                originalTransition: originalTransition, includeNotes: includeNotes,
+                                                asPPTX: asPPTX, images: images, completion: completion)
+                                return
+                            }
+                            self.exportSnapshotStep(index, total: total, asPDF: asPDF, destination: destination,
+                                                    originalTransition: originalTransition, includeNotes: includeNotes,
+                                                    asPPTX: asPPTX, images: images, completion: completion)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func exportSnapshotStep(_ index: Int, total: Int, asPDF: Bool, destination: URL,
+                                    originalTransition: String, includeNotes: Bool, asPPTX: Bool = false, images: [NSImage],
+                                    completion: @escaping (Result<Int, Error>) -> Void) {
+        let cfg = WKSnapshotConfiguration()
                     // The pane is taller than 16:9; Reveal fits the slide to
                     // the width and letterboxes. Crop the central 16:9 band.
                     let w = self.preview.bounds.width
@@ -4266,9 +4294,6 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
                                             asPPTX: asPPTX, images: next, completion: completion)
                         }
                     }
-                }
-            }
-        }
     }
 
     private static func pdfOutlineTitle(for index: Int, slides: [Slide]) -> String {

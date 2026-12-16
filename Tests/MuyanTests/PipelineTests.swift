@@ -504,6 +504,8 @@ final class PipelineTests: XCTestCase {
         XCTAssertEqual(p2.current, 2); XCTAssertEqual(p2.total, 2)
         XCTAssertNotNil(RevealCatalog.entry(id: "visibility-uncounted"))
         XCTAssertNotNil(RevealCatalog.entry(id: "visibility-hidden"))
+        XCTAssertNotNil(RevealCatalog.entry(id: "data-state"))
+        XCTAssertNotNil(RevealCatalog.entry(id: "config-misc"))
         XCTAssertTrue(RevealJSBridge.templateHTML().contains("data-visibility=\"hidden\""))
         XCTAssertTrue(RevealJSBridge.templateHTML().contains("showHiddenSlides: true"))
         for id in ["auto-animate-duration", "auto-animate-easing", "auto-animate-unmatched",

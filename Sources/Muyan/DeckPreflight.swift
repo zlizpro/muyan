@@ -60,6 +60,34 @@ enum DeckPreflight {
                 }
             }
 
+            // 2b. missing local media + remote iframe reminder
+            var mediaSources: [String] = []
+            if let re = try? NSRegularExpression(pattern: #"<(?:video|audio|source)[^>]+src=["']([^"']+)["']"#, options: .caseInsensitive) {
+                let ns = html as NSString
+                mediaSources += re.matches(in: html, range: NSRange(location: 0, length: ns.length)).map { ns.substring(with: $0.range(at: 1)) }
+            }
+            if let bgVideo = slide.meta["data-background-video"], !bgVideo.isEmpty {
+                mediaSources += bgVideo.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
+            }
+            for src in Array(Set(mediaSources)) {
+                if isRemote(src) || src.hasPrefix("muyan-pdf:") || src.hasPrefix("/") { continue }
+                if let baseDir {
+                    let path = baseDir.appendingPathComponent(src).path
+                    if !FileManager.default.fileExists(atPath: path) {
+                        issues.append(PreflightIssue(severity: .warning, slide: n, message: "第 \(n) 页媒体文件不存在：\(src)"))
+                    }
+                }
+            }
+            if let bgIframe = slide.meta["data-background-iframe"], isRemote(bgIframe) {
+                issues.append(PreflightIssue(severity: .info, slide: n, message: "第 \(n) 页使用在线背景 iframe，演示时需要联网：\(bgIframe)"))
+            }
+            if let vis = slide.visibility {
+                if vis == "hidden" {
+                    issues.append(PreflightIssue(severity: .info, slide: n, message: "第 \(n) 页设为隐藏（hidden），播放时会跳过"))
+                } else if vis == "uncounted" {
+                    issues.append(PreflightIssue(severity: .info, slide: n, message: "第 \(n) 页不计数（uncounted），不计入页码总数"))
+                }
+            }
             // 3. missing local links (from the slide's markdown source slice)
             if let start = MarkdownPipeline.slideStartOffset(idx, in: text) {
                 let ns = text as NSString
