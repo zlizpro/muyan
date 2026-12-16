@@ -1324,6 +1324,16 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         imgRoot.submenu = img
         menu.addItem(imgRoot)
 
+        // --- media embeds ---
+        let mediaRoot = NSMenuItem(title: L10n.t("媒体嵌入 ▸", "Media ▸"), action: nil, keyEquivalent: "")
+        let media = NSMenu(title: L10n.t("媒体嵌入", "Media"))
+        add(media, L10n.t("本地视频", "Local video"), #selector(slashRevealById(_:)), "media-video")
+        add(media, L10n.t("视频自动循环播放（静音）", "Autoplay looping video (muted)"), #selector(slashRevealById(_:)), "media-video-autoplay")
+        add(media, L10n.t("本地音频", "Local audio"), #selector(slashRevealById(_:)), "media-audio")
+        add(media, L10n.t("内容区网页 / iframe", "Inline web page / iframe"), #selector(slashRevealById(_:)), "media-iframe")
+        mediaRoot.submenu = media
+        menu.addItem(mediaRoot)
+
         // --- Reveal layout ---
         let layoutRoot = NSMenuItem(title: L10n.t("排版与提示 ▸", "Layout & Callouts ▸"), action: nil, keyEquivalent: "")
         let layout = NSMenu(title: L10n.t("排版与提示", "Layout & Callouts"))

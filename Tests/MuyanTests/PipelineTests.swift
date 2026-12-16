@@ -503,7 +503,8 @@ final class PipelineTests: XCTestCase {
         XCTAssertEqual(p1.current, 1); XCTAssertEqual(p1.total, 2)
         XCTAssertEqual(p2.current, 2); XCTAssertEqual(p2.total, 2)
         XCTAssertNotNil(RevealCatalog.entry(id: "visibility-uncounted"))
-        for id in ["auto-animate-duration", "auto-animate-easing", "auto-animate-unmatched"] {
+        for id in ["auto-animate-duration", "auto-animate-easing", "auto-animate-unmatched",
+                   "media-video", "media-video-autoplay", "media-audio", "media-iframe"] {
             XCTAssertNotNil(RevealCatalog.entry(id: id), id)
         }
     }

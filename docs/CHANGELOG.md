@@ -4,6 +4,11 @@
 
 ## 2026-12-16
 
+### 未发布 · 媒体嵌入片段（视频/音频/iframe）
+- 速查表新增「媒体嵌入」分类与 4 个条目：本地视频、静音循环自动播放视频（data-autoplay）、本地音频、内容区 iframe
+- 斜杠菜单新增「媒体嵌入 ▸」子菜单（中英双语随系统语言）
+- 单测覆盖新增 4 个 id；未跑全量回归
+
 ### 未发布 · Auto-Animate 高级属性接入
 - 速查表 / 斜杠菜单「本页动画」新增 `data-auto-animate-duration`（时长）、`data-auto-animate-easing`（缓动曲线）、`data-auto-animate-unmatched="false"`（关闭未匹配元素淡入淡出）三个片段
 - RevealCatalog 对应 id：`auto-animate-duration`、`auto-animate-easing`、`auto-animate-unmatched`
