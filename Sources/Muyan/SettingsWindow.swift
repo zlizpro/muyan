@@ -330,10 +330,15 @@ final class SettingsWindowController: NSWindowController {
         row(L10n.t("演讲分栏", "Presenter split"), splitPopup)
         splitPopup.toolTip = L10n.t("演讲者窗口中源编辑器与预览的排列方式；PDF 演示不受影响。", "How the source editor and preview are arranged in the presenter window; PDF decks are unaffected.")
 
+        let cross = NSButton(checkboxWithTitle: L10n.t("跨页淡入（0.4s，Markdown 与 PDF 演示）", "Cross-slide fade (0.4s, Markdown & PDF)"), target: self, action: #selector(crossfadeChanged(_:)))
+        cross.state = SettingsStore.crossfade ? .on : .off
+        cross.frame = NSRect(x: 172, y: 82, width: 380, height: 22)
+        v.addSubview(cross)
+
         let hint = NSTextField(labelWithString: L10n.t("新建幻灯片时生效；已有文件仍以各自的 frontmatter 为准。", "Applies to new decks; existing files keep their own frontmatter."))
         hint.font = .systemFont(ofSize: 11)
         hint.textColor = .secondaryLabelColor
-        hint.frame = NSRect(x: 28, y: 120, width: 620, height: 16)
+        hint.frame = NSRect(x: 28, y: 48, width: 620, height: 16)
         v.addSubview(hint)
         return v
     }
@@ -508,6 +513,12 @@ final class SettingsWindowController: NSWindowController {
         spell.state = SettingsStore.spellCheck ? .on : .off
         spell.frame = NSRect(x: 172, y: y, width: 320, height: 20)
         v.addSubview(spell)
+        y -= 30
+
+        let typewriter = NSButton(checkboxWithTitle: L10n.t("打字机模式（光标垂直居中）", "Typewriter mode (center caret)"), target: self, action: #selector(typewriterChanged(_:)))
+        typewriter.state = SettingsStore.typewriter ? .on : .off
+        typewriter.frame = NSRect(x: 172, y: y, width: 360, height: 20)
+        v.addSubview(typewriter)
 
         let hint = NSTextField(labelWithString: L10n.t("编辑器是独立的写作面，永不跟随幻灯片主题；字体/字号/行高/外观实时生效。", "The editor is its own writing surface and never follows the deck theme; changes apply instantly."))
         hint.font = .systemFont(ofSize: 11)
@@ -686,6 +697,16 @@ final class SettingsWindowController: NSWindowController {
 
     @objc private func autosaveChanged(_ sender: NSButton) {
         SettingsStore.autosave = (sender.state == .on)
+    }
+
+    @objc private func typewriterChanged(_ sender: NSButton) {
+        SettingsStore.typewriter = (sender.state == .on)
+        AppModel.shared.editorWindow?.applyTypewriterSetting()
+    }
+
+    @objc private func crossfadeChanged(_ sender: NSButton) {
+        SettingsStore.crossfade = (sender.state == .on)
+        AppModel.shared.editorWindow?.renderToPreview()
     }
 
     // MARK: - theme actions

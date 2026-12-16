@@ -188,7 +188,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         focusItem.target = self
         let typewriterItem = viewMenu.addItem(withTitle: L10n.t("打字机模式", "Typewriter Mode"), action: #selector(toggleTypewriterAction), keyEquivalent: "")
         typewriterItem.target = self
-        typewriterItem.state = UserDefaults.standard.bool(forKey: "muyan.typewriter") ? .on : .off
+        typewriterItem.state = SettingsStore.typewriter ? .on : .off
         viewMenu.addItem(.separator())
         let slideSettingsItem = viewMenu.addItem(withTitle: L10n.t("本页设置…", "Slide Settings…"), action: #selector(showSlideSettingsAction), keyEquivalent: "")
         slideSettingsItem.target = self
@@ -368,7 +368,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         splitLayoutRoot.submenu = splitLayoutMenu
         let crossfadeItem = presentationMenu.addItem(withTitle: L10n.t("跨页淡入（0.4s）", "Crossfade Slides (0.4s)"), action: #selector(toggleCrossfadeAction(_:)), keyEquivalent: "")
         crossfadeItem.target = self
-        crossfadeItem.state = UserDefaults.standard.bool(forKey: "muyan.crossfade") ? .on : .off
+        crossfadeItem.state = SettingsStore.crossfade ? .on : .off
         let autoSlideRoot = presentationMenu.addItem(withTitle: L10n.t("整份自动轮播", "Auto-Advance Deck"), action: nil, keyEquivalent: "")
         let autoSlideMenu = NSMenu(title: L10n.t("整份自动轮播", "Auto-Advance Deck"))
         for sec in [0, 3, 5, 10, 30] {
@@ -633,8 +633,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     @objc func insertMermaidAction() { AppModel.shared.editorWindow?.insertMermaid() }
 
     @objc func toggleTypewriterAction(_ sender: NSMenuItem) {
-        let on = !UserDefaults.standard.bool(forKey: "muyan.typewriter")
-        UserDefaults.standard.set(on, forKey: "muyan.typewriter")
+        let on = !SettingsStore.typewriter
+        SettingsStore.typewriter = on
         sender.state = on ? .on : .off
         AppModel.shared.editorWindow?.applyTypewriterSetting()
     }
@@ -705,7 +705,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
 
     @objc func toggleCrossfadeAction(_ sender: NSMenuItem) {
         AppModel.shared.toggleCrossfadeSetting()
-        sender.state = UserDefaults.standard.bool(forKey: "muyan.crossfade") ? .on : .off
+        sender.state = SettingsStore.crossfade ? .on : .off
     }
 
     @objc func toggleRemoteAction(_ sender: NSMenuItem) {

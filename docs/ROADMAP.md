@@ -225,6 +225,7 @@
 - [x] 备注框替换为独立 NSTextView（彻底告别 NSTextField field editor）（未发布）
 - [x] 修复内联 span 的 zoom-in / grow 等 transform 动画无效（未发布）
 - [x] 右键「设为逐条出现」补全 19 种效果 + 交替出现（未发布）
+- [x] 收口 N5：StageState + 设置中心跨页淡入/打字机开关（未发布）
 - [x] 收口 N5 起步：StageState 状态模型 + 白画布互斥（未发布）
 - [x] 收口 N4：统一搜索窗口（未发布）
 - [x] 收口 N3：统一导出中心（未发布）

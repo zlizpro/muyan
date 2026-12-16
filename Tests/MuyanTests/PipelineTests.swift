@@ -492,6 +492,16 @@ final class PipelineTests: XCTestCase {
         XCTAssertFalse(html.contains("<style scoped>"))
     }
 
+    func testSettingsStoreCentral() {
+        let oldTW = SettingsStore.typewriter, oldCF = SettingsStore.crossfade
+        SettingsStore.typewriter = true
+        SettingsStore.crossfade = true
+        XCTAssertEqual(UserDefaults.standard.bool(forKey: "muyan.typewriter"), true)
+        XCTAssertEqual(UserDefaults.standard.bool(forKey: "muyan.crossfade"), true)
+        SettingsStore.typewriter = oldTW
+        SettingsStore.crossfade = oldCF
+    }
+
     func testStageStateMatrix() {
         XCTAssertEqual(StageState.resolve(breakActive: false, blackedOut: false, whitedOut: false, frozen: false), .normal)
         XCTAssertEqual(StageState.resolve(breakActive: false, blackedOut: true, whitedOut: false, frozen: false), .black)

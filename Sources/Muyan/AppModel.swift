@@ -1575,7 +1575,7 @@ final class AppModel {
             PDFOCRService.save(pages: pkg.ocr, for: doc.fileURL)
         }
         if let cf = pkg.settings["crossfade"] {
-            let want = (cf == "1"), cur = UserDefaults.standard.bool(forKey: "muyan.crossfade")
+            let want = (cf == "1"), cur = SettingsStore.crossfade
             if want != cur { editorWindow?.toggleCrossfadeSetting() }
         }
         if let tm = pkg.settings["timerMode"] { UserDefaults.standard.set(tm, forKey: "muyan.timerMode") }

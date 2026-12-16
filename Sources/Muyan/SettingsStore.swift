@@ -17,6 +17,8 @@ enum SettingsStore {
         static let spellCheck = "muyan.spellCheck"
         static let appearance = "muyan.appearance"
         static let presentationSplitVertical = "muyan.presentSplitVertical"
+        static let typewriter = "muyan.typewriter"
+        static let crossfade = "muyan.crossfade"
     }
 
     /// "system" | "light" | "dark" — app-wide day/night mode.
@@ -29,6 +31,18 @@ enum SettingsStore {
     static var presentationSplitVertical: Bool {
         get { defaults.bool(forKey: Key.presentationSplitVertical) }
         set { defaults.set(newValue, forKey: Key.presentationSplitVertical) }
+    }
+
+    /// Typewriter mode: keep the caret vertically centred while typing.
+    static var typewriter: Bool {
+        get { defaults.bool(forKey: Key.typewriter) }
+        set { defaults.set(newValue, forKey: Key.typewriter) }
+    }
+
+    /// Cross-slide fade (audience presentation).
+    static var crossfade: Bool {
+        get { defaults.bool(forKey: Key.crossfade) }
+        set { defaults.set(newValue, forKey: Key.crossfade) }
     }
 
     static var defaultTheme: String {

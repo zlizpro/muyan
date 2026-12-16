@@ -1191,7 +1191,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     // MARK: - slash commands / typewriter / table format
 
     func applyTypewriterSetting() {
-        textView.typewriterMode = UserDefaults.standard.bool(forKey: "muyan.typewriter")
+        textView.typewriterMode = SettingsStore.typewriter
     }
 
     @objc func insertMermaid() {
@@ -1937,8 +1937,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     }
 
     func toggleCrossfadeSetting() {
-        let on = !UserDefaults.standard.bool(forKey: "muyan.crossfade")
-        UserDefaults.standard.set(on, forKey: "muyan.crossfade")
+        let on = !SettingsStore.crossfade
+        SettingsStore.crossfade = on
         renderToPreview()
     }
 
