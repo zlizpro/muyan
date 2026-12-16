@@ -512,6 +512,8 @@ final class PipelineTests: XCTestCase {
         let caret = ("---\nnavigationMode: li" as NSString).length
         let cands = MarkdownEditing.frontmatterCompletions(in: md, caretOffset: caret, themeIDs: [], transitionIDs: [])
         XCTAssertTrue(cands?.contains("linear") == true)
+        XCTAssertNotNil(RevealCatalog.entry(id: "config-code-theme"))
+        XCTAssertTrue(RevealJSBridge.templateHTML().contains("plugin/highlight/"))
         let md2 = "---\nnav\n---\n# A"
         let c2 = MarkdownEditing.frontmatterCompletions(in: md2, caretOffset: ("---\nnav" as NSString).length, themeIDs: [], transitionIDs: [])
         XCTAssertTrue(c2?.contains("navigationMode: ") == true)

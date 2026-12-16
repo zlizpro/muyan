@@ -206,3 +206,4 @@
 - [x] Auto-Animate 高级属性：duration / easing / unmatched（未发布）
 - [x] 媒体嵌入片段：本地视频/自动播放/音频/内容区 iframe（未发布）
 - [x] 高级配置片段 + frontmatter 自动补全（未发布）
+- [x] 代码高亮主题切换 monokai / zenburn（未发布）

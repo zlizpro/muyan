@@ -26,7 +26,7 @@ enum RevealJSBridge {
         <meta charset="utf-8"/>
         <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
         <link rel="stylesheet" href="reveal.css"/>
-        <link rel="stylesheet" href="plugin/highlight/monokai.css"/>
+        <link id="hljs-theme" rel="stylesheet" href="plugin/highlight/monokai.css"/>
         <link rel="stylesheet" href="katex/dist/katex.min.css"/>
         <style>
           html { background:#000; }
@@ -957,6 +957,11 @@ enum RevealJSBridge {
               embedded: false,
               plugins: plugins
             }, { controls: false, hash: false, progress: true }, Muyan.defaults(), config || {});
+            const hlTheme = (config && (config.codeTheme === 'zenburn' || config.codeTheme === 'monokai')) ? config.codeTheme : 'monokai';
+            const hlLink = document.getElementById('hljs-theme');
+            if (hlLink && hlLink.getAttribute('href') !== 'plugin/highlight/' + hlTheme + '.css') {
+              hlLink.setAttribute('href', 'plugin/highlight/' + hlTheme + '.css');
+            }
             // Gate 1: the notes plugin's S key pops a BROWSER window; the
             // presenter UI is native, so S is stripped here.
             if (cfg.keyboard !== false) {

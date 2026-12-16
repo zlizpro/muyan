@@ -4,6 +4,11 @@
 
 ## 2026-12-16
 
+### 未发布 · 代码高亮主题切换（monokai / zenburn）
+- 模板给 highlight.js 样式表加 `id="hljs-theme"`，`load` 读取 frontmatter `codeTheme`（monokai/zenburn，非法值回落 monokai）并切换样式
+- 速查表新增 `config-code-theme`；frontmatter 自动补全新增 `codeTheme:` / 值候选 monokai、zenburn 及中文说明
+- 单测覆盖新增 id 与模板 link 存在；未跑全量回归
+
 ### 未发布 · 高级配置条目 + frontmatter 自动补全
 - 速查表「全局配置」新增 `config-advanced`（navigationMode / mouseWheel / loop / transitionSpeed / showSlideNumber / progress）与 `config-parallax`（parallaxBackground*）片段
 - frontmatter 自动补全新增键：navigationMode、transitionSpeed、mouseWheel、loop、progress、showSlideNumber、autoPlayMedia、preloadIframes、autoAnimateDuration、autoAnimateEasing、autoAnimateUnmatched；并补齐值候选（default/linear/grid、fast/slow、all/speaker/print 等）
