@@ -46,7 +46,8 @@
 - [ ] 导航器统一：列表/网格/大纲 + 单输入框（页码/全文搜索/⌘G），接入 OCR 与高亮。
 - [ ] Beamer 帧分组：识别连续 overlay 页，⇧→/⇧← 按帧跳转，同帧共享备注。
 - [ ] 导出真实 PDF ink annotations 选项。
-- [ ] 远程增强：手机指针、缩放、设置计时；token 安全（Keychain/轮换/限时配对码）。
+- [x] 远程增强：手机指针、缩放、设置计时（v0.6.3）。
+- [ ] 远程 token 安全：Keychain / 轮换 / 限时配对码。
 
 ## 工程横切
 - [ ] 拆 `MuyanCore`（规则/状态机）、`MuyanRendering`、`MuyanRemote`，纯逻辑表驱动单测。

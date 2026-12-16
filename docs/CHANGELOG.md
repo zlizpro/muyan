@@ -4,6 +4,14 @@
 
 ## 2026-12-16
 
+### v0.6.3 · P10-2 手机遥控增强（指针 / 缩放 / 设置计时）
+- 遥控服务 `actionHandler` 改为接收 query 参数；新增 `/api/pointer?x=&y=&on=`、`/api/zoomin|zoomout|zoomreset`、`/api/settimer?minutes=`
+- 手机页面：顶部大触控板拖动显示远程激光指针（audience + presenter 同步，松手消失）；🔍 放大/缩小/1:1 按钮；⏲ 设置倒计时按钮；状态栏显示缩放与倒计时目标
+- AppModel：`showRemotePointer` 在观众窗与演讲者预览同步激光；翻页自动隐藏；远程缩放仅 PDF；远程设置计时切到倒计时并重置计时
+- 验证 P10REMOTE：state zoom=1 → zoomin 1.25 → zoomreset 1；settimer 5 → timerMode=countdown target=300；pointer HTTP 200 且 debugLastRemotePointer=[0.4,0.6,true]；单测 18/18
+
+## 2026-12-16
+
 ### v0.6.2 · P10-1 `.muyan` 数据包 + 已存文档数据管理
 - 新增 `MuyanDataPackage.swift`（format=muyan-data · version=1）：导出 PDF 的备注、笔迹 JSON、OCR 缓存、演示设置（crossfade/timerMode/timerTarget）为单个 `.muyan`；导入校验格式/版本，来源文件/页数不一致时交互确认；替换旁车并同步编辑器/观众窗与 OCR 通知
 - 显示菜单新增「文档数据」子菜单：导出数据包 / 导入数据包 / 已存文档数据…

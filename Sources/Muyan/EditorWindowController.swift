@@ -1157,6 +1157,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         hud?.setLaserActive(on)
     }
 
+    func laserAt(_ x: Double, _ y: Double, _ on: Bool) { preview.laserAt(x, y, on) }
+
     func setLaserStyle(_ style: String, customJSON: String = "{}") {
         preview.setLaserStyle(style, customJSON: customJSON)
     }
@@ -1331,6 +1333,9 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     var currentHUDEmbeddedNotes: String { hud?.currentEmbeddedNotesText ?? "" }
     var currentTimerElapsed: Int { hud?.timerElapsedSeconds ?? 0 }
     var currentTimerRunning: Bool { hud?.timerIsRunning ?? false }
+    var currentTimerMode: String { hud?.timerModeName ?? "stopwatch" }
+    var currentTimerTarget: Int { hud?.timerTargetSeconds ?? 0 }
+    func configureTimerFromRemote(minutes: Int) { hud?.configureTimer(minutes: minutes) }
     func toggleTimerPauseFromRemote() { hud?.toggleTimerPauseFromRemote() }
 
     /// PDF recompiled on disk: rebuild preview/audience keeping the current page.

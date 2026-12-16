@@ -893,6 +893,8 @@ final class AppModel {
         }
         lastPresentedIndex = index
         if !isAudienceFrozen { audienceWindow?.goTo(index) }
+        audienceWindow?.laserAt(0, 0, false)
+        editorWindow?.laserAt(0, 0, false)
     }
 
     /// SlidePilot-style Go Back (⌃G): toggle between current and previously shown page.
@@ -1057,6 +1059,9 @@ final class AppModel {
             "whiteCanvas": isWhiteCanvasOn,
             "frozen": isAudienceFrozen,
             "breakRemaining": breakRemainingSeconds,
+            "zoom": Double(pdfZoomScale),
+            "timerMode": editorWindow?.currentTimerMode ?? "stopwatch",
+            "timerTarget": editorWindow?.currentTimerTarget ?? 0,
             "notes": combinedNotes,
             "elapsed": editorWindow?.currentTimerElapsed ?? 0,
             "timerRunning": editorWindow?.currentTimerRunning ?? false,
@@ -1066,7 +1071,7 @@ final class AppModel {
         return "{}"
     }
 
-    func handleRemoteAction(_ action: String) {
+    func handleRemoteAction(_ action: String, params: [String: String] = [:]) {
         switch action {
         case "start": if !isPresenting { startPresentation() }
         case "next":
@@ -1078,6 +1083,16 @@ final class AppModel {
         case "whitecanvas": toggleWhiteCanvas()
         case "freeze": toggleFreezeAudience()
         case "timer": editorWindow?.toggleTimerPauseFromRemote()
+        case "zoomin": if document?.isPDF == true { zoomPDF(by: 0.25) }
+        case "zoomout": if document?.isPDF == true { zoomPDF(by: -0.25) }
+        case "zoomreset": if document?.isPDF == true { setPDFZoom(scale: 1, panX: 0, panY: 0) }
+        case "pointer":
+            if let xs = params["x"], let ys = params["y"], let x = Double(xs), let y = Double(ys) {
+                let on = params["on"] != "0"
+                showRemotePointer(x: x, y: y, on: on)
+            }
+        case "settimer":
+            if let ms = params["minutes"], let m = Int(ms), m > 0 { editorWindow?.configureTimerFromRemote(minutes: min(180, m)) }
         case "end": endPresentation()
         default: break
         }
@@ -1124,9 +1139,9 @@ final class AppModel {
                     MainActor.assumeIsolated { self?.remoteStateJSON() ?? "{}" }
                 }
             }
-            server.actionHandler = { [weak self] action in
+            server.actionHandler = { [weak self] action, params in
                 DispatchQueue.main.async {
-                    MainActor.assumeIsolated { self?.handleRemoteAction(action) }
+                    MainActor.assumeIsolated { self?.handleRemoteAction(action, params: params) }
                 }
             }
             server.onTokensChanged = { [weak self] tokens in
@@ -1404,6 +1419,15 @@ final class AppModel {
             if !s.warnings.isEmpty { msg += "\n" + s.warnings.joined(separator: "\n") }
             a.informativeText = msg; a.runModal()
         }
+    }
+
+    private(set) var debugLastRemotePointer = ""
+
+    private func showRemotePointer(x: Double, y: Double, on: Bool) {
+        debugLastRemotePointer = "\(x),\(y),\(on)"
+        guard isPresenting, !isAudienceFrozen, !breakActive else { return }
+        audienceWindow?.laserAt(x, y, on)
+        editorWindow?.laserAt(x, y, on)
     }
 
     func debugStoredDataWindowVisible() -> Bool { storedDataWindow?.window?.isVisible ?? false }

@@ -3651,5 +3651,30 @@ extension AppDelegate {
             }
         }
 
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_P10REMOTE"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath("/tmp/muyan_pdf_test.pdf") } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.6) {
+                MainActor.assumeIsolated {
+                    AppModel.shared.startPresentation()
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                        MainActor.assumeIsolated {
+                            let ok = AppModel.shared.startRemoteControl(showAlert: false, port: 18765, accessCode: "123456")
+                            print("P10REMOTE_READY: ok=\(ok)")
+                        }
+                    }
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 12) {
+                MainActor.assumeIsolated {
+                    let ed = AppModel.shared.editorWindow
+                    print("P10REMOTE_STATE: zoom=\(AppModel.shared.pdfZoomScale) timerMode=\(ed?.currentTimerMode ?? "?") target=\(ed?.currentTimerTarget ?? -1) ptr=[\(AppModel.shared.debugLastRemotePointer)]")
+                    AppModel.shared.endPresentation()
+                    exit(0)
+                }
+            }
+        }
+
     }
 }

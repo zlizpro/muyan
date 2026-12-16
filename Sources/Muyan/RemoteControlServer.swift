@@ -17,7 +17,7 @@ final class RemoteControlServer: @unchecked Sendable {
     var onTokensChanged: (([String]) -> Void)?
 
     var stateProvider: (() -> String)?
-    var actionHandler: ((String) -> Void)?
+    var actionHandler: ((String, [String: String]) -> Void)?
 
     init(port: UInt16 = 8765) {
         self.port = port
@@ -127,7 +127,7 @@ final class RemoteControlServer: @unchecked Sendable {
         }
         let action = String(pathOnly.dropFirst(5))
         if action != "state" {
-            actionHandler?(action)
+            actionHandler?(action, params)
         }
         queue.asyncAfter(deadline: .now() + (action == "state" ? 0 : 0.08)) { [weak self] in
             let json = self?.stateProvider?() ?? "{}"
@@ -185,6 +185,10 @@ final class RemoteControlServer: @unchecked Sendable {
     #pairView p{color:#a1a1aa;font-size:14px;line-height:1.5}
     #code{font-size:32px;letter-spacing:8px;text-align:center;width:220px;padding:12px;border-radius:12px;border:1px solid #3a3a3c;background:#1c1c1e;color:#fff;margin:14px 0}
     #pairErr{color:#ff453a;min-height:20px;margin-top:10px;font-size:14px}
+    #pad{touch-action:none;height:120px;border-radius:16px;background:#1c1c1e;border:1px solid #3a3a3c;display:flex;align-items:center;justify-content:center;color:#8e8e93;font-size:14px;margin-bottom:14px;user-select:none;-webkit-user-select:none}
+    #pad.active{background:#0a84ff33;border-color:#0a84ff;color:#fff}
+    .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px}
+    .row3 button{font-size:14px;min-height:50px;padding:8px 4px}
     </style></head><body>
     <div id="pairView">
       <h1>配对幕演遥控</h1>
@@ -196,6 +200,15 @@ final class RemoteControlServer: @unchecked Sendable {
     <div id="ctrl" style="display:none">
       <h1>幕演 · 手机遥控</h1><div id="state">连接中…</div>
       <div id="notes">本页无备注</div>
+      <div id="pad">☝ 按住拖动：远程激光指针</div>
+      <div class="row3">
+        <button onclick="act('zoomin')">🔍 放大</button>
+        <button onclick="act('zoomout')">🔎 缩小</button>
+        <button onclick="act('zoomreset')">1:1</button>
+      </div>
+      <div class="row3" style="grid-template-columns:1fr">
+        <button onclick="setTimer()">⏲ 设置倒计时</button>
+      </div>
       <div class="grid">
         <button class="primary" onclick="act('prev')">◀ 上一页</button>
         <button class="primary" onclick="act('next')">下一页 ▶</button>
@@ -234,8 +247,10 @@ final class RemoteControlServer: @unchecked Sendable {
       var el=document.getElementById('state'); var nt=document.getElementById('notes');
       if(!s.presenting){el.textContent='当前未在演讲';nt.textContent='';return;}
       var br=(s.breakRemaining>0)?(' · 休息中 '+fmt(s.breakRemaining)):'';
-      el.innerHTML='第 '+(s.slide||0)+' / '+(s.total||0)+' 页 · <span>'+(s.timerRunning?'▶ ':'⏸ ')+fmt(s.elapsed||0)+'</span>'+
-        (s.black?' · 黑屏':(s.white?' · 白屏':''))+(s.frozen?' · ❄ 冻结':'')+br+(s.whiteCanvas?' · 白画布':'');
+      var zm=(s.zoom&&s.zoom>1)?(' · 缩放 '+Math.round(s.zoom*100)+'%'):'';
+      var tm=(s.timerMode==='countdown'&&s.timerTarget>0)?(' · 倒计时 '+fmt(s.timerTarget)):'';
+      el.innerHTML='第 '+(s.slide||0)+' / '+(s.total||0)+' 页 · <span>'+(s.timerRunning?'▶ ':'⏸ ')+fmt(s.elapsed||0)+'</span>'+tm+
+        (s.black?' · 黑屏':(s.white?' · 白屏':''))+(s.frozen?' · ❄ 冻结':'')+br+zm+(s.whiteCanvas?' · 白画布':'');
       nt.textContent=(s.notes && s.notes.length)?s.notes:'本页无备注';
     }
     function handleAuth(r){
@@ -253,6 +268,31 @@ final class RemoteControlServer: @unchecked Sendable {
         es.onerror=function(){};
       } catch(e){}
     }
+    function setTimer(){
+      var v=prompt('倒计时分钟数（1-180）','10');
+      if(v===null) return;
+      var m=parseInt(v,10);
+      if(!(m>0)) return;
+      fetch('/api/settimer?minutes='+encodeURIComponent(m)+'&t='+encodeURIComponent(token)).then(handleAuth).then(function(s){if(s) show(s);}).catch(function(){});
+    }
+    (function(){
+      var pad=document.getElementById('pad');
+      if(!pad) return;
+      var last=0;
+      function send(ev,on){
+        var r=pad.getBoundingClientRect();
+        var x=Math.max(0,Math.min(1,(ev.clientX-r.left)/r.width));
+        var y=Math.max(0,Math.min(1,(ev.clientY-r.top)/r.height));
+        if(!token) return;
+        fetch('/api/pointer?x='+x.toFixed(3)+'&y='+y.toFixed(3)+'&on='+(on?'1':'0')+'&t='+encodeURIComponent(token)).catch(function(){});
+      }
+      pad.addEventListener('pointerdown',function(ev){ ev.preventDefault(); pad.classList.add('active'); try{pad.setPointerCapture(ev.pointerId);}catch(e){} send(ev,true); });
+      pad.addEventListener('pointermove',function(ev){ if(!pad.classList.contains('active')) return; ev.preventDefault(); var now=Date.now(); if(now-last<45) return; last=now; send(ev,true); });
+      function end(ev){ if(!pad.classList.contains('active')) return; pad.classList.remove('active'); send(ev,false); }
+      pad.addEventListener('pointerup',end);
+      pad.addEventListener('pointercancel',end);
+      pad.addEventListener('pointerleave',function(ev){ if(pad.classList.contains('active')) { pad.classList.remove('active'); send(ev,false); } });
+    })();
     function init(){
       if(!token && K){ pairWith(K).catch(function(){ showPair(); }); }
       else if(token){ showControl(); }

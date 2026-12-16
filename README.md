@@ -4,7 +4,7 @@
 
 **本地优先的 macOS 演示 App**：内置 Markdown 编辑器 + Reveal.js 实时预览 + 集成演讲者界面 + 观众窗，同时支持把 **PDF 直接作为演示文稿** 播放。纯 Swift 实现，零 Node、零浏览器依赖，资源全部内嵌，首次启动即可完全离线使用。
 
-> 当前版本：**v0.6.2**（macOS 14+ · Apple Silicon arm64）；main 分支持续增加功能，最新能力见下方功能说明。
+> 当前版本：**v0.6.3**（macOS 14+ · Apple Silicon arm64）；main 分支持续增加功能，最新能力见下方功能说明。
 
 > **本项目使用 Hermes + deepseek-flash 编程工具开发（Hermes Agent + DeepSeek Flash）。** 欢迎感兴趣的朋友一起来增加新的功能、完善程序——欢迎提交 Issue 和 Pull Request！
 
@@ -73,7 +73,7 @@
 - 显示菜单 →「手机遥控…（局域网）」开启，弹窗显示局域网 URL、**6 位配对码**与二维码（扫码首次自动配对；也可以打开 `http://<局域网IP>:8765` 手动输入配对码）
 - 配对成功后手机会保存设备 token（localStorage），之后再次打开免输入；Mac 显示菜单 →「已配对遥控设备…」可查看并移除设备（移除后该设备需重新配对）
 - 待配对页面/错误配对码返回 401/403；接口仅接受已配对 token（`?t=`），旧 `?k=` 不再直接授权 API
-- 手机浏览器页面：上一页 / 下一页 / 返回上页 / 白画布 / 计时暂停继续 / 黑屏 / 白屏 / 结束演讲；实时显示页码、备注与计时
+- 手机浏览器页面：**远程激光指针触控板**（按住拖动同步观众窗与演讲者预览）/ PDF 放大·缩小·1:1 / ⏲ 设置倒计时分钟数 / 上一页 / 下一页 / 返回上页 / 白画布 / 计时暂停继续 / ❄ 冻结 / 黑屏 / 白屏 / 结束演讲；实时显示页码、备注、计时、缩放与休息状态
 - **实时推送**：`/api/events`（SSE，约 350ms 推送状态）；动作接口 `/api/next` `/prev` `/back` `/black` `/white` `/whitecanvas` `/timer` `/end` `/start`
 - 权限校验：`/api/*` 仅接受已配对设备 token（`?t=` 或 cookie），无/错误 token 返回 401，配对码错误返回 403；仅用于可信局域网
 - 技术：Network.framework NWListener 本地 HTTP 服务，端口 8765，无第三方库
@@ -102,7 +102,7 @@
 
 ## 安装（DMG）
 
-1. 从 [Releases](https://github.com/zlizpro/muyan/releases) 下载最新 `Muyan-0.6.2-arm64.dmg`
+1. 从 [Releases](https://github.com/zlizpro/muyan/releases) 下载最新 `Muyan-0.6.3-arm64.dmg`
 2. 打开 DMG，把 **Muyan.app** 拖入 **Applications**
 3. 首次启动若被 Gatekeeper 拦截（本应用为 ad-hoc 签名、未做 Apple 公证），在「应用程序」里**右键 → 打开**，或执行：
 
@@ -120,7 +120,7 @@ xattr -dr com.apple.quarantine /Applications/Muyan.app
 swift run                        # 开发运行
 swift test                       # 单元测试（18 项）
 bash Scripts/build_app.sh        # release 编译 + 打包 + ad-hoc 签名 + 安装到 /Applications
-bash Scripts/make_dmg.sh         # 上一步 + 生成并校验 build/Muyan-0.6.2-arm64.dmg
+bash Scripts/make_dmg.sh         # 上一步 + 生成并校验 build/Muyan-0.6.3-arm64.dmg
 ```
 
 - `Scripts/build_app.sh` 生成 `build/Muyan.app` 并复制到 `/Applications/Muyan.app`

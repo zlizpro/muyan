@@ -927,6 +927,24 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         updateTimerModeTitle(); updateTargetButtonTooltip(); refreshTimerLabel()
     }
 
+    var timerModeName: String { timerMode }
+    var timerTargetSeconds: Int { timerTarget }
+
+    func configureTimer(minutes: Int) {
+        let m = min(180, max(1, minutes))
+        timerMode = "countdown"
+        timerTarget = m * 60
+        UserDefaults.standard.set(timerMode, forKey: "muyan.timerMode")
+        UserDefaults.standard.set(timerTarget, forKey: "muyan.timerTarget")
+        timerAccumulated = 0
+        timerStart = Date()
+        timerRunning = true
+        updatePauseButtonTitle()
+        updateTimerModeTitle()
+        updateTargetButtonTooltip()
+        refreshTimerLabel()
+    }
+
     var debugColorName: String {
         if timerLabel.textColor == .systemRed { return "red" }
         if timerLabel.textColor == .systemOrange { return "orange" }
