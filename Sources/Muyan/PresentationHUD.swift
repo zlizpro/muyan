@@ -533,6 +533,7 @@ final class PresentationHUD: NSView, NSTextViewDelegate {
     }
     var debugNotesEditingText: String { notes.stringValue }
     var debugNotesIsFirstResponder: Bool { window?.firstResponder === notes }
+    var currentFragmentVisibleForRemote: Int { lastNavigation?.fragmentVisible ?? 0 }
 
     @objc private func toggleNotesExpand() {
         notesExpanded.toggle()

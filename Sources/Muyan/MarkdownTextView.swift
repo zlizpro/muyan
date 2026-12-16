@@ -83,6 +83,11 @@ final class MarkdownTextView: NSTextView, NSTextViewDelegate {
             it.representedObject = "fragment:\(effect)"
             fragMenu.addItem(it)
         }
+        fragMenu.addItem(.separator())
+        let sameStep = NSMenuItem(title: L10n.t("同一步出现（步骤 1）", "Same step (index 1)"), action: #selector(contextFormat(_:)), keyEquivalent: "")
+        sameStep.target = self
+        sameStep.representedObject = "fragmentStep:1"
+        fragMenu.addItem(sameStep)
         fragRoot.submenu = fragMenu
         menu.insertItem(fragRoot, at: entries.count + 1)
         return menu

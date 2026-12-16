@@ -4,6 +4,11 @@
 
 ## 2026-12-16
 
+### 未发布 · Slidev 借鉴 M1：手机备注 [click] 同步 + 右键同一步出现
+- 手机遥控页 `renderNotes` 解析 `[click]` / `[click:n]` 分段；服务端状态新增 `fragment`（当前 HUD fragmentVisible），按当前步高亮对应备注段并去掉标记显示
+- 右键「设为逐条出现」新增「同一步出现（步骤 1）」→ `fragmentStep:1`，选中多行/文字包裹时带 `data-fragment-index="1"`；`fragmentSelection` 支持可选 fragmentIndex
+- 更新 SLIDEV_BORROW_PLAN 节点状态；未跑全量回归
+
 ### 未发布 · Slidev 借鉴 M1 起步：备注 [click] 高亮 + 同一步片段条目
 - 新增 `ClickNoteMarkers`：解析备注 `[click]` / `[click:n]` 分段（前导段=步骤 0，bare 递增，显式设为绝对步）
 - HUD 备注按当前 fragmentVisible 高亮对应段并自动滚动（编辑态不打扰；失焦/翻页后恢复高亮）

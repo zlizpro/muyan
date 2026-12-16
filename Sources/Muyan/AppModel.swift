@@ -1193,6 +1193,7 @@ final class AppModel {
             "presenting": isPresenting,
             "slide": min(lastPresentedIndex + 1, total),
             "total": total,
+            "fragment": editorWindow?.currentHUDFragmentVisible ?? 0,
             "black": isBlackedOut,
             "white": isWhitedOut,
             "whiteCanvas": isWhiteCanvasOn,

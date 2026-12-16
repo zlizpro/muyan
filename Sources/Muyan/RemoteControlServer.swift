@@ -327,7 +327,26 @@ final class RemoteControlServer: @unchecked Sendable {
       var tm=(s.timerMode==='countdown'&&s.timerTarget>0)?(' · 倒计时 '+fmt(s.timerTarget)):'';
       el.innerHTML='第 '+(s.slide||0)+' / '+(s.total||0)+' 页 · <span>'+(s.timerRunning?'▶ ':'⏸ ')+fmt(s.elapsed||0)+'</span>'+tm+
         (s.black?' · 黑屏':(s.white?' · 白屏':''))+(s.frozen?' · ❄ 冻结':'')+br+zm+(s.whiteCanvas?' · 白画布':'');
-      nt.textContent=(s.notes && s.notes.length)?s.notes:'本页无备注';
+      renderNotes(s);
+    }
+    function renderNotes(s){
+      var nt=document.getElementById('notes');
+      var raw=(s.notes||'');
+      if(!raw){nt.textContent='本页无备注';return;}
+      var start=0, cur=0, segs=[], idx;
+      while((idx=raw.indexOf('[click',start))>=0){
+        var close=raw.indexOf(']',idx); if(close<0) break;
+        segs.push({step:cur,text:raw.slice(start,idx)});
+        var marker=raw.slice(idx+6,close);
+        if(marker.charAt(0)===':') cur=parseInt(marker.slice(1),10)||0; else cur++;
+        start=close+1;
+      }
+      if(start===0){ nt.textContent=raw; return; }
+      segs.push({step:cur,text:raw.slice(start)});
+      var f=typeof s.fragment==='number'?s.fragment:0; var active=-1;
+      for(var i=0;i<segs.length;i++){ if(segs[i].step<=f) active=i; }
+      nt.innerHTML='';
+      segs.forEach(function(seg,i){ var sp=document.createElement('span'); sp.textContent=seg.text; if(i===active){sp.style.background='rgba(255,214,10,0.28)'; sp.style.borderRadius='4px';} nt.appendChild(sp); });
     }
     function handleAuth(r){
       if(r.status===401){ localStorage.removeItem('muyan_paired'); paired=false; showPair(); return null; }

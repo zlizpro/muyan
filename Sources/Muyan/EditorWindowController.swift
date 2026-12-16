@@ -1063,6 +1063,9 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         case "italic": italicSelection()
         case "code": codeSelection()
         case "link": linkSelection()
+        case let k where k.hasPrefix("fragmentStep:"):
+            let idx = Int(k.dropFirst("fragmentStep:".count)) ?? 1
+            fragmentSelection(effect: "fade-up", fragmentIndex: idx)
         case let k where k.hasPrefix("fragment:"):
             fragmentSelection(effect: String(k.dropFirst("fragment:".count)))
         case "h1": applyWrap(MarkdownEditing.toggleLinePrefix(textView.string, range: textView.selectedRange(), prefix: "# "))
@@ -2056,13 +2059,14 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         return lead + open + content + close
     }
 
-    func fragmentSelection(effect: String) {
+    func fragmentSelection(effect: String, fragmentIndex: Int? = nil) {
         let ns = textView.string as NSString
         let range = textView.selectedRange()
         guard range.length > 0, range.location + range.length <= ns.length else { return }
         let selected = ns.substring(with: range)
         let cls = effect.isEmpty ? "fragment" : "fragment \(effect)"
-        let prefix = "<span class=\"\(cls)\">"
+        let idxAttr = fragmentIndex.map { " data-fragment-index=\"\($0)\"" } ?? ""
+        let prefix = "<span class=\"\(cls)\"\(idxAttr)>"
         let suffix = "</span>"
         let lines = selected.components(separatedBy: "\n")
         let blockLike = selected.contains("\n") || lines.first.map(Self.lineStartsWithBlockMarker) == true
@@ -2127,6 +2131,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         hud.debugNextView(completion)
     }
 
+    var currentHUDFragmentVisible: Int { hud?.currentFragmentVisibleForRemote ?? 0 }
     func debugTimerState() -> String { hud?.debugTimerState() ?? "no-hud" }
     func debugTimerButtonsInfo() -> String { hud?.debugTimerButtonsInfo() ?? "no-hud" }
     func debugPauseTimer() { hud?.debugTogglePause() }

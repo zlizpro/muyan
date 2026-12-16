@@ -3,8 +3,8 @@
 > 依据：Slidev 官方文档（UI / Animations / Click Markers / Recording / Draggable / Exporting）与幕演 v0.33.0 本地代码对照。原则：优先融合幕演现有 Markdown / Reveal / Marp / frontmatter / `.slide` 注释 / 设置中心，不引入 Vue/Vite 运行时依赖，保持离线。
 
 ## 节点 M1：演讲者体验（P0）
-- [~] Click Markers：备注内 `[click]` / `[click:n]` 分段；HUD 备注按当前 fragment 步高亮并自动滚动（手机遥控页待同步）
-- [~] 步骤编排：`data-fragment-index` 速查/斜杠条目（同一步出现）已完成；HUD 下一步预览同组识别/右键入口待做
+- [x] Click Markers：备注内 `[click]` / `[click:n]` 分段；HUD 备注按当前 fragment 步高亮并自动滚动；手机遥控页同步
+- [~] 步骤编排：`data-fragment-index` 速查/斜杠条目、右键「同一步出现」已完成；HUD 下一步预览同组识别待做
 - [ ] 演讲者 HUD 三种布局预设一键切换（当前页/备注/下一页预览），保留手动调整
 - [ ] 导出增强：页码范围 / 当前页 PNG / 暗色导出
 - 验收：定向探针 + 单测；中英双语
