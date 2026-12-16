@@ -172,3 +172,11 @@
 - P5 · v0.55：缩放平移 / 白画布导出
 - P6 · v0.6：OCR / 大 PDF 虚拟化
 - P7 · v0.65：远程可信设备配对
+
+
+## Marp 借鉴路线（2026-12-16）
+- [x] P0：Marp 风格全局/局部指令子集、指令延续/spot 语义、headingDivider、header/footer/style
+- [x] P0：frontmatter + HTML 注释 Marp 指令补全
+- [x] P0：未知主题/重复全局指令/非法 transition/未知 _ 指令诊断 + 幻灯片溢出检测
+- [ ] P1：`![bg left:40%]` 背景图语法、`<style scoped>`、单文件 HTML/备注 TXT/PDF notes+outlines 导出、主题 @theme
+- [ ] P2：PPTX 导出、分段列表 `*`/`1)`、文字自动缩放、CI/模板分享

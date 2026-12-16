@@ -43,9 +43,21 @@ public enum MarkdownPipeline {
 
     private static let gfmExtensionNames = ["strikethrough", "table", "tagfilter", "autolink"]
 
+    static let marpLocalDirectiveKeys: Set<String> = [
+        "class", "backgroundColor", "backgroundImage", "backgroundSize",
+        "backgroundPosition", "backgroundRepeat", "color", "transition",
+        "header", "footer", "paginate", "style",
+    ]
+    static let marpGlobalDirectiveKeys: Set<String> = [
+        "marp", "paginate", "header", "footer", "headingDivider", "style", "math",
+    ]
+    private static let marpThemeMap = ["default": "white", "gaia": "beige", "uncover": "night"]
+    static let marpTransitionSet: Set<String> = ["none", "fade", "slide", "convex", "concave", "zoom"]
+
     /// Parse a markdown deck: YAML frontmatter (Yams) + `---` separators
     /// (3+ dashes on their own line) + HTML comments (`<!-- ... -->` →
-    /// presenter notes; `<!-- .slide: ... -->` → per-slide meta).
+    /// presenter notes; `<!-- .slide: ... -->` → per-slide meta;
+    /// Marp-style directives → Reveal attributes/header/footer/style).
     public static func render(text: String) -> MarkdownDeck {
         let lines = text.replacingOccurrences(of: "\r\n", with: "\n").components(separatedBy: "\n")
 
@@ -64,13 +76,38 @@ public enum MarkdownPipeline {
             }
         }
 
+        // ── Marp global directives in frontmatter ────────────────────────
+        var marpGlobal: [String: String] = [:]
+        for key in Self.marpGlobalDirectiveKeys {
+            if let val = config.removeValue(forKey: key) {
+                marpGlobal[key] = Self.directiveString(val)
+            }
+        }
+        if let rawTheme = config["theme"] as? String,
+           let mapped = Self.marpThemeMap[rawTheme.lowercased()] {
+            config["theme"] = mapped
+        }
+        if marpGlobal["marp"] != nil, config["theme"] == nil {
+            config["theme"] = "white"
+        }
+        if let pag = marpGlobal["paginate"], config["slideNumber"] == nil {
+            let on = ["true", "1", "yes"].contains(pag.lowercased())
+            config["slideNumber"] = on ? "c/t" : false
+        }
+
+        var bodyLines = Array(lines[cursor...])
+        let headingLevels = Self.parseHeadingDivider(marpGlobal["headingDivider"])
+        if !headingLevels.isEmpty {
+            bodyLines = Self.applyHeadingDivider(lines: bodyLines, levels: headingLevels)
+        }
+
         // Split the body on separator lines: `---` (3+ dashes) starts a new
         // horizontal slide; `--` (exactly 2) starts a vertical sub-slide
         // nested under the current horizontal slide.
         var splitSlides: [(lines: [String], vertical: Bool)] = []
         var current: [String] = []
         var currentVertical = false
-        for line in Array(lines[cursor...]) {
+        for line in bodyLines {
             let trimmed = line.trimmingCharacters(in: .whitespaces)
             let isDashes = trimmed.first == "-" && trimmed.count >= 2 && trimmed.allSatisfy { $0 == "-" }
             if isDashes {
@@ -84,52 +121,286 @@ public enum MarkdownPipeline {
         splitSlides.append((current, currentVertical))
 
         var slidesOut: [Slide] = []
+        var carriedLocal: [String: String] = [:]
+        let globalHeader = marpGlobal["header"] ?? ""
+        let globalFooter = marpGlobal["footer"] ?? ""
+        let globalStyle = marpGlobal["style"] ?? ""
+        var didInjectGlobalStyle = false
         for (raw, vertical) in splitSlides {
             // Drop leading/trailing empty lines; a slide that is left empty
             // (e.g. trailing separator) is skipped.
             var slideLines = raw
             while let first = slideLines.first, first.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    slideLines.removeFirst()
-                }
+                slideLines.removeFirst()
+            }
             while let last = slideLines.last, last.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    slideLines.removeLast()
-                }
+                slideLines.removeLast()
+            }
             if slideLines.isEmpty { continue }
 
+            let comments = Self.extractLeadingComments(&slideLines)
             var notes: [String] = []
-            var meta: [String: String] = [:]
-            // Leading HTML comments may hold slide attributes and/or notes.
-            // Multiple `.slide:` comments are merged so users can add a
-            // background and a transition as two separate lines.
-            while let firstLine = slideLines.first, firstLine.hasPrefix("<!--") {
-                var ms = firstLine
-                guard let close = ms.range(of: "-->") else { break }
-                slideLines.removeFirst()
-                let comment = ms[ms.index(ms.startIndex, offsetBy: 4)..<close.lowerBound]
-                    .trimmingCharacters(in: .whitespaces)
-                ms.removeSubrange(ms.startIndex..<close.upperBound)
-                if comment.hasPrefix(".slide:") {
-                    let parsed = Self.parseSlideMeta(String(comment.dropFirst(8)))
-                    for (k, v) in parsed { meta[k] = v }
-                } else if !comment.isEmpty {
-                    notes.append(comment)
+            var explicitMeta: [String: String] = [:]
+            var spot: [String: String] = [:]
+            for comment in comments {
+                let t = comment.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !t.isEmpty else { continue }
+                if t.hasPrefix(".slide:") {
+                    let parsed = Self.parseSlideMeta(String(t.dropFirst(8)))
+                    for (k, v) in parsed { explicitMeta[k] = v }
+                    continue
                 }
-                if !ms.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    slideLines.insert(ms, at: 0)
-                    break
+                if let dirs = Self.parseMarpDirectiveComment(comment) {
+                    Self.updateDirectiveState(dirs, carried: &carriedLocal, spot: &spot)
+                } else {
+                    notes.append(t)
                 }
             }
+            var markdown = slideLines.joined(separator: "\n")
+            for dirs in Self.extractInlineMarpDirectives(&markdown) {
+                Self.updateDirectiveState(dirs, carried: &carriedLocal, spot: &spot)
+            }
+            let effective = carriedLocal.merging(spot) { _, spotValue in spotValue }
+            var meta: [String: String] = [:]
+            Self.applyMarpDirectives(effective, to: &meta)
+            for (k, v) in explicitMeta { meta[k] = v }
 
-            let markdown = slideLines.joined(separator: "\n")
-            let html = Self.cmarkToHTML(markdown)
+            var html = Self.cmarkToHTML(markdown)
             if notes.isEmpty {
                 notes = Self.extractNoteComments(from: markdown)
+            }
+            let header = effective["header"] ?? globalHeader
+            let footer = effective["footer"] ?? globalFooter
+            if !header.isEmpty {
+                html = "<div class=\"marp-header\">\(Self.inlineMarkdownHTML(header))</div>" + html
+            }
+            if !footer.isEmpty {
+                html += "<div class=\"marp-footer\">\(Self.inlineMarkdownHTML(footer))</div>"
+            }
+            if !didInjectGlobalStyle, !globalStyle.isEmpty {
+                html = "<style>\(globalStyle)</style>" + html
+                didInjectGlobalStyle = true
             }
             slidesOut.append(Slide(html: Self.injectNotes(html: html, notes: notes), notes: notes, meta: meta,
                                    vertical: vertical && !slidesOut.isEmpty))
         }
 
         return MarkdownDeck(config: Self.toEncodable(config), slides: slidesOut)
+    }
+
+    /// Extract all leading HTML comments, including multi-line Marp blocks.
+    private static func extractLeadingComments(_ slideLines: inout [String]) -> [String] {
+        var comments: [String] = []
+        while let firstLine = slideLines.first {
+            let trimmed = firstLine.trimmingCharacters(in: .whitespaces)
+            guard trimmed.hasPrefix("<!--"), let open = firstLine.range(of: "<!--") else { break }
+            var endLine: Int?
+            var closeRange: Range<String.Index>?
+            for idx in 0..<slideLines.count {
+                if let r = slideLines[idx].range(of: "-->") {
+                    endLine = idx
+                    closeRange = r
+                    break
+                }
+            }
+            guard let ei = endLine, let cr = closeRange else { break }
+            if ei == 0 {
+                let content = String(firstLine[open.upperBound..<cr.lowerBound])
+                let remainder = String(firstLine[cr.upperBound...])
+                slideLines.removeFirst()
+                if !remainder.trimmingCharacters(in: .whitespaces).isEmpty {
+                    slideLines.insert(remainder, at: 0)
+                    comments.append(content)
+                    break
+                }
+                comments.append(content)
+            } else {
+                var parts: [String] = [String(firstLine[open.upperBound...])]
+                for i in 1..<ei { parts.append(slideLines[i]) }
+                parts.append(String(slideLines[ei][..<cr.lowerBound]))
+                let remainder = String(slideLines[ei][cr.upperBound...])
+                slideLines.removeFirst(ei + 1)
+                comments.append(parts.joined(separator: "\n"))
+                if !remainder.trimmingCharacters(in: .whitespaces).isEmpty {
+                    slideLines.insert(remainder, at: 0)
+                    break
+                }
+            }
+        }
+        return comments
+    }
+
+    private static func updateDirectiveState(_ dirs: [String: String],
+                                             carried: inout [String: String],
+                                             spot: inout [String: String]) {
+        for (rawKey, val) in dirs {
+            let isSpot = rawKey.hasPrefix("_")
+            let key = isSpot ? String(rawKey.dropFirst()) : rawKey
+            guard marpLocalDirectiveKeys.contains(key) else { continue }
+            if isSpot {
+                spot[key] = val
+            } else {
+                carried[key] = val
+                spot.removeValue(forKey: key)
+            }
+        }
+    }
+
+    /// Find Marp directive comments anywhere in a slide body, remove them
+    /// from the markdown, and return their parsed dictionaries in order.
+    private static func extractInlineMarpDirectives(_ markdown: inout String) -> [[String: String]] {
+        var out: [[String: String]] = []
+        var searchStart = markdown.startIndex
+        while let open = markdown[searchStart...].range(of: "<!--") {
+            guard let close = markdown[open.upperBound...].range(of: "-->") else { break }
+            let inner = String(markdown[open.upperBound..<close.lowerBound])
+            if inner.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix(".slide:") {
+                searchStart = close.upperBound
+                continue
+            }
+            guard let dirs = parseMarpDirectiveComment(inner) else {
+                searchStart = close.upperBound
+                continue
+            }
+            out.append(dirs)
+            markdown.removeSubrange(open.lowerBound..<close.upperBound)
+            searchStart = open.lowerBound
+        }
+        return out
+    }
+
+    /// Parse a Marp directive comment body (YAML) into string values. Returns
+    /// nil when the comment doesn't look like a directive (plain notes).
+    static func parseMarpDirectiveComment(_ comment: String) -> [String: String]? {
+        let trimmed = comment.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, !trimmed.hasPrefix(".slide:") else { return nil }
+        // YAML treats an unquoted `#123456` as a comment; quote hex colors so
+        // Marp-style `_backgroundColor: #123456` works naturally.
+        let yaml = trimmed.components(separatedBy: "\n").map { line -> String in
+            guard let colon = line.firstIndex(of: ":") else { return line }
+            let key = line[..<colon].trimmingCharacters(in: .whitespaces)
+            let value = line[line.index(after: colon)...].trimmingCharacters(in: .whitespaces)
+            let lowerKey = key.lowercased()
+            if (lowerKey.hasSuffix("color") || lowerKey == "color"),
+               value.hasPrefix("#"), !value.contains(" "), value.count >= 4 {
+                return "\(key): \"\(value)\""
+            }
+            return line
+        }.joined(separator: "\n")
+        guard let obj = try? Yams.load(yaml: yaml) as? [String: Any], !obj.isEmpty else { return nil }
+        let knownCount = obj.keys.filter { key in
+            let base = key.hasPrefix("_") ? String(key.dropFirst()) : key
+            return marpLocalDirectiveKeys.contains(base)
+        }.count
+        guard knownCount > 0 else { return nil }
+        var out: [String: String] = [:]
+        for (k, v) in obj {
+            out[k] = directiveString(v)
+        }
+        return out
+    }
+
+    private static func directiveString(_ value: Any) -> String {
+        if let s = value as? String { return s }
+        if let b = value as? Bool { return b ? "true" : "false" }
+        if let n = value as? NSNumber { return n.stringValue }
+        if let arr = value as? [Any] { return arr.map { directiveString($0) }.joined(separator: ", ") }
+        if value is NSNull { return "" }
+        return "\(value)"
+    }
+
+    private static func applyMarpDirectives(_ dirs: [String: String], to meta: inout [String: String]) {
+        for (key, value) in dirs {
+            switch key {
+            case "class":
+                if !value.isEmpty { meta["class"] = value }
+            case "backgroundColor":
+                meta["data-background-color"] = value
+            case "backgroundImage":
+                meta["data-background-image"] = cleanCSSURL(value)
+            case "backgroundSize":
+                meta["data-background-size"] = value
+            case "backgroundPosition":
+                meta["data-background-position"] = value
+            case "backgroundRepeat":
+                meta["data-background-repeat"] = value
+            case "transition":
+                meta["data-transition"] = value
+            default:
+                break
+            }
+        }
+    }
+
+    private static func cleanCSSURL(_ value: String) -> String {
+        var v = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        if v.hasPrefix("url("), v.hasSuffix(")") {
+            v = String(v.dropFirst(4).dropLast()).trimmingCharacters(in: .whitespaces)
+            if v.count >= 2, (v.hasPrefix("\"") || v.hasPrefix("'")),
+               let first = v.first, v.hasSuffix(String(first)) {
+                v = String(v.dropFirst().dropLast())
+            }
+        }
+        return v
+    }
+
+    private static func inlineMarkdownHTML(_ text: String) -> String {
+        var h = Self.cmarkToHTML(text).trimmingCharacters(in: .whitespacesAndNewlines)
+        if h.hasPrefix("<p>"), h.hasSuffix("</p>") {
+            h = String(h.dropFirst(3).dropLast(4))
+        }
+        return h
+    }
+
+    static func parseHeadingDivider(_ raw: String?) -> Set<Int> {
+        guard let raw else { return [] }
+        let nums = raw.components(separatedBy: CharacterSet.decimalDigits.inverted).compactMap(Int.init)
+            .filter { (1...6).contains($0) }
+        guard !nums.isEmpty else { return [] }
+        let isList = raw.contains("[") || raw.contains(",")
+        if isList { return Set(nums) }
+        guard let n = nums.first else { return [] }
+        return Set(n...6)
+    }
+
+    private static func headingLevel(_ line: String) -> Int? {
+        let trimmed = line.drop(while: { $0 == " " || $0 == "\t" })
+        let hashes = trimmed.prefix(while: { $0 == "#" })
+        guard (1...6).contains(hashes.count) else { return nil }
+        let rest = trimmed.dropFirst(hashes.count)
+        guard let next = rest.first, next == " " || next == "\t" else { return nil }
+        return hashes.count
+    }
+
+    private static func applyHeadingDivider(lines: [String], levels: Set<Int>) -> [String] {
+        var out: [String] = []
+        var inFence = false
+        var fenceMarker = ""
+        var hasContent = false
+        for line in lines {
+            let t = line.trimmingCharacters(in: .whitespaces)
+            if t.hasPrefix("```") || t.hasPrefix("~~~") {
+                let marker = String(t.prefix(3))
+                if !inFence {
+                    inFence = true
+                    fenceMarker = marker
+                } else if marker == fenceMarker {
+                    inFence = false
+                }
+                out.append(line)
+                hasContent = true
+                continue
+            }
+            if !inFence, let level = headingLevel(line), levels.contains(level) {
+                if hasContent {
+                    out.append("---")
+                    hasContent = false
+                }
+            }
+            out.append(line)
+            if !t.isEmpty { hasContent = true }
+        }
+        return out
     }
 
     /// Rewrite selected keys of the leading YAML frontmatter, preserving

@@ -347,4 +347,110 @@ final class PipelineTests: XCTestCase {
         let deck = MarkdownPipeline.render(text: md)
         XCTAssertEqual(deck.slides.count, 2)
     }
+
+    func testMarpDirectivesAndCarry() {
+        let md = """
+        ---
+        marp: true
+        theme: gaia
+        paginate: true
+        header: Demo Header
+        footer: Demo Footer
+        style: |
+          section { color: red; }
+        ---
+        <!-- _class: lead -->
+        # One
+
+        <!-- 备注：hello -->
+
+        ---
+        <!-- backgroundColor: #123456 -->
+        <!-- _transition: fade -->
+        ## Two
+
+        ---
+        <!-- _backgroundColor: #000000 -->
+        # Three
+
+        ---
+        # Four
+        """
+        let deck = MarkdownPipeline.render(text: md)
+        XCTAssertEqual(deck.slides.count, 4)
+        XCTAssertEqual(deck.config["theme"]?.value as? String, "beige")
+        XCTAssertEqual(deck.config["slideNumber"]?.value as? String, "c/t")
+        XCTAssertNil(deck.config["marp"])
+        XCTAssertEqual(deck.slides[0].meta["class"], "lead")
+        XCTAssertTrue(deck.slides[0].html.contains("marp-header"))
+        XCTAssertTrue(deck.slides[0].html.contains("marp-footer"))
+        XCTAssertTrue(deck.slides[0].html.contains("section { color: red; }"))
+        XCTAssertTrue(deck.slides[0].notes.contains("备注：hello"))
+        XCTAssertEqual(deck.slides[1].meta["data-background-color"], "#123456")
+        XCTAssertEqual(deck.slides[1].meta["data-transition"], "fade")
+        XCTAssertNil(deck.slides[1].meta["class"])
+        XCTAssertEqual(deck.slides[2].meta["data-background-color"], "#000000")
+        XCTAssertNil(deck.slides[2].meta["class"])
+        XCTAssertEqual(deck.slides[3].meta["data-background-color"], "#123456")
+        XCTAssertFalse(deck.slides[3].html.contains("<style>"))
+        XCTAssertTrue(deck.slides[1].html.contains("Demo Header"))
+    }
+
+    func testMarpHeadingDividerSkipsCodeFence() {
+        let md = """
+        ---
+        headingDivider: 2
+        ---
+        # Title
+
+        ## A
+        body a
+
+        ```python
+        ## not a slide
+        ```
+
+        ### B
+        body b
+        """
+        let deck = MarkdownPipeline.render(text: md)
+        XCTAssertEqual(deck.slides.count, 3)
+        XCTAssertTrue(deck.slides[0].html.contains("Title"))
+        XCTAssertTrue(deck.slides[1].html.contains("A"))
+        XCTAssertTrue(deck.slides[2].html.contains("B"))
+    }
+
+    func testMarpDirectiveCompletions() {
+        let keys = MarkdownEditing.marpDirectiveCompletions(in: "# x\n<!-- _c", caretOffset: 11, transitionIDs: ["fade"])
+        XCTAssertNotNil(keys)
+        XCTAssertTrue(keys?.candidates.contains("_class: ") == true)
+        XCTAssertTrue(keys?.candidates.contains("_color: ") == true)
+        let text = "<!-- _transition: fa"
+        let vals = MarkdownEditing.marpDirectiveCompletions(in: text, caretOffset: (text as NSString).length, transitionIDs: ["fade", "slide"])
+        XCTAssertEqual(vals?.candidates, ["fade"])
+        let note = "<!-- 备注：不要补全"
+        XCTAssertNil(MarkdownEditing.marpDirectiveCompletions(in: note, caretOffset: (note as NSString).length, transitionIDs: ["fade"]))
+        let fm = MarkdownEditing.frontmatterCompletions(in: "---\npaginate: t\n---\n", caretOffset: 15, themeIDs: ["black"], transitionIDs: ["fade"])
+        XCTAssertEqual(fm, ["true"])
+    }
+
+    func testMarpDiagnostics() {
+        let md = """
+        ---
+        theme: nope
+        theme: black
+        headingDivider: 9
+        ---
+        <!-- _colour: red -->
+        <!-- _transition: spin -->
+        # Hi
+        """
+        let diags = MarkdownDiagnostics.check(text: md, baseURL: nil)
+        let joined = diags.map(\.message).joined(separator: " | ")
+        XCTAssertTrue(joined.contains("nope"))
+        XCTAssertTrue(joined.contains("theme"))
+        XCTAssertTrue(joined.contains("headingDivider"))
+        XCTAssertTrue(joined.contains("_colour"))
+        XCTAssertTrue(joined.contains("spin"))
+    }
 }

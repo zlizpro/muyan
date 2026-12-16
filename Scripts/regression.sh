@@ -79,6 +79,7 @@ PROBES=(
   "P10FRAME|14|P10FRAME_PREV: idx=0"
   "P10NAV|12|P10NAV_BACKLIST: visible=true rows=3 sel=-1 grid=false items=3"
   "P10SPLIT|16|P10SPLIT_OFF: {\"nw\":1600,\"nh\":900,\"src\":\"muyan-pdf://page/0?file=/tmp/muyan_split.pdf&w=1600\"}"
+  "MARP0|12|MARP0_OK: deck=true overflow=true diag=true"
 )
 
 for entry in "${PROBES[@]}"; do

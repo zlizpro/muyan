@@ -4330,5 +4330,46 @@ extension AppDelegate {
             }
         }
 
-    }
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_MARP0"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            UserDefaults.standard.set(true, forKey: "muyan.presentationIntegrated")
+            let path = "/tmp/muyan_marp_test.md"
+            let long = (1...25).map { "第\($0)行内容很长内容很长内容很长内容很长内容很长内容很长内容很长内容很长" }.joined(separator: "\n")
+            let fixture = """
+            ---
+            marp: true
+            theme: gaia
+            paginate: true
+            header: Demo Header
+            footer: Demo Footer
+            ---
+            <!-- _class: lead -->
+            # Marp 指令测试
+
+            <!-- backgroundColor: #123456 -->
+
+            ---
+            # 溢出测试
+
+            \(long)
+            """
+            try? fixture.write(toFile: path, atomically: true, encoding: .utf8)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { MainActor.assumeIsolated { AppModel.shared.openPath(path) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.8) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    let deck = ed.debugMarpDeckInfo()
+                    let diag = ed.debugDiagnostics()
+                    let ok = deck.contains("slides=2 theme=beige slideNumber=c/t")
+                        && deck.contains("meta0=[\"class\": \"lead\"") || deck.contains("meta0=[\"data-background-color\": \"#123456\", \"class\": \"lead\"]")
+                    let hasOverflow = deck.contains("overflow=[1]")
+                    let hasDiag = diag.contains("diag=1 buttonHidden=false")
+                    print("MARP0_DECK: \(deck)")
+                    print("MARP0_DIAG: \(diag)")
+                    print("MARP0_OK: deck=\(ok) overflow=\(hasOverflow) diag=\(hasDiag)")
+                    exit(0)
+                }
+            }
+        }    }
 }

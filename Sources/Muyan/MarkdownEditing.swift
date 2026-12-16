@@ -188,18 +188,102 @@ enum MarkdownEditing {
             let valuePrefix = String(line[line.index(after: colon)...]).trimmingCharacters(in: .whitespaces).lowercased()
             let pool: [String]
             switch key {
-            case "theme": pool = themeIDs
-            case "transition": pool = transitionIDs
+            case "theme":
+                var ids = themeIDs
+                for extra in ["default", "gaia", "uncover"] where !ids.contains(extra) { ids.append(extra) }
+                pool = ids
+            case "transition": pool = transitionIDs + ["none"]
             case "slidenumber": pool = ["c", "c/t", "h/v", "h/v c/t"]
+            case "paginate": pool = ["true", "false"]
+            case "marp": pool = ["true"]
+            case "math": pool = ["katex", "mathjax"]
+            case "headingdivider": pool = ["1", "2", "3", "4", "5", "6"]
             default: pool = []
             }
             let filtered = pool.filter { $0.lowercased().hasPrefix(valuePrefix) }
             return filtered.isEmpty ? nil : filtered
         } else {
-            let keys = ["theme: ", "transition: ", "slideNumber: "]
+            let keys = ["theme: ", "transition: ", "slideNumber: ", "paginate: ",
+                        "marp: ", "header: ", "footer: ", "headingDivider: ",
+                        "math: ", "style: "]
             let filtered = keys.filter { $0.lowercased().hasPrefix(line.lowercased()) }
             return filtered.isEmpty ? nil : filtered
         }
+    }
+
+    struct DirectiveCompletion {
+        let range: NSRange
+        let candidates: [String]
+        let detail: String
+    }
+
+    /// Completion inside an HTML comment for Marp-style slide directives.
+    static func marpDirectiveCompletions(
+        in text: String, caretOffset: Int, transitionIDs: [String]
+    ) -> DirectiveCompletion? {
+        let ns = text as NSString
+        let loc = min(max(0, caretOffset), ns.length)
+        guard loc > 0 else { return nil }
+        let beforeNs = ns.substring(to: loc) as NSString
+        let openRange = beforeNs.range(of: "<!--", options: .backwards)
+        guard openRange.location != NSNotFound else { return nil }
+        let closeRange = beforeNs.range(of: "-->", options: .backwards)
+        if closeRange.location != NSNotFound, closeRange.location > openRange.location { return nil }
+        let comment = beforeNs.substring(from: openRange.upperBound)
+        if comment.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix(".slide") { return nil }
+        let cns = comment as NSString
+        let nlRange = cns.range(of: "\n", options: .backwards)
+        let lineStart = nlRange.location == NSNotFound ? 0 : nlRange.location + 1
+        let line = cns.substring(from: lineStart)
+        let lineNs = line as NSString
+        var lead = 0
+        while lead < lineNs.length {
+            let c = lineNs.character(at: lead)
+            if c == 32 || c == 9 { lead += 1 } else { break }
+        }
+        let trimmed = lineNs.substring(from: lead)
+        guard !trimmed.isEmpty, !trimmed.contains("-->") else { return nil }
+        let base = openRange.upperBound
+        let colonRange = lineNs.range(of: ":")
+        if colonRange.location != NSNotFound,
+           lineNs.substring(to: colonRange.location).contains("<!--") == false {
+            let colon = colonRange.location
+            let key = lineNs.substring(to: colon).trimmingCharacters(in: .whitespacesAndNewlines)
+            let baseKey = key.hasPrefix("_") ? String(key.dropFirst()) : key
+            var valueStart = colon + 1
+            while valueStart < lineNs.length {
+                let c = lineNs.character(at: valueStart)
+                if c == 32 || c == 9 { valueStart += 1 } else { break }
+            }
+            let prefix = lineNs.substring(from: valueStart).trimmingCharacters(in: .whitespaces).lowercased()
+            let pool: [String]
+            switch baseKey {
+            case "transition": pool = transitionIDs + ["none"]
+            case "paginate": pool = ["true", "false"]
+            case "class": pool = ["lead"]
+            default: pool = []
+            }
+            let filtered = pool.filter { $0.lowercased().hasPrefix(prefix) }
+            guard !filtered.isEmpty else { return nil }
+            let range = NSRange(location: base + lineStart + valueStart, length: lineNs.length - valueStart)
+            return DirectiveCompletion(range: range, candidates: filtered,
+                                       detail: L10n.t("Marp 指令值", "Marp directive value"))
+        }
+        let prefix = trimmed.trimmingCharacters(in: .whitespaces).lowercased()
+        guard !prefix.isEmpty else { return nil }
+        let keys = [
+            "class", "backgroundColor", "backgroundImage", "backgroundSize",
+            "backgroundPosition", "backgroundRepeat", "transition", "header",
+            "footer", "paginate", "style", "color",
+            "_class", "_backgroundColor", "_backgroundImage", "_backgroundSize",
+            "_backgroundPosition", "_backgroundRepeat", "_transition",
+            "_header", "_footer", "_paginate", "_style", "_color",
+        ]
+        let cands = keys.filter { $0.lowercased().hasPrefix(prefix) }.map { $0 + ": " }
+        guard !cands.isEmpty else { return nil }
+        let range = NSRange(location: base + lineStart + lead, length: lineNs.length - lead)
+        return DirectiveCompletion(range: range, candidates: cands,
+                                   detail: L10n.t("Marp 指令", "Marp directive"))
     }
 
     // MARK: - smart paste / line formatting

@@ -4,6 +4,18 @@
 
 ## 2026-12-16
 
+### v0.12.0 · Marp 借鉴 P0（指令子集 + 补全 + 诊断 + 溢出检测）
+- 新增 `docs/MARP_BORROW_PLAN.md`（P0/P1/P2 路线图）与开发前备份
+- **Marp 风格指令子集**（`MarkdownPipeline`）：
+  - 全局 frontmatter：`marp`、`theme`（`default/gaia/uncover` → `white/beige/night` 映射）、`paginate`、`header`、`footer`、`headingDivider`、`style`、`math`
+  - 幻灯片局部注释：`_class`/`class`、`_backgroundColor`/`backgroundColor`、`_backgroundImage`/`backgroundImage`、`_backgroundSize`、`_backgroundPosition`、`_backgroundRepeat`、`_transition`/`transition`、`_header`/`header`、`_footer`/`footer`；支持单行/多行 YAML 与单引号/无引号 `#hex` 颜色
+  - 局部非下划线指令延续后续页，下划线为仅当前页；`headingDivider` 自动按标题级别分页（跳过代码围栏）；`header`/`footer` 注入 `.marp-header`/`.marp-footer`（模板新增样式与 `.lead` 居中）；`style` 注入全局 CSS；新增内联正文中的 Marp 指令注释提取（移出正文不进备注）
+- **补全**：frontmatter 补全扩展 Marp 全局键与值（`paginate`/`marp`/`math`/`headingDivider`、Marp 主题别名）；HTML 注释中 Marp 指令键/值补全（`_class:`、`_backgroundColor:`、`_transition:` 等），复用 `CompletionPopup`
+- **诊断**：未知主题、重复全局指令、`headingDivider` 非法级别、未知 `_` 前缀 Marp 指令、非法 `transition`；新增**幻灯片内容溢出检测**（渲染后 JS 测量 `Reveal.getSlides()` 尺寸，超出安全区加入 `⚠` 诊断并定位页首行）
+- 验证：`swift test` 26/26（新增 4 个 Marp 单测）；`SD_SMOKE_MARP0`：`slides=2 theme=beige slideNumber=c/t meta0=[class=lead, data-background-color=#123456] header=true overflow=[1] diag=1`；回归新增 MARP0 探针
+
+## 2026-12-16
+
 ### v0.11.9 · PDF 演讲保留侧边栏大纲
 - 修复 PDF 进入演讲模式时 `leftPane?.isHidden = isPDFMode` 把整个左侧栏隐藏的问题
 - PDF 演讲时左侧保留紧凑大纲/页面侧边栏（宽 168、隐藏 Markdown 源码面板、全高显示），右侧 HUD 与中间预览不变；点击大纲条目仍跳页

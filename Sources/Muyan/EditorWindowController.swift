@@ -101,6 +101,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     private var hudWidthConstraint: NSLayoutConstraint?
     private var diagButton: NSButton?
     private var diagnostics: [MarkdownDiagnostic] = []
+    private var overflowSlides: Set<Int> = []
+    private var overflowCheckTask: Task<Void, Never>?
     private var formatBar: SelectionFormatBar?
     private var bgPopupTarget: NSObject?
     private var previewToHUDRight: NSLayoutConstraint?
@@ -1100,7 +1102,19 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
 
     func refreshDiagnostics() {
         let base = AppModel.shared.document?.fileURL.deletingLastPathComponent()
-        diagnostics = MarkdownDiagnostics.check(text: textView.string, baseURL: base)
+        var merged = MarkdownDiagnostics.check(text: textView.string, baseURL: base)
+        if !isPDFMode, !overflowSlides.isEmpty {
+            let text = textView.string
+            let count = AppModel.shared.document?.deck.slides.count ?? 0
+            for idx in overflowSlides.sorted() where idx >= 0 && idx < count {
+                guard let offset = MarkdownPipeline.slideStartOffset(idx, in: text) else { continue }
+                let line = MarkdownEditing.lineNumber(at: offset, in: text)
+                merged.append(MarkdownDiagnostic(line: line,
+                                                 message: L10n.t("第 \(idx + 1) 页内容可能溢出安全区", "Slide \(idx + 1) content may overflow the safe area"),
+                                                 severity: .warning))
+            }
+        }
+        diagnostics = merged
         diagButton?.isHidden = diagnostics.isEmpty
         if !diagnostics.isEmpty {
             diagButton?.title = L10n.t("⚠ \(diagnostics.count)", "⚠ \(diagnostics.count)")
@@ -1305,6 +1319,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         case frontmatter(range: NSRange)
         case codeFence(range: NSRange)
         case path(range: NSRange)
+        case marpDirective(range: NSRange)
     }
 
     private struct SlashEntry {
@@ -1396,7 +1411,14 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
                 refreshCodeFenceCompletion()
             case .path:
                 refreshPathCompletion()
+            case .marpDirective:
+                refreshMarpDirectiveCompletion()
             }
+            return
+        }
+        if let ctx = marpDirectiveContext() {
+            completionSession = .marpDirective(range: ctx.range)
+            showCandidatePopup(candidates: ctx.candidates, range: ctx.range, detail: ctx.detail)
             return
         }
         if let ctx = frontmatterContext() {
@@ -1538,6 +1560,20 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             if let s = score { scored.append((s, i, e)) }
         }
         return scored.sorted { $0.0 == $1.0 ? $0.1 < $1.1 : $0.0 < $1.0 }.prefix(40).map { $0.2 }
+    }
+
+    private func marpDirectiveContext() -> SimpleCompletionContext? {
+        let transitions = DeckTemplates.transitions.map(\.id)
+        guard let c = MarkdownEditing.marpDirectiveCompletions(
+            in: textView.string, caretOffset: textView.selectedRange().location, transitionIDs: transitions)
+        else { return nil }
+        return SimpleCompletionContext(range: c.range, candidates: c.candidates, detail: c.detail)
+    }
+
+    private func refreshMarpDirectiveCompletion() {
+        guard let ctx = marpDirectiveContext() else { closeCompletion(); return }
+        completionSession = .marpDirective(range: ctx.range)
+        showCandidatePopup(candidates: ctx.candidates, range: ctx.range, detail: ctx.detail)
     }
 
     private func frontmatterContext() -> FrontmatterContext? {
@@ -1683,6 +1719,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         case .frontmatter(let r)?: kind = "frontmatter[\(r.location),\(r.length)]"
         case .codeFence(let r)?: kind = "code[\(r.location),\(r.length)]"
         case .path(let r)?: kind = "path[\(r.location),\(r.length)]"
+        case .marpDirective(let r)?: kind = "marp[\(r.location),\(r.length)]"
         case nil: kind = "none"
         }
         return "session=\(kind) visible=\(completionPopup.isVisible) count=\(completionPopup.count) selected=\(completionPopup.selectedIndex)"
@@ -1965,6 +2002,32 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
 
     func debugPDFThumbsInfo() -> String { pdfNavigator?.debugInfo ?? "none" }
     func debugHUDInkInfo() -> String { hud?.debugInkBarInfo() ?? "none" }
+    func debugOverflowInfo(_ completion: @escaping (String) -> Void) {
+        let js = """
+        (function(){
+          if (!window.Reveal) return 'no-reveal';
+          var slides = Reveal.getSlides ? Reveal.getSlides() : [];
+          var out = [];
+          for (var i=0;i<slides.length;i++) {
+            var sec=slides[i]; var r=sec.getBoundingClientRect();
+            var maxB=r.top, maxR=r.left;
+            var kids=sec.querySelectorAll(':scope > *');
+            for (var j=0;j<kids.length;j++){ var er=kids[j].getBoundingClientRect(); if(er.bottom>maxB)maxB=er.bottom; if(er.right>maxR)maxR=er.right; }
+            out.push({i:i, sec:[Math.round(r.left),Math.round(r.top),Math.round(r.width),Math.round(r.height)], maxB:Math.round(maxB), maxR:Math.round(maxR), sh:sec.scrollHeight, ch:sec.clientHeight, kids:kids.length});
+          }
+          return JSON.stringify(out);
+        })()
+        """
+        preview.evaluateJavaScript(js) { r, _ in completion((r as? String) ?? "nil") }
+    }
+    func debugMarpDeckInfo() -> String {
+        guard let deck = AppModel.shared.document?.deck else { return "no-deck" }
+        let theme = (deck.config["theme"]?.value as? String) ?? "-"
+        let nums = (deck.config["slideNumber"]?.value as? String) ?? "\(deck.config["slideNumber"]?.value ?? "-")"
+        let m0 = deck.slides.first?.meta ?? [:]
+        let hasH = deck.slides.first?.html.contains("marp-header") ?? false
+        return "slides=\(deck.slides.count) theme=\(theme) slideNumber=\(nums) meta0=\(m0) header=\(hasH) overflow=\(overflowSlides.sorted())"
+    }
     func debugPDFPresentSidebar() -> String {
         "leftHidden=\(leftPane?.isHidden ?? true) previewHidden=\(previewPane?.isHidden ?? true) sideHidden=\(sideView?.isHidden ?? true) outlineHidden=\(outlineScroll?.isHidden ?? true) outlineW=\(Int(outlineWidth?.constant ?? -1)) rows=\(outlineItems.count) splitX=\(Int(splitView.subviews.first?.frame.width ?? -1)) preview=\(Int(preview.frame.width))x\(Int(preview.frame.height))"
     }
@@ -2566,6 +2629,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             return
         }
         hud?.invalidateDeck()
+        overflowCheckTask?.cancel()
+        overflowSlides = []
         if !doc.isPDF { pdfNavigator?.hide() }
         applyPDFChromeVisibility()
         if doc.isPDF {
@@ -2650,6 +2715,29 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         rebuildOutline()
         updateFrontBar()
         updateStatusBar()
+        scheduleOverflowCheck()
+    }
+
+    private func scheduleOverflowCheck() {
+        overflowCheckTask?.cancel()
+        guard !isPDFMode else {
+            if !overflowSlides.isEmpty { overflowSlides = []; refreshDiagnostics() }
+            return
+        }
+        overflowCheckTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 600_000_000)
+            guard !Task.isCancelled, let self else { return }
+            self.preview.overflowSlides { [weak self] indices in
+                Task { @MainActor in
+                    guard let self else { return }
+                    let next = Set(indices)
+                    if next != self.overflowSlides {
+                        self.overflowSlides = next
+                        self.refreshDiagnostics()
+                    }
+                }
+            }
+        }
     }
 
     /// Slide index under the caret, clamped to the rendered deck.

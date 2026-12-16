@@ -38,6 +38,9 @@ enum RevealJSBridge {
           html.muyan-blackout body::after { content: ""; position: fixed; inset: 0; background: #000; z-index: 99999; }
           html.muyan-whiteout body::after { content: ""; position: fixed; inset: 0; background: #fff; z-index: 99999; }
           .reveal-4x { }
+          .reveal section.lead { text-align: center; }
+          .reveal .marp-header { position: absolute; top: 16px; left: 32px; right: 32px; font-size: 16px; opacity: .72; pointer-events: none; }
+          .reveal .marp-footer { position: absolute; bottom: 16px; left: 32px; right: 32px; font-size: 16px; opacity: .72; pointer-events: none; }
           .reveal .slides section:has(.pdf-slide) { padding: 0 !important; top: 0 !important; height: 100% !important; }
           .pdf-slide { position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: #000; overflow: hidden; }
           .pdf-zoom-layer { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; transform-origin: 50% 50%; will-change: transform; }

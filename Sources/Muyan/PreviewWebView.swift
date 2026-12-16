@@ -442,6 +442,49 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
         }
     }
 
+    /// Indices of slides whose visible top-level content extends outside the
+    /// slide safe area (marp-vscode-style overflow diagnostic).
+    func overflowSlides(_ completion: @escaping ([Int]) -> Void) {
+        guard pageReady else { completion([]); return }
+        let js = """
+        (function(){
+          if (!window.Reveal) return '[]';
+          var slides = Reveal.getSlides ? Reveal.getSlides() : Array.prototype.slice.call(document.querySelectorAll('.reveal .slides section'));
+          var cfg = Reveal.getConfig ? Reveal.getConfig() : { width: 1280, height: 720 };
+          var out = [];
+          for (var i = 0; i < slides.length; i++) {
+            var sec = slides[i];
+            var r = sec.getBoundingClientRect();
+            if (r.width < 2 || r.height < 2) continue;
+            // Reveal scales the configured 16:9 canvas; a section taller than
+            // width * (height/width) means content grew past the safe area.
+            var expectedH = r.width * ((cfg.height || 720) / (cfg.width || 1280));
+            var over = r.height > expectedH + 2;
+            var kids = sec.querySelectorAll(':scope > *');
+            for (var j = 0; !over && j < kids.length; j++) {
+              var el = kids[j];
+              if (el.tagName === 'ASIDE' || el.tagName === 'STYLE' ||
+                  el.classList.contains('marp-header') || el.classList.contains('marp-footer')) continue;
+              var er = el.getBoundingClientRect();
+              if (er.width === 0 && er.height === 0) continue;
+              if (er.bottom > r.bottom + 1 || er.top < r.top - 1 ||
+                  er.right > r.right + 1 || er.left < r.left - 1) { over = true; break; }
+            }
+            if (over) out.push(i);
+          }
+          return JSON.stringify(out);
+        })()
+        """
+        evaluateJavaScript(js) { result, _ in
+            guard let str = result as? String,
+                  let data = str.data(using: .utf8),
+                  let arr = (try? JSONSerialization.jsonObject(with: data)) as? [Int] else {
+                completion([]); return
+            }
+            completion(arr)
+        }
+    }
+
     func webView(_ webview: WKWebView, didFinish navigation: WKNavigation!) {
         pageReady = true
         applyEditPreview()
