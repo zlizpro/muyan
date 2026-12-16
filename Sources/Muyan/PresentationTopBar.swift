@@ -4,6 +4,113 @@ import Foundation
 /// Flat presentation toolbar that lives in the window's top chrome.
 /// Only low-frequency / session-level controls live here: page jump,
 /// overview, curtain (freeze/black/white/break), audience window & move.
+
+/// Large toolbar-style button used in the presentation top bar and HUD.
+/// 44pt tall by default, padded, with a visible soft fill + border.
+@MainActor
+final class FlatBigButton: NSButton {
+    enum Kind { case normal, primary, destructive }
+    var baseTitle: String = ""
+    var hPad: CGFloat = 14
+    var fixedH: CGFloat = 44
+    var fontSize: CGFloat = 13.5
+    var kind: Kind = .normal
+    var isSelectedStyle: Bool = false
+    private var iconName: String?
+
+    override var intrinsicContentSize: NSSize {
+        let sz = super.intrinsicContentSize
+        return NSSize(width: sz.width + hPad * 2, height: fixedH)
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        applyStyle()
+    }
+
+    func configure(title: String, symbol: String?, action: Selector, target: AnyObject, kind: Kind = .normal,
+                   fontSize: CGFloat = 13.5, hPad: CGFloat = 14, height: CGFloat = 44) {
+        self.baseTitle = title
+        self.kind = kind
+        self.fontSize = fontSize
+        self.hPad = hPad
+        self.fixedH = height
+        self.iconName = symbol
+        self.target = target
+        self.action = action
+        isBordered = false
+        wantsLayer = true
+        layer?.cornerRadius = 11
+        layer?.borderWidth = 1
+        if let symbol {
+            image = NSImage(systemSymbolName: symbol, accessibilityDescription: title)
+            imagePosition = .imageLeading
+            imageScaling = .scaleProportionallyDown
+        }
+        applyStyle()
+        invalidateIntrinsicContentSize()
+    }
+
+    func setFlatTitle(_ text: String) {
+        baseTitle = text
+        applyStyle()
+        invalidateIntrinsicContentSize()
+    }
+
+    func setSelected(_ on: Bool) {
+        isSelectedStyle = on
+        applyStyle()
+    }
+
+    func setSymbol(_ symbol: String?) {
+        iconName = symbol
+        if let symbol {
+            image = NSImage(systemSymbolName: symbol, accessibilityDescription: baseTitle)
+            imagePosition = .imageLeading
+        } else {
+            image = nil
+        }
+        applyStyle()
+    }
+
+    func applyStyle() {
+        let font = NSFont.systemFont(ofSize: fontSize, weight: .semibold)
+        var textColor: NSColor = .labelColor
+        var borderColor: NSColor = .separatorColor
+        var bgColor: NSColor = NSColor.labelColor.withAlphaComponent(0.05)
+        switch kind {
+        case .primary:
+            textColor = .controlAccentColor
+            borderColor = NSColor.controlAccentColor.withAlphaComponent(0.45)
+            bgColor = NSColor.controlAccentColor.withAlphaComponent(0.10)
+        case .destructive:
+            textColor = .systemRed
+            borderColor = .separatorColor
+            bgColor = NSColor.labelColor.withAlphaComponent(0.05)
+        case .normal:
+            if isSelectedStyle {
+                textColor = .controlAccentColor
+                borderColor = NSColor.controlAccentColor.withAlphaComponent(0.55)
+                bgColor = NSColor.controlAccentColor.withAlphaComponent(0.14)
+            }
+        }
+        if isSelectedStyle && kind != .normal {
+            borderColor = NSColor.controlAccentColor.withAlphaComponent(0.55)
+            bgColor = NSColor.controlAccentColor.withAlphaComponent(0.14)
+        }
+        title = ""
+        attributedTitle = NSAttributedString(string: baseTitle, attributes: [.font: font, .foregroundColor: textColor])
+        contentTintColor = isSelectedStyle || kind == .primary ? .controlAccentColor : (kind == .destructive ? .systemRed : .labelColor)
+        layer?.backgroundColor = bgColor.cgColor
+        layer?.borderColor = borderColor.cgColor
+        if let symbol = iconName {
+            image = NSImage(systemSymbolName: symbol, accessibilityDescription: baseTitle)
+            imagePosition = .imageLeading
+            imageScaling = .scaleProportionallyDown
+        }
+    }
+}
+
 @MainActor
 final class PresentationTopBar: NSView {
     var pageJumpProvider: (() -> [(title: String, index: Int)])?
@@ -22,11 +129,11 @@ final class PresentationTopBar: NSView {
     var onMoveAudienceToSpace: ((UInt64) -> Void)?
     var onMoveAudienceToDisplay: ((UInt32) -> Void)?
 
-    private let pageButton = NSButton(title: "第 1 / 1 页 ▾", target: nil, action: nil)
-    private let overviewButton = NSButton(title: L10n.t("总览", "Overview"), target: nil, action: nil)
-    private let curtainButton = NSButton(title: L10n.t("幕布", "Curtain") + " ▾", target: nil, action: nil)
-    private let audienceButton = NSButton(title: L10n.t("观众窗", "Audience"), target: nil, action: nil)
-    private let moveButton = NSButton(title: L10n.t("移动", "Move"), target: nil, action: nil)
+    private let pageButton = FlatBigButton()
+    private let overviewButton = FlatBigButton()
+    private let curtainButton = FlatBigButton()
+    private let audienceButton = FlatBigButton()
+    private let moveButton = FlatBigButton()
 
     private var pageIndex = 0
     private var total = 1
@@ -51,12 +158,11 @@ final class PresentationTopBar: NSView {
         right.alignment = .centerY
         right.spacing = 2
 
-        styleFlat(pageButton, symbol: nil, action: #selector(pageTapped), tip: L10n.t("跳转页码 / 书签", "Jump to page / bookmark"), mono: true)
-        styleFlat(overviewButton, symbol: "rectangle.grid.2x2", action: #selector(overviewTapped), tip: L10n.t("幻灯片总览（O）", "Slide overview (O)"), mono: false)
-        styleFlat(curtainButton, symbol: "rectangle.on.rectangle", action: #selector(curtainTapped), tip: L10n.t("观众画面控制：冻结 / 黑屏 / 白屏 / 休息", "Audience screen: freeze / black / white / break"), mono: false)
-        styleFlat(audienceButton, symbol: "rectangle.on.rectangle", action: #selector(audienceTapped), tip: L10n.t("开启 / 关闭观众窗（误关闭后可恢复）", "Show / hide the audience window"), mono: false)
-        styleFlat(moveButton, symbol: "arrow.up.and.down.square", action: #selector(moveTapped), tip: L10n.t("把观众窗移到某块显示器或某个桌面", "Move the audience window to a display or desktop"), mono: false)
-        audienceButton.image = NSImage(systemSymbolName: "rectangle.on.rectangle", accessibilityDescription: nil)
+        styleFlat(pageButton, title: "第 1 / 1 页 ▾", symbol: "list.bullet", action: #selector(pageTapped), tip: L10n.t("跳转页码 / 书签", "Jump to page / bookmark"))
+        styleFlat(overviewButton, title: L10n.t("总览", "Overview"), symbol: "rectangle.grid.2x2", action: #selector(overviewTapped), tip: L10n.t("幻灯片总览（O）", "Slide overview (O)"))
+        styleFlat(curtainButton, title: L10n.t("幕布", "Curtain") + " ▾", symbol: "rectangle.on.rectangle", action: #selector(curtainTapped), tip: L10n.t("观众画面控制：冻结 / 黑屏 / 白屏 / 休息", "Audience screen: freeze / black / white / break"))
+        styleFlat(audienceButton, title: L10n.t("观众窗", "Audience"), symbol: "rectangle.on.rectangle", action: #selector(audienceTapped), tip: L10n.t("开启 / 关闭观众窗（误关闭后可恢复）", "Show / hide the audience window"))
+        styleFlat(moveButton, title: L10n.t("移动", "Move") + " ▾", symbol: "arrow.up.and.down.square", action: #selector(moveTapped), tip: L10n.t("下拉：把观众窗移到某块显示器或某个桌面", "Menu: move the audience window to a display or desktop"))
 
         left.addArrangedSubview(pageButton)
         right.addArrangedSubview(overviewButton)
@@ -77,7 +183,7 @@ final class PresentationTopBar: NSView {
             stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
             stack.centerYAnchor.constraint(equalTo: centerYAnchor),
         ])
-        heightAnchor.constraint(equalToConstant: 56).isActive = true
+        heightAnchor.constraint(equalToConstant: 64).isActive = true
         refreshColors()
     }
 
@@ -89,22 +195,14 @@ final class PresentationTopBar: NSView {
         v.layer?.backgroundColor = NSColor.separatorColor.withAlphaComponent(0.7).cgColor
         v.translatesAutoresizingMaskIntoConstraints = false
         v.widthAnchor.constraint(equalToConstant: 1).isActive = true
-        v.heightAnchor.constraint(equalToConstant: 20).isActive = true
+        v.heightAnchor.constraint(equalToConstant: 24).isActive = true
         return v
     }
 
-    private func styleFlat(_ b: NSButton, symbol: String?, action: Selector, tip: String, mono: Bool) {
-        b.isBordered = false
-        b.target = self
-        b.action = action
+    private func styleFlat(_ b: FlatBigButton, title: String, symbol: String?, action: Selector, tip: String) {
+        b.configure(title: title, symbol: symbol, action: action, target: self, fontSize: 13.5, hPad: 13, height: 44)
         b.toolTip = tip
-        b.font = mono ? .monospacedDigitSystemFont(ofSize: 12, weight: .medium) : .systemFont(ofSize: 12, weight: .semibold)
-        b.contentTintColor = mono ? .secondaryLabelColor : .secondaryLabelColor
-        if let symbol { b.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil); b.imagePosition = .imageLeading }
-        b.wantsLayer = true
-        b.layer?.cornerRadius = 8
         b.translatesAutoresizingMaskIntoConstraints = false
-        b.heightAnchor.constraint(equalToConstant: 32).isActive = true
     }
 
     override func viewDidChangeEffectiveAppearance() {
@@ -134,25 +232,28 @@ final class PresentationTopBar: NSView {
     }
 
     func setMoveAvailable(_ available: Bool) {
-        moveButton.isHidden = !available
+        // Always visible in the top bar so users can find it; disabled when
+        // the audience window is not currently a movable window.
+        moveButton.isHidden = false
+        moveButton.isEnabled = available
+        moveButton.alphaValue = available ? 1.0 : 0.45
     }
 
     func refreshLocalization() {
-        pageButton.title = L10n.t("第 \(min(pageIndex + 1, total)) / \(total) 页", "Slide \(min(pageIndex + 1, total)) / \(total)") + " ▾"
-        overviewButton.title = L10n.t("总览", "Overview")
-        curtainButton.title = L10n.t("幕布", "Curtain") + " ▾"
-        audienceButton.title = L10n.t("观众窗", "Audience")
-        moveButton.title = L10n.t("移动", "Move")
+        pageButton.setFlatTitle(L10n.t("第 \(min(pageIndex + 1, total)) / \(total) 页", "Slide \(min(pageIndex + 1, total)) / \(total)") + " ▾")
+        overviewButton.setFlatTitle(L10n.t("总览", "Overview"))
+        curtainButton.setFlatTitle(L10n.t("幕布", "Curtain") + " ▾")
+        audienceButton.setFlatTitle(L10n.t("观众窗", "Audience"))
+        moveButton.setFlatTitle(L10n.t("移动", "Move") + " ▾")
     }
 
     private func refreshCurtainStyle() {
         let active = freezeActive || blackoutActive || whiteoutActive || breakRemaining != nil
-        curtainButton.contentTintColor = active ? .controlAccentColor : .secondaryLabelColor
-        curtainButton.layer?.backgroundColor = active ? NSColor.controlAccentColor.withAlphaComponent(0.14).cgColor : NSColor.clear.cgColor
+        curtainButton.setSelected(active)
         if let rem = breakRemaining, rem > 0 {
-            curtainButton.title = L10n.t("幕布", "Curtain") + " · " + String(format: "%02d:%02d", rem / 60, rem % 60) + " ▾"
+            curtainButton.setFlatTitle(L10n.t("幕布", "Curtain") + " · " + String(format: "%02d:%02d", rem / 60, rem % 60) + " ▾")
         } else {
-            curtainButton.title = L10n.t("幕布", "Curtain") + " ▾"
+            curtainButton.setFlatTitle(L10n.t("幕布", "Curtain") + " ▾")
         }
     }
 
@@ -335,7 +436,7 @@ final class PresentationTopBar: NSView {
     // MARK: - probe helpers
 
     func debugInfo() -> String {
-        "page=[\(pageButton.title)] overview=[\(overviewButton.title)] curtain=[\(curtainButton.title)] audience=[\(audienceButton.title)] moveHidden=\(moveButton.isHidden) curtainActive=\(freezeActive || blackoutActive || whiteoutActive || breakRemaining != nil)"
+        "page=[\(pageButton.baseTitle)] overview=[\(overviewButton.baseTitle)] curtain=[\(curtainButton.baseTitle)] audience=[\(audienceButton.baseTitle)] moveHidden=\(moveButton.isHidden) moveEnabled=\(moveButton.isEnabled) curtainActive=\(freezeActive || blackoutActive || whiteoutActive || breakRemaining != nil)"
     }
 
     func debugCurtainTitles() -> String {

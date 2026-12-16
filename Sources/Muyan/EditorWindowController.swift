@@ -708,7 +708,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             strip.topAnchor.constraint(equalTo: host.topAnchor),
             strip.leadingAnchor.constraint(equalTo: host.leadingAnchor, constant: 86),
             strip.trailingAnchor.constraint(equalTo: host.trailingAnchor),
-            strip.heightAnchor.constraint(equalToConstant: 60),
+            strip.heightAnchor.constraint(equalToConstant: 64),
         ])
         presentZoomStrip = strip
         let tb = PresentationTopBar()
@@ -717,7 +717,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             tb.leadingAnchor.constraint(equalTo: strip.leadingAnchor),
             tb.trailingAnchor.constraint(equalTo: strip.trailingAnchor),
             tb.centerYAnchor.constraint(equalTo: strip.centerYAnchor),
-            tb.heightAnchor.constraint(equalToConstant: 56),
+            tb.heightAnchor.constraint(equalToConstant: 64),
         ])
         presentTopBar = tb
         tb.pageJumpProvider = { AppModel.shared.pdfJumpMenuItems() }
@@ -745,7 +745,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     private func applyPresentationResponsiveLayout() {
         guard presentationMode, let w = window else { return }
         let width = w.frame.width
-        let hudW: CGFloat = width >= 1180 ? 352 : (width >= 1060 ? 320 : 296)
+        let hudW: CGFloat = width >= 1180 ? 360 : (width >= 1060 ? 320 : 296)
         hudWidthConstraint?.constant = hudW
         if savedOutlineVisible {
             let showOutline = width >= 1150
@@ -2363,6 +2363,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             panel.onToggleOverview = { [weak self] in self?.toggleOverviewPresentation() }
             panel.onToggleInk = { AppModel.shared.toggleInk() }
             panel.onInkBrush = { AppModel.shared.setInkBrush($0) }
+            panel.onInkColor = { AppModel.shared.setInkColor($0) }
             panel.onUndoInk = { AppModel.shared.undoInk() }
             panel.onRedoInk = { AppModel.shared.redoInk() }
             panel.onClearPageInk = { AppModel.shared.clearPageInk() }
@@ -2388,7 +2389,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         // second presentation would otherwise show a zero-sized HUD.
         if let host = previewPane, let panel = hud {
             if hudPaneConstraints.isEmpty {
-                let widthC = panel.widthAnchor.constraint(equalToConstant: 352)
+                let widthC = panel.widthAnchor.constraint(equalToConstant: 360)
                 hudWidthConstraint = widthC
                 hudPaneConstraints = [
                     panel.trailingAnchor.constraint(equalTo: host.trailingAnchor, constant: -16),

@@ -73,6 +73,7 @@ PROBES=(
   "BLACKLOGIC|12|BLACKLOGIC_NEXT_WORKS: editor={\"h\":2,\"black\":false,\"navLock\":false} audience={\"h\":2,\"black\":false,\"navLock\":false}"
   "P9|16|P9_END: presenting=false awake=false frozen=false break=false"
   "P9B|16|P9B_TOVERTIME: elapsed=4 running=true target=2 label=-00:02 red=true mode=countdown color=red"
+  "V3|14|V3_END: page=[第 1 / 3 页 ▾] overview=[总览] curtain=[幕布 ▾] audience=[观众窗] moveHidden=false"
   "P10|14|P10_MANAGER: visible=true"
   "P10ANNOT|12|P10ANNOT: ok=true pages=2 p1:anns=1[Ink],bounds=(0.0, 0.0, 1280.0, 720.0) | p2:anns=1[Ink]"
   "P10FRAME|14|P10FRAME_PREV: idx=0"
