@@ -34,6 +34,9 @@ final class FlatBigButton: NSButton {
         } else {
             image = nil
         }
+        // Keep the glyph right next to its label (native rounded buttons
+        // otherwise push the image to the leading edge and center the title).
+        imageHugsTitle = true
         self.title = baseTitle
         applyStyle()
     }
@@ -81,6 +84,7 @@ final class FlatBigButton: NSButton {
             color = isSelectedStyle ? .controlAccentColor : .labelColor
         }
         self.font = font
+        imageHugsTitle = true
         attributedTitle = NSAttributedString(string: baseTitle, attributes: [.font: font, .foregroundColor: color])
     }
 }
