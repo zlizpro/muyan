@@ -82,6 +82,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     enum EditorMode: Int { case edit = 0, split = 1, preview = 2 }
     private var editorMode: EditorMode = .split
     private var previewTrailing: NSLayoutConstraint?
+    private var autoFreezeReleaseTask: Task<Void, Never>?
     private var splitRootTrailing: NSLayoutConstraint?
     private var splitRootLeading: NSLayoutConstraint?
     private var splitHUDTrailing: NSLayoutConstraint?
@@ -1575,6 +1576,9 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
 
     func debugPDFThumbsInfo() -> String { pdfNavigator?.debugInfo ?? "none" }
     func debugHUDInkInfo() -> String { hud?.debugInkBarInfo() ?? "none" }
+    func debugEditingFreezeInfo() -> String {
+        "frozen=\(AppModel.shared.isAudienceFrozen) auto=\(AppModel.shared.isAudienceFrozenAuto) dirty=\(isDirty) pendingDeck=\(AppModel.shared.hasPendingDeckWhileFrozen)"
+    }
     func debugPresentationSplitInfo() -> String {
         "vertical=\(presentationVerticalActive) isVertical=\(splitView.isVertical) sub0=\(splitView.subviews.first === previewPane ? "preview" : (splitView.subviews.first === leftPane ? "editor" : "?")) split=\(Int(splitView.bounds.width))x\(Int(splitView.bounds.height)) pos0=\(Int(splitView.subviews.first?.frame.height ?? 0))/w=\(Int(splitView.subviews.first?.frame.width ?? 0)) hudHostRoot=\(hud?.superview === window?.contentView) sideHidden=\(sideView?.isHidden ?? true) sideSupRoot=\(sideView?.superview === window?.contentView) sideFrame=\(Int(sideView?.frame.width ?? 0))x\(Int(sideView?.frame.height ?? 0)) preview=\(Int(preview.frame.width))x\(Int(preview.frame.height)) hud=\(Int(hud?.frame.width ?? 0))x\(Int(hud?.frame.height ?? 0))"
     }
@@ -2437,6 +2441,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
 
     private func onTextChanged() {
         isDirty = true
+        handlePresentationEditingAutoFreeze()
         MarkdownHighlighter.apply(to: textView)
         renderTask?.cancel()
         renderTask = Task { [weak self] in
@@ -2473,6 +2478,31 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         lastSaveAt = Date()
         updateWindowTitle()
         updateStatusBar()
+        AppModel.shared.releaseEditingFreezeIfAuto()
+    }
+
+    /// While presenting, editing source text freezes the audience on the
+    /// current page. After typing settles and autosave completes, release
+    /// that automatic freeze (never a manual freeze).
+    private func handlePresentationEditingAutoFreeze() {
+        guard presentationMode, AppModel.shared.isPresenting else { return }
+        if !AppModel.shared.isAudienceFrozen {
+            AppModel.shared.setAudienceFrozen(true, automatic: true)
+        } else if !AppModel.shared.isAudienceFrozenAuto {
+            autoFreezeReleaseTask?.cancel()
+            autoFreezeReleaseTask = nil
+            return
+        }
+        autoFreezeReleaseTask?.cancel()
+        autoFreezeReleaseTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 2_300_000_000)
+            guard !Task.isCancelled, let self else { return }
+            if self.isDirty {
+                self.save()
+            } else {
+                AppModel.shared.releaseEditingFreezeIfAuto()
+            }
+        }
     }
 
     private func updateWindowTitle() {
@@ -2607,6 +2637,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     /// Leave the presenter view but KEEP the talk running (audience stays).
     func exitPresentationModeKeepingTalk() {
         guard presentationMode else { return }
+        autoFreezeReleaseTask?.cancel()
+        autoFreezeReleaseTask = nil
         presentationMode = false
         preview.setEditingPreview(true)
         preview.setClickAdvance(false)
@@ -2637,6 +2669,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
 
     func exitPresentationMode(lastSlide: Int) {
         guard presentationMode else { return }
+        autoFreezeReleaseTask?.cancel()
+        autoFreezeReleaseTask = nil
         presentationMode = false
         preview.setEditingPreview(true)
         preview.setClickAdvance(false)

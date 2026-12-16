@@ -4,6 +4,18 @@
 
 ## 2026-12-16
 
+### v0.11.5 · 演讲编辑自动冻结当前页，保存后自动释放
+- 演示期间在编辑栏修改文字：立即自动冻结观众画面（`isAudienceFrozenAuto`），冻结期间 `publish(deck:)` 暂存到 `pendingDeckWhileFrozen`，观众画面不跟随重渲染变化
+- 停止输入后自动保存（默认 2s 防抖；若自动保存关闭则 2.3s 后强制保存），保存完成后自动释放本次自动冻结并推送最新 deck 到观众窗
+- 手动冻结不会被自动释放：手动按 F/按钮冻结后编辑仍保持冻结（`auto=false`）
+- 退出演讲清理待推送 deck 与冻结标记；定向验证 `SD_SMOKE_AUTOFREEZE`：
+  - BEFORE frozen=false auto=false dirty=false
+  - FROZEN frozen=true auto=true dirty=true pendingDeck=true
+  - RELEASED frozen=false auto=false dirty=false pendingDeck=false
+  - MANUAL frozen=true auto=false dirty=false pendingDeck=true
+
+## 2026-12-16
+
 ### v0.11.4 · 演讲分栏可由用户选择：左右并排 / 上方预览下方编辑
 - 设置中心 → 通用新增「演讲分栏」下拉：`左右并排（编辑 | 预览）` / `上方预览 · 下方编辑`（默认左右并排，持久化 `muyan.presentSplitVertical`）
 - 演示菜单新增 `演讲分栏 ▸` 快捷入口（带勾选状态），演讲中切换立即生效

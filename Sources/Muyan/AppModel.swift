@@ -281,6 +281,9 @@ final class AppModel {
     private(set) var isRemoteControlOn = false
     // P9: audience freeze / break countdown / display awake
     private(set) var isAudienceFrozen = false
+    private(set) var isAudienceFrozenAuto = false
+    private var pendingDeckWhileFrozen: MarkdownDeck?
+    var hasPendingDeckWhileFrozen: Bool { pendingDeckWhileFrozen != nil }
     /// When the audience window is parked fullscreen on another Mission
     /// Control desktop, remember that Space so hide/show keeps it there.
     private var audienceDedicatedSpaceID: UInt64?
@@ -440,6 +443,8 @@ final class AppModel {
         let lastSlide = max(lastPresentedIndex, editorWindow?.presentationIndex ?? 0)
         endBreak()
         isAudienceFrozen = false
+        isAudienceFrozenAuto = false
+        pendingDeckWhileFrozen = nil
         editorWindow?.setFreezeUI(false)
         isPresenting = false
         onPresentationChange?(false)
@@ -846,8 +851,20 @@ final class AppModel {
 
     /// Freeze audience view while the presenter keeps working.
     func toggleFreezeAudience() {
+        setAudienceFrozen(!isAudienceFrozen, automatic: false)
+    }
+
+    /// Explicit freeze state. `automatic` marks freezes engaged by live
+    /// editing during a talk so they can be released after autosave without
+    /// ever overriding a manual freeze.
+    func setAudienceFrozen(_ frozen: Bool, automatic: Bool = false) {
         guard isPresenting, !breakActive else { return }
-        isAudienceFrozen.toggle()
+        guard isAudienceFrozen != frozen else {
+            if !frozen { isAudienceFrozenAuto = false }
+            return
+        }
+        isAudienceFrozen = frozen
+        isAudienceFrozenAuto = frozen && automatic
         if isAudienceFrozen {
             if isBlackedOut {
                 isBlackedOut = false
@@ -869,13 +886,24 @@ final class AppModel {
                 editorWindow?.setInk(false)
             }
         } else {
+            isAudienceFrozenAuto = false
             syncAudienceAfterFreeze()
         }
         editorWindow?.setFreezeUI(isAudienceFrozen)
     }
 
+    /// Release a freeze that was engaged automatically by editing.
+    func releaseEditingFreezeIfAuto() {
+        guard isPresenting, isAudienceFrozen, isAudienceFrozenAuto else { return }
+        setAudienceFrozen(false, automatic: false)
+    }
+
     private func syncAudienceAfterFreeze() {
         guard isPresenting else { return }
+        if let deck = pendingDeckWhileFrozen {
+            pendingDeckWhileFrozen = nil
+            audienceWindow?.pushDeck(deck)
+        }
         audienceWindow?.setBlackout(isBlackedOut)
         audienceWindow?.setWhiteout(isWhitedOut)
         audienceWindow?.setWhiteCanvas(isWhiteCanvasOn)
@@ -891,6 +919,7 @@ final class AppModel {
         let m = min(180, max(1, minutes))
         if isAudienceFrozen {
             isAudienceFrozen = false
+            isAudienceFrozenAuto = false
             editorWindow?.setFreezeUI(false)
         }
         if isBlackedOut {
@@ -1859,6 +1888,10 @@ final class AppModel {
     /// Newly rendered deck: hand it to the other windows (they keep their
     /// own current page; Reveal reload preserves it).
     func publish(deck: MarkdownDeck) {
+        if isAudienceFrozen {
+            pendingDeckWhileFrozen = deck
+            return
+        }
         audienceWindow?.pushDeck(deck)
     }
 

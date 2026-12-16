@@ -4131,5 +4131,43 @@ extension AppDelegate {
             }
         }
 
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_AUTOFREEZE"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            UserDefaults.standard.set(true, forKey: "muyan.presentationIntegrated")
+            UserDefaults.standard.set(true, forKey: "muyan.autosave")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { MainActor.assumeIsolated { AppModel.shared.openPath("sample/slides.md") } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { MainActor.assumeIsolated { AppModel.shared.startPresentation() } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.8) {
+                MainActor.assumeIsolated {
+                    print("AUTOFREEZE_BEFORE: \(AppModel.shared.editorWindow?.debugEditingFreezeInfo() ?? "-")")
+                    AppModel.shared.editorWindow?.debugInsertAtCaret("自动冻结测试")
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.4) {
+                MainActor.assumeIsolated {
+                    print("AUTOFREEZE_FROZEN: \(AppModel.shared.editorWindow?.debugEditingFreezeInfo() ?? "-")")
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5.9) {
+                MainActor.assumeIsolated {
+                    print("AUTOFREEZE_RELEASED: \(AppModel.shared.editorWindow?.debugEditingFreezeInfo() ?? "-")")
+                    AppModel.shared.toggleFreezeAudience()
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 6.4) {
+                MainActor.assumeIsolated {
+                    print("AUTOFREEZE_MANUAL_ON: \(AppModel.shared.editorWindow?.debugEditingFreezeInfo() ?? "-")")
+                    AppModel.shared.editorWindow?.debugInsertAtCaret("保留手动冻结")
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 9.2) {
+                MainActor.assumeIsolated {
+                    print("AUTOFREEZE_MANUAL_AFTER: \(AppModel.shared.editorWindow?.debugEditingFreezeInfo() ?? "-")")
+                    exit(0)
+                }
+            }
+        }
+
     }
 }
