@@ -195,3 +195,4 @@
 - [x] 深化：斜杠/补全文案人性化（v0.29.0）
 - [x] 深化：上下文感知斜杠命令（frontmatter / Marp 指令）（v0.30.0）
 - [x] 修复：斜杠命令面板跟随亮/暗主题（v0.31.0）
+- [x] 优化：补全值中文说明（transition / slideNumber / math / frontmatter 片段）（v0.32.0）

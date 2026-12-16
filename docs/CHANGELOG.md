@@ -4,6 +4,10 @@
 
 ## 2026-12-16
 
+### v0.32.0 · 补全值也显示中文说明（换页动画/页码/公式/frontmatter 片段）
+- `friendlyCompletionTitle` 补齐：transition（淡入/平移/缩放/凸面/凹面/无动画）、slideNumber 格式（当前页/总页数等）、katex/mathjax、lead、以及 frontmatter 快捷整行片段（主题/换页/页码/自动缩放/Marp 标题分页/公式）；插入仍是原值
+- 单测覆盖与探针 `SD_SMOKE_MARP23`（定向验证，未跑全量回归）
+
 ### v0.31.0 · 修复斜杠命令面板不跟随主题（暗色下白底看不清）
 - `CompletionPopup` 改用 `CompletionContainerView`：`wantsUpdateLayer` + `updateLayer()` 每次按当前 effectiveAppearance 解析 `windowBackgroundColor/separatorColor`，外观变化时（`viewDidChangeEffectiveAppearance`）自动重绘；不再在 init 时缓存浅色 CGColor
 - `show`/`update` 时同步 `panel.appearance = NSApp.appearance` 并刷新容器与表格；候选标题明确使用 `.labelColor`、副标题 `.secondaryLabelColor`

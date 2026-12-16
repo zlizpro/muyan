@@ -4,7 +4,7 @@
 
 **本地优先的 macOS 演示 App**：内置 Markdown 编辑器 + Reveal.js 实时预览 + 集成演讲者界面 + 观众窗，同时支持把 **PDF 直接作为演示文稿** 播放。纯 Swift 实现，零 Node、零浏览器依赖，资源全部内嵌，首次启动即可完全离线使用。
 
-> 当前版本：**v0.31.0**（macOS 14+ · Apple Silicon arm64）；main 分支持续增加功能，最新能力见下方功能说明。
+> 当前版本：**v0.32.0**（macOS 14+ · Apple Silicon arm64）；main 分支持续增加功能，最新能力见下方功能说明。
 
 > **本项目使用 Hermes + deepseek-flash 编程工具开发（Hermes Agent + DeepSeek Flash）。** 欢迎感兴趣的朋友一起来增加新的功能、完善程序——欢迎提交 Issue 和 Pull Request！
 
@@ -13,7 +13,7 @@
 ### 最新版本更新（v0.11.x）
 - **演讲分栏可选（v0.11.4）**：设置 → 通用 → 演讲分栏，或 `演示 → 演讲分栏 ▸`，可选「左右并排」或「上方预览 · 下方编辑」；上下分栏保留左侧幻灯片侧边栏全高与右侧 HUD 全高，分隔线可拖动并记住比例
 - **演讲编辑自动冻结（v0.11.5）**：演讲中修改编辑栏文字自动冻结观众当前页，停止输入并自动保存后自动释放（手动冻结保留）；冻结期间新 deck 暂存不推送
-- **编辑器自动补全（v0.31.0）**：斜杠 `/` 命令任意位置触发并支持中文/英文关键词实时过滤（`/表`、`/code` 等），↑/↓/Enter/Tab/Esc/鼠标选择；frontmatter 键值自动补全；代码围栏语言补全；`![](...)` 图片与 `[...](...)` Markdown 文件路径补全
+- **编辑器自动补全（v0.32.0）**：斜杠 `/` 命令任意位置触发并支持中文/英文关键词实时过滤（`/表`、`/code` 等），↑/↓/Enter/Tab/Esc/鼠标选择；frontmatter 键值自动补全；代码围栏语言补全；`![](...)` 图片与 `[...](...)` Markdown 文件路径补全
 - **菜单整理（v0.11.3）**：`显示` 精简为 9 项；新增 `演示` 菜单（演讲控制 / 绘图与指针 / 观众与遥控 / PDF 等子菜单，按状态启用）；`文件` 新增 `导出 ▸` / `导入 ▸` 归并批注与文档数据
 - **观众窗桌面（v0.11.2）**：`观众窗 ▾ → 移动到` 选非当前桌面自动无边框全屏并保留桌面归属，隐藏/显示不丢失桌面与全屏；移回当前桌面恢复 16:9 窗口
 
@@ -116,7 +116,7 @@
 
 ## 安装（DMG）
 
-1. 从 [Releases](https://github.com/zlizpro/muyan/releases) 下载最新 `Muyan-0.31.0-arm64.dmg`
+1. 从 [Releases](https://github.com/zlizpro/muyan/releases) 下载最新 `Muyan-0.32.0-arm64.dmg`
 2. 打开 DMG，把 **Muyan.app** 拖入 **Applications**
 3. 首次启动若被 Gatekeeper 拦截（本应用为 ad-hoc 签名、未做 Apple 公证），在「应用程序」里**右键 → 打开**，或执行：
 
@@ -134,7 +134,7 @@ xattr -dr com.apple.quarantine /Applications/Muyan.app
 swift run                        # 开发运行
 swift test                       # 单元测试（18 项）
 bash Scripts/build_app.sh        # release 编译 + 打包 + ad-hoc 签名 + 安装到 /Applications
-bash Scripts/make_dmg.sh         # 上一步 + 生成并校验 build/Muyan-0.31.0-arm64.dmg
+bash Scripts/make_dmg.sh         # 上一步 + 生成并校验 build/Muyan-0.32.0-arm64.dmg
 bash Scripts/regression.sh       # 一键回归：22 项单测 + 10 个核心 GUI 探针 + 实时手机遥控检查（13 项）
 ```
 

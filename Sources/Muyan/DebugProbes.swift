@@ -4373,6 +4373,24 @@ extension AppDelegate {
             }
         }
 
+        if ProcessInfo.processInfo.environment["SD_SMOKE_MARP23"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let vals = ["concave", "convex", "fade", "none", "slide", "zoom", "c/t", "katex", "lead", "transition: fade"]
+            let labels = vals.map { MarkdownEditing.friendlyCompletionTitle($0) }
+            let map = Dictionary(uniqueKeysWithValues: zip(vals, labels))
+            let ok = (map["concave"]?.contains("凹面") ?? false)
+                && (map["fade"]?.contains("淡入") ?? false)
+                && (map["slide"]?.contains("平移") ?? false)
+                && (map["none"]?.contains("无动画") ?? false)
+                && (map["c/t"]?.contains("总页数") ?? false)
+                && (map["katex"]?.contains("KaTeX") ?? false)
+                && (map["lead"]?.contains("居中") ?? false)
+                && (map["transition: fade"]?.contains("淡入") ?? false)
+            print("MARP23_INFO: \(labels)")
+            print("MARP23_OK: \(ok)")
+            exit(0)
+        }
+
         if ProcessInfo.processInfo.environment["SD_SMOKE_MARP22"] == "1" {
             setvbuf(stdout, nil, _IONBF, 0)
             let path = "/tmp/muyan_dark_slash.md"

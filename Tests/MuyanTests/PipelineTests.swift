@@ -578,5 +578,10 @@ final class PipelineTests: XCTestCase {
         XCTAssertTrue(c5?.candidates.contains("_class: lead -->") == true)
         XCTAssertTrue(MarkdownEditing.friendlyCompletionTitle("gaia").contains("暖米"))
         XCTAssertTrue(MarkdownEditing.friendlyCompletionTitle("uncover").contains("炭黑"))
+        XCTAssertTrue(MarkdownEditing.friendlyCompletionTitle("concave").contains("凹面"))
+        XCTAssertTrue(MarkdownEditing.friendlyCompletionTitle("fade").contains("淡入"))
+        XCTAssertTrue(MarkdownEditing.friendlyCompletionTitle("none").contains("无动画"))
+        XCTAssertTrue(MarkdownEditing.friendlyCompletionTitle("c/t").contains("总页数"))
+        XCTAssertTrue(MarkdownEditing.friendlyCompletionTitle("transition: fade").contains("淡入"))
     }
 }

@@ -243,6 +243,34 @@ enum MarkdownEditing {
             "_color:": "仅本页文字颜色 · _color",
             "true": "开启（true）",
             "false": "关闭（false）",
+            // transitions
+            "slide": "平移 · slide",
+            "fade": "淡入 · fade",
+            "zoom": "缩放 · zoom",
+            "convex": "凸面 · convex",
+            "concave": "凹面 · concave",
+            "none": "无动画 · none",
+            // slide number formats
+            "c": "当前页 · c",
+            "c/t": "当前页 / 总页数 · c/t",
+            "h/v": "横向 / 纵向索引 · h/v",
+            "h/v c/t": "横竖索引 + 页码 · h/v c/t",
+            // math / class
+            "katex": "KaTeX 公式 · katex",
+            "mathjax": "MathJax 公式 · mathjax",
+            "lead": "内容居中 · lead",
+            // frontmatter quick snippets
+            "theme: gaia": "主题：Gaia 暖米色 · theme: gaia",
+            "theme: default": "主题：Default 白底蓝标题 · theme: default",
+            "theme: uncover": "主题：Uncover 炭黑 · theme: uncover",
+            "transition: fade": "换页动画：淡入 · transition: fade",
+            "transition: slide": "换页动画：平移 · transition: slide",
+            "paginate: true": "显示页码 · paginate: true",
+            "autoScaling: true": "内容自动缩放 · autoScaling: true",
+            "marp: true": "启用 Marp 语法 · marp: true",
+            "headingDivider: 2": "按二级标题自动分页 · headingDivider: 2",
+            "slideNumber: c/t": "页码：当前页 / 总页数 · slideNumber: c/t",
+            "math: katex": "公式：KaTeX · math: katex",
         ]
         if let friendly = map[t] { return friendly }
         let themes: [String: String] = [
