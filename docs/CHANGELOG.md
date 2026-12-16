@@ -4,6 +4,15 @@
 
 ## 2026-12-16
 
+### v0.6.6 · P10-5 手机遥控安全增强
+- 配对码有效期 10 分钟（`pairingTTL`，`/api/pair` 过期返回 403 code_expired）；显示菜单新增「刷新手机遥控配对码…」，重开/刷新弹窗显示有效期与二维码
+- `/api/pair` 限流：60 秒内 5 次错误后返回 429 too_many_attempts；手机配对页按错误类型显示中文提示（过期/错误/过多尝试）
+- 新增 `/api/rotate?t=旧token`：颁发新 token、移除旧 token、持久化并立刻广播；手机/旧 token 失效
+- 配对后旧 `?k=` 仍不能直接访问 API（保持 v0.6.3 语义）
+- 验证 P10SEC：pair 32 位；rotate 新旧不同，旧 401/新 200；6 次错误码 403×5→429；P10SECEXP：TTL 1s 过期 403 code_expired → refresh 654321 后配对 200；单测 18/18
+
+## 2026-12-16
+
 ### v0.6.5 · P10-4 Beamer 帧分组（build steps）
 - `PDFDeck.frames()`：文本层 token 包含度 ≥85% 且共享 ≥3 tokens 的同尺寸连续页自动归为一帧（Beamer overlay）；`frame(forPage:)` / `frameStep` / `frameNumber` / `nextFramePage` / `previousFramePage`
 - 快捷键 ⇧→ / ⇧← 按帧跳转（演讲中且非输入状态）；显示菜单新增「PDF 下一帧 / 上一帧」

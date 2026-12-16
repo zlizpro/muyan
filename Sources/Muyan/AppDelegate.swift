@@ -163,6 +163,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         endBreakItem.target = self
         breakRoot.submenu = breakMenu
         let remoteItem = viewMenu.addItem(withTitle: L10n.t("手机遥控…（局域网）", "Phone Remote… (LAN)"), action: #selector(toggleRemoteAction(_:)), keyEquivalent: "")
+        let refreshCodeItem = viewMenu.addItem(withTitle: L10n.t("刷新手机遥控配对码…", "Refresh Phone Remote Pairing Code…"), action: #selector(refreshRemoteCodeAction), keyEquivalent: "")
+        refreshCodeItem.target = self
         let pairedItem = viewMenu.addItem(withTitle: L10n.t("已配对遥控设备…", "Paired Remote Devices…"), action: #selector(showPairedDevicesAction), keyEquivalent: "")
         pairedItem.target = self
         remoteItem.target = self
@@ -742,6 +744,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc func showPairedDevicesAction() { AppModel.shared.showPairedRemoteDevices() }
+    @objc func refreshRemoteCodeAction() { _ = AppModel.shared.refreshRemotePairingCode(showAlert: true) }
     @objc func exportDataPackageAction() { AppModel.shared.showExportDataPackagePanel() }
     @objc func importDataPackageAction() { AppModel.shared.showImportDataPackagePanel() }
     @objc func showStoredDataAction() { AppModel.shared.showStoredDataManager() }

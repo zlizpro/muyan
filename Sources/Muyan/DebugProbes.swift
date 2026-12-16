@@ -3802,5 +3802,46 @@ extension AppDelegate {
             }
         }
 
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_P10SEC"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath("/tmp/muyan_pdf_test.pdf") } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.6) {
+                MainActor.assumeIsolated {
+                    AppModel.shared.startPresentation()
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                        MainActor.assumeIsolated {
+                            let ok = AppModel.shared.startRemoteControl(showAlert: false, port: 18765, accessCode: "123456", pairingTTL: 600)
+                            print("P10SEC_READY: ok=\(ok) code=\(AppModel.shared.remoteAccessCode)")
+                        }
+                    }
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 16) { MainActor.assumeIsolated { AppModel.shared.endPresentation(); exit(0) } }
+        }
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_P10SECEXP"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath("/tmp/muyan_pdf_test.pdf") } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.6) {
+                MainActor.assumeIsolated {
+                    AppModel.shared.startPresentation()
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                        MainActor.assumeIsolated {
+                            _ = AppModel.shared.startRemoteControl(showAlert: false, port: 18765, accessCode: "123456", pairingTTL: 1)
+                            print("P10SECEXP_READY: code=\(AppModel.shared.remoteAccessCode)")
+                        }
+                    }
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 6.2) {
+                MainActor.assumeIsolated {
+                    let ok = AppModel.shared.refreshRemotePairingCode(showAlert: false, accessCode: "654321", pairingTTL: 600)
+                    print("P10SECEXP_REFRESH: ok=\(ok) code=\(AppModel.shared.remoteAccessCode)")
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 12) { MainActor.assumeIsolated { AppModel.shared.endPresentation(); exit(0) } }
+        }
+
     }
 }

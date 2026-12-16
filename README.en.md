@@ -2,7 +2,7 @@
 
 A **local-first macOS presentation app** with a built-in Markdown editor, live Reveal.js preview, an integrated presenter console, a directly operable audience window — and **PDF decks presented with the same experience**. Pure Swift, zero Node, zero browser dependency, all assets bundled offline from first launch.
 
-> Current version: **v0.6.5** · macOS 14+ · Apple Silicon (arm64); main keeps receiving new features (see below).
+> Current version: **v0.6.6** · macOS 14+ · Apple Silicon (arm64); main keeps receiving new features (see below).
 
 [简体中文 README](README.md)
 
@@ -73,6 +73,7 @@ A **local-first macOS presentation app** with a built-in Markdown editor, live R
 
 ### Phone remote (LAN)
 - View menu → "Phone Remote… (LAN)": shows a LAN URL, a **6-digit pairing code** and a QR code (first scan auto-pairs; or open `http://<LAN-IP>:8765` and type the code)
+- **Pairing codes expire after 10 minutes**; View → Refresh Phone Remote Pairing Code… issues a new code; 5 wrong attempts in 60s trigger 429; paired tokens can be rotated via `/api/rotate` (old token revoked)
 - After pairing the phone keeps a device token in localStorage and reconnects without re-entering; View → "Paired Remote Devices…" lists and removes devices (removal revokes access immediately)
 - Unpaired requests / wrong codes get 401/403; APIs only accept paired tokens (`?t=`), the old `?k=` no longer authorizes APIs
 - Phone browser page: Previous / Next / Go Back / White Canvas / Timer pause-resume / Black / White / End Presentation; live page number, speaker notes and timer
@@ -104,7 +105,7 @@ The app makes **no external network requests at runtime** (except background ifr
 
 ## Install (DMG)
 
-1. Download `Muyan-0.6.5-arm64.dmg` from [Releases](https://github.com/zlizpro/muyan/releases)
+1. Download `Muyan-0.6.6-arm64.dmg` from [Releases](https://github.com/zlizpro/muyan/releases)
 2. Open the DMG and drag **Muyan.app** into **Applications**
 3. If Gatekeeper blocks the first launch (the app is ad-hoc signed and not notarized), right-click **Muyan.app → Open** in Applications, or run:
 
@@ -120,7 +121,7 @@ Requirements: macOS 14+, Apple Silicon, Xcode Command Line Tools (Swift 6).
 swift run                        # development run
 swift test                       # unit tests (18)
 bash Scripts/build_app.sh        # release build + .app + ad-hoc sign + install to /Applications
-bash Scripts/make_dmg.sh         # same + build & verify build/Muyan-0.6.5-arm64.dmg
+bash Scripts/make_dmg.sh         # same + build & verify build/Muyan-0.6.6-arm64.dmg
 ```
 
 ## Keyboard shortcuts

@@ -11,6 +11,9 @@ final class RemoteControlServer: @unchecked Sendable {
 
     /// Current 6-digit pairing code shown on the Mac.
     var pairingCode: String = ""
+    /// Pairing code expiry (nil = never expires).
+    var pairingCodeExpiresAt: Date?
+    private var failedPairAttempts: [Date] = []
     /// Tokens of paired phones.
     var trustedTokens: Set<String> = []
     /// Called when pairing adds a token (for Keychain persistence).
@@ -91,7 +94,18 @@ final class RemoteControlServer: @unchecked Sendable {
         }
 
         if pathOnly == "/api/pair" {
+            let now = Date()
+            failedPairAttempts = failedPairAttempts.filter { now.timeIntervalSince($0) < 60 }
+            if failedPairAttempts.count >= 5 {
+                send(status: "429 Too Many Requests", body: "{\"error\":\"too_many_attempts\"}", contentType: "application/json", conn: conn)
+                return
+            }
+            if let exp = pairingCodeExpiresAt, now > exp {
+                send(status: "403 Forbidden", body: "{\"error\":\"code_expired\"}", contentType: "application/json", conn: conn)
+                return
+            }
             guard let code = params["code"], !pairingCode.isEmpty, code == pairingCode else {
+                failedPairAttempts.append(now)
                 send(status: "403 Forbidden", body: "{\"error\":\"invalid_code\"}", contentType: "application/json", conn: conn)
                 return
             }
@@ -123,6 +137,14 @@ final class RemoteControlServer: @unchecked Sendable {
 
         if pathOnly == "/api/events" {
             streamEvents(conn: conn)
+            return
+        }
+        if pathOnly == "/api/rotate", let old = token {
+            let newToken = UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased()
+            trustedTokens.remove(old)
+            trustedTokens.insert(newToken)
+            onTokensChanged?(Array(trustedTokens))
+            send(status: "200 OK", body: "{\"token\":\"\(newToken)\"}", contentType: "application/json", conn: conn)
             return
         }
         let action = String(pathOnly.dropFirst(5))
@@ -230,17 +252,20 @@ final class RemoteControlServer: @unchecked Sendable {
     function showControl(){ document.getElementById('pairView').style.display='none'; document.getElementById('ctrl').style.display='block'; connect(); }
     function pairWith(code){
       return fetch('/api/pair?code='+encodeURIComponent(code)).then(function(r){
-        if(!r.ok) throw new Error('bad');
+        if(!r.ok) return r.json().catch(function(){return {};}).then(function(j){ throw new Error(j.error||'bad'); });
         return r.json();
       }).then(function(j){
         token=j.token; localStorage.setItem('muyan_token', token); showControl();
       });
     }
+    function showPairErr(err){
+      var msg=(err&&err.message==='code_expired')?'配对码已过期，请在 Mac 刷新手机遥控配对码':'配对码不正确，请重试';
+      if(err&&err.message==='too_many_attempts') msg='尝试次数过多，请 1 分钟后再试';
+      document.getElementById('pairErr').textContent=msg;
+    }
     function pair(){
       document.getElementById('pairErr').textContent='';
-      pairWith(document.getElementById('code').value.trim()).catch(function(){
-        document.getElementById('pairErr').textContent='配对码不正确，请重试';
-      });
+      pairWith(document.getElementById('code').value.trim()).catch(showPairErr);
     }
     function fmt(sec){sec=Math.max(0,sec|0);var m=Math.floor(sec/60);var s=sec%60;return (m<10?'0':'')+m+':'+(s<10?'0':'')+s;}
     function show(s){
@@ -294,7 +319,7 @@ final class RemoteControlServer: @unchecked Sendable {
       pad.addEventListener('pointerleave',function(ev){ if(pad.classList.contains('active')) { pad.classList.remove('active'); send(ev,false); } });
     })();
     function init(){
-      if(!token && K){ pairWith(K).catch(function(){ showPair(); }); }
+      if(!token && K){ pairWith(K).catch(function(err){ showPair(); showPairErr(err); }); }
       else if(token){ showControl(); }
       else { showPair(); }
     }

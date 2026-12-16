@@ -47,7 +47,7 @@
 - [x] Beamer 帧分组：识别连续 overlay 页，⇧→/⇧← 按帧跳转，同帧共享备注。（v0.6.5，文本层包含度≥85%）
 - [ ] 导出真实 PDF ink annotations 选项。
 - [x] 远程增强：手机指针、缩放、设置计时（v0.6.3）。
-- [ ] 远程 token 安全：Keychain / 轮换 / 限时配对码。
+- [x] 远程 token 安全：10 分钟限时配对码 + 刷新配对码菜单 + `/api/rotate` 令牌轮换 + 配对限流 5 次/分钟（v0.6.6）；Keychain 迁移待 Developer ID 正式签名后再做，避免 ad-hoc 重签弹窗。
 
 ## 工程横切
 - [ ] 拆 `MuyanCore`（规则/状态机）、`MuyanRendering`、`MuyanRemote`，纯逻辑表驱动单测。

@@ -1176,7 +1176,7 @@ final class AppModel {
         return img
     }
 
-    func startRemoteControl(showAlert: Bool = true, port: UInt16 = 8765, accessCode: String? = nil) -> Bool {
+    func startRemoteControl(showAlert: Bool = true, port: UInt16 = 8765, accessCode: String? = nil, pairingTTL: TimeInterval = 600) -> Bool {
         remotePort = port
         if remoteServer == nil {
             let server = RemoteControlServer(port: port)
@@ -1210,6 +1210,7 @@ final class AppModel {
         let tokens = RemotePairingStore.loadTokens()
         remoteTrustedTokens = tokens
         remoteServer?.pairingCode = code
+        remoteServer?.pairingCodeExpiresAt = Date().addingTimeInterval(pairingTTL)
         remoteServer?.trustedTokens = Set(tokens)
         do {
             try remoteServer?.start()
@@ -1218,25 +1219,7 @@ final class AppModel {
             isRemoteControlOn = false
             return false
         }
-        if showAlert {
-            let ip = lanIPv4() ?? "127.0.0.1"
-            let url = "http://\(ip):\(port)/?k=\(code)"
-            let pairedCount = RemotePairingStore.loadTokens().count
-            let a = NSAlert()
-            a.messageText = L10n.t("手机遥控已开启", "Phone Remote On")
-            a.informativeText = L10n.t("在同一 Wi-Fi 下的手机浏览器打开（或扫描二维码）：\n\(url)\n\n6 位配对码：\(code)（首次打开链接自动配对，或打开 http://\(ip):\(port) 手动输入）\n已配对设备：\(pairedCount) 台 · 仅用于可信局域网。", "Open on a phone browser on the same Wi-Fi (or scan the QR code):\n\(url)\n\n6-digit pairing code: \(code) (first open auto-pairs, or open http://\(ip):\(port) and enter it)\nPaired devices: \(pairedCount) · Trusted local network only.")
-            if let qr = makeQRImage(from: url) {
-                let iv = NSImageView(image: qr)
-                iv.frame = NSRect(x: 0, y: 0, width: 150, height: 150)
-                a.accessoryView = iv
-            }
-            a.addButton(withTitle: L10n.t("好", "OK"))
-            a.addButton(withTitle: L10n.t("复制链接", "Copy Link"))
-            if a.runModal() == .alertSecondButtonReturn {
-                NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString(url, forType: .string)
-            }
-        }
+        if showAlert { showRemoteInfoAlert(port: port) }
         return true
     }
 
@@ -1278,10 +1261,47 @@ final class AppModel {
         }
     }
 
+    private func showRemoteInfoAlert(port: UInt16) {
+        let ip = lanIPv4() ?? "127.0.0.1"
+        let code = remoteAccessCode
+        let url = "http://\(ip):\(port)/?k=\(code)"
+        let pairedCount = RemotePairingStore.loadTokens().count
+        let a = NSAlert()
+        a.messageText = L10n.t("手机遥控已开启", "Phone Remote On")
+        a.informativeText = L10n.t("在同一 Wi-Fi 下的手机浏览器打开（或扫描二维码）：\n\(url)\n\n6 位配对码：\(code)（10 分钟内有效；首次打开链接自动配对，或打开 http://\(ip):\(port) 手动输入）\n已配对设备：\(pairedCount) 台 · 仅用于可信局域网。", "Open on a phone browser on the same Wi-Fi (or scan the QR code):\n\(url)\n\n6-digit pairing code: \(code) (valid for 10 minutes; first open auto-pairs, or open http://\(ip):\(port) and enter it)\nPaired devices: \(pairedCount) · Trusted local network only.")
+        if let qr = makeQRImage(from: url) {
+            let iv = NSImageView(image: qr)
+            iv.frame = NSRect(x: 0, y: 0, width: 150, height: 150)
+            a.accessoryView = iv
+        }
+        a.addButton(withTitle: L10n.t("好", "OK"))
+        a.addButton(withTitle: L10n.t("复制链接", "Copy Link"))
+        if a.runModal() == .alertSecondButtonReturn {
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(url, forType: .string)
+        }
+    }
+
+    /// Generate a fresh 6-digit pairing code (invalidates the previous one).
+    func refreshRemotePairingCode(showAlert: Bool = true, accessCode: String? = nil, pairingTTL: TimeInterval = 600, port: UInt16? = nil) -> Bool {
+        if !isRemoteControlOn {
+            return startRemoteControl(showAlert: showAlert, port: port ?? remotePort, accessCode: accessCode, pairingTTL: pairingTTL)
+        }
+        let code: String
+        if let accessCode, !accessCode.isEmpty { code = accessCode }
+        else { code = String(format: "%06d", Int.random(in: 0...999999)) }
+        remoteAccessCode = code
+        remoteServer?.pairingCode = code
+        remoteServer?.pairingCodeExpiresAt = Date().addingTimeInterval(pairingTTL)
+        if showAlert { showRemoteInfoAlert(port: remotePort) }
+        return true
+    }
+
     func stopRemoteControl(showAlert: Bool = true) {
         remoteServer?.stop()
         isRemoteControlOn = false
         remoteAccessCode = ""
+        remoteServer?.pairingCodeExpiresAt = nil
         if showAlert {
             let a = NSAlert()
             a.messageText = L10n.t("手机遥控已停止", "Phone Remote Off")
