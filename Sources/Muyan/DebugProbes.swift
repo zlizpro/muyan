@@ -4331,6 +4331,39 @@ extension AppDelegate {
         }
 
 
+        if ProcessInfo.processInfo.environment["SD_SMOKE_MARP4"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let themeDir = SlideViewAssets.themeDir() ?? SlideViewAssets.workingDir.appendingPathComponent("theme")
+            try? FileManager.default.createDirectory(at: themeDir, withIntermediateDirectories: true)
+            let baseURL = themeDir.appendingPathComponent("__probe_base.css")
+            let childURL = themeDir.appendingPathComponent("__probe_child.css")
+            try? "/* @theme probe-base */\nsection { background-color: rgb(1, 2, 3) !important; }".write(to: baseURL, atomically: true, encoding: .utf8)
+            try? "/* @theme ProbeChild */\n@import '__probe_base';\nsection { color: rgb(4, 5, 6) !important; }".write(to: childURL, atomically: true, encoding: .utf8)
+            let path = "/tmp/muyan_marp4.md"
+            try? "---\ntheme: __probe_child\n---\n# Theme inheritance".write(toFile: path, atomically: true, encoding: .utf8)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { MainActor.assumeIsolated { AppModel.shared.openPath(path) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.4) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    let resolved = DeckTemplates.resolvedThemeCSS(id: "__probe_child") ?? ""
+                    let title = DeckTemplates.themes().first(where: { $0.id == "__probe_child" })?.title ?? ""
+                    let hasBase = resolved.contains("rgb(1, 2, 3)")
+                    let hasOwn = resolved.contains("rgb(4, 5, 6)")
+                    let importRemoved = !resolved.contains("@import")
+                    let metaOK = title == "ProbeChild"
+                    ed.debugEval("JSON.stringify({bg:getComputedStyle(Reveal.getCurrentSlide()).backgroundColor,color:getComputedStyle(Reveal.getCurrentSlide()).color,hasThemeStyle:!!document.getElementById('sd-theme')})") { result in
+                        let info = result ?? "{}"
+                        let applied = info.contains("rgb(1, 2, 3)") && info.contains("rgb(4, 5, 6)")
+                        print("MARP4_INFO: title=\(title) resolvedBase=\(hasBase) own=\(hasOwn) importRemoved=\(importRemoved) style=\(info)")
+                        print("MARP4_OK: \(hasBase && hasOwn && importRemoved && metaOK && applied)")
+                        try? FileManager.default.removeItem(at: baseURL)
+                        try? FileManager.default.removeItem(at: childURL)
+                        exit(0)
+                    }
+                }
+            }
+        }
+
         if ProcessInfo.processInfo.environment["SD_SMOKE_MARP3"] == "1" {
             setvbuf(stdout, nil, _IONBF, 0)
             let path = "/tmp/muyan_marp3.md"

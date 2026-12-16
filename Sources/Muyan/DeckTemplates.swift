@@ -63,9 +63,83 @@ enum DeckTemplates {
         guard !ids.isEmpty else { return knownThemes }
         return ids.map { id in
             if let known = knownThemes.first(where: { $0.id == id }) { return known }
-            let title = id.prefix(1).uppercased() + id.dropFirst()
+            let meta = themeMetadata(id: id)
+            let title = meta.name ?? (id.prefix(1).uppercased() + id.dropFirst())
             return Theme(id: id, title: title, bg: "3A3A3A", fg: "EEEEEE")
         }
+    }
+
+    // MARK: - Marp-style @theme metadata + inheritance
+
+    static func themeURL(for id: String) -> URL? {
+        let file = id.hasSuffix(".css") ? id : id + ".css"
+        if let dir = SlideViewAssets.themeDir() {
+            let u = dir.appendingPathComponent(file)
+            if FileManager.default.fileExists(atPath: u.path) { return u }
+        }
+        if let dir = SlideViewAssets.sourceRevealDir()?.appendingPathComponent("theme") {
+            let u = dir.appendingPathComponent(file)
+            if FileManager.default.fileExists(atPath: u.path) { return u }
+        }
+        return nil
+    }
+
+    /// Parse `/* @theme name */` metadata from a theme CSS file.
+    static func themeMetadata(id: String) -> (name: String?, css: String?) {
+        guard let url = themeURL(for: id), let css = try? String(contentsOf: url, encoding: .utf8) else {
+            return (nil, nil)
+        }
+        var name: String?
+        if let re = try? NSRegularExpression(pattern: #"@theme\s+([A-Za-z0-9_-]+)"#),
+           let m = re.firstMatch(in: css, range: NSRange(location: 0, length: (css as NSString).length)) {
+            name = (css as NSString).substring(with: m.range(at: 1))
+        }
+        return (name, css)
+    }
+
+    static func themeNeedsResolution(id: String) -> Bool {
+        guard let css = themeMetadata(id: id).css else { return false }
+        return css.contains("@import")
+    }
+
+    /// Resolve a theme CSS with Marp-style `@import 'base'` / `@import-theme`
+    /// inheritance inlined. Handles cycles and maps Marp built-in names.
+    static func resolvedThemeCSS(id: String) -> String? {
+        resolveTheme(id: id, visited: [], depth: 0)
+    }
+
+    private static func resolveTheme(id rawID: String, visited: Set<String>, depth: Int) -> String? {
+        guard depth <= 6 else { return nil }
+        var id = rawID.trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: "@", with: "")
+            .replacingOccurrences(of: "'", with: "")
+            .replacingOccurrences(of: "\"", with: "")
+        if id.hasPrefix("theme/") { id.removeFirst(6) }
+        if id.hasSuffix(".css") { id.removeLast(4) }
+        let alias = ["default": "white", "gaia": "beige", "uncover": "night"]
+        if themeURL(for: id) == nil, let mapped = alias[id.lowercased()] { id = mapped }
+        guard !visited.contains(id), let url = themeURL(for: id),
+              let css = try? String(contentsOf: url, encoding: .utf8) else { return nil }
+        var nextVisited = visited
+        nextVisited.insert(id)
+        guard let re = try? NSRegularExpression(pattern: #"@import(?:-theme)?\s+(?:url\(\s*)?[\"']?([^\"')\s;]+)[\"']?\s*\)?\s*;?"#) else {
+            return css
+        }
+        let ns = css as NSString
+        let matches = re.matches(in: css, range: NSRange(location: 0, length: ns.length))
+        guard !matches.isEmpty else { return css }
+        var out = ""
+        var last = 0
+        for m in matches {
+            out += ns.substring(with: NSRange(location: last, length: m.range.location - last))
+            let importID = ns.substring(with: m.range(at: 1))
+            if let parent = resolveTheme(id: importID, visited: nextVisited, depth: depth + 1) {
+                out += parent + "\n"
+            }
+            last = NSMaxRange(m.range)
+        }
+        out += ns.substring(from: last)
+        return out
     }
 
     static var transitions: [(id: String, title: String)] {

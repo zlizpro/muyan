@@ -25,7 +25,7 @@
 1. ✅ `![bg left:40%](image.png)` 背景图语法：单图/分屏/多图/vertical/cover/contain/百分比
 2. ✅ 局部 `<style scoped>` 作用域支持
 3. 导出补齐：✅ 备注 TXT、✅ 单文件 HTML、✅ PDF notes + outlines；⬜ 批量导出 CLI
-4. ⬜ 主题 `@theme` 元数据/继承/预览增强
+4. ✅（部分）主题 `@theme` 元数据/`@import` 继承解析注入预览与单文件导出（v0.16.0）
 
 验收：新增单测 + 导出探针 + 回归。
 

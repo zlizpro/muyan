@@ -4,6 +4,12 @@
 
 ## 2026-12-16
 
+### v0.16.0 · Marp 借鉴 P1（第四批：主题 @theme 元数据 + 继承）
+- 主题文件支持 `/* @theme Name */` 元数据：主题列表中显示自定义主题名（无元数据回退文件名首字母大写）
+- 主题继承：支持 `@import 'base'` / `@import-theme 'base'` / `@import url('x.css')` 递归内联，带循环保护；Marp 内置名 `default/gaia/uncover` 自动映射到 `white/beige/night`
+- 自定义内置入：需要解析继承的主题在预览加载时注入解析后的 CSS（`config.__themeCSS` → `<style id="sd-theme">`），单文件 HTML 导出同样使用解析后的 CSS
+- 探针 `SD_SMOKE_MARP4`：子主题继承父主题后计算样式 bg=rgb(1,2,3)、color=rgb(4,5,6)、元数据标题=ProbeChild、@import 已内联移除
+
 ### v0.15.0 · Marp 借鉴 P1（第三批：PDF 演讲备注 + 书签大纲）
 - PDF 导出新增 **导出 PDF（含演讲备注与书签）…**：每页有备注时添加 PDF 文本注释（Speaker Notes），并生成以页标题（首个 h1–h6）为标签的 PDF 书签大纲
 - `exportSlides(asPDF:includeNotes:)` 可选参数；原有导出不带备注的入口保持行为不变

@@ -822,11 +822,20 @@ enum RevealJSBridge {
             const theme = document.getElementById('sd-theme');
             if (theme) theme.remove();
             const t = (config && config.theme) ? String(config.theme) : 'black';
-            const link = document.createElement('link');
-            link.id = 'sd-theme';
-            link.rel = 'stylesheet';
-            link.href = 'theme/' + t + '.css';
-            document.head.appendChild(link);
+            const injectedThemeCSS = (config && config.__themeCSS) ? String(config.__themeCSS) : '';
+            if (config) delete config.__themeCSS;
+            if (injectedThemeCSS) {
+              const st = document.createElement('style');
+              st.id = 'sd-theme';
+              st.textContent = injectedThemeCSS;
+              document.head.appendChild(st);
+            } else {
+              const link = document.createElement('link');
+              link.id = 'sd-theme';
+              link.rel = 'stylesheet';
+              link.href = 'theme/' + t + '.css';
+              document.head.appendChild(link);
+            }
 
             this.flatMap = [];
             let topSec = null;       // current horizontal slide OR wrapper stack
@@ -997,6 +1006,11 @@ enum RevealJSBridge {
         if UserDefaults.standard.bool(forKey: "muyan.crossfade"),
            let fade = MarkdownPipeline.toEncodable(["transition": "fade"])["transition"] {
             config["transition"] = fade
+        }
+        if let themeID = config["theme"]?.value as? String,
+           DeckTemplates.themeNeedsResolution(id: themeID),
+           let resolved = DeckTemplates.resolvedThemeCSS(id: themeID) {
+            config["__themeCSS"] = MarkdownPipeline.toEncodable(["css": resolved])["css"]
         }
         guard let slidesJSON = try? JSONEncoder().encode(deck.slides),
               let configJSON = try? JSONEncoder().encode(config) else {

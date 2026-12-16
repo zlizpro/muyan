@@ -2,7 +2,7 @@
 
 A **local-first macOS presentation app** with a built-in Markdown editor, live Reveal.js preview, an integrated presenter console, a directly operable audience window — and **PDF decks presented with the same experience**. Pure Swift, zero Node, zero browser dependency, all assets bundled offline from first launch.
 
-> Current version: **v0.15.0** · macOS 14+ · Apple Silicon (arm64); main keeps receiving new features (see below).
+> Current version: **v0.16.0** · macOS 14+ · Apple Silicon (arm64); main keeps receiving new features (see below).
 
 [简体中文 README](README.md)
 
@@ -13,7 +13,7 @@ A **local-first macOS presentation app** with a built-in Markdown editor, live R
 ### What's new (v0.11.x)
 - **Presenter split choice (v0.11.4)**: Settings → General → Presenter split, or `Presentation → Presenter Split ▸` — choose Side by side or Preview on top / editor below; the vertical layout keeps the slide outline as a full-height left column and the HUD full height on the right, with a draggable persisted divider
 - **Auto-freeze while editing (v0.11.5)**: editing source during a talk freezes the audience on the current page; autosave releases the automatic freeze (manual freezes stay); decks are stashed, never pushed live while frozen
-- **Editor autocomplete (v0.15.0)**: `/` slash commands work anywhere and filter live by Chinese/English keywords (`/table`, `/code`, ...) with ↑/↓/Enter/Tab/Esc/mouse; automatic frontmatter key/value completion; code-fence language hints; local image/md path completion
+- **Editor autocomplete (v0.16.0)**: `/` slash commands work anywhere and filter live by Chinese/English keywords (`/table`, `/code`, ...) with ↑/↓/Enter/Tab/Esc/mouse; automatic frontmatter key/value completion; code-fence language hints; local image/md path completion
 - **Menu cleanup (v0.11.3)**: View trimmed to 9 items; new Presentation menu with state-aware Controls / Drawing & Pointer / Audience & Remote / PDF submenus; File owns Export / Import groups
 - **Audience desktops (v0.11.2)**: moving the audience to a non-current desktop fills it borderless and keeps Space/fullscreen across hide/show; returning to the current desktop restores the 16:9 window
 
@@ -113,7 +113,7 @@ The app makes **no external network requests at runtime** (except background ifr
 
 ## Install (DMG)
 
-1. Download `Muyan-0.15.0-arm64.dmg` from [Releases](https://github.com/zlizpro/muyan/releases)
+1. Download `Muyan-0.16.0-arm64.dmg` from [Releases](https://github.com/zlizpro/muyan/releases)
 2. Open the DMG and drag **Muyan.app** into **Applications**
 3. If Gatekeeper blocks the first launch (the app is ad-hoc signed and not notarized), right-click **Muyan.app → Open** in Applications, or run:
 
@@ -129,7 +129,7 @@ Requirements: macOS 14+, Apple Silicon, Xcode Command Line Tools (Swift 6).
 swift run                        # development run
 swift test                       # unit tests (18)
 bash Scripts/build_app.sh        # release build + .app + ad-hoc sign + install to /Applications
-bash Scripts/make_dmg.sh         # same + build & verify build/Muyan-0.15.0-arm64.dmg
+bash Scripts/make_dmg.sh         # same + build & verify build/Muyan-0.16.0-arm64.dmg
 bash Scripts/regression.sh       # one-shot regression: 22 unit tests + 10 core GUI probes + live remote check
 ```
 

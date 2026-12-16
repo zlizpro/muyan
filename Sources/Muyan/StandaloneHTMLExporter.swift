@@ -28,8 +28,8 @@ enum StandaloneHTMLExporter {
         let themeName = (deck.config["theme"]?.value as? String) ?? "black"
         let safeTheme = themeName.filter { $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" }
         let themeFile = (safeTheme.isEmpty ? "black" : safeTheme) + ".css"
-        var themeCSS = ""
-        if let themeDir = SlideViewAssets.themeDir() {
+        var themeCSS = DeckTemplates.resolvedThemeCSS(id: themeName) ?? ""
+        if themeCSS.isEmpty, let themeDir = SlideViewAssets.themeDir() {
             themeCSS = (try? String(contentsOf: themeDir.appendingPathComponent(themeFile), encoding: .utf8)) ?? ""
         }
         if themeCSS.isEmpty {

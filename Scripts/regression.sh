@@ -83,6 +83,7 @@ PROBES=(
   "MARP1|10|MARP1_OK: true"
   "MARP2|12|MARP2_OK: true"
   "MARP3|14|MARP3_OK: true"
+  "MARP4|14|MARP4_OK: true"
 )
 
 for entry in "${PROBES[@]}"; do
