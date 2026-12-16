@@ -53,6 +53,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     private var leftPane: NSView?
     private var headerBar: NSView?
     private var presentZoomStrip: NSView?
+    private var presentTopBar: PresentationTopBar?
     private var previewStage: NSView?
     var presentButton: NSButton?
     var quickButton: NSButton?
@@ -710,6 +711,33 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             strip.heightAnchor.constraint(equalToConstant: 60),
         ])
         presentZoomStrip = strip
+        let tb = PresentationTopBar()
+        strip.addSubview(tb)
+        NSLayoutConstraint.activate([
+            tb.leadingAnchor.constraint(equalTo: strip.leadingAnchor),
+            tb.trailingAnchor.constraint(equalTo: strip.trailingAnchor),
+            tb.centerYAnchor.constraint(equalTo: strip.centerYAnchor),
+            tb.heightAnchor.constraint(equalToConstant: 56),
+        ])
+        presentTopBar = tb
+        tb.pageJumpProvider = { AppModel.shared.pdfJumpMenuItems() }
+        tb.onJumpToPage = { [weak self] index in self?.jumpPresentationToPage(index) }
+        tb.onOpenThumbnails = { [weak self] in self?.showPDFThumbnails() }
+        tb.onOpenPDFSearch = { [weak self] in self?.showPDFSearch() }
+        tb.onToggleOverview = { [weak self] in self?.toggleOverviewPresentation() }
+        tb.onToggleFreeze = { AppModel.shared.toggleFreezeAudience() }
+        tb.onBlackout = { AppModel.shared.toggleBlackout() }
+        tb.onWhiteout = { AppModel.shared.toggleWhiteout() }
+        tb.onStartBreak = { minutes in AppModel.shared.startBreak(minutes: minutes) }
+        tb.onEndBreak = { AppModel.shared.endBreak() }
+        tb.onToggleAudience = { AppModel.shared.toggleAudienceWindow() }
+        tb.spaceLister = { DesktopSpaces.list() }
+        tb.displayLister = {
+            DesktopSpaces.displays(audienceScreen: AppModel.shared.audienceWindow?.window?.screen,
+                                   editorScreen: self.window?.screen)
+        }
+        tb.onMoveAudienceToSpace = { id in AppModel.shared.moveAudience(toSpaceID: id) }
+        tb.onMoveAudienceToDisplay = { id in AppModel.shared.moveAudience(toDisplayID: id) }
     }
 
     /// Keep the presenter layout usable in narrow windows: shrink the HUD
@@ -717,7 +745,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     private func applyPresentationResponsiveLayout() {
         guard presentationMode, let w = window else { return }
         let width = w.frame.width
-        let hudW: CGFloat = width >= 1180 ? 372 : (width >= 1060 ? 336 : 296)
+        let hudW: CGFloat = width >= 1180 ? 352 : (width >= 1060 ? 320 : 296)
         hudWidthConstraint?.constant = hudW
         if savedOutlineVisible {
             let showOutline = width >= 1150
@@ -1268,11 +1296,13 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     func setBlackout(_ on: Bool) {
         preview.setNavLock(on)
         hud?.setBlackoutActive(on)
+        syncTopBarStates()
     }
 
     func setWhiteout(_ on: Bool) {
         preview.setNavLock(on)
         hud?.setWhiteoutActive(on)
+        syncTopBarStates()
     }
 
     func setWhiteCanvas(_ on: Bool) {
@@ -1308,8 +1338,20 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         return false
     }
 
-    func setFreezeUI(_ on: Bool) { hud?.setFreezeState(on) }
-    func updateBreakUI(active: Bool, remaining: Int?) { hud?.setBreakState(active: active, remaining: remaining) }
+    func setFreezeUI(_ on: Bool) { hud?.setFreezeState(on); syncTopBarStates() }
+    func updateBreakUI(active: Bool, remaining: Int?) { hud?.setBreakState(active: active, remaining: remaining); syncTopBarStates() }
+
+    private func syncTopBarStates() {
+        presentTopBar?.setStates(freeze: AppModel.shared.isAudienceFrozen,
+                                 blackout: AppModel.shared.isBlackedOut,
+                                 whiteout: AppModel.shared.isWhitedOut,
+                                 breakRemaining: AppModel.shared.breakActive ? AppModel.shared.breakRemaining : nil)
+        presentTopBar?.setMoveAvailable(AppModel.shared.audienceWindow?.isWindowedDisplay ?? false)
+    }
+
+    func debugTopBarInfo() -> String { presentTopBar?.debugInfo() ?? "none" }
+    func debugHUDBottomRectsForProbe() -> String { "notesH=\(Int(hud?.notesHeightForProbe ?? 0))" }
+    func debugTopBarCurtainTitles() -> String { presentTopBar?.debugCurtainTitles() ?? "none" }
 
     func debugHUDTools() -> String { hud?.debugToolSummary() ?? "no-hud" }
 
@@ -2346,12 +2388,12 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         // second presentation would otherwise show a zero-sized HUD.
         if let host = previewPane, let panel = hud {
             if hudPaneConstraints.isEmpty {
-                let widthC = panel.widthAnchor.constraint(equalToConstant: 372)
+                let widthC = panel.widthAnchor.constraint(equalToConstant: 352)
                 hudWidthConstraint = widthC
                 hudPaneConstraints = [
                     panel.trailingAnchor.constraint(equalTo: host.trailingAnchor, constant: -16),
                     panel.topAnchor.constraint(equalTo: host.topAnchor, constant: 16),
-                    panel.bottomAnchor.constraint(lessThanOrEqualTo: host.bottomAnchor, constant: -16),
+                    panel.bottomAnchor.constraint(equalTo: host.bottomAnchor, constant: -16),
                     widthC,
                 ]
             }
@@ -2500,6 +2542,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
 
     func refreshHUDMoveButton() {
         hud?.setMoveAvailable(AppModel.shared.audienceWindow?.isWindowedDisplay ?? false)
+        syncTopBarStates()
     }
 
     private func updateHUD(index: Int, forceNotes: Bool) {
@@ -2507,6 +2550,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         hud?.setMoveAvailable(AppModel.shared.audienceWindow?.isWindowedDisplay ?? false)
         let embedded = doc.isPDF ? (doc.pdfDeck?.auxiliaryNotes(at: index) ?? "") : ""
         hud?.update(deck: doc.deck, index: index, forceNotes: forceNotes, embeddedNote: embedded)
+        presentTopBar?.update(page: index + 1, total: doc.deck.slides.count)
+        syncTopBarStates()
     }
 
     func debugResponsiveInfo() -> String {

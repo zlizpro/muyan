@@ -76,6 +76,7 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
     private var modeChipBox: NSView?
     private var toolsBox: NSView?
     private var inkBarContainer: NSView?
+    private var hairlineView: NSView?
     private var toolsCaptionLabel: NSTextField?
     private var audienceCaptionLabel: NSTextField?
     private var targetButton: NSButton?
@@ -179,190 +180,67 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
     }
 
     private func build() {
-        // ── Header: title + clock + ghost actions ────────────────────────────
-        let title = NSTextField(labelWithString: L10n.t("演讲控制", "Presenter"))
-        titleLabel = title
-        title.font = .systemFont(ofSize: 11, weight: .semibold)
-        title.textColor = .secondaryLabelColor
-        let titleSpacer = NSView()
-        titleSpacer.setContentHuggingPriority(.init(1), for: .horizontal)
-        clockLabel.font = .monospacedDigitSystemFont(ofSize: 11, weight: .medium)
-        clockLabel.textColor = .tertiaryLabelColor
-        let audBtn = styleGhost(NSButton(), title: L10n.t("观众窗", "Audience"),
-                                symbol: "rectangle.on.rectangle", action: #selector(audienceTapped),
-                                tip: L10n.t("开启 / 关闭观众窗（误关闭后可从这里恢复）", "Show / hide the audience window"))
-        audienceButton = audBtn
-        let moveBtn = styleGhost(NSButton(), title: L10n.t("移动", "Move"),
-                                 symbol: "arrow.up.and.down.square", action: #selector(showMoveMenu(_:)),
-                                 tip: L10n.t("把观众窗移到某块显示器或某个桌面", "Move the audience window to a display or desktop"))
-        moveSpaceButton = moveBtn
-        let headerRow = NSStackView(views: [title, titleSpacer, clockLabel, audBtn, moveBtn])
-        headerRow.orientation = .horizontal
-        headerRow.alignment = .centerY
-        headerRow.spacing = 4
-        headerRow.setCustomSpacing(8, after: clockLabel)
+        func flatButton(_ title: String, symbol: String?, action: Selector, tip: String, size: CGFloat = 12) -> NSButton {
+            let b = NSButton(title: title, target: self, action: action)
+            b.isBordered = false
+            b.font = .systemFont(ofSize: size, weight: .semibold)
+            b.contentTintColor = .secondaryLabelColor
+            b.toolTip = tip
+            b.wantsLayer = true
+            b.layer?.cornerRadius = 8
+            if let symbol {
+                b.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+                b.imagePosition = .imageLeading
+            }
+            b.translatesAutoresizingMaskIntoConstraints = false
+            return b
+        }
+        func iconButton(_ symbol: String, action: Selector, tip: String) -> NSButton {
+            let b = NSButton(image: NSImage(systemSymbolName: symbol, accessibilityDescription: nil)!, target: self, action: action)
+            b.isBordered = false
+            b.imageScaling = .scaleProportionallyDown
+            b.contentTintColor = .secondaryLabelColor
+            b.toolTip = tip
+            b.translatesAutoresizingMaskIntoConstraints = false
+            b.widthAnchor.constraint(equalToConstant: 28).isActive = true
+            b.heightAnchor.constraint(equalToConstant: 28).isActive = true
+            return b
+        }
 
-        // ── Stage row: page stepper + timer card ─────────────────────────────
-        let stepper = NSView()
-        stepper.wantsLayer = true
-        stepper.layer?.cornerRadius = 12
-        stepper.layer?.borderWidth = 1
-        stepper.translatesAutoresizingMaskIntoConstraints = false
-        stageStepperBox = stepper
-        let prevStep = NSButton(image: NSImage(systemSymbolName: "chevron.left", accessibilityDescription: nil)!,
-                                target: self, action: #selector(prevTapped))
-        prevStep.isBordered = false
-        prevStep.imageScaling = .scaleProportionallyDown
-        prevStep.contentTintColor = .labelColor
-        prevStep.translatesAutoresizingMaskIntoConstraints = false
-        prevStep.widthAnchor.constraint(equalToConstant: 32).isActive = true
-        prevStep.heightAnchor.constraint(equalToConstant: 44).isActive = true
-        prevStep.toolTip = L10n.t("上一页", "Previous slide")
-        let nextStep = NSButton(image: NSImage(systemSymbolName: "chevron.right", accessibilityDescription: nil)!,
-                                target: self, action: #selector(nextTapped))
-        nextStep.isBordered = false
-        nextStep.imageScaling = .scaleProportionallyDown
-        nextStep.contentTintColor = .labelColor
-        nextStep.translatesAutoresizingMaskIntoConstraints = false
-        nextStep.widthAnchor.constraint(equalToConstant: 32).isActive = true
-        nextStep.heightAnchor.constraint(equalToConstant: 44).isActive = true
-        nextStep.toolTip = L10n.t("下一页", "Next slide")
-        pageLabel.font = .monospacedDigitSystemFont(ofSize: 14, weight: .semibold)
-        pageLabel.textColor = .labelColor
-        let jump = NSButton(title: "▾", target: self, action: #selector(showPageJumpMenu(_:)))
-        jump.isBordered = false
-        jump.font = .systemFont(ofSize: 11, weight: .semibold)
-        jump.contentTintColor = .secondaryLabelColor
-        jump.toolTip = L10n.t("跳转页面 / 书签", "Jump to page / bookmark")
-        jump.translatesAutoresizingMaskIntoConstraints = false
-        jump.widthAnchor.constraint(equalToConstant: 14).isActive = true
-        jump.heightAnchor.constraint(equalToConstant: 24).isActive = true
-        jump.isHidden = true
-        pageJumpButton = jump
-        let stepStack = NSStackView(views: [prevStep, pageLabel, jump, nextStep])
-        stepStack.orientation = .horizontal
-        stepStack.alignment = .centerY
-        stepStack.spacing = 0
-        stepStack.translatesAutoresizingMaskIntoConstraints = false
-        stepper.addSubview(stepStack)
-        NSLayoutConstraint.activate([
-            stepStack.leadingAnchor.constraint(equalTo: stepper.leadingAnchor),
-            stepStack.trailingAnchor.constraint(equalTo: stepper.trailingAnchor),
-            stepStack.topAnchor.constraint(equalTo: stepper.topAnchor),
-            stepStack.bottomAnchor.constraint(equalTo: stepper.bottomAnchor),
-            stepper.heightAnchor.constraint(equalToConstant: 52),
-        ])
-        stepper.setContentHuggingPriority(.required, for: .horizontal)
-
-        let timerCard = NSView()
-        timerCard.wantsLayer = true
-        timerCard.layer?.cornerRadius = 12
-        timerCard.layer?.borderWidth = 1
-        timerCard.translatesAutoresizingMaskIntoConstraints = false
-        timerCardBox = timerCard
-        timerCard.setContentHuggingPriority(.init(1), for: .horizontal)
+        // Flat high-frequency row: timer glance (pause/reset/options) + ink/laser.
         timerLabel.font = .monospacedDigitSystemFont(ofSize: 21, weight: .semibold)
         timerLabel.textColor = NSColor(red: 0.16, green: 0.68, blue: 0.45, alpha: 1)
         timerLabel.setContentHuggingPriority(.required, for: .horizontal)
-        let chip = NSView()
-        chip.wantsLayer = true
-        chip.layer?.cornerRadius = 11
-        chip.layer?.borderWidth = 1
-        chip.translatesAutoresizingMaskIntoConstraints = false
-        modeChipBox = chip
         let chipLabel = NSTextField(labelWithString: timerMode == "countdown" ? L10n.t("倒计时", "Countdown") : L10n.t("秒表", "Stopwatch"))
-        chipLabel.font = .systemFont(ofSize: 9.5, weight: .medium)
+        chipLabel.font = .systemFont(ofSize: 10, weight: .medium)
         chipLabel.textColor = .secondaryLabelColor
-        chipLabel.translatesAutoresizingMaskIntoConstraints = false
+        chipLabel.setContentHuggingPriority(.required, for: .horizontal)
         modeChipLabel = chipLabel
-        chip.addSubview(chipLabel)
-        NSLayoutConstraint.activate([
-            chipLabel.leadingAnchor.constraint(equalTo: chip.leadingAnchor, constant: 6),
-            chipLabel.trailingAnchor.constraint(equalTo: chip.trailingAnchor, constant: -6),
-            chipLabel.topAnchor.constraint(equalTo: chip.topAnchor, constant: 1.5),
-            chipLabel.bottomAnchor.constraint(equalTo: chip.bottomAnchor, constant: -1.5),
-        ])
-        chip.setContentHuggingPriority(.required, for: .horizontal)
         let spacer = NSView()
         spacer.setContentHuggingPriority(.init(1), for: .horizontal)
-        let pause = NSButton(title: L10n.t("暂停", "Pause"), target: self, action: #selector(toggleTimerPause))
-        pause.bezelStyle = .rounded
-        pause.controlSize = .regular
-        pause.font = .systemFont(ofSize: 12, weight: .semibold)
-        pause.image = NSImage(systemSymbolName: "pause.fill", accessibilityDescription: nil)
-        pause.imagePosition = .imageLeading
-        pause.toolTip = L10n.t("暂停 / 继续计时", "Pause / resume timer")
-        pause.translatesAutoresizingMaskIntoConstraints = false
-        pause.widthAnchor.constraint(equalToConstant: 62).isActive = true
-        pause.heightAnchor.constraint(equalToConstant: 34).isActive = true
+        let pause = flatButton(L10n.t("暂停", "Pause"), symbol: "pause.fill", action: #selector(toggleTimerPause), tip: L10n.t("暂停 / 继续计时", "Pause / resume timer"))
+        pause.widthAnchor.constraint(greaterThanOrEqualToConstant: 52).isActive = true
+        pause.heightAnchor.constraint(equalToConstant: 32).isActive = true
         pauseButton = pause
-        let reset = NSButton(title: "↺", target: self, action: #selector(resetTimerTapped))
-        reset.bezelStyle = .circular
-        reset.font = .systemFont(ofSize: 15, weight: .medium)
-        reset.toolTip = L10n.t("重置计时", "Reset timer")
-        reset.translatesAutoresizingMaskIntoConstraints = false
-        reset.widthAnchor.constraint(equalToConstant: 30).isActive = true
-        reset.heightAnchor.constraint(equalToConstant: 30).isActive = true
+        let reset = iconButton("gobackward", action: #selector(resetTimerTapped), tip: L10n.t("重置计时", "Reset timer"))
         resetButton = reset
-        let more = NSButton(title: "⋯", target: self, action: #selector(showTimerMoreMenu(_:)))
-        more.bezelStyle = .circular
-        more.font = .systemFont(ofSize: 15, weight: .semibold)
-        more.toolTip = L10n.t("计时选项（模式 / 目标时长 / 重置）", "Timer options (mode / target / reset)")
-        more.translatesAutoresizingMaskIntoConstraints = false
-        more.widthAnchor.constraint(equalToConstant: 30).isActive = true
-        more.heightAnchor.constraint(equalToConstant: 30).isActive = true
+        let more = iconButton("ellipsis", action: #selector(showTimerMoreMenu(_:)), tip: L10n.t("计时模式 / 目标时长 / 重置", "Timer mode / target / reset"))
         timerMoreButton = more
-        let timerStack = NSStackView(views: [timerLabel, chip, spacer, pause, reset, more])
-        timerStack.orientation = .horizontal
-        timerStack.alignment = .centerY
-        timerStack.spacing = 4
-        timerStack.translatesAutoresizingMaskIntoConstraints = false
-        timerCard.addSubview(timerStack)
-        NSLayoutConstraint.activate([
-            timerStack.leadingAnchor.constraint(equalTo: timerCard.leadingAnchor, constant: 10),
-            timerStack.trailingAnchor.constraint(equalTo: timerCard.trailingAnchor, constant: -6),
-            timerStack.topAnchor.constraint(equalTo: timerCard.topAnchor, constant: 5),
-            timerStack.bottomAnchor.constraint(equalTo: timerCard.bottomAnchor, constant: -5),
-            timerCard.heightAnchor.constraint(equalToConstant: 52),
-        ])
-        let stageRow = NSStackView(views: [stepper, timerCard])
-        stageRow.orientation = .horizontal
-        stageRow.alignment = .centerY
-        stageRow.spacing = 8
-        timerRowView = timerStack
-
-        // ── Tools segmented strip ────────────────────────────────────────────
-        let toolsCaption = makeCaption(L10n.t("演示工具", "TOOLS"))
-        toolsCaptionLabel = toolsCaption
-        let toolsBoxView = NSView()
-        toolsBoxView.wantsLayer = true
-        toolsBoxView.layer?.cornerRadius = 12
-        toolsBoxView.layer?.borderWidth = 1
-        toolsBoxView.translatesAutoresizingMaskIntoConstraints = false
-        toolsBox = toolsBoxView
-        let overviewBtn = makeSegmentButton(title: L10n.t("总览", "Overview"), symbol: "rectangle.grid.2x2", action: #selector(overviewTapped))
-        overviewButton = overviewBtn
-        let inkBtn = makeSegmentButton(title: L10n.t("画笔", "Ink"), symbol: "pencil.tip", action: #selector(inkTapped))
+        let inkBtn = flatButton(L10n.t("画笔", "Ink"), symbol: "pencil.tip", action: #selector(inkTapped), tip: L10n.t("画笔批注（P）", "Ink annotation (P)"))
         inkBtn.setButtonType(.pushOnPushOff)
+        inkBtn.heightAnchor.constraint(equalToConstant: 32).isActive = true
         inkButton = inkBtn
-        let laserBtn = makeSegmentButton(title: L10n.t("激光", "Laser"), symbol: "smallcircle.filled.circle", action: #selector(laserTapped))
+        let laserBtn = flatButton(L10n.t("激光", "Laser"), symbol: "smallcircle.filled.circle", action: #selector(laserTapped), tip: L10n.t("激光笔（L）", "Laser pointer (L)"))
         laserBtn.setButtonType(.pushOnPushOff)
+        laserBtn.heightAnchor.constraint(equalToConstant: 32).isActive = true
         laserButton = laserBtn
-        let toolStack = NSStackView(views: [overviewBtn, inkBtn, laserBtn])
-        toolStack.orientation = .horizontal
-        toolStack.distribution = .fillEqually
-        toolStack.spacing = 2
-        toolStack.translatesAutoresizingMaskIntoConstraints = false
-        toolsBoxView.addSubview(toolStack)
-        NSLayoutConstraint.activate([
-            toolStack.leadingAnchor.constraint(equalTo: toolsBoxView.leadingAnchor, constant: 3),
-            toolStack.trailingAnchor.constraint(equalTo: toolsBoxView.trailingAnchor, constant: -3),
-            toolStack.topAnchor.constraint(equalTo: toolsBoxView.topAnchor, constant: 3),
-            toolStack.bottomAnchor.constraint(equalTo: toolsBoxView.bottomAnchor, constant: -3),
-            toolsBoxView.heightAnchor.constraint(equalToConstant: 46),
-        ])
+        let timerRow = NSStackView(views: [timerLabel, chipLabel, spacer, pause, reset, more, inkBtn, laserBtn])
+        timerRow.orientation = .horizontal
+        timerRow.alignment = .centerY
+        timerRow.spacing = 3
+        timerRowView = timerRow
 
-        // ── Contextual ink bar (only visible while ink is on) ────────────────
+        // Flat contextual ink row (only visible while ink is active).
         let brushPopup = NSPopUpButton(frame: .zero, pullsDown: false)
         brushPopup.controlSize = .small
         brushPopup.font = .systemFont(ofSize: 11)
@@ -376,77 +254,29 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         inkBrushPopup = brushPopup
         let brushSpacer = NSView()
         brushSpacer.setContentHuggingPriority(.init(1), for: .horizontal)
-        let inkUndo = NSButton(title: L10n.t("撤销", "Undo"), target: self, action: #selector(inkUndoPressed))
-        inkUndo.bezelStyle = .rounded
-        inkUndo.controlSize = .small
-        inkUndo.font = .systemFont(ofSize: 11)
-        inkUndo.toolTip = L10n.t("撤销上一笔（Z）", "Undo last stroke (Z)")
+        let inkUndo = flatButton(L10n.t("撤销", "Undo"), symbol: nil, action: #selector(inkUndoPressed), tip: L10n.t("撤销上一笔（Z）", "Undo last stroke (Z)"), size: 11)
         inkUndoButton = inkUndo
-        let inkRedo = NSButton(title: L10n.t("重做", "Redo"), target: self, action: #selector(inkRedoPressed))
-        inkRedo.bezelStyle = .rounded
-        inkRedo.controlSize = .small
-        inkRedo.font = .systemFont(ofSize: 11)
-        inkRedo.toolTip = L10n.t("重做上一笔（⇧Z）", "Redo last stroke (⇧Z)")
+        let inkRedo = flatButton(L10n.t("重做", "Redo"), symbol: nil, action: #selector(inkRedoPressed), tip: L10n.t("重做上一笔（⇧Z）", "Redo last stroke (⇧Z)"), size: 11)
         inkRedoButton = inkRedo
-        let whiteCanvas = NSButton(title: L10n.t("白画布", "White Canvas"), target: self, action: #selector(whiteCanvasPressed))
-        whiteCanvas.bezelStyle = .rounded
-        whiteCanvas.controlSize = .small
-        whiteCanvas.font = .systemFont(ofSize: 11)
+        let whiteCanvas = flatButton(L10n.t("白画布", "White Canvas"), symbol: nil, action: #selector(whiteCanvasPressed), tip: L10n.t("白画布（⌃⇧K）", "White canvas (⌃⇧K)"), size: 11)
         whiteCanvas.setButtonType(.pushOnPushOff)
-        whiteCanvas.toolTip = L10n.t("白画布（⌃⇧K）：当前页的空白画布", "White canvas (⌃⇧K) for this slide")
         whiteCanvasButton = whiteCanvas
-        let inkClear = NSButton(title: L10n.t("清除本页", "Clear Page"), target: self, action: #selector(inkClearPagePressed))
-        inkClear.bezelStyle = .rounded
-        inkClear.controlSize = .small
-        inkClear.font = .systemFont(ofSize: 11)
-        inkClear.toolTip = L10n.t("清除当前页全部批注", "Clear annotations on this slide")
+        let inkClear = flatButton(L10n.t("清除本页", "Clear"), symbol: nil, action: #selector(inkClearPagePressed), tip: L10n.t("清除当前页全部批注", "Clear annotations on this slide"), size: 11)
         inkClearPageButton = inkClear
         let inkStack = NSStackView(views: [brushPopup, brushSpacer, inkUndo, inkRedo, whiteCanvas, inkClear])
-        inkStack.isHidden = true
         inkStack.orientation = .horizontal
         inkStack.alignment = .centerY
-        inkStack.spacing = 4
-        inkStack.translatesAutoresizingMaskIntoConstraints = false
-        let inkContainer = NSView()
-        inkContainer.wantsLayer = true
-        inkContainer.layer?.cornerRadius = 12
-        inkContainer.layer?.borderWidth = 1
-        inkContainer.translatesAutoresizingMaskIntoConstraints = false
-        inkContainer.isHidden = true
-        inkContainer.addSubview(inkStack)
-        NSLayoutConstraint.activate([
-            inkStack.leadingAnchor.constraint(equalTo: inkContainer.leadingAnchor, constant: 8),
-            inkStack.trailingAnchor.constraint(equalTo: inkContainer.trailingAnchor, constant: -8),
-            inkStack.topAnchor.constraint(equalTo: inkContainer.topAnchor, constant: 5),
-            inkStack.bottomAnchor.constraint(equalTo: inkContainer.bottomAnchor, constant: -5),
-        ])
+        inkStack.spacing = 2
+        inkStack.isHidden = true
         inkBar = inkStack
-        inkBarContainer = inkContainer
 
-        // ── Audience screen tiles ─────────────────────────────────────────────
-        let audienceCaption = makeCaption(L10n.t("观众画面", "AUDIENCE SCREEN"))
-        audienceCaptionLabel = audienceCaption
-        let freezeBtn = makeTileButton(title: L10n.t("冻结", "Freeze"), symbol: "snowflake", action: #selector(freezeTapped))
-        freezeBtn.setButtonType(.pushOnPushOff)
-        freezeBtn.toolTip = L10n.t("冻结观众画面（F）：演讲者继续操作，观众屏停在当前页", "Freeze the audience screen (F) while you keep navigating")
-        freezeButton = freezeBtn
-        let black = makeTileButton(title: L10n.t("黑屏", "Black"), symbol: "rectangle.fill", action: #selector(blackoutTapped))
-        black.setButtonType(.pushOnPushOff)
-        black.toolTip = L10n.t("观众窗黑屏（B）", "Black out audience (B)")
-        blackoutButton = black
-        let white = makeTileButton(title: L10n.t("白屏", "White"), symbol: "sun.max", action: #selector(whiteoutTapped))
-        white.setButtonType(.pushOnPushOff)
-        white.toolTip = L10n.t("观众窗白屏（W）", "White out audience (W)")
-        whiteoutButton = white
-        let breakBtn = makeTileButton(title: L10n.t("休息", "Break"), symbol: "cup.and.saucer", action: #selector(breakTapped))
-        breakBtn.toolTip = L10n.t("休息倒计时（5/10/15/30 分钟或自定义）", "Break countdown (5/10/15/30 min or custom)")
-        breakButton = breakBtn
-        let audienceRow = NSStackView(views: [freezeBtn, black, white, breakBtn])
-        audienceRow.orientation = .horizontal
-        audienceRow.distribution = .fillEqually
-        audienceRow.spacing = 6
+        let hairline = NSView()
+        hairline.wantsLayer = true
+        hairline.translatesAutoresizingMaskIntoConstraints = false
+        hairline.heightAnchor.constraint(equalToConstant: 1).isActive = true
+        hairlineView = hairline
 
-        // ── Notes: the flexible region — absorbs leftover height ──────────────
+        // Notes (editable surface), flexible height — absorbs all spare space.
         notes.isEditable = true
         notes.isSelectable = true
         notes.isBezeled = true
@@ -460,11 +290,10 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         notes.cell?.wraps = true
         notes.cell?.isScrollable = false
         notes.maximumNumberOfLines = 0
-        toolsCaptionLabel?.stringValue = L10n.t("演示工具", "TOOLS")
-        audienceCaptionLabel?.stringValue = L10n.t("观众画面", "AUDIENCE SCREEN")
         notes.placeholderString = L10n.t("本页无备注", "No notes on this slide")
         notes.delegate = self
         notes.translatesAutoresizingMaskIntoConstraints = false
+        notes.setContentHuggingPriority(.init(1), for: .vertical)
         embeddedNotesLabel.font = .systemFont(ofSize: 11.5)
         embeddedNotesLabel.textColor = .secondaryLabelColor
         embeddedNotesLabel.isSelectable = true
@@ -478,7 +307,7 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
 
         let nextTitle = NSTextField(labelWithString: L10n.t("下一页", "Next slide"))
         nextTitleLabel = nextTitle
-        nextTitle.font = .systemFont(ofSize: 11, weight: .semibold)
+        nextTitle.font = .systemFont(ofSize: 10.5, weight: .semibold)
         nextTitle.textColor = .secondaryLabelColor
 
         nextView.configure()
@@ -488,7 +317,7 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         nextBoxView = nextBox
         nextBox.wantsLayer = true
         nextBox.layer?.borderWidth = 1
-        nextBox.layer?.cornerRadius = 6
+        nextBox.layer?.cornerRadius = 7
         nextBox.layer?.masksToBounds = true
         nextBox.translatesAutoresizingMaskIntoConstraints = false
         nextBox.addSubview(nextView)
@@ -515,51 +344,44 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         let prev = NSButton(title: L10n.t("← 上一页", "← Prev"), target: self, action: #selector(prevTapped))
         prevButton = prev
         prev.bezelStyle = .rounded
-        prev.font = .systemFont(ofSize: 13, weight: .semibold)
+        prev.font = .systemFont(ofSize: 12, weight: .semibold)
         let next = NSButton(title: L10n.t("下一页 →", "Next →"), target: self, action: #selector(nextTapped))
         nextButton = next
         next.bezelStyle = .rounded
-        next.font = .systemFont(ofSize: 13, weight: .semibold)
+        next.font = .systemFont(ofSize: 12, weight: .semibold)
         next.contentTintColor = .controlAccentColor
         let end = NSButton(title: L10n.t("结束演讲", "End Talk"), target: self, action: #selector(endTapped))
         endButton = end
         end.bezelStyle = .rounded
-        end.font = .systemFont(ofSize: 13, weight: .semibold)
+        end.font = .systemFont(ofSize: 12, weight: .semibold)
         end.contentTintColor = .systemRed
         for b in [prev, next, end] {
             b.translatesAutoresizingMaskIntoConstraints = false
-            b.heightAnchor.constraint(equalToConstant: 42).isActive = true
+            b.heightAnchor.constraint(equalToConstant: 36).isActive = true
         }
         let buttons = NSStackView(views: [prev, next, end])
         buttons.orientation = .horizontal
         buttons.distribution = .fillEqually
-        buttons.spacing = 8
+        buttons.spacing = 6
 
-        let stack = NSStackView(views: [headerRow, stageRow, toolsCaption, toolsBoxView, inkContainer,
-                                        audienceCaption, audienceRow, notes, embeddedNotesLabel, nextTitle, nextBox, buttons])
+        let stack = NSStackView(views: [timerRow, inkStack, hairline, notes, embeddedNotesLabel, nextTitle, nextBox, buttons])
         stack.orientation = .vertical
         stack.alignment = .leading
-        stack.spacing = 8
+        stack.spacing = 7
         stack.translatesAutoresizingMaskIntoConstraints = false
-        stack.setCustomSpacing(4, after: toolsCaption)
-        stack.setCustomSpacing(4, after: audienceCaption)
         addSubview(stack)
-
         NSLayoutConstraint.activate([
-            stack.topAnchor.constraint(equalTo: topAnchor, constant: 12),
-            stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 12),
-            stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -12),
-            stack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -12),
-            headerRow.widthAnchor.constraint(equalTo: stack.widthAnchor),
-            stageRow.widthAnchor.constraint(equalTo: stack.widthAnchor),
-            toolsCaption.widthAnchor.constraint(equalTo: stack.widthAnchor),
-            toolsBoxView.widthAnchor.constraint(equalTo: stack.widthAnchor),
-            inkContainer.widthAnchor.constraint(equalTo: stack.widthAnchor),
-            audienceCaption.widthAnchor.constraint(equalTo: stack.widthAnchor),
-            audienceRow.widthAnchor.constraint(equalTo: stack.widthAnchor),
+            stack.topAnchor.constraint(equalTo: topAnchor, constant: 10),
+            stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10),
+            stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
+            stack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -10),
+            timerRow.widthAnchor.constraint(equalTo: stack.widthAnchor),
+            inkStack.widthAnchor.constraint(equalTo: stack.widthAnchor),
+            hairline.widthAnchor.constraint(equalTo: stack.widthAnchor),
             notes.widthAnchor.constraint(equalTo: stack.widthAnchor),
             notes.heightAnchor.constraint(greaterThanOrEqualToConstant: 110),
             embeddedNotesLabel.widthAnchor.constraint(equalTo: stack.widthAnchor),
+            nextTitle.widthAnchor.constraint(equalTo: stack.widthAnchor),
             nextBox.widthAnchor.constraint(equalTo: stack.widthAnchor),
             nextBox.heightAnchor.constraint(equalTo: nextBox.widthAnchor, multiplier: 9.0 / 16.0),
             nextView.leadingAnchor.constraint(equalTo: nextBox.leadingAnchor),
@@ -568,15 +390,10 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
             nextView.bottomAnchor.constraint(equalTo: nextBox.bottomAnchor),
             buttons.widthAnchor.constraint(equalTo: stack.widthAnchor),
         ])
-        let notesPreferred = notes.heightAnchor.constraint(equalToConstant: 150)
-        notesPreferred.priority = .defaultHigh
-        notesPreferred.isActive = true
         let embHeight = embeddedNotesLabel.heightAnchor.constraint(equalToConstant: 0)
         embHeight.isActive = true
         embeddedNotesHeight = embHeight
-        heightAnchor.constraint(equalTo: stack.heightAnchor, constant: 24).isActive = true
         refreshToolStyles()
-        refreshTileStyles()
     }
 
     // MARK: - state
@@ -894,6 +711,7 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
                 box?.layer?.borderColor = sep
                 box?.layer?.backgroundColor = fill
             }
+            hairlineView?.layer?.backgroundColor = sep
             inkBarContainer?.layer?.borderColor = NSColor.controlAccentColor.withAlphaComponent(0.4).cgColor
             inkBarContainer?.layer?.backgroundColor = NSColor.controlAccentColor.withAlphaComponent(0.06).cgColor
             refreshToolStyles()
@@ -909,12 +727,12 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         if let b = inkButton {
             let on = b.state == .on
             b.contentTintColor = on ? .controlAccentColor : .secondaryLabelColor
-            b.layer?.backgroundColor = on ? NSColor.controlAccentColor.withAlphaComponent(0.16).cgColor : NSColor.clear.cgColor
+            b.layer?.backgroundColor = on ? NSColor.controlAccentColor.withAlphaComponent(0.14).cgColor : NSColor.clear.cgColor
         }
         if let b = laserButton {
             let on = b.state == .on
             b.contentTintColor = on ? .controlAccentColor : .secondaryLabelColor
-            b.layer?.backgroundColor = on ? NSColor.controlAccentColor.withAlphaComponent(0.16).cgColor : NSColor.clear.cgColor
+            b.layer?.backgroundColor = on ? NSColor.controlAccentColor.withAlphaComponent(0.14).cgColor : NSColor.clear.cgColor
         }
     }
 
@@ -1199,8 +1017,8 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
 
     override func layout() {
         super.layout()
-        let compact = bounds.width < 360
-        if modeChipBox?.isHidden != compact { modeChipBox?.isHidden = compact }
+        let compact = bounds.width < 330
+        if modeChipLabel?.isHidden != compact { modeChipLabel?.isHidden = compact }
     }
 
     func debugLayoutInfo() -> String {
@@ -1220,6 +1038,8 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         let btnStack = prevButton?.superview
         return "hud=\(w(self)) notes=\(w(notes)) nextBox=\(w(nextBoxView)) nextView=\(w(nextView)) btns=\(w(btnStack)) prev=\(w(prevButton)) end=\(w(endButton))"
     }
+
+    var notesHeightForProbe: CGFloat { notes.frame.height }
 
     func debugInkBarInfo() -> String {
         let frames = (inkBar?.arrangedSubviews ?? []).map { v in

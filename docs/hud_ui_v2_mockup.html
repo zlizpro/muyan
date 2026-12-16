@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--foreground); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif; font-size: 13px; }
+  h1 { font-size: 18px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .sub { color: var(--muted-foreground); font-size: 12px; margin-bottom: 16px; }
+  .mock-window { border: 1px solid var(--border); border-radius: 14px; overflow: hidden; background: color-mix(in srgb, var(--foreground) 4%, transparent); box-shadow: 0 12px 34px rgba(0,0,0,.12); }
+  /* Top presentation bar */
+  .topbar { min-height: 58px; display: flex; align-items: center; gap: 10px; padding: 8px 12px 8px 14px; background: var(--card); border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+  .lights { display: flex; gap: 6px; padding-right: 6px; }
+  .light { width: 10px; height: 10px; border-radius: 50%; opacity: .85; }
+  .grp { display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px; border-radius: 11px; background: color-mix(in srgb, var(--foreground) 4%, transparent); border: 1px solid color-mix(in srgb, var(--border) 75%, transparent); }
+  .grp.plain { background: transparent; border-color: transparent; padding: 0; }
+  .divider { width: 1px; height: 26px; background: var(--border); margin: 0 2px; }
+  .spacer { flex: 1 1 8px; }
+  .stepbtn { width: 28px; height: 32px; border: 0; background: transparent; color: var(--foreground); display: grid; place-items: center; border-radius: 8px; }
+  .stepbtn:hover { background: color-mix(in srgb, var(--foreground) 7%, transparent); }
+  .pagepill { font-weight: 600; font-size: 13px; font-variant-numeric: tabular-nums; display: inline-flex; align-items: center; gap: 3px; padding: 0 4px; }
+  .pagepill small { color: var(--muted-foreground); font-weight: 500; }
+  .time { font-size: 22px; font-weight: 650; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: #20a56f; line-height: 1; }
+  .chip { font-size: 10px; color: var(--muted-foreground); border: 1px solid var(--border); border-radius: 99px; padding: 2px 7px; white-space: nowrap; }
+  .pill { height: 32px; padding: 0 11px; border-radius: 999px; border: 1px solid var(--border); background: var(--card); color: var(--foreground); font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .iconbtn { width: 30px; height: 30px; border-radius: 999px; border: 1px solid var(--border); background: var(--card); color: var(--foreground); display: grid; place-items: center; padding: 0; }
+  .seg { display: inline-flex; background: color-mix(in srgb, var(--foreground) 6%, transparent); border-radius: 10px; padding: 3px; gap: 2px; }
+  .segbtn { height: 32px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: var(--muted-foreground); font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .segbtn.active { background: var(--card); color: var(--accent); box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+  .screenbtn { height: 32px; padding: 0 10px; border-radius: 9px; border: 1px solid transparent; background: transparent; color: var(--foreground); font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .screenbtn:hover { background: color-mix(in srgb, var(--foreground) 6%, transparent); }
+  .screenbtn.on { background: color-mix(in srgb, var(--accent) 14%, transparent); border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); color: var(--accent); }
+  .ghostbtn { height: 30px; padding: 0 9px; border: 0; background: transparent; color: var(--muted-foreground); border-radius: 8px; font-size: 11px; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+  .ghostbtn:hover { background: color-mix(in srgb, var(--foreground) 6%, transparent); color: var(--foreground); }
+  .svg { width: 14px; height: 14px; flex: 0 0 auto; }
+  /* contextual ink row */
+  .inkrow { display: none; align-items: center; gap: 8px; padding: 7px 14px; background: color-mix(in srgb, var(--accent) 6%, var(--card)); border-bottom: 1px solid color-mix(in srgb, var(--accent) 25%, var(--border)); font-size: 12px; flex-wrap: wrap; }
+  .inkrow.show { display: flex; }
+  .inkpill { height: 28px; padding: 0 9px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--foreground); font-size: 11px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; }
+  .dot { width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--border); display: inline-block; }
+  .dot.sel { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--accent); }
+  /* window body */
+  .body { display: grid; grid-template-columns: 96px 210px 1fr 268px; min-height: 370px; }
+  .col { min-width: 0; border-right: 1px solid var(--border); }
+  .col:last-child { border-right: 0; }
+  .rail { padding: 10px 8px; display: flex; flex-direction: column; gap: 7px; background: color-mix(in srgb, var(--foreground) 2%, transparent); }
+  .thumb { height: 38px; border-radius: 5px; border: 1px solid var(--border); background: var(--card); display: flex; align-items: center; padding: 0 7px; font-size: 10px; color: var(--muted-foreground); }
+  .thumb.active { border-color: color-mix(in srgb, var(--accent) 70%, var(--border)); color: var(--foreground); }
+  .editor { padding: 10px 10px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 8.5px; line-height: 1.65; color: var(--muted-foreground); overflow: hidden; background: color-mix(in srgb, var(--foreground) 2%, transparent); white-space: pre; }
+  .editor b { color: var(--foreground); font-weight: 600; }
+  .stage { display: flex; align-items: center; justify-content: center; padding: 18px; background: color-mix(in srgb, var(--foreground) 5%, transparent); }
+  .slide { width: 100%; aspect-ratio: 16 / 9; background: var(--card); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 34px; font-weight: 700; letter-spacing: .02em; box-shadow: 0 4px 18px rgba(0,0,0,.08); }
+  .hud { padding: 12px; display: flex; flex-direction: column; gap: 9px; background: var(--card); }
+  .hud-head { display: flex; align-items: center; justify-content: space-between; }
+  .hud-title { font-size: 11px; font-weight: 600; color: var(--muted-foreground); }
+  .tag { font-size: 10px; font-weight: 600; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); border-radius: 99px; padding: 2px 7px; }
+  .notes { flex: 1; min-height: 150px; border: 1px solid var(--border); border-radius: 10px; padding: 9px 10px; background: color-mix(in srgb, var(--foreground) 2%, transparent); font-size: 12px; line-height: 1.55; color: var(--foreground); }
+  .notes .hint { color: var(--muted-foreground); font-size: 10px; margin-bottom: 5px; font-weight: 600; }
+  .next { border: 1px solid var(--border); border-radius: 9px; padding: 7px 9px; }
+  .next .cap { font-size: 10px; color: var(--muted-foreground); font-weight: 600; margin-bottom: 5px; }
+  .nextbox { width: 100%; aspect-ratio: 16 / 9; border-radius: 6px; border: 1px solid var(--border); background: color-mix(in srgb, var(--foreground) 4%, transparent); display: grid; place-items: center; font-size: 11px; color: var(--muted-foreground); }
+  .nav { display: flex; gap: 6px; }
+  .nav button { flex: 1; height: 34px; border-radius: 9px; border: 1px solid var(--border); background: var(--card); color: var(--foreground); font-size: 11px; font-weight: 600; padding: 0 2px; }
+  .nav button.primary { color: var(--accent); }
+  .nav button.end { color: #ff453a; }
+  .callout { margin-top: 14px; display: flex; gap: 10px; align-items: flex-start; border-left: 3px solid var(--accent); padding: 8px 12px; color: var(--muted-foreground); font-size: 12px; line-height: 1.6; background: color-mix(in srgb, var(--accent) 6%, transparent); border-radius: 0 10px 10px 0; }
+  h2 { font-size: 14px; margin: 20px 0 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+  th, td { padding: 7px 9px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+  th { color: var(--muted-foreground); font-weight: 600; font-size: 11px; }
+  td:first-child { font-weight: 600; white-space: nowrap; }
+  ul { margin: 8px 0 0; padding: 0; list-style: none; font-size: 12px; line-height: 1.7; color: var(--muted-foreground); }
+  ul li::before { content: "· "; color: var(--accent); font-weight: 700; }
+  .options { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+  .opt { flex: 1 1 240px; border: 1px solid var(--border); border-radius: 12px; padding: 12px; background: var(--card); font-size: 12px; line-height: 1.65; }
+  .opt b { display: block; margin-bottom: 3px; }
+  .opt.rec { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); background: color-mix(in srgb, var(--accent) 6%, var(--card)); }
+  .toggle-demo { margin-top: 10px; display: flex; gap: 8px; align-items: center; font-size: 11px; color: var(--muted-foreground); }
+  .toggle-demo button { height: 28px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--foreground); font-size: 11px; font-weight: 600; }
+</style>
+</head>
+<body>
+  <h1>演讲者窗口 · 方案 A2：顶栏全局控制 + 精简右栏</h1>
+  <div class="sub">把红框里的“全场控制”移到窗口顶部那条空白工具栏里；右侧只留演讲内容（备注 / 下一页 / 翻页）。参考 SlidePilot 的 toolbar-first 思路，只借鉴交互，不复用 GPL 代码。</div>
+
+  <div class="mock-window">
+    <!-- TOP BAR -->
+    <div class="topbar">
+      <div class="lights"><span class="light" style="background:#ff5f57"></span><span class="light" style="background:#febc2e"></span><span class="light" style="background:#28c840"></span></div>
+
+      <!-- page stepper -->
+      <div class="grp" title="页码与跳转">
+        <button class="stepbtn"><svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <span class="pagepill">1 <small>/ 6</small> ▾</span>
+        <button class="stepbtn"><svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
+
+      <!-- timer -->
+      <div class="grp" title="计时">
+        <span class="time">00:11</span>
+        <span class="chip">秒表</span>
+        <button class="pill"><svg class="svg" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>暂停</button>
+        <button class="iconbtn" title="重置"><svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4v6h6M5.5 15a7 7 0 102-9"/></svg></button>
+        <button class="iconbtn" title="计时选项（模式 / 目标时长）"><svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- tools -->
+      <div class="seg" id="toolsSeg" title="演示工具">
+        <button class="segbtn"><svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></svg>总览</button>
+        <button class="segbtn" id="inkBtn"><svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20l4-1 11-11-3-3L5 16l-1 4z"/><path d="M14 6l3 3"/></svg>画笔</button>
+        <button class="segbtn"><svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/></svg>激光</button>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- audience screen -->
+      <div class="grp plain" title="观众画面">
+        <button class="screenbtn"><svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v18M4 7l16 10M20 7L4 17"/></svg>冻结</button>
+        <button class="screenbtn"><svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="5" width="16" height="14" rx="2" fill="currentColor" stroke="none"/></svg>黑屏</button>
+        <button class="screenbtn"><svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>白屏</button>
+        <button class="screenbtn"><svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 8h12v7a4 4 0 01-4 4H9a4 4 0 01-4-4V8z"/><path d="M17 9h2a2 2 0 012 2v1a2 2 0 01-2 2h-2"/></svg>休息 ▾</button>
+      </div>
+
+      <div class="spacer"></div>
+
+      <div class="grp plain" title="窗口">
+        <button class="ghostbtn"><svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M9 10l3 2-3 2"/></svg>观众窗</button>
+        <button class="ghostbtn"><svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4"/></svg>移动</button>
+      </div>
+    </div>
+
+    <!-- Contextual ink row (only when ink active) -->
+    <div class="inkrow" id="inkRow">
+      <span style="font-size:10px;font-weight:700;color:var(--accent);letter-spacing:.04em">画笔</span>
+      <button class="inkpill">荧光笔 ▾</button>
+      <span class="dot" style="background:#ff3b30"></span>
+      <span class="dot" style="background:#ffd60a"></span>
+      <span class="dot" style="background:#32d74b"></span>
+      <span class="dot sel" style="background:#0a84ff"></span>
+      <div class="spacer"></div>
+      <button class="inkpill">撤销</button>
+      <button class="inkpill">重做</button>
+      <button class="inkpill">白画布</button>
+      <button class="inkpill">清除本页</button>
+    </div>
+
+    <!-- WINDOW BODY -->
+    <div class="body">
+      <div class="col rail">
+        <div class="thumb active">1 幕演</div>
+        <div class="thumb">2 热更新</div>
+        <div class="thumb">3 代码高亮</div>
+        <div class="thumb">4 公式</div>
+        <div class="thumb">5 表格</div>
+        <div class="thumb">6 演示模式</div>
+      </div>
+      <div class="col editor"><b>---</b>
+theme: white
+transition: slide
+slideNumber: c/t
+<b>---</b>
+
+<b># 幕演</b>
+
+&lt;span class="fragment"&gt;纯
+Swift + Reveal.js，边写边播。
+&lt;/span&gt;
+
+&lt;!-- 备注：开场别念字，直接放下
+一页 --&gt;
+
+<b>---</b>
+
+<b>## 热更新</b>
+左边改 md，右边 300ms 后自动刷新。</div>
+      <div class="col stage"><div class="slide">幕演</div></div>
+      <div class="col hud">
+        <div class="hud-head">
+          <span class="hud-title">演讲者侧栏</span>
+          <span class="tag">控制已上移 · 内容更专注</span>
+        </div>
+        <div class="notes">
+          <div class="hint">备注（空间更大）</div>
+          开场别念字，直接放下页。
+        </div>
+        <div class="next">
+          <div class="cap">下一页</div>
+          <div class="nextbox">热更新 · 2 / 6</div>
+        </div>
+        <div class="nav">
+          <button>← 上一页</button>
+          <button class="primary">下一页 →</button>
+          <button class="end">结束演讲</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toggle-demo">
+    <button id="toggleInk">点击演示「画笔开启」效果</button>
+    <span>只在画笔开启时，顶栏下方滑出上下文条；关闭画笔即消失，不动右侧备注布局。</span>
+  </div>
+
+  <div class="callout">
+    <div><b>核心原则：</b>红框里的内容不是删掉，而是按“使用场景”重新分区 —— 全场控制（翻页、计时、工具、观众画面、窗口）放在上方横向顶栏；右侧 HUD 只保留需要看和写的内容（备注、下一页、翻页操作）。</div>
+  </div>
+
+  <h2>移动清单：哪些进顶栏，哪些留右栏</h2>
+  <table>
+    <tr><th>原红框内容</th><th>新位置</th><th>理由</th></tr>
+    <tr><td>演讲控制标题</td><td>移除（由顶栏自然承担）</td><td>标题本身不提供操作，占高度</td></tr>
+    <tr><td>观众窗 / 移动</td><td>顶栏最右侧幽灵按钮</td><td>会话级窗口操作，不该和备注抢高度</td></tr>
+    <tr><td>页码步进器 ‹ 1/6 ›</td><td>顶栏最左侧</td><td>与底部翻页按钮同源；顶栏位置固定、页面推进时视线自然</td></tr>
+    <tr><td>计时卡片（时间/暂停/重置/⋯）</td><td>顶栏中左，大号时间保持醒目</td><td>演讲时最常扫一眼的信息；横向空间足够放下完整计时组</td></tr>
+    <tr><td>演示工具：总览 / 画笔 / 激光</td><td>顶栏中部分段条</td><td>模式切换，全局控制，不是备注内容</td></tr>
+    <tr><td>画笔上下文条（笔刷/撤销/重做/白画布/清除）</td><td>顶栏下方条件滑出条（仅画笔开启时）</td><td>用完即收，避免右栏高度跳动；横向容纳所有画笔按钮</td></tr>
+    <tr><td>观众画面：冻结 / 黑屏 / 白屏 / 休息</td><td>顶栏右侧，一键可见</td><td>观众窗控制，属于全局“幕布”，不需要压在备注上方</td></tr>
+    <tr><td>备注</td><td>右栏（保留）</td><td>演讲者的核心阅读/编辑区，空间更大</td></tr>
+    <tr><td>下一页缩略图</td><td>右栏（保留）</td><td>内容预览，与备注同眼区</td></tr>
+    <tr><td>上一页 / 下一页 / 结束演讲</td><td>右栏底部（保留）</td><td>大按钮，靠近备注操作区；顶栏页码步进器是补充</td></tr>
+  </table>
+
+  <h2>这个方案比现在的 A 好在哪里</h2>
+  <ul>
+    <li><b>右栏高度全部释放给内容</b>：备注区从 142px 级别扩展到 250px+；下一页预览不再被压缩，翻页按钮不再紧贴窗口底边。</li>
+    <li><b>没有“按钮墙”</b>：原红框 4 层控件变成顶栏 1 行；画笔工具条只在需要时出现，平时不占任何垂直空间。</li>
+    <li><b>横向空间利用起来</b>：当前窗口顶部那条空白栏（原仅用于拖拽/窗口控制）有约 1000px 宽，刚好容纳“页码 + 计时 + 工具 + 观众画面 + 窗口操作”。</li>
+    <li><b>主操作仍一眼可见</b>：冻结/黑屏/白屏/休息/画笔/激光/暂停/翻页都保持一键可见，不靠快捷键或二级菜单；计时模式和目标时长依旧收在 ⋯ 弹层。</li>
+    <li><b>高度稳定</b>：除画笔模式外，顶栏和右栏都不因切换工具而跳动；演讲时视觉更稳。</li>
+  </ul>
+
+  <h2>需要你拍板的取舍</h2>
+  <div class="options">
+    <div class="opt rec"><b>① 按 A2 实施（推荐）</b>顶栏全局控制 + 右栏只留备注/下一页/底部翻页；画笔条仅在画笔开启时滑出。右栏宽度可从 372 适当缩到 320~340，把空间还给预览。</div>
+    <div class="opt"><b>② A2 但保留计时在右栏</b>如果你习惯计时紧挨备注查看；顶栏只放工具 + 观众画面。右栏会比现在精简，但少释放一行高度。</div>
+    <div class="opt"><b>③ 只移动观众画面</b>最保守：冻结/黑屏/白屏/休息进顶栏，其余保持当前 A 布局；改动小但红框仍偏满。</div>
+  </div>
+</body>
+<script>
+  const inkRow = document.getElementById('inkRow');
+  const inkBtn = document.getElementById('inkBtn');
+  const toggle = document.getElementById('toggleInk');
+  function setInk(on) {
+    inkRow.classList.toggle('show', on);
+    inkBtn.classList.toggle('active', on);
+    toggle.textContent = on ? '点击关闭「画笔」效果' : '点击演示「画笔开启」效果';
+  }
+  inkBtn.addEventListener('click', () => setInk(!inkRow.classList.contains('show')));
+  toggle.addEventListener('click', () => setInk(!inkRow.classList.contains('show')));
+</script>
+</body>
+</html>

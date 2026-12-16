@@ -3933,6 +3933,8 @@ extension AppDelegate {
                     print("UIDEMO_LAYOUT: \(AppModel.shared.editorWindow?.debugHUDLayoutInfo() ?? "")")
                     print("UIDEMO_TOOLS: \(AppModel.shared.editorWindow?.debugHUDTools() ?? "")")
                     print("UIDEMO_TIMER: \(AppModel.shared.editorWindow?.debugTimerButtonsInfo() ?? "")")
+                    print("UIDEMO_TOPBAR: \(AppModel.shared.editorWindow?.debugTopBarInfo() ?? "")")
+                    print("UIDEMO_CURTAIN: \(AppModel.shared.editorWindow?.debugTopBarCurtainTitles() ?? "")")
                     AppModel.shared.toggleInk()
                 }
             }
@@ -3942,6 +3944,45 @@ extension AppDelegate {
                     print("UIDEMO_INK_LAYOUT: \(AppModel.shared.editorWindow?.debugHUDLayoutInfo() ?? "")")
                     print("UIDEMO_RECT: \(AppModel.shared.editorWindow?.debugHUDScreenRect() ?? "")")
                     print("UIDEMO_BOTTOM: \(AppModel.shared.editorWindow?.debugHUDBottomRects() ?? "")")
+                }
+            }
+        }
+
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_V3"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { MainActor.assumeIsolated { AppModel.shared.openPath("/tmp/muyan_pdf_test.pdf") } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) { MainActor.assumeIsolated { AppModel.shared.startPresentation() } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.2) {
+                MainActor.assumeIsolated {
+                    print("V3_INIT: \(AppModel.shared.editorWindow?.debugTopBarInfo() ?? "") | \(AppModel.shared.editorWindow?.debugHUDBottomRectsForProbe() ?? "")")
+                    AppModel.shared.toggleFreezeAudience()
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.8) {
+                MainActor.assumeIsolated {
+                    print("V3_FREEZE: \(AppModel.shared.editorWindow?.debugTopBarInfo() ?? "")")
+                    AppModel.shared.toggleFreezeAudience()
+                    AppModel.shared.toggleBlackout()
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4.4) {
+                MainActor.assumeIsolated {
+                    print("V3_BLACK: \(AppModel.shared.editorWindow?.debugTopBarInfo() ?? "")")
+                    AppModel.shared.toggleBlackout()
+                    AppModel.shared.startBreak(minutes: 5)
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5.0) {
+                MainActor.assumeIsolated {
+                    print("V3_BREAK: \(AppModel.shared.editorWindow?.debugTopBarInfo() ?? "")")
+                    AppModel.shared.endBreak()
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5.6) {
+                MainActor.assumeIsolated {
+                    print("V3_END: \(AppModel.shared.editorWindow?.debugTopBarInfo() ?? "")")
+                    exit(0)
                 }
             }
         }

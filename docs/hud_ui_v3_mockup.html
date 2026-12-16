@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--foreground); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif; font-size: 13px; }
+  h1 { font-size: 18px; margin: 0 0 4px; letter-spacing: -.01em; }
+  .sub { color: var(--muted-foreground); font-size: 12px; margin-bottom: 16px; line-height: 1.55; }
+  .mock-window { border: 1px solid var(--border); border-radius: 14px; overflow: hidden; background: color-mix(in srgb, var(--foreground) 3%, transparent); box-shadow: 0 12px 34px rgba(0,0,0,.12); }
+  /* flat top bar: no boxes, only spacing + hairlines */
+  .topbar { min-height: 50px; display: flex; align-items: center; gap: 4px; padding: 7px 12px 7px 14px; background: var(--card); border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+  .lights { display: flex; gap: 6px; padding-right: 10px; }
+  .light { width: 10px; height: 10px; border-radius: 50%; }
+  .apptitle { font-size: 12px; font-weight: 650; color: var(--foreground); white-space: nowrap; }
+  .muted { color: var(--muted-foreground); font-weight: 500; }
+  .flat { height: 32px; padding: 0 9px; border: 0; background: transparent; color: var(--foreground); border-radius: 8px; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .flat:hover { background: color-mix(in srgb, var(--foreground) 7%, transparent); }
+  .flat.ghost { color: var(--muted-foreground); font-weight: 550; }
+  .flat.on { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+  .flat.danger { color: #ff453a; }
+  .flat.mono { font-variant-numeric: tabular-nums; }
+  .vline { width: 1px; height: 22px; background: var(--border); margin: 0 4px; }
+  .spacer { flex: 1 1 12px; }
+  .svg { width: 14px; height: 14px; flex: 0 0 auto; }
+  /* body */
+  .body { display: grid; grid-template-columns: 96px 205px 1fr 300px; min-height: 410px; }
+  .col { min-width: 0; border-right: 1px solid var(--border); }
+  .col:last-child { border-right: 0; }
+  .rail { padding: 10px 8px; display: flex; flex-direction: column; gap: 7px; background: color-mix(in srgb, var(--foreground) 2%, transparent); }
+  .thumb { height: 38px; border-radius: 5px; border: 1px solid var(--border); background: var(--card); display: flex; align-items: center; padding: 0 7px; font-size: 10px; color: var(--muted-foreground); }
+  .thumb.active { border-color: color-mix(in srgb, var(--accent) 65%, var(--border)); color: var(--foreground); }
+  .editor { padding: 10px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 8.5px; line-height: 1.65; color: var(--muted-foreground); overflow: hidden; background: color-mix(in srgb, var(--foreground) 2%, transparent); white-space: pre; }
+  .editor b { color: var(--foreground); font-weight: 600; }
+  .stage { display: flex; align-items: center; justify-content: center; padding: 18px; background: color-mix(in srgb, var(--foreground) 5%, transparent); }
+  .slide { width: 100%; aspect-ratio: 16 / 9; background: var(--card); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 34px; font-weight: 700; letter-spacing: .02em; box-shadow: 0 4px 18px rgba(0,0,0,.08); }
+  /* flat right HUD: no small card boxes */
+  .hud { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 6px; background: var(--card); border-left: 1px solid var(--border); }
+  .hud-row { display: flex; align-items: center; gap: 4px; min-width: 0; }
+  .timerbig { font-size: 25px; line-height: 1; font-weight: 650; letter-spacing: -.02em; color: #20a56f; font-variant-numeric: tabular-nums; padding-right: 2px; }
+  .modetag { font-size: 10px; color: var(--muted-foreground); border: 0; padding: 0; background: transparent; white-space: nowrap; }
+  .hairline { height: 1px; background: var(--border); margin: 2px 0; }
+  .hintlabel { font-size: 10px; font-weight: 600; letter-spacing: .04em; color: var(--tertiaryLabelColor, var(--muted-foreground)); }
+  .context-row { display: none; align-items: center; gap: 2px; flex-wrap: wrap; padding: 2px 0 4px; }
+  .context-row.show { display: flex; }
+  .ctext { height: 28px; padding: 0 7px; border: 0; background: transparent; color: var(--muted-foreground); font-size: 11px; font-weight: 600; border-radius: 6px; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+  .ctext:hover { background: color-mix(in srgb, var(--foreground) 7%, transparent); color: var(--foreground); }
+  .dot { width: 17px; height: 17px; border-radius: 50%; border: 1px solid var(--border); display: inline-block; margin: 0 2px; }
+  .dot.sel { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--accent); }
+  .notes { flex: 1; min-height: 176px; border: 1px solid var(--border); border-radius: 9px; padding: 9px 10px; background: color-mix(in srgb, var(--foreground) 2%, transparent); font-size: 12px; line-height: 1.55; color: var(--foreground); }
+  .notes .cap { font-size: 10px; color: var(--muted-foreground); font-weight: 600; margin-bottom: 5px; }
+  .next-cap { font-size: 10px; color: var(--muted-foreground); font-weight: 600; margin: 2px 0 0; }
+  .next-box { width: 100%; aspect-ratio: 16 / 9; border-radius: 7px; border: 1px solid var(--border); background: color-mix(in srgb, var(--foreground) 4%, transparent); display: grid; place-items: center; font-size: 11px; color: var(--muted-foreground); }
+  .nav { display: flex; gap: 6px; margin-top: 2px; }
+  .nav button { flex: 1; height: 34px; border-radius: 9px; border: 1px solid var(--border); background: var(--card); color: var(--foreground); font-size: 11px; font-weight: 600; }
+  .nav button.primary { color: var(--accent); }
+  .nav button.end { color: #ff453a; }
+  .tools-demo { margin-top: 12px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 11px; color: var(--muted-foreground); }
+  .tools-demo button { height: 28px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--foreground); font-size: 11px; font-weight: 600; }
+  h2 { font-size: 14px; margin: 20px 0 8px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .card { border: 1px solid var(--border); border-radius: 12px; padding: 11px 12px; background: var(--card); font-size: 12px; line-height: 1.65; }
+  .card b { display: block; margin-bottom: 3px; }
+  .card.rec { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); background: color-mix(in srgb, var(--accent) 6%, var(--card)); }
+  ul { margin: 6px 0 0; padding: 0; list-style: none; font-size: 12px; line-height: 1.7; color: var(--muted-foreground); }
+  ul li::before { content: "· "; color: var(--accent); font-weight: 700; }
+  .note-box { margin-top: 14px; border-left: 3px solid var(--accent); padding: 7px 12px; color: var(--muted-foreground); font-size: 12px; line-height: 1.6; background: color-mix(in srgb, var(--accent) 6%, transparent); border-radius: 0 9px 9px 0; }
+</style>
+</head>
+<body>
+  <h1>演讲者窗口 · 方案 A3：去小框体 + 按频率分层</h1>
+  <div class="sub">去掉一组组带底色/边框的小卡片；顶栏只放“偶尔用、全局性”的控件；右栏保留“演讲中随时看/随时用”的内容和工具。预览里点「画笔」可看扁平上下文条。</div>
+
+  <div class="mock-window">
+    <div class="topbar">
+      <div class="lights"><span class="light" style="background:#ff5f57"></span><span class="light" style="background:#febc2e"></span><span class="light" style="background:#28c840"></span></div>
+      <div class="apptitle">演讲中 <span class="muted" style="font-weight:500">· 示例演示.md</span></div>
+      <button class="flat mono muted" title="跳转页码 / 书签">第 1 / 6 页 ▾</button>
+
+      <div class="spacer"></div>
+
+      <!-- low frequency / session-level -->
+      <button class="flat ghost" title="总览（O）"><svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></svg>总览</button>
+      <div class="vline"></div>
+      <button class="flat ghost" title="幕布：冻结 / 黑屏 / 白屏 / 休息 ▾"><svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M9 9h6M9 13h6"/></svg>幕布 ▾</button>
+      <div class="vline"></div>
+      <button class="flat ghost" title="观众窗"><svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M9 10l3 2-3 2"/></svg>观众窗</button>
+      <button class="flat ghost" title="移动观众窗"><svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4"/></svg>移动</button>
+    </div>
+
+    <div class="body">
+      <div class="col rail">
+        <div class="thumb active">1 幕演</div>
+        <div class="thumb">2 热更新</div>
+        <div class="thumb">3 代码高亮</div>
+        <div class="thumb">4 公式</div>
+        <div class="thumb">5 表格</div>
+        <div class="thumb">6 演示模式</div>
+      </div>
+      <div class="col editor"><b>---</b>
+theme: white
+transition: slide
+slideNumber: c/t
+<b>---</b>
+
+<b># 幕演</b>
+
+&lt;span class="fragment"&gt;纯
+Swift + Reveal.js，边写边播。
+&lt;/span&gt;
+
+&lt;!-- 备注：开场别念字，直接放下
+一页 --&gt;</div>
+      <div class="col stage"><div class="slide">幕演</div></div>
+
+      <div class="col hud">
+        <!-- high-frequency row: timer glance + ink/laser -->
+        <div class="hud-row">
+          <span class="timerbig">00:11</span>
+          <span class="modetag">秒表</span>
+          <button class="flat" title="暂停 / 继续" style="padding:0 9px"><svg class="svg" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>暂停</button>
+          <button class="flat ghost" title="重置计时" style="padding:0 7px"><svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4v6h6M5.5 15a7 7 0 102-9"/></svg></button>
+          <button class="flat ghost" title="计时模式 / 目标时长" style="padding:0 7px"><svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
+          <div class="spacer"></div>
+          <button class="flat" id="inkBtn" title="画笔（P）"><svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20l4-1 11-11-3-3L5 16l-1 4z"/><path d="M14 6l3 3"/></svg>画笔</button>
+          <button class="flat" title="激光笔（L）"><svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/></svg>激光</button>
+        </div>
+
+        <!-- contextual row: flat, no box; only visible when ink is on -->
+        <div class="context-row" id="ctxRow">
+          <button class="ctext">荧光笔 ▾</button>
+          <span class="dot" style="background:#ff3b30"></span><span class="dot" style="background:#ffd60a"></span><span class="dot" style="background:#32d74b"></span><span class="dot sel" style="background:#0a84ff"></span>
+          <div class="spacer"></div>
+          <button class="ctext">撤销</button>
+          <button class="ctext">重做</button>
+          <button class="ctext">白画布</button>
+          <button class="ctext">清除</button>
+        </div>
+
+        <div class="hairline"></div>
+
+        <div class="notes">
+          <div class="cap">备注</div>
+          开场别念字，直接放下页。
+        </div>
+
+        <div class="next-cap">下一页</div>
+        <div class="next-box">热更新 · 2 / 6</div>
+
+        <div class="nav">
+          <button>← 上一页</button>
+          <button class="primary">下一页 →</button>
+          <button class="end">结束演讲</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tools-demo">
+    <button id="toggleInk">点击演示「画笔开启」</button>
+    <span>扁平上下文条：没有圆角底框，没有独立卡片；画笔关闭即消失，备注高度不变。</span>
+  </div>
+
+  <div class="note-box">
+    <b>核心改变：</b>不把「控件」装进一个个小框体里。去掉 5 个分组卡片/边框/内边距后，同样一组按钮占用的高度减少约 30%，视觉噪音也明显下降；靠“位置 + 留白 + 细分割线”表达分组，而不是靠盒子。
+  </div>
+
+  <h2>按频率分工</h2>
+  <div class="grid2">
+    <div class="card rec"><b>右侧 HUD · 演讲中高频</b>
+      计时大数字（一眼可见）与暂停/重置/⋯、画笔、激光、备注、下一页、底部翻页/结束。
+      <ul>
+        <li>眼睛不用离开备注区太多</li>
+        <li>只保留真正“讲的时候会用/会看”的东西</li>
+        <li>没有卡片壳，备注直接扩展</li>
+      </ul>
+    </div>
+    <div class="card"><b>上方顶栏 · 偶尔用的全局控制</b>
+      总览、幕布 ▾（冻结 / 黑屏 / 白屏 / 休息 ▾）、观众窗、移动、页码跳转。
+      <ul>
+        <li>这些操作频率低但重要，放顶栏仍一键可见</li>
+        <li>不依赖快捷键；比塞进菜单更好找</li>
+        <li>用扁平幽灵按钮 + 细分割线，不再加小框</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>对比 A / A2 / A3</h2>
+  <div class="grid2">
+    <div class="card"><b>A（当前 v0.8.0）</b>所有控制都在右侧，但每组都装进圆角卡片；右栏 4 层按钮 + 盒子内边距，备注只有约 140px。</div>
+    <div class="card"><b>A2（上一版提案）</b>全部移到顶栏；右栏最清爽，但画笔/激光也离开眼睛常驻区，且顶栏按钮偏多。</div>
+    <div class="card rec"><b>A3（本提案）</b>高频留右栏，低频上顶栏；去掉卡片壳，改成扁平行 + 分割线；备注约 220px+，仍保留一键可见的所有主操作。</div>
+    <div class="card"><b>备选</b>如果你想把「总览」也留在右栏，或把「计时设置」放顶栏，我可按你的习惯微调两边清单。</div>
+  </div>
+
+  <h2>需要你确认</h2>
+  <ul>
+    <li>1）采用 A3（推荐：高频右栏 / 低频顶栏 / 全部扁平化，无小框体）</li>
+    <li>2）采用 A3，但把「总览」留在右栏</li>
+    <li>3）采用 A3，但把冻结/黑屏/白屏/休息合成“幕布”下拉（当前实现）</li>
+  </ul>
+</body>
+<script>
+  const ctx = document.getElementById('ctxRow');
+  const inkBtn = document.getElementById('inkBtn');
+  const toggle = document.getElementById('toggleInk');
+  function setInk(on) {
+    ctx.classList.toggle('show', on);
+    inkBtn.classList.toggle('on', on);
+    toggle.textContent = on ? '点击关闭「画笔」' : '点击演示「画笔开启」';
+  }
+  inkBtn.addEventListener('click', () => setInk(!ctx.classList.contains('show')));
+  toggle.addEventListener('click', () => setInk(!ctx.classList.contains('show')));
+</script>
+</body>
+</html>
