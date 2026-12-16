@@ -2,7 +2,7 @@
 
 A **local-first macOS presentation app** with a built-in Markdown editor, live Reveal.js preview, an integrated presenter console, a directly operable audience window — and **PDF decks presented with the same experience**. Pure Swift, zero Node, zero browser dependency, all assets bundled offline from first launch.
 
-> Current version: **v0.7.1** · macOS 14+ · Apple Silicon (arm64); main keeps receiving new features (see below).
+> Current version: **v0.8.0** · macOS 14+ · Apple Silicon (arm64); main keeps receiving new features (see below).
 
 [简体中文 README](README.md)
 
@@ -23,7 +23,7 @@ A **local-first macOS presentation app** with a built-in Markdown editor, live R
 - **Reuses all presentation tools**: audience sync, HUD timer and next-slide thumbnail, blackout B / white screen W, laser L, ink P, white canvas ⌃⇧K, crossfade, phone remote
 - **Timer modes**: wall clock + stopwatch/countdown toggle with graded colors (orange ≤5 min, purple ≤1 min, red overtime); **PDF HD zoom** swaps to a 2× page bitmap above 125%; **End of presentation** placeholder on the last slide.
 - **Zoom & pan**: ⌘+ / ⌘- / ⌥⌘0 or the preview's `− 100% + 1:1` controls; ⌥/⌘+wheel, trackpad pinch (100–400%), drag to pan when zoomed; ink/links/highlights follow the zoom, audience mirrors it, page changes reset to 100%
-- **Navigator**: floating thumbnail panel has List/Grid toggle; one field accepts page numbers (Return jumps) or full-text search (OCR/highlights). Grid shows thumbnails, frame steps, note dots and current-page border.\n- **Beamer frames**: consecutive overlay pages are grouped by text containment (≥85%); ⇧→/⇧← (or View menu) jumps by frame and build steps share one note.\n- **PDF Split Notes**: View → PDF Split Notes selects notes on right/left/top/bottom half; slides are cropped to the slide half at 2x resolution and notes-half text appears in the HUD; links/highlights remap automatically.\n- **Data packages**: View → Document Data or Settings → Data exports/imports a `.muyan` package (notes + ink + OCR + settings, PDF not included); Stored Document Data lists sidecars in the current folder and cleans up orphans.\n- **Editable ink annotations**: "Export PDF with Editable Ink Annotations…" writes one real PDF `Ink` annotation per stroke (white canvas strokes go on appended white pages); core timer and remote pairing rules now live in the `MuyanCore` SwiftPM target with dedicated tests; CI runs `swift test` + release build on macOS.
+- **HUD redesign (v0.8.0, Plan A)**: page stepper + timer card (pause/reset/⋯ menu for mode & target), segmented tools strip (Overview/Ink/Laser), 4-tile audience controls (Freeze/Black/White/Break), contextual ink bar only when ink is active; notes area flexes to fit.\n- **Navigator**: floating thumbnail panel has List/Grid toggle; one field accepts page numbers (Return jumps) or full-text search (OCR/highlights). Grid shows thumbnails, frame steps, note dots and current-page border.\n- **Beamer frames**: consecutive overlay pages are grouped by text containment (≥85%); ⇧→/⇧← (or View menu) jumps by frame and build steps share one note.\n- **PDF Split Notes**: View → PDF Split Notes selects notes on right/left/top/bottom half; slides are cropped to the slide half at 2x resolution and notes-half text appears in the HUD; links/highlights remap automatically.\n- **Data packages**: View → Document Data or Settings → Data exports/imports a `.muyan` package (notes + ink + OCR + settings, PDF not included); Stored Document Data lists sidecars in the current folder and cleans up orphans.\n- **Editable ink annotations**: "Export PDF with Editable Ink Annotations…" writes one real PDF `Ink` annotation per stroke (white canvas strokes go on appended white pages); core timer and remote pairing rules now live in the `MuyanCore` SwiftPM target with dedicated tests; CI runs `swift test` + release build on macOS.
 - **Export**: ink saved per page to `<pdf>.muyan-ink.json` (PDF untouched); "Annotation Files → Export Annotated PDF…" keeps the original vector PDF pages and flattens slide ink on top; "Export Annotated PDF (with White Canvas)…" appends pure-white pages with `sNw` strokes after pages that have white-canvas ink; "Export Current Slide (with ink) as PNG…" works too
 
 ### Writing & live preview
@@ -106,7 +106,7 @@ The app makes **no external network requests at runtime** (except background ifr
 
 ## Install (DMG)
 
-1. Download `Muyan-0.7.1-arm64.dmg` from [Releases](https://github.com/zlizpro/muyan/releases)
+1. Download `Muyan-0.8.0-arm64.dmg` from [Releases](https://github.com/zlizpro/muyan/releases)
 2. Open the DMG and drag **Muyan.app** into **Applications**
 3. If Gatekeeper blocks the first launch (the app is ad-hoc signed and not notarized), right-click **Muyan.app → Open** in Applications, or run:
 
@@ -122,7 +122,7 @@ Requirements: macOS 14+, Apple Silicon, Xcode Command Line Tools (Swift 6).
 swift run                        # development run
 swift test                       # unit tests (18)
 bash Scripts/build_app.sh        # release build + .app + ad-hoc sign + install to /Applications
-bash Scripts/make_dmg.sh         # same + build & verify build/Muyan-0.7.1-arm64.dmg
+bash Scripts/make_dmg.sh         # same + build & verify build/Muyan-0.8.0-arm64.dmg
 bash Scripts/regression.sh       # one-shot regression: 22 unit tests + 10 core GUI probes + live remote check
 ```
 

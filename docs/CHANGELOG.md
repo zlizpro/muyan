@@ -4,6 +4,14 @@
 
 ## 2026-12-16
 
+### v0.8.0 · 演讲控制台 HUD 改版（方案 A · 分组工具台）
+- 控制台由多行等权按钮改为分组布局：头部（演讲控制 + 时钟 + 观众窗/移动幽灵按钮）→ 页码步进器 + 计时卡片（时间/模式标签/暂停/重置/⋯ 菜单）→ 演示工具分段条（总览/画笔/激光）→ 观众画面四宫格（冻结/黑屏/白屏/休息）→ 备注/下一页/三键操作
+- 计时目标/模式/倒计时时长收进计时卡片 `⋯` 菜单；画笔上下文条仅在画笔开启时出现
+- 按钮统一圆角/图标/选中态；HUD 宽度 372，窄窗口自适应（<360 隐藏模式标签）；备注区可弹性收缩，展开画笔条时不超出窗口
+- 验证：UIDEMO 布局 panel=372，stepper=82，timerCard=257，tools=348（112/113/112），tiles=82，ink 条 idle 隐藏 / 激活显示且面板高度不溢出；22 项单测 + 回归探针 13/13
+
+## 2026-12-16
+
 ### v0.7.1 · 一键回归脚本 + CI 探针
 - 新增 `Scripts/regression.sh`：一次跑完 `swift test`（22 项）+ fixture + 10 个核心 GUI 探针（FRAGSYNC/CLICKADV/BLACKLOGIC/P9/P9B/P10/P10ANNOT/P10FRAME/P10NAV/P10SPLIT）+ 实时手机遥控配对/轮换/401/200；任意检查失败退出码 1，日志落 `$TMPDIR/muyan_regression`
 - 新增 `SD_SMOKE_FIXTURE` 探针生成 3 页测试 PDF；CI 增加 `bash Scripts/regression.sh --skip-tests --no-build`

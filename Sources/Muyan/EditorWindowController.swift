@@ -717,7 +717,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     private func applyPresentationResponsiveLayout() {
         guard presentationMode, let w = window else { return }
         let width = w.frame.width
-        let hudW: CGFloat = width >= 1200 ? 320 : (width >= 1020 ? 280 : 240)
+        let hudW: CGFloat = width >= 1180 ? 372 : (width >= 1060 ? 336 : 296)
         hudWidthConstraint?.constant = hudW
         if savedOutlineVisible {
             let showOutline = width >= 1150
@@ -1369,6 +1369,18 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     }
 
     func debugPDFThumbsInfo() -> String { pdfNavigator?.debugInfo ?? "none" }
+    func debugHUDInkInfo() -> String { hud?.debugInkBarInfo() ?? "none" }
+    func debugHUDBottomRects() -> String { hud?.debugBottomRects() ?? "none" }
+    func debugHUDScreenRect() -> String {
+        guard let hud, let win = window else { return "none" }
+        let inWin = hud.convert(hud.bounds, to: nil)
+        let scr = win.convertToScreen(inWin)
+        return "x=\(Int(scr.minX)) yBottom=\(Int(scr.minY)) w=\(Int(scr.width)) h=\(Int(scr.height))"
+    }
+    func debugHUDLayoutInfo() -> String {
+        let hostH = previewPane?.bounds.height ?? 0
+        return "win=\(Int(window?.frame.width ?? 0))x\(Int(window?.frame.height ?? 0)) hostH=\(Int(hostH)) hudW=\(Int(hudWidthConstraint?.constant ?? -1)) " + (hud?.debugLayoutInfo() ?? "none")
+    }
     func debugPDFNavGrid(_ on: Bool) -> String {
         if pdfNavigator == nil { pdfNavigator = PDFNavigatorController(editor: self) }
         pdfNavigator?.show()
@@ -2334,7 +2346,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         // second presentation would otherwise show a zero-sized HUD.
         if let host = previewPane, let panel = hud {
             if hudPaneConstraints.isEmpty {
-                let widthC = panel.widthAnchor.constraint(equalToConstant: 320)
+                let widthC = panel.widthAnchor.constraint(equalToConstant: 372)
                 hudWidthConstraint = widthC
                 hudPaneConstraints = [
                     panel.trailingAnchor.constraint(equalTo: host.trailingAnchor, constant: -16),

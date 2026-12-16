@@ -3922,5 +3922,29 @@ extension AppDelegate {
             exit(0)
         }
 
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_UIDEMO"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath("/tmp/muyan_pdf_test.pdf") } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.4) { MainActor.assumeIsolated { AppModel.shared.startPresentation() } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.6) {
+                MainActor.assumeIsolated {
+                    print("UIDEMO: \(AppModel.shared.editorWindow?.debugHUDControlInfo() ?? "")")
+                    print("UIDEMO_LAYOUT: \(AppModel.shared.editorWindow?.debugHUDLayoutInfo() ?? "")")
+                    print("UIDEMO_TOOLS: \(AppModel.shared.editorWindow?.debugHUDTools() ?? "")")
+                    print("UIDEMO_TIMER: \(AppModel.shared.editorWindow?.debugTimerButtonsInfo() ?? "")")
+                    AppModel.shared.toggleInk()
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4.6) {
+                MainActor.assumeIsolated {
+                    print("UIDEMO_INK: \(AppModel.shared.editorWindow?.debugHUDInkInfo() ?? "")")
+                    print("UIDEMO_INK_LAYOUT: \(AppModel.shared.editorWindow?.debugHUDLayoutInfo() ?? "")")
+                    print("UIDEMO_RECT: \(AppModel.shared.editorWindow?.debugHUDScreenRect() ?? "")")
+                    print("UIDEMO_BOTTOM: \(AppModel.shared.editorWindow?.debugHUDBottomRects() ?? "")")
+                }
+            }
+        }
+
     }
 }

@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--foreground); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif; font-size: 13px; }
+  h1 { font-size: 18px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .sub { color: var(--muted-foreground); font-size: 12px; margin-bottom: 18px; }
+  .row { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; }
+  .col { flex: 1 1 360px; max-width: 420px; min-width: 320px; }
+  .plan-title { font-weight: 600; font-size: 14px; margin: 0 0 8px; display: flex; align-items: center; gap: 8px; }
+  .badge { font-size: 10px; padding: 2px 7px; border-radius: 99px; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); font-weight: 600; }
+  .badge.ghost { background: color-mix(in srgb, var(--foreground) 8%, transparent); color: var(--muted-foreground); }
+  .hud { border: 1px solid var(--border); border-radius: 16px; background: var(--card); padding: 14px; box-shadow: 0 8px 28px rgba(0,0,0,.08); }
+  .head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .head .label { font-size: 11px; font-weight: 600; color: var(--muted-foreground); letter-spacing: .02em; }
+  .ghost-btns { display: flex; gap: 4px; }
+  .ghost-btn { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 9px; border-radius: 8px; border: 1px solid transparent; color: var(--muted-foreground); background: transparent; font-size: 11px; }
+  .ghost-btn:hover { background: color-mix(in srgb, var(--foreground) 6%, transparent); color: var(--foreground); }
+  .svg { width: 14px; height: 14px; flex: 0 0 auto; }
+  .stage-row { display: flex; gap: 10px; align-items: stretch; margin-bottom: 10px; }
+  .stepper { display: flex; align-items: center; border: 1px solid var(--border); border-radius: 12px; background: color-mix(in srgb, var(--foreground) 3%, transparent); flex: 0 0 auto; }
+  .step-btn { width: 40px; height: 46px; display: grid; place-items: center; color: var(--foreground); border: 0; background: transparent; }
+  .page-pill { padding: 0 10px; font-variant-numeric: tabular-nums; font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 4px; }
+  .page-pill small { color: var(--muted-foreground); font-weight: 500; font-size: 11px; }
+  .timer-card { flex: 1; display: flex; align-items: center; gap: 10px; border: 1px solid var(--border); border-radius: 12px; padding: 0 8px 0 12px; background: color-mix(in srgb, var(--foreground) 3%, transparent); min-width: 0; }
+  .time { font-variant-numeric: tabular-nums; font-size: 23px; font-weight: 600; letter-spacing: -.02em; color: #20a56f; }
+  .mode-chip { font-size: 10px; color: var(--muted-foreground); border: 1px solid var(--border); border-radius: 99px; padding: 2px 7px; white-space: nowrap; }
+  .spacer { flex: 1; }
+  .pill-btn { height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--card); color: var(--foreground); font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .icon-btn { width: 34px; height: 34px; border-radius: 999px; border: 1px solid var(--border); background: var(--card); color: var(--foreground); display: grid; place-items: center; padding: 0; }
+  .group-label { font-size: 10px; font-weight: 600; letter-spacing: .06em; color: var(--muted-foreground); margin: 12px 0 6px; text-transform: uppercase; }
+  .seg { display: flex; background: color-mix(in srgb, var(--foreground) 5%, transparent); padding: 3px; border-radius: 12px; gap: 2px; }
+  .seg button { flex: 1; height: 38px; border: 0; border-radius: 9px; background: transparent; color: var(--muted-foreground); font-size: 12px; font-weight: 600; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+  .seg button.active { background: var(--card); color: var(--foreground); box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+  .seg button.danger.active { color: #ff453a; }
+  .seg .lbl { font-size: 10px; font-weight: 600; }
+  .tile-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .tile { height: 56px; border-radius: 12px; border: 1px solid var(--border); background: var(--card); color: var(--foreground); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11px; font-weight: 600; }
+  .tile.on { border-color: color-mix(in srgb, var(--accent) 70%, var(--border)); background: color-mix(in srgb, var(--accent) 12%, var(--card)); color: var(--accent); }
+  .tile .svg { width: 17px; height: 17px; }
+  .context-bar { margin-top: 10px; border-radius: 12px; border: 1px dashed color-mix(in srgb, var(--accent) 45%, var(--border)); background: color-mix(in srgb, var(--accent) 6%, transparent); padding: 8px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .context-bar .cl { font-size: 10px; font-weight: 700; color: var(--accent); margin-right: 2px; }
+  .dot { width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--border); display: inline-block; }
+  .ctx-btn { height: 28px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--foreground); font-size: 11px; }
+  .notes { margin-top: 12px; border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; min-height: 58px; color: var(--muted-foreground); font-size: 12px; line-height: 1.5; background: color-mix(in srgb, var(--foreground) 2%, transparent); }
+  .next { margin-top: 10px; height: 64px; border-radius: 10px; background: color-mix(in srgb, var(--foreground) 8%, transparent); display: flex; align-items: center; justify-content: center; color: var(--muted-foreground); font-size: 11px; }
+  .bottom { display: flex; gap: 8px; margin-top: 12px; }
+  .big { flex: 1; height: 42px; border-radius: 11px; border: 1px solid var(--border); background: var(--card); color: var(--foreground); font-size: 13px; font-weight: 600; }
+  .big.primary { background: var(--accent); color: #fff; border-color: transparent; }
+  .big.end { color: #ff453a; }
+  .pros { margin: 10px 0 0; padding: 0; list-style: none; color: var(--muted-foreground); font-size: 12px; line-height: 1.7; }
+  .pros li::before { content: "· "; color: var(--accent); font-weight: 700; }
+  .note-box { margin-top: 16px; border-left: 3px solid var(--accent); padding: 6px 12px; color: var(--muted-foreground); font-size: 12px; line-height: 1.6; background: color-mix(in srgb, var(--accent) 6%, transparent); border-radius: 0 8px 8px 0; }
+  .mini-pop { position: relative; margin-top: 8px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); padding: 8px; box-shadow: 0 10px 30px rgba(0,0,0,.14); }
+  .mini-pop .prow { display: flex; align-items: center; justify-content: space-between; padding: 7px 8px; border-radius: 8px; font-size: 12px; }
+  .mini-pop .prow:hover { background: color-mix(in srgb, var(--foreground) 5%, transparent); }
+  .mini-pop .cap { font-size: 10px; color: var(--muted-foreground); padding: 4px 8px 2px; font-weight: 600; }
+  .flex { display: flex; align-items: center; gap: 8px; }
+  .grow { flex: 1; }
+</style>
+</head>
+<body>
+  <h1>演讲控制台 HUD · 界面改版方案</h1>
+  <div class="sub">参考 SlidePilot 的分组/上下文/次级收纳思路（仅借鉴交互，不复用 GPL 代码）。先选方案，再动工。</div>
+  <div class="row">
+    <!-- Plan A -->
+    <div class="col">
+      <div class="plan-title">方案 A · 分组工具台 <span class="badge">推荐</span></div>
+      <div class="hud">
+        <div class="head">
+          <div class="label">演讲控制</div>
+          <div class="ghost-btns">
+            <button class="ghost-btn"><svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M9 10l3 2-3 2"/></svg>观众窗</button>
+            <button class="ghost-btn"><svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h10"/></svg>移动</button>
+          </div>
+        </div>
+
+        <div class="stage-row">
+          <div class="stepper">
+            <button class="step-btn"><svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7"/></svg></button>
+            <div class="page-pill">3 <small>/ 12</small></div>
+            <button class="step-btn"><svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></button>
+          </div>
+          <div class="timer-card">
+            <div class="time">00:20</div>
+            <div class="mode-chip">秒表</div>
+            <div class="spacer"></div>
+            <button class="pill-btn"><svg class="svg" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>暂停</button>
+            <button class="icon-btn" title="重置"><svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4v6h6M5.5 15a7 7 0 102-9"/></svg></button>
+            <button class="icon-btn" title="计时选项"><svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
+          </div>
+        </div>
+
+        <div class="group-label">演示工具</div>
+        <div class="seg">
+          <button><svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></svg><span class="lbl">总览</span></button>
+          <button class="active"><svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20l4-1 11-11-3-3L5 16l-1 4z"/><path d="M14 6l3 3"/></svg><span class="lbl">画笔</span></button>
+          <button><svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/></svg><span class="lbl">激光</span></button>
+        </div>
+        <div class="context-bar">
+          <span class="cl">画笔</span>
+          <span class="dot" style="background:#ff3b30"></span><span class="dot" style="background:#ffd60a"></span><span class="dot" style="background:#32d74b"></span><span class="dot" style="background:#0a84ff; box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 45%,transparent)"></span>
+          <span style="flex:1"></span>
+          <button class="ctx-btn">撤销</button><button class="ctx-btn">重做</button><button class="ctx-btn">白画布</button><button class="ctx-btn">清除本页</button>
+        </div>
+
+        <div class="group-label">观众画面</div>
+        <div class="tile-row">
+          <button class="tile"><svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v18M4 7l16 10M20 7L4 17"/></svg>冻结</button>
+          <button class="tile"><svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="5" width="16" height="14" rx="2"/></svg>黑屏</button>
+          <button class="tile"><svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>白屏</button>
+          <button class="tile"><svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 8h12v7a4 4 0 01-4 4H9a4 4 0 01-4-4V8z"/><path d="M17 9h2a2 2 0 012 2v1a2 2 0 01-2 2h-2"/></svg>休息</button>
+        </div>
+
+        <div class="notes"><b style="color:var(--foreground)">备注</b> · 本页备注保留最大空间；顶部控制区从 4 行按钮压缩为“状态条 + 分组条”。</div>
+        <div class="next">下一页缩略图</div>
+        <div class="bottom">
+          <button class="big">← 上一页</button>
+          <button class="big primary">下一页 →</button>
+          <button class="big end">结束演讲</button>
+        </div>
+      </div>
+      <ul class="pros">
+        <li>主操作全部保持可见：翻页、计时暂停/重置、总览/画笔/激光、冻结/黑屏/白屏/休息</li>
+        <li>计时目标/模式/倒计时分钟放入计时卡片的 <b>⋯</b> 弹层，不再常驻 4 个等权按钮</li>
+        <li>画笔工具条只在激活时出现（SlidePilot 的 contextual bar 思路）</li>
+        <li>按钮统一 34–46pt 高度、圆角与图标线条，视觉层级清楚</li>
+      </ul>
+    </div>
+
+    <!-- Plan B -->
+    <div class="col">
+      <div class="plan-title">方案 B · 极简 SlidePilot 风 <span class="badge ghost">更克制</span></div>
+      <div class="hud">
+        <div class="head">
+          <div class="label">演讲控制</div>
+          <div class="ghost-btns">
+            <button class="ghost-btn">观众窗</button>
+            <button class="ghost-btn">⋯</button>
+          </div>
+        </div>
+        <div class="stage-row">
+          <div class="stepper">
+            <button class="step-btn"><svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7"/></svg></button>
+            <div class="page-pill">3 <small>/ 12</small></div>
+            <button class="step-btn"><svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></button>
+          </div>
+          <div class="timer-card">
+            <div class="time">00:20</div>
+            <div class="mode-chip">秒表</div>
+            <div class="spacer"></div>
+            <button class="pill-btn">暂停</button>
+            <button class="icon-btn"><svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
+          </div>
+        </div>
+
+        <div class="seg" style="margin-top:10px">
+          <button><svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></svg><span class="lbl">总览</span></button>
+          <button><svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20l4-1 11-11-3-3L5 16l-1 4z"/></svg><span class="lbl">画笔</span></button>
+          <button><svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/></svg><span class="lbl">激光</span></button>
+          <button class="active"><svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 17h16M8 7l-4 5 4 5M16 7l4 5-4 5"/></svg><span class="lbl">幕布</span></button>
+        </div>
+
+        <div class="mini-pop">
+          <div class="cap">幕布 / 观众画面</div>
+          <div class="prow"><span class="flex">◐ 冻结画面</span><span style="color:var(--muted-foreground)">F</span></div>
+          <div class="prow"><span class="flex">● 黑屏</span><span style="color:var(--muted-foreground)">B</span></div>
+          <div class="prow"><span class="flex">○ 白屏</span><span style="color:var(--muted-foreground)">W</span></div>
+          <div class="prow"><span class="flex">☕ 休息倒计时…</span><span style="color:var(--muted-foreground)">5/10/15/30</span></div>
+        </div>
+
+        <div class="notes" style="margin-top:10px"><b style="color:var(--foreground)">备注</b> · 几乎全部空间留给备注与下一页；只有当前模式才出现二级工具条。</div>
+        <div class="next">下一页缩略图</div>
+        <div class="bottom">
+          <button class="big">← 上一页</button>
+          <button class="big primary">下一页 →</button>
+          <button class="big end">结束演讲</button>
+        </div>
+      </div>
+      <ul class="pros">
+        <li>最接近 SlidePilot：主栏只有导航、计时、四个模式；观众画面控制收进「幕布」菜单</li>
+        <li>界面最安静，适合长期演示；HUD 留给备注/下一页的空间更大</li>
+        <li>代价：黑屏/白屏/冻结/休息需要多点一次（菜单/快捷键 B/W/F）</li>
+        <li>适合把快捷键作为熟练用户入口，新用户靠弹层逐步认识</li>
+      </ul>
+    </div>
+  </div>
+  <div class="note-box">
+    <b>我的建议：</b>采用方案 A 作默认界面 — 主操作（含黑屏/冻结/休息）依然一眼可见，并用「计时卡片 ⋯ 弹层 + 分组工具条 + 画笔上下文条」解决杂乱；方案 B 的「幕布弹层」可以作为 A 的「简洁模式」后续再加。红框如果指的不是 HUD 按钮区，请把截图再发妹妹一下，我按准确位置重画。
+  </div>
+</body>
+</html>
