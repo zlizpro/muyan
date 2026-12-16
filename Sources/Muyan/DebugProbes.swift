@@ -4331,6 +4331,49 @@ extension AppDelegate {
         }
 
 
+        if ProcessInfo.processInfo.environment["SD_SMOKE_MARP2"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let path = "/tmp/muyan_marp2.md"
+            let fixture = """
+            ---
+            header: Standalone Header
+            theme: gaia
+            ---
+            <!-- _class: lead -->
+            # 单文件测试
+
+            <!-- 备注：讲稿备注 -->
+            """
+            try? fixture.write(toFile: path, atomically: true, encoding: .utf8)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { MainActor.assumeIsolated { AppModel.shared.openPath(path) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    let out = URL(fileURLWithPath: "/tmp/muyan_standalone.html")
+                    var ok = false
+                    var size = 0
+                    do {
+                        let n = try ed.exportStandaloneHTML(to: out)
+                        let html = try String(contentsOf: out, encoding: .utf8)
+                        size = html.utf8.count
+                        let inlined = html.contains("Reveal.initialize")
+                            && html.contains("单文件测试")
+                            && html.contains("marp-header")
+                            && html.contains("data:font/woff2;base64,")
+                            && !html.contains("href=\"reveal.css\"")
+                            && !html.contains("src=\"reveal.js\"")
+                            && !html.contains("href=\"katex/dist")
+                        ok = n == 1 && inlined && size > 1_000_000
+                        print("MARP2_SIZE: \(size) pages=\(n)")
+                    } catch {
+                        print("MARP2_ERR: \(error)")
+                    }
+                    print("MARP2_OK: \(ok)")
+                    exit(0)
+                }
+            }
+        }
+
         if ProcessInfo.processInfo.environment["SD_SMOKE_MARP1"] == "1" {
             setvbuf(stdout, nil, _IONBF, 0)
             let path = "/tmp/muyan_marp1.md"

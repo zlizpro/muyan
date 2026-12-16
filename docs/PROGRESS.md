@@ -6,7 +6,7 @@
 
 | 项 | 值 |
 |---|---|
-| 版本 | 0.13.0（Marp 借鉴 P1 第一批：背景图语法 + scoped 样式 + 备注 TXT） |
+| 版本 | 0.14.0（Marp 借鉴 P1 第二批：单文件 HTML 导出） |
 | 更新于 | 2026-12-15 |
 | 单测 | 18/18 通过 |
 | 源码规模 | ~10.7k 行（Sources 10.3k + Tests 0.35k，27 个 Swift 文件） |
@@ -217,6 +217,7 @@
 | v0.11.7 | 自动补全 P0+P1+P2：CompletionPopup；斜杠输入过滤+键盘/鼠标选择；frontmatter 自动补全（修复行尾边界）；代码围栏语言；图片/md 路径补全 | ✅ | SD_SMOKE_AUTOCOMPLETE: FRONTMATTER count=1→theme: white；CODE count=1→```swift；PATH count=1→assets/cover.png；SLASH count=1(/表)→插入表格且 /表 移除 |
 | v0.11.8 | 安全加固：WKWebView 导航白名单；PDF scheme 仅当前 PDF+尺寸 clamp；遥控 header/HttpOnly cookie、去 query token、连接上限与 stop 取消、去 CORS*；指针颜色 hex 校验 | ✅ | SD_SMOKE_SECURITY: none=false pdf=true other=false clamp 2400/320；nav template/asset/iframe/pdf=allow outside/webMain/link=deny；remote header=200 cookie=200 query=401 old=401 new=200；regression PASS=14 FAIL=0 |
 | v0.11.9 | PDF 演讲保留左侧大纲/页面侧边栏（168 紧凑全高）；resize 保持；退出恢复 236 编辑侧栏 | ✅ | SD_SMOKE_PDFPRESENTSIDE: leftHidden=false sideHidden=false outlineHidden=false outlineW=168 rows=3 splitX=206 preview=675x685；after splitX=274 outlineW=236 |
+| v0.14.0 | 单文件 HTML 导出：内联 Reveal/主题/KaTeX(字体)/Mermaid/插件；自带舞台样式 | ✅ | SD_SMOKE_MARP2: 5.2MB, Reveal.initialize/标题/header/KaTeX字体/无外链均 true；Chrome file:// 打开 ready=true slides=1 h1=单文件测试 header=true；回归含 MARP2 |
 | v0.13.0 | Marp P1 第一批：`![bg]` 单图/分屏/多图/vertical 背景、`<style scoped>` 作用域、导出备注 TXT | ✅ | swift test 29/29；SD_SMOKE_MARP1: slides=2 meta0=[class=lead marp-bg-left marp-has-bg, style=--marp-split:40%] header=true scoped=true；notes n=2 hasNotes=true；回归含 MARP1 |
 | v0.12.0 | Marp P0：全局/局部/延续指令、headingDivider、header/footer/style；frontmatter+Marp 指令补全；未知主题/重复指令/非法 transition/未知 _ 指令诊断；幻灯片溢出检测 | ✅ | swift test 26/26；SD_SMOKE_MARP0: slides=2 theme=beige slideNumber=c/t meta0=[class=lead, data-background-color=#123456] header=true overflow=[1] diag=1；regression 新增 MARP0 |
 | P2 | 跨页淡入 + 激光外观 + 手机遥控 + 大 PDF 自适应分辨率 | ✅ | P2R：slide→fade→slide，dot18px/ring30px 双窗；REMOTE curl：1→2→3→2，white true/false，HTML，end false |

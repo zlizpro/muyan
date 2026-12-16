@@ -121,6 +121,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         exportImagesItem.target = self
         let exportNotesItem = exportMenu.addItem(withTitle: L10n.t("导出演讲备注（TXT）…", "Export Speaker Notes (TXT)…"), action: #selector(exportNotesTXTAction), keyEquivalent: "")
         exportNotesItem.target = self
+        let exportHTMLItem = exportMenu.addItem(withTitle: L10n.t("导出单文件 HTML…", "Export Standalone HTML…"), action: #selector(exportStandaloneHTMLAction), keyEquivalent: "")
+        exportHTMLItem.target = self
         exportMenu.addItem(.separator())
         let annPDF = exportMenu.addItem(withTitle: L10n.t("导出带批注 PDF…（PDF 演示）", "Export Annotated PDF… (PDF decks)"), action: #selector(exportAnnotatedPDFAction), keyEquivalent: "")
         annPDF.target = self
@@ -554,6 +556,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     @objc func exportPDFAction() { AppModel.shared.editorWindow?.presentExport(asPDF: true) }
     @objc func exportImagesAction() { AppModel.shared.editorWindow?.presentExport(asPDF: false) }
     @objc func exportNotesTXTAction() { AppModel.shared.editorWindow?.presentExportNotesTXT() }
+    @objc func exportStandaloneHTMLAction() { AppModel.shared.editorWindow?.presentExportStandaloneHTML() }
     @objc func completeAction() { AppModel.shared.editorWindow?.startCompletion() }
     @objc func toggleSpellAction() {
         SettingsStore.spellCheck.toggle()

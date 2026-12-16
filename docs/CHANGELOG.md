@@ -4,6 +4,13 @@
 
 ## 2026-12-16
 
+### v0.14.0 · Marp 借鉴 P1（第二批：单文件 HTML 导出）
+- 新增 `StandaloneHTMLExporter`：把 Reveal.js、当前主题 CSS、highlight CSS、KaTeX（含字体 base64 内嵌）、Mermaid、notes/zoom/search 插件全部内联为一个自包含 HTML 文件；附带 Marp 模板样式（header/footer/分屏背景/lead/缩进等）
+- 支持单文件 HTML 里渲染幻灯片 HTML、notes、meta、vertical 堆叠；自动初始化 Reveal 并渲染 KaTeX 公式与 Mermaid
+- 文件 → 导出 → **导出单文件 HTML…**；可在任意现代浏览器离线打开，无需幕演或网络
+- 探针 `SD_SMOKE_MARP2`：导出体积约 5.2MB，`Reveal.initialize`/标题/header/内嵌 KaTeX 字体/无外链 `reveal.css`/`reveal.js`/`katex/dist` 全部通过
+- 浏览器真实打开验证：`file:///tmp/muyan_standalone.html` → Reveal ready=true, slides=1, h1=单文件测试, marp-header=true
+
 ### v0.13.0 · Marp 借鉴 P1（第一批：背景图语法 + scoped 样式 + 备注导出）
 - **背景图语法**：`![bg](url)` 单图走 Reveal 原生 `data-background-image` + `cover/contain/auto/百分比`；`![bg left:40%]` / `right` 分屏背景生成 `.marp-bg-pane` + `--marp-split`，内容自动避让；多图 `![bg](a) ![bg](b)` 全屏 flex 排列；`vertical` 纵向排列；代码围栏内不解析
 - **`<style scoped>`**：提取作用域样式，自动加唯一 `marp-scope-N` class 并把选择器前缀为 `.reveal section.marp-scope-N …`，不污染其他页；`section.xxx` 选择器特殊处理

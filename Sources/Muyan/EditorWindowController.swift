@@ -3557,6 +3557,28 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         return doc.deck.slides.count
     }
 
+    func exportStandaloneHTML(to url: URL) throws -> Int {
+        guard let doc = AppModel.shared.document, !doc.isPDF else { throw ExportError.emptyDeck }
+        return try StandaloneHTMLExporter.export(deck: doc.deck,
+            title: doc.fileURL.deletingPathExtension().lastPathComponent, to: url)
+    }
+
+    func presentExportStandaloneHTML() {
+        guard let doc = AppModel.shared.document, !doc.isPDF, !doc.deck.slides.isEmpty else { return }
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = doc.fileURL.deletingPathExtension().lastPathComponent + ".html"
+        panel.allowedContentTypes = [.html]
+        panel.beginSheetModal(for: window!) { [weak self] resp in
+            guard resp == .OK, let url = panel.url else { return }
+            do {
+                let n = try self?.exportStandaloneHTML(to: url) ?? 0
+                self?.reportExport(.success(n), url: url)
+            } catch {
+                self?.reportExport(.failure(error), url: url)
+            }
+        }
+    }
+
     func presentExportNotesTXT() {
         guard let doc = AppModel.shared.document, !doc.isPDF, !doc.deck.slides.isEmpty else { return }
         let panel = NSSavePanel()

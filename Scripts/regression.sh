@@ -81,6 +81,7 @@ PROBES=(
   "P10SPLIT|16|P10SPLIT_OFF: {\"nw\":1600,\"nh\":900,\"src\":\"muyan-pdf://page/0?file=/tmp/muyan_split.pdf&w=1600\"}"
   "MARP0|12|MARP0_OK: deck=true overflow=true diag=true"
   "MARP1|10|MARP1_OK: true"
+  "MARP2|12|MARP2_OK: true"
 )
 
 for entry in "${PROBES[@]}"; do

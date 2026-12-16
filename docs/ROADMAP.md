@@ -178,6 +178,6 @@
 - [x] P0：Marp 风格全局/局部指令子集、指令延续/spot 语义、headingDivider、header/footer/style
 - [x] P0：frontmatter + HTML 注释 Marp 指令补全
 - [x] P0：未知主题/重复全局指令/非法 transition/未知 _ 指令诊断 + 幻灯片溢出检测
-- [x] P1（部分）：`![bg left:40%]` 背景图语法、`<style scoped>`、备注 TXT 导出（v0.13.0）
-- [ ] P1（剩余）：单文件 HTML/PDF notes+outlines/批量导出、主题 @theme
+- [x] P1（部分）：`![bg left:40%]` 背景图语法、`<style scoped>`、备注 TXT 导出（v0.13.0）、单文件 HTML 导出（v0.14.0）
+- [ ] P1（剩余）：PDF notes+outlines/批量导出、主题 @theme
 - [ ] P2：PPTX 导出、分段列表 `*`/`1)`、文字自动缩放、CI/模板分享
