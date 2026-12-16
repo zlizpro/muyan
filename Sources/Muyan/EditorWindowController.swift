@@ -1249,6 +1249,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         let anim = NSMenu(title: L10n.t("本页动画", "Slide Animation"))
         add(anim, L10n.t("文字逐条出现（点一下出一条）", "Reveal text step by step (fragment)"), #selector(slashRevealById(_:)), "fragment")
         add(anim, L10n.t("文字按编号顺序出现", "Reveal in numbered order (fragment index)"), #selector(slashRevealById(_:)), "fragment-index")
+        add(anim, L10n.t("同一步出现（步骤 1）", "Same step (fragment index 1)"), #selector(slashRevealById(_:)), "fragment-step-same")
+        add(anim, L10n.t("指定第 2 步出现", "Appear at step 2"), #selector(slashRevealById(_:)), "fragment-step-2")
         let variantRoot = NSMenuItem(title: L10n.t("文字出现方式 ▸", "Reveal Effect ▸"), action: nil, keyEquivalent: "")
         let variantMenu = NSMenu(title: L10n.t("文字出现方式", "Reveal Effect"))
         let variants: [(String, String)] = [

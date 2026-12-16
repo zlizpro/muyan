@@ -977,6 +977,17 @@ final class PresentationHUD: NSView, NSTextViewDelegate {
         applyNavigation(state, deck: currentDeck)
     }
 
+    private func updateNotesClickHighlight(fragmentVisible: Int) {
+        guard window?.firstResponder !== notes else { return }
+        let text = notes.string
+        let full = NSRange(location: 0, length: (text as NSString).length)
+        notes.layoutManager?.removeTemporaryAttribute(.backgroundColor, forCharacterRange: full)
+        notes.layoutManager?.removeTemporaryAttribute(.foregroundColor, forCharacterRange: full)
+        guard let seg = ClickNoteMarkers.activeSegment(in: text, fragmentVisible: fragmentVisible), seg.range.length > 0 else { return }
+        notes.layoutManager?.addTemporaryAttribute(.backgroundColor, value: NSColor.selectedTextBackgroundColor.withAlphaComponent(0.45), forCharacterRange: seg.range)
+        notes.scrollRangeToVisible(seg.range)
+    }
+
     private func routeTitle(_ next: Bool, state: HUDRouteState, isLast: Bool) -> String {
         if next {
             if state.nextFragment {
@@ -1059,6 +1070,7 @@ final class PresentationHUD: NSView, NSTextViewDelegate {
         let detail = parts.joined(separator: " · ")
         navDetailLabel?.stringValue = detail
         navDetailLabel?.toolTip = detail
+        if !state.isPDF { updateNotesClickHighlight(fragmentVisible: state.fragmentVisible) }
 
         guard let deck else { return }
         let target: Int
@@ -1439,6 +1451,7 @@ final class PresentationHUD: NSView, NSTextViewDelegate {
         guard (notification.object as AnyObject) === notes else { return }
         noteTask?.cancel()
         onNoteChanged?(currentNotesText)
+        if let nav = lastNavigation { updateNotesClickHighlight(fragmentVisible: nav.fragmentVisible) }
     }
 
     func commitNotesIfEditing(returnFocus: Bool = true) {

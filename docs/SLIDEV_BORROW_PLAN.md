@@ -1,0 +1,28 @@
+# Slidev 借鉴增强方案与开发节点（未发布）
+
+> 依据：Slidev 官方文档（UI / Animations / Click Markers / Recording / Draggable / Exporting）与幕演 v0.33.0 本地代码对照。原则：优先融合幕演现有 Markdown / Reveal / Marp / frontmatter / `.slide` 注释 / 设置中心，不引入 Vue/Vite 运行时依赖，保持离线。
+
+## 节点 M1：演讲者体验（P0）
+- [~] Click Markers：备注内 `[click]` / `[click:n]` 分段；HUD 备注按当前 fragment 步高亮并自动滚动（手机遥控页待同步）
+- [~] 步骤编排：`data-fragment-index` 速查/斜杠条目（同一步出现）已完成；HUD 下一步预览同组识别/右键入口待做
+- [ ] 演讲者 HUD 三种布局预设一键切换（当前页/备注/下一页预览），保留手动调整
+- [ ] 导出增强：页码范围 / 当前页 PNG / 暗色导出
+- 验收：定向探针 + 单测；中英双语
+
+## 节点 M2：语义语法与代码演示（P1）
+- [ ] Layouts：`layout:` frontmatter / `<!-- _layout: ... -->` 映射 layout-* 样式（cover/center/two-cols/image-right/quote/section/fact/statement/full/intro/end）
+- [ ] 代码块 fence 属性：`maxHeight=` / `lineNumbers` / `src=./file#Lx-Ly` / `group=`（本地离线、路径安全）
+- [ ] 手机遥控 Clicker 模式（大按钮 + 备注高亮 + 计时）
+- [ ] 本地离线图标子集 + `:icon-name:` 短写（斜杠/速查双语）
+- 验收：单测 + 探针；斜杠/速查/右键菜单同步
+
+## 节点 M3：交互编辑与录制（P2）
+- [ ] Draggable：`dragPos` frontmatter + `data-id`，布局编辑模式拖动/缩放写回
+- [ ] 录制 + 摄像头小窗（ScreenCaptureKit/AVFoundation，独立子系统先评审）
+- [ ] Magic Move 高级代码变形（独立评审）
+- [ ] 全局层/块级 frontmatter（不引入多文档标签，尊重单文档方向）
+
+## 全局要求
+- 新条目全部进 `RevealCatalog` + 斜杠菜单 + 速查表 + frontmatter 自动补全；中英双语（L10n.t）
+- 每次变更同步 CHANGELOG / PROGRESS / ROADMAP；版本号未推送前保持 0.33.0
+- 不改用户已有 Markdown 语法；新增语法均为可选别名/扩展

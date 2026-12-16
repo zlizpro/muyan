@@ -4,6 +4,12 @@
 
 ## 2026-12-16
 
+### 未发布 · Slidev 借鉴 M1 起步：备注 [click] 高亮 + 同一步片段条目
+- 新增 `ClickNoteMarkers`：解析备注 `[click]` / `[click:n]` 分段（前导段=步骤 0，bare 递增，显式设为绝对步）
+- HUD 备注按当前 fragmentVisible 高亮对应段并自动滚动（编辑态不打扰；失焦/翻页后恢复高亮）
+- 速查表与斜杠「本页动画」新增 `fragment-step-same`（同一步出现 index=1）与 `fragment-step-2`（指定第 2 步），中英双语
+- 新增 docs/SLIDEV_BORROW_PLAN.md 开发节点；单测覆盖 ClickNoteMarkers 与条目；未全测
+
 ### 未发布 · 动画补齐：Auto-Animate 分组/重启、嵌套 Marp 分步列表、背景切换 6 种值
 - 速查表/斜杠「本页动画」新增 `auto-animate-id`（分组）与 `auto-animate-restart`（重新开始匹配）片段
 - `transformFragmentLists` 改为递归树解析：支持嵌套的 Marp `*` / `1)` 分步列表，子项也生成 `li.fragment` 并嵌套为 HTML 子列表；平铺列表输出保持兼容

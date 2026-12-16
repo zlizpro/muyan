@@ -492,6 +492,19 @@ final class PipelineTests: XCTestCase {
         XCTAssertFalse(html.contains("<style scoped>"))
     }
 
+    func testClickNoteMarkersAndStepSnippets() {
+        let notes = "intro\n[click] one\n[click:3] three"
+        XCTAssertEqual(ClickNoteMarkers.segments(in: notes).map(\.step), [0, 1, 3])
+        let ns = notes as NSString
+        XCTAssertEqual(ClickNoteMarkers.activeSegment(in: notes, fragmentVisible: 0)?.step, 0)
+        XCTAssertEqual(ClickNoteMarkers.activeSegment(in: notes, fragmentVisible: 2)?.step, 1)
+        let seg3 = ClickNoteMarkers.activeSegment(in: notes, fragmentVisible: 3)
+        XCTAssertEqual(seg3?.step, 3)
+        XCTAssertEqual(seg3.map { ns.substring(with: $0.range) }, " three")
+        XCTAssertNotNil(RevealCatalog.entry(id: "fragment-step-same"))
+        XCTAssertNotNil(RevealCatalog.entry(id: "fragment-step-2"))
+    }
+
     func testSettingsPopupLabelsLocalized() {
         let old = L10n.override
         L10n.override = .zh
