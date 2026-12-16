@@ -23,6 +23,10 @@ enum MarkdownHighlighter {
     // theme — the editor is a writing surface.
 
     static func apply(to textView: MarkdownTextView) {
+        // Never touch text storage while an input method is composing marked
+        // text (Chinese/Japanese pinyin candidates) — attribute edits cancel
+        // the composition and drop user input.
+        guard !textView.hasMarkedText() else { return }
         guard let storage = textView.textStorage else { return }
         let fullRange = NSRange(location: 0, length: storage.string.utf16.count)
         let p = EditorStyle.currentPalette

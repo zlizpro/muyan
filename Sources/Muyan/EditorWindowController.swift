@@ -15,6 +15,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     private var splitView: NSSplitView!
     private var watcher: FileWatcher!
     private var renderTask: Task<Void, Never>?
+    private var highlightTask: Task<Void, Never>?
     private var selectionTask: Task<Void, Never>?
     private var previewSlideIndex = 0
     private var jumpOverride: Int?
@@ -2085,6 +2086,17 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     }
     func debugCompletionInfo() -> String { debugCompletionSnapshot() }
     func debugCompletionAccept() { completionPopup.acceptSelected() }
+    func debugMarkedTextSafety() -> String {
+        window?.makeFirstResponder(textView)
+        textView.setSelectedRange(NSRange(location: 0, length: 0))
+        textView.setMarkedText("ni", selectedRange: NSRange(location: 2, length: 0),
+                               replacementRange: NSRange(location: NSNotFound, length: 0))
+        let before = textView.hasMarkedText()
+        MarkdownHighlighter.apply(to: textView)
+        let after = textView.hasMarkedText()
+        textView.unmarkText()
+        return "before=\(before) after=\(after)"
+    }
     func debugCompletionAppearance() -> String { completionPopup.debugAppearanceInfo() }
     func debugSetCaretForTest(_ offset: Int) {
         let len = (textView.string as NSString).length
@@ -2986,13 +2998,11 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         isDirty = true
         handlePresentationEditingAutoFreeze()
         refreshCompletionForCurrentText()
-        MarkdownHighlighter.apply(to: textView)
-        renderTask?.cancel()
-        renderTask = Task { [weak self] in
-            try? await Task.sleep(nanoseconds: 300_000_000)
-            guard !Task.isCancelled else { return }
-            self?.renderToPreview()
-        }
+        // Highlighting mutates the text storage (font/paragraph/color), so it
+        // must never run synchronously inside textDidChange — that breaks IME
+        // marked text and makes fast typing stutter. Debounce instead.
+        scheduleHighlight()
+        scheduleRender()
         autosaveTask?.cancel()
         if SettingsStore.autosave {
             autosaveTask = Task { [weak self] in
@@ -3002,6 +3012,33 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             }
         }
         updateWindowTitle()
+    }
+
+    private func scheduleRender(delay: UInt64 = 300_000_000) {
+        renderTask?.cancel()
+        renderTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: delay)
+            guard !Task.isCancelled, let self else { return }
+            // Don't re-render half-typed pinyin/IME composition.
+            guard !self.textView.hasMarkedText() else {
+                self.scheduleRender(delay: 220_000_000)
+                return
+            }
+            self.renderToPreview()
+        }
+    }
+
+    private func scheduleHighlight(delay: UInt64 = 180_000_000) {
+        highlightTask?.cancel()
+        highlightTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: delay)
+            guard !Task.isCancelled, let self else { return }
+            guard !self.textView.hasMarkedText() else {
+                self.scheduleHighlight(delay: 250_000_000)
+                return
+            }
+            MarkdownHighlighter.apply(to: self.textView)
+        }
     }
 
     func save() {

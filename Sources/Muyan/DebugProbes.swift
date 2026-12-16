@@ -4373,6 +4373,34 @@ extension AppDelegate {
             }
         }
 
+        if ProcessInfo.processInfo.environment["SD_SMOKE_MARP25"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let path = "/tmp/muyan_typing.md"
+            try? "---\ntheme: gaia\n---\n# 输入测试\n\n正文".write(toFile: path, atomically: true, encoding: .utf8)
+            var step1 = ""
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { MainActor.assumeIsolated { AppModel.shared.openPath(path) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    ed.debugSetCaretForTest(0)
+                    ed.debugInsertAtCaret("abc")
+                    step1 = "afterInsert=\(ed.debugTextForTest().hasPrefix("abc")) caret=\(ed.debugCaretInfo())"
+                    let marked = ed.debugMarkedTextSafety()
+                    step1 += " marked[\(marked)]"
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.8) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    let text = ed.debugTextForTest()
+                    let ok = step1.contains("afterInsert=true") && !step1.contains("after=false") && text.contains("abc")
+                    print("MARP25_INFO: \(step1) | hasABC=\(text.contains("abc"))")
+                    print("MARP25_OK: \(ok)")
+                    exit(0)
+                }
+            }
+        }
+
         if ProcessInfo.processInfo.environment["SD_SMOKE_MARP24"] == "1" {
             setvbuf(stdout, nil, _IONBF, 0)
             let old = L10n.override

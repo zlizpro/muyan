@@ -4,6 +4,11 @@
 
 ## 2026-12-16
 
+### v0.34.0 · 修复输入被打断（语法高亮/渲染在 IME 组合期间干扰）
+- 根因：`onTextChanged` 每次按键同步调用 `MarkdownHighlighter.apply`，对整篇文本执行 `addAttribute(.font/.paragraphStyle/.foregroundColor)`；既在中文输入法 marked text 组合期间改字体/属性导致候选被提交/打断，又让大文档每次按键卡顿
+- 修复：高亮改为 180ms 防抖异步执行，`MarkdownHighlighter.apply` 遇到 `hasMarkedText()` 直接跳过（组合结束后再高亮）；渲染也改为跳过 marked text 组合期，每 220ms 重试直到组合结束再渲染
+- 探针 `SD_SMOKE_MARP25`：模拟插入 `abc` + marked text「ni」组合，`afterInsert=true`、`before=true after=true`、最终文本保留 abc；未跑全量回归
+
 ### v0.33.0 · 斜杠/补全内容随系统语言自动切换（中/英）
 - `MarkdownEditing.friendlyCompletionTitle` 全量改为 `L10n.t(中文, English)` 双语映射：换页动画、页码格式、公式、class、frontmatter 快捷片段、主题说明等
 - `RevealCatalog.categories/entries` 由 `static let` 改为计算属性，避免首次访问时把 L10n 结果固化；切换语言后由 `refreshLocalizedChrome()` 清斜杠缓存即时重建
