@@ -12,12 +12,17 @@ public struct Slide: Encodable, Sendable, Equatable {
     /// True when this slide was separated by `--`: it nests vertically
     /// under the previous top-level slide.
     public let vertical: Bool
+    public let layerTop: String?
+    public let layerBottom: String?
 
-    public init(html: String, notes: [String] = [], meta: [String: String] = [:], vertical: Bool = false) {
+    public init(html: String, notes: [String] = [], meta: [String: String] = [:], vertical: Bool = false,
+                layerTop: String? = nil, layerBottom: String? = nil) {
         self.html = html
         self.notes = notes
         self.meta = meta
         self.vertical = vertical
+        self.layerTop = layerTop
+        self.layerBottom = layerBottom
     }
 
     /// Reveal `data-visibility="hidden" | "uncounted"` (slide-level meta).
@@ -115,6 +120,15 @@ public enum MarkdownPipeline {
             }
         }
 
+        var globalTopLayer = ""
+        var globalBottomLayer = ""
+        if let v = config.removeValue(forKey: "globalTop") { globalTopLayer = Self.directiveString(v) }
+        if let v = config.removeValue(forKey: "globalBottom") { globalBottomLayer = Self.directiveString(v) }
+        if let gl = config.removeValue(forKey: "globalLayers") as? [String: Any] {
+            if let t = gl["top"] { globalTopLayer = Self.directiveString(t) }
+            if let b = gl["bottom"] { globalBottomLayer = Self.directiveString(b) }
+        }
+
         // ── Marp global directives in frontmatter ────────────────────────
         var marpGlobal: [String: String] = [:]
         for key in Self.marpGlobalDirectiveKeys {
@@ -196,6 +210,8 @@ public enum MarkdownPipeline {
                     notes.append(t)
                 }
             }
+            var blockFM: [String: String] = [:]
+            if let fm = Self.extractBlockFrontmatter(&slideLines) { blockFM = fm }
             var markdown = slideLines.joined(separator: "\n")
             for dirs in Self.extractInlineMarpDirectives(&markdown) {
                 Self.updateDirectiveState(dirs, carried: &carriedLocal, spot: &spot)
@@ -207,6 +223,9 @@ public enum MarkdownPipeline {
             var meta: [String: String] = [:]
             Self.applyMarpDirectives(effective, to: &meta)
             for (k, v) in explicitMeta { meta[k] = v }
+            Self.applyBlockFrontmatter(blockFM, to: &meta)
+            let layerTopHTML = Self.inlineMarkdownHTML(blockFM["slideTop"] ?? globalTopLayer)
+            let layerBottomHTML = Self.inlineMarkdownHTML(blockFM["slideBottom"] ?? globalBottomLayer)
             Self.transformIconShortcodes(&markdown)
             Self.transformFitHeadings(&markdown)
             let codeBlockAttrs = Self.transformCodeFences(&markdown, baseURL: baseURL)
@@ -243,10 +262,30 @@ public enum MarkdownPipeline {
                 didInjectGlobalStyle = true
             }
             slidesOut.append(Slide(html: Self.injectNotes(html: html, notes: notes), notes: notes, meta: meta,
-                                   vertical: vertical && !slidesOut.isEmpty))
+                                   vertical: vertical && !slidesOut.isEmpty,
+                                   layerTop: layerTopHTML.isEmpty ? nil : layerTopHTML,
+                                   layerBottom: layerBottomHTML.isEmpty ? nil : layerBottomHTML))
         }
 
-        return MarkdownDeck(config: Self.toEncodable(config), slides: slidesOut)
+        let baseDeck = MarkdownDeck(config: Self.toEncodable(config), slides: slidesOut)
+        let finalSlides: [Slide] = baseDeck.slides.enumerated().map { (i, slide) in
+            let info = baseDeck.countedPageInfo(for: i)
+            func renderLayer(_ raw: String?) -> String? {
+                guard let raw else { return nil }
+                let filled = raw
+                    .replacingOccurrences(of: "{{page}}", with: "\(info.current)")
+                    .replacingOccurrences(of: "{{total}}", with: "\(info.total)")
+                return filled
+            }
+            let top = renderLayer(slide.layerTop)
+            let bottom = renderLayer(slide.layerBottom)
+            var html = slide.html
+            if let top { html = "<div class=\"muyan-layer muyan-layer-top\">\(top)</div>" + html }
+            if let bottom { html += "<div class=\"muyan-layer muyan-layer-bottom\">\(bottom)</div>" }
+            return Slide(html: html, notes: slide.notes, meta: slide.meta, vertical: slide.vertical,
+                         layerTop: slide.layerTop, layerBottom: slide.layerBottom)
+        }
+        return MarkdownDeck(config: baseDeck.config, slides: finalSlides)
     }
 
     /// Extract all leading HTML comments, including multi-line Marp blocks.
@@ -697,6 +736,54 @@ public enum MarkdownPipeline {
             result = (result as NSString).replacingCharacters(in: m.range, with: tag)
         }
         return result
+    }
+
+    /// Slidev-style block frontmatter: a ```yaml block at the very beginning of
+    /// slide content defines that slide's frontmatter. Lines are blanked so
+    /// source line mapping stays stable.
+    private static func extractBlockFrontmatter(_ slideLines: inout [String]) -> [String: String]? {
+        var start: Int?
+        for (i, line) in slideLines.enumerated() {
+            let t = line.trimmingCharacters(in: .whitespaces)
+            if t.isEmpty { continue }
+            if t == "```yaml" || t == "```yml" { start = i }
+            break
+        }
+        guard let start else { return nil }
+        var end: Int?
+        for j in (start + 1)..<slideLines.count {
+            if slideLines[j].trimmingCharacters(in: .whitespaces) == "```" { end = j; break }
+        }
+        guard let end else { return nil }
+        let yaml = Array(slideLines[(start + 1)..<end]).joined(separator: "\n")
+        guard let obj = try? Yams.load(yaml: yaml) as? [String: Any], !obj.isEmpty else { return nil }
+        var out: [String: String] = [:]
+        for (k, v) in obj { out[k] = directiveString(v) }
+        for i in start...end { slideLines[i] = "" }
+        return out
+    }
+
+    private static func applyBlockFrontmatter(_ fm: [String: String], to meta: inout [String: String]) {
+        for (key, value) in fm where !value.isEmpty {
+            switch key {
+            case "layout":
+                let slug = value.lowercased().replacingOccurrences(of: "_", with: "-").replacingOccurrences(of: " ", with: "-")
+                if !slug.isEmpty { addClass("layout-\(slug)", to: &meta) }
+            case "class":
+                meta["class"] = meta["class"]?.isEmpty == false ? (meta["class"]! + " " + value) : value
+            case "backgroundColor", "background":
+                meta["data-background-color"] = value
+            case "backgroundImage":
+                meta["data-background-image"] = cleanCSSURL(value)
+            case "backgroundSize": meta["data-background-size"] = value
+            case "backgroundPosition": meta["data-background-position"] = value
+            case "backgroundRepeat": meta["data-background-repeat"] = value
+            case "transition": meta["data-transition"] = value
+            case "visibility": meta["data-visibility"] = value.lowercased()
+            case "autoScaling": meta["data-auto-scaling"] = value.lowercased() == "true" ? "true" : "false"
+            default: break
+            }
+        }
     }
 
     private static func addClass(_ cls: String, to meta: inout [String: String]) {

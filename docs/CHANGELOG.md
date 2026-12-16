@@ -4,6 +4,14 @@
 
 ## 2026-12-16
 
+### 未发布 · Slidev 借鉴 M3（仅全局层 + 块级 frontmatter）
+- 块级 frontmatter：幻灯片最前面写 ```yaml 代码块，解析为 layout/class/background/backgroundImage/transition/visibility/autoScaling 等本页属性（空行占位保持源码行号映射）
+- 全局层：frontmatter `globalTop` / `globalBottom`（或 `globalLayers: {top,bottom}`）注入每页顶部/底部 `.muyan-layer` 浮层，支持 Markdown 与 `{{page}}` / `{{total}}` 占位符（按 uncounted/hidden 计数）
+- 块级 yaml 可用 `slideTop` / `slideBottom` 覆盖单页层内容
+- 速查表新增 block-frontmatter / global-layer-top / global-layer-bottom；斜杠菜单新增「全局层 / 块级属性 ▸」子菜单（中英双语）
+- 单测 testBlockFrontmatterAndGlobalLayers；swift test 41/41+4/4；未跑全量回归
+- M3 范围按哥指示只做这两项；Draggable/录制摄像头/Magic Move 不做
+
 ### 未发布 · Slidev 借鉴 M2 收尾：本地离线图标子集 + :icon-name: 短写
 - 新增 `MuyanIcons`：22 个内置 Feather 风格离线 SVG 图标（check/x/箭头/star/heart/warning/info/lightbulb/rocket/code/link/clock/user/flag/lock/mail/home/play/pause/search 等，不联网、不引 CDN）
 - Markdown 支持 `:icon-name:` 内联短写 → `<span class="muyan-icon"><svg…></svg></span>`；跳过代码 fence 和行内 code，未知名称原样保留

@@ -1261,6 +1261,13 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         }
         iconRoot.submenu = iconMenu
         menu.addItem(iconRoot)
+        let layerRoot = NSMenuItem(title: L10n.t("全局层 / 块级属性 ▸", "Layers / Block Frontmatter ▸"), action: nil, keyEquivalent: "")
+        let layerMenu = NSMenu(title: L10n.t("全局层 / 块级属性", "Layers / Block Frontmatter"))
+        add(layerMenu, L10n.t("块级 frontmatter（页首 yaml 代码块）", "Block frontmatter (YAML block)"), #selector(slashRevealById(_:)), "block-frontmatter")
+        add(layerMenu, L10n.t("全局层：顶部（globalTop）", "Global top layer (globalTop)"), #selector(slashRevealById(_:)), "global-layer-top")
+        add(layerMenu, L10n.t("全局层：底部（globalBottom）", "Global bottom layer (globalBottom)"), #selector(slashRevealById(_:)), "global-layer-bottom")
+        layerRoot.submenu = layerMenu
+        menu.addItem(layerRoot)
         add(menu, L10n.t("代码逐行高亮（分步）", "Code line highlight (steps)"), #selector(slashRevealById(_:)), "code-lines")
         add(menu, L10n.t("Mermaid 图", "Mermaid Diagram"), #selector(insertMermaid))
         add(menu, L10n.t("分页（新的一页）", "New Slide"), #selector(insertSlideBreak))

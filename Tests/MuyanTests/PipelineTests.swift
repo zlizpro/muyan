@@ -492,6 +492,19 @@ final class PipelineTests: XCTestCase {
         XCTAssertFalse(html.contains("<style scoped>"))
     }
 
+    func testBlockFrontmatterAndGlobalLayers() {
+        let md = "---\nglobalTop: \"**ACME**\"\nglobalBottom: \"{{page}} / {{total}}\"\n---\n\n```yaml\nlayout: quote\nclass: lead\nbackground: \"#111827\"\n```\n\n# Title\n\n---\n\n# Second"
+        let deck = MarkdownPipeline.render(text: md)
+        let first = deck.slides[0]
+        XCTAssertTrue(first.meta["class"]?.contains("layout-quote") == true)
+        XCTAssertTrue(first.meta["class"]?.contains("lead") == true)
+        XCTAssertEqual(first.meta["data-background-color"], "#111827")
+        XCTAssertTrue(first.html.contains("muyan-layer-top") && first.html.contains("ACME"))
+        XCTAssertTrue(first.html.contains("muyan-layer-bottom") && first.html.contains("1 / 2"))
+        XCTAssertTrue(deck.slides[1].html.contains("2 / 2"))
+        XCTAssertNotNil(RevealCatalog.entry(id: "block-frontmatter"))
+    }
+
     func testIconShortcodes() {
         let html = MarkdownPipeline.render(text: "状态 :check: 完成，代码 `:check:` 不动，未知 :nope:").slides[0].html
         XCTAssertTrue(html.contains("muyan-icon"))

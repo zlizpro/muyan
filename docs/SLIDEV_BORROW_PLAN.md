@@ -20,7 +20,7 @@
 - [ ] Draggable：`dragPos` frontmatter + `data-id`，布局编辑模式拖动/缩放写回
 - [ ] 录制 + 摄像头小窗（ScreenCaptureKit/AVFoundation，独立子系统先评审）
 - [ ] Magic Move 高级代码变形（独立评审）
-- [ ] 全局层/块级 frontmatter（不引入多文档标签，尊重单文档方向）
+- [x] 全局层（globalTop/globalBottom，支持 {{page}}/{{total}}）+ 块级 frontmatter（页首 yaml 代码块 + slideTop/slideBottom）；按哥指示 M3 仅做此项，其他不做
 
 ## 全局要求
 - 新条目全部进 `RevealCatalog` + 斜杠菜单 + 速查表 + frontmatter 自动补全；中英双语（L10n.t）
