@@ -1369,6 +1369,21 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     }
 
     func debugPDFThumbsInfo() -> String { pdfNavigator?.debugInfo ?? "none" }
+    func debugPDFNavGrid(_ on: Bool) -> String {
+        if pdfNavigator == nil { pdfNavigator = PDFNavigatorController(editor: self) }
+        pdfNavigator?.show()
+        return pdfNavigator?.debugSetGridMode(on) ?? "none"
+    }
+    func debugPDFNavPageQuery(_ text: String) -> String {
+        if pdfNavigator == nil { pdfNavigator = PDFNavigatorController(editor: self) }
+        pdfNavigator?.show()
+        return pdfNavigator?.debugJumpPageQuery(text) ?? "none"
+    }
+    func debugPDFNavSubmitPage(_ text: String) -> String {
+        if pdfNavigator == nil { pdfNavigator = PDFNavigatorController(editor: self) }
+        pdfNavigator?.show()
+        return pdfNavigator?.debugSubmitPageQuery(text) ?? "none"
+    }
 
     func showPDFSearch() {
         guard isPDFMode else { return }

@@ -4,12 +4,16 @@ import AppKit
 /// Mirrors the current page and jumps the main presentation when a page is clicked.
 /// Also hosts full-text PDF search results.
 @MainActor
-final class PDFNavigatorController: NSObject, NSTableViewDataSource, NSTableViewDelegate {
+final class PDFNavigatorController: NSObject, NSTableViewDataSource, NSTableViewDelegate, NSCollectionViewDataSource, NSCollectionViewDelegate {
     weak var editor: EditorWindowController?
 
     private let panel: NSPanel
     private let table = NSTableView()
     private let scroll = NSScrollView()
+    private let collectionView = NSCollectionView()
+    private let collectionScroll = NSScrollView()
+    private var viewSegment: NSSegmentedControl!
+    private var gridMode: Bool = UserDefaults.standard.bool(forKey: "muyan.pdfNavigatorGrid")
     private let searchField = NSSearchField()
     private let nextButton = NSButton(title: "", target: nil, action: nil)
     private let statusLabel = NSTextField(labelWithString: "")
@@ -47,7 +51,24 @@ final class PDFNavigatorController: NSObject, NSTableViewDataSource, NSTableView
         scroll.drawsBackground = false
         scroll.borderType = .noBorder
 
-        searchField.placeholderString = L10n.t("搜索 PDF 文本…", "Search PDF text…")
+        let layout = NSCollectionViewFlowLayout()
+        layout.itemSize = NSSize(width: 92, height: 86)
+        layout.minimumInteritemSpacing = 6
+        layout.minimumLineSpacing = 6
+        layout.sectionInset = NSEdgeInsets(top: 6, left: 6, bottom: 6, right: 6)
+        collectionView.collectionViewLayout = layout
+        collectionView.isSelectable = true
+        collectionView.backgroundColors = [.clear]
+        collectionView.register(PDFGridItem.self, forItemWithIdentifier: NSUserInterfaceItemIdentifier("pdfGridItem"))
+        collectionScroll.documentView = collectionView
+        collectionScroll.hasVerticalScroller = true
+        collectionScroll.autohidesScrollers = true
+        collectionScroll.drawsBackground = false
+        collectionScroll.borderType = .noBorder
+        collectionScroll.translatesAutoresizingMaskIntoConstraints = false
+        collectionScroll.isHidden = !gridMode
+
+        searchField.placeholderString = L10n.t("页码或搜索 PDF 文本…", "Page number or search PDF text…")
         searchField.sendsSearchStringImmediately = true
         searchField.sendsWholeSearchString = false
         searchField.font = .systemFont(ofSize: 12)
@@ -64,13 +85,24 @@ final class PDFNavigatorController: NSObject, NSTableViewDataSource, NSTableView
         statusLabel.translatesAutoresizingMaskIntoConstraints = false
         scroll.translatesAutoresizingMaskIntoConstraints = false
 
+        let seg = NSSegmentedControl(labels: [L10n.t("列表", "List"), L10n.t("网格", "Grid")],
+                                     trackingMode: .selectOne, target: nil, action: nil)
+        seg.controlSize = .small
+        seg.font = .systemFont(ofSize: 11)
+        seg.selectedSegment = gridMode ? 1 : 0
+        seg.translatesAutoresizingMaskIntoConstraints = false
         let container = NSView()
         container.addSubview(searchField)
         container.addSubview(nextButton)
+        container.addSubview(seg)
         container.addSubview(statusLabel)
         container.addSubview(scroll)
+        container.addSubview(collectionScroll)
         panel.contentView = container
         super.init()
+        viewSegment = seg
+        seg.target = self
+        seg.action = #selector(viewModeChanged(_:))
 
         searchField.target = self
         searchField.action = #selector(searchChanged)
@@ -78,6 +110,8 @@ final class PDFNavigatorController: NSObject, NSTableViewDataSource, NSTableView
         nextButton.action = #selector(nextHitPressed)
         table.dataSource = self
         table.delegate = self
+        collectionView.dataSource = self
+        collectionView.delegate = self
         NSLayoutConstraint.activate([
             searchField.topAnchor.constraint(equalTo: container.topAnchor, constant: 8),
             searchField.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 8),
@@ -85,30 +119,85 @@ final class PDFNavigatorController: NSObject, NSTableViewDataSource, NSTableView
             nextButton.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -8),
             nextButton.centerYAnchor.constraint(equalTo: searchField.centerYAnchor),
             nextButton.widthAnchor.constraint(equalToConstant: 50),
-            statusLabel.topAnchor.constraint(equalTo: searchField.bottomAnchor, constant: 4),
+            seg.topAnchor.constraint(equalTo: searchField.bottomAnchor, constant: 6),
+            seg.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 8),
+            seg.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -8),
+            statusLabel.topAnchor.constraint(equalTo: seg.bottomAnchor, constant: 4),
             statusLabel.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 10),
             statusLabel.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -8),
             scroll.topAnchor.constraint(equalTo: statusLabel.bottomAnchor, constant: 4),
             scroll.leadingAnchor.constraint(equalTo: container.leadingAnchor),
             scroll.trailingAnchor.constraint(equalTo: container.trailingAnchor),
             scroll.bottomAnchor.constraint(equalTo: container.bottomAnchor),
+            collectionScroll.topAnchor.constraint(equalTo: scroll.topAnchor),
+            collectionScroll.leadingAnchor.constraint(equalTo: scroll.leadingAnchor),
+            collectionScroll.trailingAnchor.constraint(equalTo: scroll.trailingAnchor),
+            collectionScroll.bottomAnchor.constraint(equalTo: scroll.bottomAnchor),
         ])
+        scroll.isHidden = gridMode
         refreshLocalized()
     }
 
     private func refreshLocalized() {
         panel.title = L10n.t("PDF 页面缩略图", "PDF Page Thumbnails")
-        searchField.placeholderString = L10n.t("搜索 PDF 文本…", "Search PDF text…")
+        searchField.placeholderString = L10n.t("页码或搜索 PDF 文本…", "Page number or search PDF text…")
+        viewSegment?.setLabel(L10n.t("列表", "List"), forSegment: 0)
+        viewSegment?.setLabel(L10n.t("网格", "Grid"), forSegment: 1)
         nextButton.title = L10n.t("下一个", "Next")
         statusLabel.stringValue = L10n.t("共 \(pageCount) 页", "\(pageCount) pages")
     }
 
     var isVisible: Bool { panel.isVisible }
-    private var isSearching: Bool { !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    private var trimmedQuery: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var pageQuery: Int? {
+        guard !trimmedQuery.isEmpty, trimmedQuery.allSatisfy({ $0.isNumber }) else { return nil }
+        return Int(trimmedQuery)
+    }
+    private var isSearching: Bool { !trimmedQuery.isEmpty && pageQuery == nil }
     private var rowCount: Int { isSearching ? hits.count : pageCount }
 
     var debugInfo: String {
-        "visible=\(panel.isVisible) rows=\(table.numberOfRows) sel=\(table.selectedRow)"
+        "visible=\(panel.isVisible) rows=\(table.numberOfRows) sel=\(table.selectedRow) grid=\(gridMode) items=\(collectionView.numberOfItems(inSection: 0))"
+    }
+
+    @objc private func viewModeChanged(_ sender: NSSegmentedControl) {
+        gridMode = sender.selectedSegment == 1
+        UserDefaults.standard.set(gridMode, forKey: "muyan.pdfNavigatorGrid")
+        scroll.isHidden = gridMode
+        collectionScroll.isHidden = !gridMode
+        collectionView.reloadData()
+    }
+
+    func debugSetGridMode(_ on: Bool) -> String {
+        gridMode = on
+        scroll.isHidden = gridMode
+        collectionScroll.isHidden = !gridMode
+        viewSegment.selectedSegment = on ? 1 : 0
+        collectionView.reloadData()
+        table.reloadData()
+        return debugInfo
+    }
+
+    func debugJumpPageQuery(_ text: String) -> String {
+        searchField.stringValue = text
+        query = text
+        refresh()
+        return "pageQuery=\(pageQuery.map(String.init) ?? "nil") status=[\(statusLabel.stringValue)]"
+    }
+
+    func debugSubmitPageQuery(_ text: String) -> String {
+        editor?.clearPDFSearchHighlights()
+        searchField.stringValue = text
+        query = text
+        currentHitIndex = 0
+        refresh()
+        if let n = pageQuery, n >= 1, n <= pageCount {
+            editor?.jumpPresentationToPage(n - 1)
+            searchField.stringValue = ""
+            query = ""
+            refresh()
+        }
+        return "page=\(editor?.currentPreviewSlideIndex ?? -1) field=[\(searchField.stringValue)] grid=\(gridMode) items=\(collectionView.numberOfItems(inSection: 0)) status=[\(statusLabel.stringValue)]"
     }
 
     func toggle() {
@@ -148,7 +237,15 @@ final class PDFNavigatorController: NSObject, NSTableViewDataSource, NSTableView
             hits = []
         }
         nextButton.isEnabled = isSearching && !hits.isEmpty
-        if isSearching {
+        if let n = pageQuery {
+            if pageCount == 0 {
+                statusLabel.stringValue = L10n.t("没有 PDF", "No PDF")
+            } else if n >= 1 && n <= pageCount {
+                statusLabel.stringValue = L10n.t("回车跳到第 \(n) 页（共 \(pageCount) 页）", "Return jumps to page \(n) of \(pageCount)")
+            } else {
+                statusLabel.stringValue = L10n.t("第 \(n) 页超出范围（共 \(pageCount) 页）", "Page \(n) out of range (1–\(pageCount))")
+            }
+        } else if isSearching {
             statusLabel.stringValue = hits.isEmpty
                 ? L10n.t("没有匹配结果", "No matches")
                 : L10n.t("\(hits.count) 个结果 · 第 \(min(currentHitIndex + 1, hits.count))/\(hits.count) 个",
@@ -157,6 +254,7 @@ final class PDFNavigatorController: NSObject, NSTableViewDataSource, NSTableView
             statusLabel.stringValue = L10n.t("共 \(pageCount) 页", "\(pageCount) pages")
         }
         table.reloadData()
+        collectionView.reloadData()
         if !isSearching && pageCount > 0 {
             updateSelection(editor?.currentPreviewSlideIndex ?? 0)
         } else if isSearching, !hits.isEmpty, table.selectedRow != currentHitIndex {
@@ -173,8 +271,18 @@ final class PDFNavigatorController: NSObject, NSTableViewDataSource, NSTableView
             && (NSApp.currentEvent?.keyCode == 36 || NSApp.currentEvent?.keyCode == 76)
         query = searchField.stringValue
         currentHitIndex = 0
+        if let n = pageQuery, isReturn {
+            refresh()
+            if n >= 1 && n <= pageCount {
+                editor?.jumpPresentationToPage(n - 1)
+                searchField.stringValue = ""
+                query = ""
+                refresh()
+            }
+            return
+        }
         refresh()
-        if isReturn, !hits.isEmpty {
+        if isSearching, isReturn, !hits.isEmpty {
             jump(toHit: 0)
         }
     }
@@ -201,10 +309,15 @@ final class PDFNavigatorController: NSObject, NSTableViewDataSource, NSTableView
         } else {
             row = min(max(0, index), rowCount - 1)
         }
-        guard table.selectedRow != row else { return }
         syncingSelection = true
-        table.selectRowIndexes(IndexSet(integer: row), byExtendingSelection: false)
-        table.scrollRowToVisible(row)
+        if table.selectedRow != row {
+            table.selectRowIndexes(IndexSet(integer: row), byExtendingSelection: false)
+            table.scrollRowToVisible(row)
+        }
+        if gridMode {
+            let ip = IndexPath(item: row, section: 0)
+            collectionView.selectItems(at: [ip], scrollPosition: .centeredVertically)
+        }
         syncingSelection = false
     }
 
@@ -239,6 +352,44 @@ final class PDFNavigatorController: NSObject, NSTableViewDataSource, NSTableView
         } else {
             editor?.clearPDFSearchHighlights()
             editor?.jumpPresentationToPage(row)
+        }
+    }
+
+    // MARK: - grid collection view
+
+    func numberOfSections(in collectionView: NSCollectionView) -> Int { 1 }
+
+    func collectionView(_ collectionView: NSCollectionView, numberOfItemsInSection section: Int) -> Int { rowCount }
+
+    func collectionView(_ collectionView: NSCollectionView, itemForRepresentedObjectAt indexPath: IndexPath) -> NSCollectionViewItem {
+        let item = collectionView.makeItem(withIdentifier: NSUserInterfaceItemIdentifier("pdfGridItem"), for: indexPath) as! PDFGridItem
+        let idx = indexPath.item
+        let pdf = AppModel.shared.document?.pdfDeck
+        if isSearching {
+            if hits.indices.contains(idx) {
+                let hit = hits[idx]
+                item.configure(title: L10n.t("第 \(hit.pageIndex + 1) 页", "Page \(hit.pageIndex + 1)"),
+                               image: pdf?.pageImage(at: hit.pageIndex), hasNote: hit.isOCR, isCurrent: idx == currentHitIndex)
+            }
+        } else if idx < pageCount {
+            let note = (pdf?.notesByPage["\(idx)"] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            let suffix = pdf?.frameStep(forPage: idx).total ?? 1
+            let frame = pdf?.frameStep(forPage: idx).index ?? 0
+            let title = suffix > 1 ? L10n.t("第 \(idx + 1) 页 · \(frame + 1)/\(suffix)", "Page \(idx + 1) · \(frame + 1)/\(suffix)") : L10n.t("第 \(idx + 1) 页", "Page \(idx + 1)")
+            item.configure(title: title, image: pdf?.pageImage(at: idx),
+                           hasNote: !note.isEmpty || !(pdf?.embeddedNotes(at: idx) ?? "").isEmpty,
+                           isCurrent: (editor?.currentPreviewSlideIndex ?? 0) == idx)
+        }
+        return item
+    }
+
+    func collectionView(_ collectionView: NSCollectionView, didSelectItemsAt indexPaths: Set<IndexPath>) {
+        guard !syncingSelection, let idx = indexPaths.first?.item, idx < rowCount else { return }
+        if isSearching {
+            jump(toHit: idx)
+        } else {
+            editor?.clearPDFSearchHighlights()
+            editor?.jumpPresentationToPage(idx)
         }
     }
 
@@ -301,5 +452,51 @@ final class PDFThumbCell: NSTableCellView {
         label.maximumNumberOfLines = 2
         label.stringValue = L10n.t("第 \(pageIndex + 1) 页 · \(snippet)", "Page \(pageIndex + 1) · \(snippet)")
         label.textColor = .labelColor
+    }
+}
+
+
+@MainActor
+final class PDFGridItem: NSCollectionViewItem {
+    private let thumb = NSImageView()
+    private let caption = NSTextField(labelWithString: "")
+
+    override func loadView() {
+        let v = NSView()
+        v.wantsLayer = true
+        v.layer?.cornerRadius = 6
+        v.layer?.borderWidth = 0
+        thumb.imageScaling = .scaleProportionallyUpOrDown
+        thumb.wantsLayer = true
+        thumb.layer?.backgroundColor = NSColor.black.cgColor
+        thumb.layer?.cornerRadius = 4
+        thumb.layer?.masksToBounds = true
+        thumb.translatesAutoresizingMaskIntoConstraints = false
+        caption.font = .systemFont(ofSize: 10)
+        caption.alignment = .center
+        caption.lineBreakMode = .byTruncatingTail
+        caption.textColor = .secondaryLabelColor
+        caption.translatesAutoresizingMaskIntoConstraints = false
+        v.addSubview(thumb)
+        v.addSubview(caption)
+        NSLayoutConstraint.activate([
+            thumb.topAnchor.constraint(equalTo: v.topAnchor, constant: 4),
+            thumb.leadingAnchor.constraint(equalTo: v.leadingAnchor, constant: 4),
+            thumb.trailingAnchor.constraint(equalTo: v.trailingAnchor, constant: -4),
+            thumb.heightAnchor.constraint(equalToConstant: 60),
+            caption.topAnchor.constraint(equalTo: thumb.bottomAnchor, constant: 2),
+            caption.leadingAnchor.constraint(equalTo: v.leadingAnchor, constant: 2),
+            caption.trailingAnchor.constraint(equalTo: v.trailingAnchor, constant: -2),
+        ])
+        view = v
+    }
+
+    func configure(title: String, image: NSImage?, hasNote: Bool, isCurrent: Bool) {
+        thumb.image = image
+        caption.stringValue = title + (hasNote ? " ●" : "")
+        caption.textColor = hasNote ? .systemTeal : .secondaryLabelColor
+        view.layer?.borderWidth = isCurrent ? 2 : 0
+        view.layer?.borderColor = NSColor.controlAccentColor.cgColor
+        view.layer?.backgroundColor = isCurrent ? NSColor.controlAccentColor.withAlphaComponent(0.12).cgColor : NSColor.clear.cgColor
     }
 }

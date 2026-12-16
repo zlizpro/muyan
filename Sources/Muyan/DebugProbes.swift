@@ -3843,5 +3843,28 @@ extension AppDelegate {
             DispatchQueue.main.asyncAfter(deadline: .now() + 12) { MainActor.assumeIsolated { AppModel.shared.endPresentation(); exit(0) } }
         }
 
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_P10NAV"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath("/tmp/muyan_pdf_test.pdf") } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.8) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    ed.showPDFThumbnails()
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                        MainActor.assumeIsolated {
+                            print("P10NAV_LIST: \(ed.debugPDFThumbsInfo())")
+                            print("P10NAV_GRID: \(ed.debugPDFNavGrid(true))")
+                            print("P10NAV_Q: \(ed.debugPDFNavPageQuery("2"))")
+                            print("P10NAV_SUBMIT: \(ed.debugPDFNavSubmitPage("2"))")
+                            print("P10NAV_BADQ: \(ed.debugPDFNavPageQuery("9"))")
+                            print("P10NAV_BACKLIST: \(ed.debugPDFNavGrid(false))")
+                            exit(0)
+                        }
+                    }
+                }
+            }
+        }
+
     }
 }
