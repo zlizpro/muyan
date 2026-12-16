@@ -57,6 +57,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     private var leftPane: NSView?
     private var headerBar: NSView?
     private var presentZoomStrip: NSView?
+    private var presentTopBackground: NSView?
     private var presentTopBar: PresentationTopBar?
     private var previewStage: NSView?
     var presentButton: NSButton?
@@ -772,7 +773,20 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         guard presentZoomStrip == nil, let host = window?.contentView else { return }
         let strip = ZoomHeaderView()
         strip.translatesAutoresizingMaskIntoConstraints = false
-        host.addSubview(strip, positioned: .above, relativeTo: nil)
+        // Uniform titlebar-height backdrop behind traffic lights + presenter bar.
+        let bg = NSView()
+        bg.translatesAutoresizingMaskIntoConstraints = false
+        bg.wantsLayer = true
+        bg.layer?.backgroundColor = NSColor.windowBackgroundColor.cgColor
+        host.addSubview(bg, positioned: .above, relativeTo: nil)
+        NSLayoutConstraint.activate([
+            bg.topAnchor.constraint(equalTo: host.topAnchor),
+            bg.leadingAnchor.constraint(equalTo: host.leadingAnchor),
+            bg.trailingAnchor.constraint(equalTo: host.trailingAnchor),
+            bg.heightAnchor.constraint(equalToConstant: 64),
+        ])
+        presentTopBackground = bg
+        host.addSubview(strip, positioned: .above, relativeTo: bg)
         NSLayoutConstraint.activate([
             strip.topAnchor.constraint(equalTo: host.topAnchor),
             strip.leadingAnchor.constraint(equalTo: host.leadingAnchor, constant: 86),
@@ -2635,6 +2649,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         previewStage?.layer?.backgroundColor = (dark ? NSColor(calibratedWhite: 0.12, alpha: 1)
                                                       : NSColor(calibratedWhite: 0.90, alpha: 1)).cgColor
         preview.layer?.borderColor = nil
+        presentTopBackground?.layer?.backgroundColor = NSColor.windowBackgroundColor.cgColor
     }
 
     @objc private func toggleQuickSettings(_ sender: NSButton) {
@@ -3408,6 +3423,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         }
         headerBar?.isHidden = true
         installPresentZoomStripIfNeeded()
+        presentTopBackground?.isHidden = false
         presentZoomStrip?.isHidden = false
         frontBar?.isHidden = isPDFMode
         savedSplitX = sv.subviews.first?.frame.width ?? 576
@@ -3542,6 +3558,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         preview.setClickAdvance(false)
         headerBar?.isHidden = false
         presentZoomStrip?.isHidden = true
+        presentTopBackground?.isHidden = true
         resetPresentationSplitLayoutForExit()
         hud?.isHidden = true
         hud?.stopTimer()
@@ -3576,6 +3593,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         preview.setClickAdvance(false)
         headerBar?.isHidden = false
         presentZoomStrip?.isHidden = true
+        presentTopBackground?.isHidden = true
         resetPresentationSplitLayoutForExit()
         hud?.isHidden = true
         hud?.stopTimer()
