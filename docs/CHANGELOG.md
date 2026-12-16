@@ -4,6 +4,12 @@
 
 ## 2026-12-16
 
+### 未发布 · 演讲者备注框替换为独立 NSTextView（NSScrollView）
+- 移除 `NSTextField`/field editor 方案，改用 `NotesTextView: NSTextView` + `NSScrollView`：独立 NSTextStorage、原生多行/IME/撤销，不再共享 window field editor
+- 备注编辑态判断简化为 `window.firstResponder === notes`；文本变化走 `textDidChange`，失焦走 `textDidEndEditing`；占位文字由 NSTextView draw 绘制
+- 更新 HUD 布局约束（notesScroll 150/230 高度）、调试方法/布局探针；debugSetNote 触发 NSTextView 通知
+- 验证：swift test 38/38；HUDNOTETYPE_OK=true；INPUTSTABLE_OK=true；无 Auto Layout 冲突；未跑全量回归
+
 ### 未发布 · 备注草稿边界收尾：保存/结束演讲/关窗提交 + Esc 退出备注编辑
 - `commitNotesIfEditing(returnFocus:)` 统一草稿提交；`save()`、退出演讲（含 keepTalk）前调用 `commitPendingHUDNoteIfNeeded()`
 - 演讲中在 HUD 备注框按 Esc：提交备注并交还焦点给预览（不再透传给输入框）

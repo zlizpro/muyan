@@ -222,4 +222,5 @@
 - [x] 编辑稳定性 P2：分屏连续输入回归探针（未发布）
 - [x] 备注编辑 P0-P2：去除 mouseExited 失焦 + field editor 当前文本 + 草稿提交模型（未发布）
 - [x] 备注草稿边界：保存/结束演讲自动提交 + Esc 退出备注编辑（未发布）
+- [x] 备注框替换为独立 NSTextView（彻底告别 NSTextField field editor）（未发布）
 - [x] 剩余三项：arrowMode split、Overview 文本筛选、PDF 原生逐帧片段导出（v0.32.0）

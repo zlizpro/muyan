@@ -26,7 +26,7 @@ struct HUDRouteState {
     var isPDF = false
 }
 
-final class PresentationHUD: NSView, NSTextFieldDelegate {
+final class PresentationHUD: NSView, NSTextViewDelegate {
     var onPrev: (() -> Void)?
     var onNext: (() -> Void)?
     var onDirection: ((String) -> Void)?
@@ -58,7 +58,8 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
     var onOpenThumbnails: (() -> Void)?
     var onOpenPDFSearch: (() -> Void)?
 
-    private let notes = NotesTextField()
+    private let notes = NotesTextView()
+    private let notesScroll = NSScrollView()
     private let embeddedNotesLabel = NSTextField(labelWithString: "")
     private var embeddedNotesHeight: NSLayoutConstraint?
     private let nextView: PreviewWebView = {
@@ -356,20 +357,31 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         notesCapRow.spacing = 4
         notes.isEditable = true
         notes.isSelectable = true
-        notes.isBezeled = true
-        notes.bezelStyle = .squareBezel
+        notes.isRichText = false
         notes.drawsBackground = true
         notes.backgroundColor = .textBackgroundColor
         notes.font = .systemFont(ofSize: 13)
         notes.textColor = .labelColor
-        notes.usesSingleLineMode = false
-        notes.lineBreakMode = .byWordWrapping
-        notes.cell?.wraps = true
-        notes.cell?.isScrollable = false
-        notes.maximumNumberOfLines = 0
+        notes.allowsUndo = true
+        notes.isAutomaticQuoteSubstitutionEnabled = false
+        notes.isAutomaticDashSubstitutionEnabled = false
+        notes.isAutomaticTextReplacementEnabled = false
+        notes.isVerticallyResizable = true
+        notes.isHorizontallyResizable = false
+        notes.autoresizingMask = [.width]
+        notes.textContainerInset = NSSize(width: 5, height: 5)
+        notes.textContainer?.widthTracksTextView = true
+        notes.textContainer?.containerSize = NSSize(width: 0, height: CGFloat.greatestFiniteMagnitude)
         notes.placeholderString = L10n.t("本页无备注", "No notes on this slide")
         notes.delegate = self
-        notes.translatesAutoresizingMaskIntoConstraints = false
+        notesScroll.documentView = notes
+        notesScroll.hasVerticalScroller = true
+        notesScroll.autohidesScrollers = true
+        notesScroll.borderType = .bezelBorder
+        notesScroll.drawsBackground = true
+        notesScroll.backgroundColor = .textBackgroundColor
+        notesScroll.translatesAutoresizingMaskIntoConstraints = false
+        notes.translatesAutoresizingMaskIntoConstraints = true
         embeddedNotesLabel.font = .systemFont(ofSize: 11.5)
         embeddedNotesLabel.textColor = .secondaryLabelColor
         embeddedNotesLabel.isSelectable = true
@@ -466,13 +478,13 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
 
         let flexSpacer = NSView()
         flexSpacer.setContentHuggingPriority(.init(1), for: .vertical)
-        let stack = NSStackView(views: [timerRow, toolsRow, inkStack, notesCapRow, notes, embeddedNotesLabel, navHeader, navDetail, nextBox, flexSpacer, buttons])
+        let stack = NSStackView(views: [timerRow, toolsRow, inkStack, notesCapRow, notesScroll, embeddedNotesLabel, navHeader, navDetail, nextBox, flexSpacer, buttons])
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = 10
         stack.translatesAutoresizingMaskIntoConstraints = false
         addSubview(stack)
-        let nh = notes.heightAnchor.constraint(equalToConstant: 150)
+        let nh = notesScroll.heightAnchor.constraint(equalToConstant: 150)
         nh.priority = .defaultHigh
         notesHeightConstraint = nh
         NSLayoutConstraint.activate([
@@ -486,8 +498,8 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
             ctxRow1.widthAnchor.constraint(equalTo: stack.widthAnchor),
             ctxRow2.widthAnchor.constraint(equalTo: stack.widthAnchor),
             notesCapRow.widthAnchor.constraint(equalTo: stack.widthAnchor),
-            notes.widthAnchor.constraint(equalTo: stack.widthAnchor),
-            notes.heightAnchor.constraint(greaterThanOrEqualToConstant: 110),
+            notesScroll.widthAnchor.constraint(equalTo: stack.widthAnchor),
+            notesScroll.heightAnchor.constraint(greaterThanOrEqualToConstant: 110),
             nh,
             embeddedNotesLabel.widthAnchor.constraint(equalTo: stack.widthAnchor),
             navHeader.widthAnchor.constraint(equalTo: stack.widthAnchor),
@@ -507,38 +519,20 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
     }
 
     private func finishNotesEditingIfNeeded(returnFocus: Bool = true) {
-        guard window?.firstResponder != nil else { return }
-        let editor = notes.currentEditor() as? NSTextView
-        let editingField = window?.firstResponder === notes || (editor != nil && (window?.firstResponder as AnyObject) === editor)
-        guard editingField else { return }
+        guard window?.firstResponder === notes else { return }
         noteTask?.cancel()
         onNoteChanged?(currentNotesText)
         if returnFocus { onNotesEditingFinished?() }
     }
 
-    /// Text in the field editor while editing, otherwise the stored value.
-    var currentNotesText: String {
-        if let ed = notes.currentEditor() as? NSTextView { return ed.string }
-        return notes.stringValue
-    }
+    var currentNotesText: String { notes.stringValue }
 
     func debugSimulateNotesMouseExit() { finishNotesEditingIfNeeded() }
     func debugInsertNoteText(_ text: String) {
-        if let ed = notes.currentEditor() as? NSTextView {
-            ed.insertText(text, replacementRange: ed.selectedRange())
-        } else {
-            notes.stringValue += text
-        }
+        notes.insertText(text, replacementRange: notes.selectedRange())
     }
-    var debugNotesEditingText: String {
-        if let ed = notes.currentEditor() as? NSTextView { return ed.string }
-        return notes.stringValue
-    }
-    var debugNotesIsFirstResponder: Bool {
-        guard let fr = window?.firstResponder else { return false }
-        let editor = notes.currentEditor() as? NSTextView
-        return fr === notes || (editor != nil && (fr as AnyObject) === editor)
-    }
+    var debugNotesEditingText: String { notes.stringValue }
+    var debugNotesIsFirstResponder: Bool { window?.firstResponder === notes }
 
     @objc private func toggleNotesExpand() {
         notesExpanded.toggle()
@@ -792,9 +786,7 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
 
     func debugFocusNotes() {
         window?.makeFirstResponder(notes)
-        if let ed = notes.currentEditor() as? NSTextView {
-            ed.setSelectedRange(NSRange(location: (ed.string as NSString).length, length: 0))
-        }
+        notes.setSelectedRange(NSRange(location: (notes.string as NSString).length, length: 0))
     }
 
     func debugControlInfo() -> String {
@@ -931,11 +923,11 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
 
     func update(deck: MarkdownDeck, index: Int, forceNotes: Bool, embeddedNote: String = "") {
         if index != self.index {
-            let editing = notes.currentEditor() != nil || window?.firstResponder === notes
+            let editing = window?.firstResponder === notes
             if editing {
                 noteTask?.cancel()
                 let text = currentNotesText
-                if notes.currentEditor() != nil { window?.makeFirstResponder(nil) }
+                window?.makeFirstResponder(nil)
                 onNoteChanged?(text)
             }
         }
@@ -944,7 +936,7 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         let pageInfo = deck.countedPageInfo(for: index)
         pageLabel.stringValue = "\(pageInfo.current)/\(pageInfo.total)"
         pageJumpButton?.isHidden = (pageJumpProvider?().isEmpty ?? true)
-        let notesEditing = notes.currentEditor() != nil || window?.firstResponder === notes
+        let notesEditing = window?.firstResponder === notes
         if !notesEditing {
             let text = deck.slides.indices.contains(index)
                 ? deck.slides[index].notes.joined(separator: "\n") : ""
@@ -1365,8 +1357,8 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         let ts = timerRowView?.frame.width ?? 0
         let lf = timerLabel.frame, cf = modeChipBox?.frame ?? .zero, pf = pauseButton?.frame ?? .zero, rf = resetButton?.frame ?? .zero, mf = timerMoreButton?.frame ?? .zero
         let fr = "L\(Int(lf.minX))-\(Int(lf.maxX)) C\(Int(cf.minX))-\(Int(cf.maxX)) P\(Int(pf.minX))-\(Int(pf.maxX)) R\(Int(rf.minX))-\(Int(rf.maxX)) M\(Int(mf.minX))-\(Int(mf.maxX))"
-        let nb = nextBoxView?.frame ?? .zero, nf = notes.frame, bf = prevButton?.superview?.frame ?? .zero, pf2 = prevButton?.frame ?? .zero, nxf = nextButton?.frame ?? .zero
-        return "bottom notesY=\(Int(nf.minY)) notesH=\(Int(nf.height)) nextY=\(Int(nb.minY)) nextH=\(Int(nb.height)) btnsY=\(Int(bf.minY)) btnsH=\(Int(bf.height)) prevH=\(Int(pf2.height)) nextH2=\(Int(nxf.height)) endH=\(Int(endButton?.frame.height ?? 0)) hidden=\(prevButton?.isHidden ?? true) panel=\(Int(bounds.width))x\(Int(bounds.height)) stepper=\(Int(stageStepperBox?.frame.width ?? 0)) timerCard=\(Int(timerCardBox?.frame.width ?? 0)) timerStack=\(Int(ts)) \(fr) label=\(Int(timerLabel.frame.width)) chip=\(Int(modeChipBox?.frame.width ?? 0)) pause=\(Int(pauseButton?.frame.width ?? 0))x\(Int(pauseButton?.frame.height ?? 0)) reset=\(Int(resetButton?.frame.width ?? 0)) more=\(Int(timerMoreButton?.frame.width ?? 0)) tools=\(Int(toolsBox?.frame.width ?? 0)) ink=\(Int(inkBarContainer?.frame.width ?? 0)) inkHidden=\(inkBarContainer?.isHidden ?? true) notes=\(Int(notes.frame.width))"
+        let nb = nextBoxView?.frame ?? .zero, nf = notesScroll.frame, bf = prevButton?.superview?.frame ?? .zero, pf2 = prevButton?.frame ?? .zero, nxf = nextButton?.frame ?? .zero
+        return "bottom notesY=\(Int(nf.minY)) notesH=\(Int(nf.height)) nextY=\(Int(nb.minY)) nextH=\(Int(nb.height)) btnsY=\(Int(bf.minY)) btnsH=\(Int(bf.height)) prevH=\(Int(pf2.height)) nextH2=\(Int(nxf.height)) endH=\(Int(endButton?.frame.height ?? 0)) hidden=\(prevButton?.isHidden ?? true) panel=\(Int(bounds.width))x\(Int(bounds.height)) stepper=\(Int(stageStepperBox?.frame.width ?? 0)) timerCard=\(Int(timerCardBox?.frame.width ?? 0)) timerStack=\(Int(ts)) \(fr) label=\(Int(timerLabel.frame.width)) chip=\(Int(modeChipBox?.frame.width ?? 0)) pause=\(Int(pauseButton?.frame.width ?? 0))x\(Int(pauseButton?.frame.height ?? 0)) reset=\(Int(resetButton?.frame.width ?? 0)) more=\(Int(timerMoreButton?.frame.width ?? 0)) tools=\(Int(toolsBox?.frame.width ?? 0)) ink=\(Int(inkBarContainer?.frame.width ?? 0)) inkHidden=\(inkBarContainer?.isHidden ?? true) notes=\(Int(notesScroll.frame.width))"
     }
 
     func debugBottomRects() -> String {
@@ -1376,10 +1368,10 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
             return "(\(Int(r.minX)),\(Int(r.minY)) \(Int(r.width))x\(Int(r.height)))"
         }
         let btnStack = prevButton?.superview
-        return "hud=\(w(self)) notes=\(w(notes)) nextBox=\(w(nextBoxView)) nextView=\(w(nextView)) btns=\(w(btnStack)) prev=\(w(prevButton)) end=\(w(endButton))"
+        return "hud=\(w(self)) notes=\(w(notesScroll)) nextBox=\(w(nextBoxView)) nextView=\(w(nextView)) btns=\(w(btnStack)) prev=\(w(prevButton)) end=\(w(endButton))"
     }
 
-    var notesHeightForProbe: CGFloat { notes.frame.height }
+    var notesHeightForProbe: CGFloat { notesScroll.frame.height }
 
     func debugInkBarInfo() -> String {
         let frames = (inkBar?.arrangedSubviews ?? []).map { v in
@@ -1418,12 +1410,12 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
     }
 
     func debugNotesInfo() -> String {
-        return "notesLen=\(notes.stringValue.count) notesFrame=\(notes.frame) inWindow=\(notes.convert(notes.bounds, to: nil)) hiddenAncestor=\(notes.isHiddenOrHasHiddenAncestor)"
+        return "notesLen=\(notes.stringValue.count) notesFrame=\(notesScroll.frame) inWindow=\(notesScroll.convert(notesScroll.bounds, to: nil)) hiddenAncestor=\(notesScroll.isHiddenOrHasHiddenAncestor)"
     }
 
     func debugSetNote(_ text: String) {
         notes.stringValue = text
-        controlTextDidChange(Notification(name: NSControl.textDidChangeNotification, object: notes))
+        textDidChange(Notification(name: NSText.didChangeNotification, object: notes))
     }
 
     // MARK: - actions
@@ -1437,16 +1429,14 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
     @objc private func nextTapped() { onNext?() }
     @objc private func endTapped() { onEnd?() }
 
-    func controlTextDidChange(_ notification: Notification) {
-        guard (notification.object as? NSTextField) === notes else { return }
-        // Draft model: keep typing local to the field editor. Commit happens on
-        // explicit boundaries (end editing / slide change / explicit finish),
-        // never on a timer that rewrites the Markdown source mid-composition.
+    func textDidChange(_ notification: Notification) {
+        guard (notification.object as AnyObject) === notes else { return }
         noteTask?.cancel()
+        notes.placeholderString = notes.placeholderString
     }
 
-    func controlTextDidEndEditing(_ notification: Notification) {
-        guard (notification.object as? NSTextField) === notes else { return }
+    func textDidEndEditing(_ notification: Notification) {
+        guard (notification.object as AnyObject) === notes else { return }
         noteTask?.cancel()
         onNoteChanged?(currentNotesText)
     }
@@ -1457,24 +1447,27 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
 }
 
 
-/// Notes field that reports the mouse leaving its bounds so the presenter
-/// can commit the note and hand keyboard paging back to the preview.
-final class NotesTextField: NSTextField {
-    var onMouseExited: (() -> Void)?
-    private var exitTrackingArea: NSTrackingArea?
+/// Dedicated multiline notes editor. Using a real NSTextView (not an
+/// NSTextField field editor) keeps its own NSTextStorage, IME composition and
+/// undo stack stable while the HUD updates around it.
+final class NotesTextView: NSTextView {
+    var placeholderString: String = "" { didSet { needsDisplay = true } }
 
-    override func updateTrackingAreas() {
-        super.updateTrackingAreas()
-        if let area = exitTrackingArea { removeTrackingArea(area) }
-        let area = NSTrackingArea(rect: bounds,
-                                  options: [.mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect],
-                                  owner: self, userInfo: nil)
-        addTrackingArea(area)
-        exitTrackingArea = area
+    var stringValue: String {
+        get { string }
+        set { string = newValue; needsDisplay = true }
     }
 
-    override func mouseExited(with event: NSEvent) {
-        super.mouseExited(with: event)
-        onMouseExited?()
+    override func draw(_ dirtyRect: NSRect) {
+        super.draw(dirtyRect)
+        if string.isEmpty && !placeholderString.isEmpty {
+            let attrs: [NSAttributedString.Key: Any] = [
+                .font: font ?? NSFont.systemFont(ofSize: 13),
+                .foregroundColor: NSColor.placeholderTextColor
+            ]
+            (placeholderString as NSString).draw(
+                at: NSPoint(x: textContainerInset.width + 4, y: textContainerInset.height),
+                withAttributes: attrs)
+        }
     }
 }
