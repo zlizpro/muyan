@@ -506,6 +506,12 @@ final class PipelineTests: XCTestCase {
         XCTAssertNotNil(RevealCatalog.entry(id: "visibility-hidden"))
         XCTAssertNotNil(RevealCatalog.entry(id: "data-state"))
         XCTAssertNotNil(RevealCatalog.entry(id: "config-misc"))
+        XCTAssertNotNil(RevealCatalog.entry(id: "config-aspect-4x3"))
+        XCTAssertNotNil(RevealCatalog.entry(id: "config-aspect-portrait"))
+        let ar3 = MarkdownPipeline.render(text: "---\nwidth: 1024\nheight: 768\n---\n# A").aspectRatio
+        XCTAssertEqual(ar3, 4.0 / 3.0, accuracy: 0.001)
+        let arDefault = MarkdownPipeline.render(text: "# A").aspectRatio
+        XCTAssertEqual(arDefault, 16.0 / 9.0, accuracy: 0.001)
         XCTAssertTrue(RevealJSBridge.templateHTML().contains("data-visibility=\"hidden\""))
         XCTAssertTrue(RevealJSBridge.templateHTML().contains("showHiddenSlides: true"))
         for id in ["auto-animate-duration", "auto-animate-easing", "auto-animate-unmatched",

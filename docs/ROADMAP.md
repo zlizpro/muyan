@@ -211,3 +211,4 @@
 - [x] PDF 导出「每个动画片段单独一页」选项（未发布）
 - [x] `data-visibility="hidden"` 支持：演示跳过、编辑可见、索引不破坏（未发布）
 - [x] 收尾：预检媒体/可见性、导出跳过 hidden、zoom 修饰键保护、分享页触屏滑动、data-state/misc 片段（未发布）
+- [x] 画幅适配：4:3 / 竖屏 / 自定义 width/height（未发布）

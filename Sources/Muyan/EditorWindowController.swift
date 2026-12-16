@@ -113,6 +113,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     private var previewToHUDRight: NSLayoutConstraint?
     private var fillConstraints: [NSLayoutConstraint] = []
     private var canvasConstraints: [NSLayoutConstraint] = []
+    private var canvasAspectConstraint: NSLayoutConstraint?
+    private var currentPreviewAspect: CGFloat = 16.0 / 9.0
     private var quickEscMonitor: Any?
     /// Guards the toolbar popups while we programmatically sync them.
     var isSyncingToolbar = false
@@ -468,10 +470,12 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         widthTarget.priority = .init(rawValue: 250)
         let heightTarget = preview.heightAnchor.constraint(equalTo: stage.heightAnchor, constant: -56)
         heightTarget.priority = .init(rawValue: 250)
+        let aspect = preview.widthAnchor.constraint(equalTo: preview.heightAnchor, multiplier: 16.0 / 9.0)
+        canvasAspectConstraint = aspect
         canvasConstraints = [
             preview.centerXAnchor.constraint(equalTo: stage.centerXAnchor),
             preview.centerYAnchor.constraint(equalTo: stage.centerYAnchor),
-            preview.widthAnchor.constraint(equalTo: preview.heightAnchor, multiplier: 16.0 / 9.0),
+            aspect,
             preview.widthAnchor.constraint(lessThanOrEqualTo: stage.widthAnchor, constant: -40),
             preview.heightAnchor.constraint(lessThanOrEqualTo: stage.heightAnchor, constant: -40),
             widthTarget, heightTarget,
@@ -2815,7 +2819,26 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         AppModel.shared.document?.externalModified = 0
     }
 
+    private func applyDeckAspectRatio() {
+        guard let doc = AppModel.shared.document else { return }
+        let ratio: CGFloat = doc.isPDF ? (16.0 / 9.0) : CGFloat(doc.deck.aspectRatio)
+        guard abs(ratio - currentPreviewAspect) > 0.0005 else { return }
+        currentPreviewAspect = ratio
+        guard let old = canvasAspectConstraint else { return }
+        NSLayoutConstraint.deactivate([old])
+        let repl = preview.widthAnchor.constraint(equalTo: preview.heightAnchor, multiplier: ratio)
+        canvasAspectConstraint = repl
+        if let i = canvasConstraints.firstIndex(of: old) {
+            canvasConstraints[i] = repl
+        } else {
+            canvasConstraints.append(repl)
+        }
+        NSLayoutConstraint.activate([repl])
+        window?.contentView?.layoutSubtreeIfNeeded()
+    }
+
     func renderToPreview() {
+        applyDeckAspectRatio()
         guard let doc = AppModel.shared.document else { return }
         let deck: MarkdownDeck
         if doc.isPDF {
@@ -4218,7 +4241,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
                 MainActor.assumeIsolated {
                     let cfg = WKSnapshotConfiguration()
                     let w = self.preview.bounds.width
-                    let h = w * 9.0 / 16.0
+                    let h = w / max(0.25, self.currentPreviewAspect)
                     let y = max(0, (self.preview.bounds.height - h) / 2)
                     cfg.rect = NSRect(x: 0, y: y, width: w, height: h)
                     cfg.snapshotWidth = NSNumber(value: 1280)
@@ -4281,7 +4304,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
                     // The pane is taller than 16:9; Reveal fits the slide to
                     // the width and letterboxes. Crop the central 16:9 band.
                     let w = self.preview.bounds.width
-                    let h = w * 9.0 / 16.0
+                    let h = w / max(0.25, self.currentPreviewAspect)
                     let y = max(0, (self.preview.bounds.height - h) / 2)
                     cfg.rect = NSRect(x: 0, y: y, width: w, height: h)
                     cfg.snapshotWidth = NSNumber(value: 1280)

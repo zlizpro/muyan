@@ -38,6 +38,24 @@ public struct MarkdownDeck: Encodable, Sendable, Equatable {
         self.slides = slides
     }
 
+    /// Reveal canvas aspect ratio from frontmatter `width` / `height`
+    /// (defaults to 16:9 when omitted or invalid).
+    public var aspectRatio: Double {
+        func num(_ key: String) -> Double? {
+            guard let v = config[key]?.value else { return nil }
+            if let d = v as? Double { return d }
+            if let i = v as? Int { return Double(i) }
+            if let n = v as? NSNumber { return n.doubleValue }
+            if let s = v as? String { return Double(s.trimmingCharacters(in: .whitespaces)) }
+            return nil
+        }
+        guard let w = num("width"), let h = num("height"), w > 0, h > 0 else {
+            return 16.0 / 9.0
+        }
+        let ratio = w / h
+        return min(max(ratio, 0.25), 5.0)
+    }
+
     /// 1-based current/total page numbers with `data-visibility` slides
     /// excluded from the presentation count (uncounted/hidden).
     public func countedPageInfo(for index: Int) -> (current: Int, total: Int) {

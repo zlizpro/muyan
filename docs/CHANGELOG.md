@@ -4,6 +4,13 @@
 
 ## 2026-12-16
 
+### 未发布 · 画幅适配（4:3 / 竖屏 / 自定义 width/height）
+- `MarkdownDeck.aspectRatio` 从 frontmatter `width`/`height` 计算（默认 16:9，限制 0.25–5）
+- 编辑器预览画布约束改为动态 `canvasAspectConstraint`，`renderToPreview` 开始时按文档画幅更新；PDF 仍固定 16:9
+- 导出快照裁剪比例按当前画幅计算，不再硬编码 9/16
+- 速查表新增 `config-aspect-4x3`、`config-aspect-portrait`；frontmatter 自动补全新增 `width:`/`height:` 及中文说明
+- 单测覆盖画幅计算与新条目；未跑全量回归
+
 ### 未发布 · 收尾批次：质检/隐藏导出/触屏滑动/zoom 保护/配置片段
 - DeckPreflight：检查 `<video>/<audio>/<source>` 与 `data-background-video` 本地文件缺失；在线背景 iframe 提示；hidden/uncounted 页面 info 提示
 - 导出 PDF/PNG/PPTX 与 PDF 片段分页时跳过 `data-visibility="hidden"` 页（先生成图的 hidden 页不再输出）
