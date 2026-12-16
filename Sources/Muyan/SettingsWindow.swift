@@ -148,7 +148,7 @@ final class SettingsWindowController: NSWindowController {
 
     /// Localized display labels for the Presentation settings popups.
     /// The `value` stays the raw frontmatter/Reveal key value.
-    static func presentationPopupOptions(for key: String) -> [(title: String, value: String)] {
+    nonisolated static func presentationPopupOptions(for key: String) -> [(title: String, value: String)] {
         switch key {
         case "navigationMode":
             return [
