@@ -1,4 +1,4 @@
-# Slidev 借鉴增强方案与开发节点（未发布）
+# Slidev 借鉴增强方案与开发节点（v0.34.0）
 
 > 依据：Slidev 官方文档（UI / Animations / Click Markers / Recording / Draggable / Exporting）与幕演 v0.33.0 本地代码对照。原则：优先融合幕演现有 Markdown / Reveal / Marp / frontmatter / `.slide` 注释 / 设置中心，不引入 Vue/Vite 运行时依赖，保持离线。
 

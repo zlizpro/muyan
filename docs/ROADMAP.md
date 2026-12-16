@@ -215,33 +215,33 @@
 - [x] 设置中心「演示」页签高级配置 UI（v0.32.0）
 - [x] 设置「演示」页下拉选项本地化（v0.33.0）
 - [x] 斜杠菜单新增「演示配置 ▸」子菜单并清理重复垂直子页条目（v0.33.0）
-- [x] 精简「插入」菜单：Reveal 组件按分类折叠为二级子菜单并去重（未发布）
-- [x] 修复分屏/HUD 编辑被渲染回写打断（未发布）
-- [x] 编辑稳定性 P1：临时属性高亮 + 后台渲染解析（未发布）
-- [x] 编辑稳定性 P1 收尾：大纲/补全防抖（未发布）
-- [x] 编辑稳定性 P2：分屏连续输入回归探针（未发布）
-- [x] 备注编辑 P0-P2：去除 mouseExited 失焦 + field editor 当前文本 + 草稿提交模型（未发布）
-- [x] 备注草稿边界：保存/结束演讲自动提交 + Esc 退出备注编辑（未发布）
-- [x] 备注框替换为独立 NSTextView（彻底告别 NSTextField field editor）（未发布）
-- [x] 修复内联 span 的 zoom-in / grow 等 transform 动画无效（未发布）
-- [x] 右键「设为逐条出现」补全 19 种效果 + 交替出现（未发布）
-- [x] N7 文档对齐：README 未发布更新区块（未发布）
-- [x] 收口 N6：Markdown 数据包 .muyan 支持（未发布）
-- [x] 手机遥控支持演讲前提前开启/配对（未发布）
-- [x] 收口 N7 起步：预检图片 alt / 缺备注提示（未发布）
-- [x] 收口 N6 起步：分享中心 + 主题中心入口（未发布）
-- [x] 收口 N5：StageState + 设置中心跨页淡入/打字机开关（未发布）
-- [x] 收口 N5 起步：StageState 状态模型 + 白画布互斥（未发布）
-- [x] 收口 N4：统一搜索窗口（未发布）
-- [x] 收口 N3：统一导出中心（未发布）
-- [x] 收口 N1 余项 + N2：过渡校验、legacy 分组、DIRECTIVES.md（未发布）
-- [x] 收口 N0/N1：catalog 去重 + SlideDirectives 统一指令模型（未发布）
-- [x] Slidev 借鉴 M3（仅保留）：全局层 + 块级 frontmatter（未发布）
-- [x] Slidev 借鉴 M2：离线图标子集 + :icon: 短写（未发布）
-- [x] Slidev 借鉴 M2：代码分组标签页 + 手机 Clicker 模式（未发布）
-- [x] Slidev 借鉴 M2：代码 fence 属性 maxHeight/lineNumbers/src（未发布）
-- [x] Slidev 借鉴 M2：layout 语义布局指令（12 种）+ 斜杠/速查本地化（未发布）
-- [x] Slidev 借鉴 M1：Click Markers 同步、同一步片段、HUD 步骤分组/布局预设、页码范围 PDF/当前页 PNG（未发布）
-- [x] Slidev 借鉴 M1 起步：备注点击标记高亮 + 同一步片段条目（未发布）
-- [x] 动画补齐：Auto-Animate id/restart、嵌套 Marp 分步列表、背景切换 6 值（未发布）
+- [x] 精简「插入」菜单：Reveal 组件按分类折叠为二级子菜单并去重（v0.34.0）
+- [x] 修复分屏/HUD 编辑被渲染回写打断（v0.34.0）
+- [x] 编辑稳定性 P1：临时属性高亮 + 后台渲染解析（v0.34.0）
+- [x] 编辑稳定性 P1 收尾：大纲/补全防抖（v0.34.0）
+- [x] 编辑稳定性 P2：分屏连续输入回归探针（v0.34.0）
+- [x] 备注编辑 P0-P2：去除 mouseExited 失焦 + field editor 当前文本 + 草稿提交模型（v0.34.0）
+- [x] 备注草稿边界：保存/结束演讲自动提交 + Esc 退出备注编辑（v0.34.0）
+- [x] 备注框替换为独立 NSTextView（彻底告别 NSTextField field editor）（v0.34.0）
+- [x] 修复内联 span 的 zoom-in / grow 等 transform 动画无效（v0.34.0）
+- [x] 右键「设为逐条出现」补全 19 种效果 + 交替出现（v0.34.0）
+- [x] N7 文档对齐：README v0.34.0更新区块（v0.34.0）
+- [x] 收口 N6：Markdown 数据包 .muyan 支持（v0.34.0）
+- [x] 手机遥控支持演讲前提前开启/配对（v0.34.0）
+- [x] 收口 N7 起步：预检图片 alt / 缺备注提示（v0.34.0）
+- [x] 收口 N6 起步：分享中心 + 主题中心入口（v0.34.0）
+- [x] 收口 N5：StageState + 设置中心跨页淡入/打字机开关（v0.34.0）
+- [x] 收口 N5 起步：StageState 状态模型 + 白画布互斥（v0.34.0）
+- [x] 收口 N4：统一搜索窗口（v0.34.0）
+- [x] 收口 N3：统一导出中心（v0.34.0）
+- [x] 收口 N1 余项 + N2：过渡校验、legacy 分组、DIRECTIVES.md（v0.34.0）
+- [x] 收口 N0/N1：catalog 去重 + SlideDirectives 统一指令模型（v0.34.0）
+- [x] Slidev 借鉴 M3（仅保留）：全局层 + 块级 frontmatter（v0.34.0）
+- [x] Slidev 借鉴 M2：离线图标子集 + :icon: 短写（v0.34.0）
+- [x] Slidev 借鉴 M2：代码分组标签页 + 手机 Clicker 模式（v0.34.0）
+- [x] Slidev 借鉴 M2：代码 fence 属性 maxHeight/lineNumbers/src（v0.34.0）
+- [x] Slidev 借鉴 M2：layout 语义布局指令（12 种）+ 斜杠/速查本地化（v0.34.0）
+- [x] Slidev 借鉴 M1：Click Markers 同步、同一步片段、HUD 步骤分组/布局预设、页码范围 PDF/当前页 PNG（v0.34.0）
+- [x] Slidev 借鉴 M1 起步：备注点击标记高亮 + 同一步片段条目（v0.34.0）
+- [x] 动画补齐：Auto-Animate id/restart、嵌套 Marp 分步列表、背景切换 6 值（v0.34.0）
 - [x] 剩余三项：arrowMode split、Overview 文本筛选、PDF 原生逐帧片段导出（v0.32.0）

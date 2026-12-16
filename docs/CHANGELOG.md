@@ -4,7 +4,7 @@
 
 ## 2026-12-16
 
-### 未发布 · Slidev 借鉴 M3（仅全局层 + 块级 frontmatter）
+### v0.34.0 · Slidev 借鉴 M3（仅全局层 + 块级 frontmatter）
 - 块级 frontmatter：幻灯片最前面写 ```yaml 代码块，解析为 layout/class/background/backgroundImage/transition/visibility/autoScaling 等本页属性（空行占位保持源码行号映射）
 - 全局层：frontmatter `globalTop` / `globalBottom`（或 `globalLayers: {top,bottom}`）注入每页顶部/底部 `.muyan-layer` 浮层，支持 Markdown 与 `{{page}}` / `{{total}}` 占位符（按 uncounted/hidden 计数）
 - 块级 yaml 可用 `slideTop` / `slideBottom` 覆盖单页层内容
@@ -12,20 +12,20 @@
 - 单测 testBlockFrontmatterAndGlobalLayers；swift test 41/41+4/4；未跑全量回归
 - M3 范围按哥指示只做这两项；Draggable/录制摄像头/Magic Move 不做
 
-### 未发布 · Slidev 借鉴 M2 收尾：本地离线图标子集 + :icon-name: 短写
+### v0.34.0 · Slidev 借鉴 M2 收尾：本地离线图标子集 + :icon-name: 短写
 - 新增 `MuyanIcons`：22 个内置 Feather 风格离线 SVG 图标（check/x/箭头/star/heart/warning/info/lightbulb/rocket/code/link/clock/user/flag/lock/mail/home/play/pause/search 等，不联网、不引 CDN）
 - Markdown 支持 `:icon-name:` 内联短写 → `<span class="muyan-icon"><svg…></svg></span>`；跳过代码 fence 和行内 code，未知名称原样保留
 - 速查表新增「图标」分类 22 条；斜杠菜单新增「图标 ▸」子菜单（中英双语）
 - 模板 CSS 添加 `.muyan-icon` 尺寸/基线对齐；单测 testIconShortcodes；swift test 40/40+4/4
 - M2 节点全部完成；未跑全量回归
 
-### 未发布 · Slidev 借鉴 M2：代码分组标签页 + 手机 Clicker 模式
+### v0.34.0 · Slidev 借鉴 M2：代码分组标签页 + 手机 Clicker 模式
 - 代码 fence `group=名` + `title=标签` 合并同组代码块为标签页（`.muyan-code-tabs`，点击切换 active panel，阻止事件冒泡不翻页）；模板 CSS/JS 注入 MuyanCodeTabs
 - 速查表/斜杠新增「代码分组（标签页切换）」双语条目
 - 手机遥控页新增「🎛 Clicker 模式」开关：隐藏激光/缩放/辅助按钮，只保留超大上一页/下一页 + 放大备注 + 计时状态（随 `[click]` 高亮）
 - 单测 testCodeGroups；swift test 39/39+4/4；未跑全量回归
 
-### 未发布 · Slidev 借鉴 M2：代码 block fence 属性（maxHeight / lineNumbers / src）
+### v0.34.0 · Slidev 借鉴 M2：代码 block fence 属性（maxHeight / lineNumbers / src）
 - 代码 fence 信息串支持 `maxHeight=320`（限制高度并滚动）、`lineNumbers` 或 `lineNumbers=1-2|3`、`src=./file#L2-L3`（从文档目录内本地文件读取片段，禁止绝对路径/越出文档目录）
 - 排除非法路径返回双语注释提示；`src` 内容经 cmark 正常转义，源码行数与代码内容分离
 - 速查表/斜杠新增「代码块：限制高度并滚动」「代码块：从本地文件导入」双语条目
@@ -33,100 +33,100 @@
 - 单测 `testCodeFenceAttributes`；`swift test` 38/38+4/4；未跑全量回归
 - 注：`group=` 仅解析为 data-code-group 属性，分组标签页交互留待后续
 
-### 未发布 · Slidev 借鉴 M2：layout 语义布局指令
+### v0.34.0 · Slidev 借鉴 M2：layout 语义布局指令
 - 新增 `layout:`（frontmatter 全局默认）与 `<!-- _layout: ... -->`（单页）别名，映射为 `layout-*` class（与 `class:` 共存）
 - 12 种布局：cover / center / two-cols / image-right / image-left / quote / section / fact / statement / full / intro / end，模板 CSS 提供对应排版
 - 速查表新增 12 条「布局」条目；斜杠菜单新增「本页布局 ▸」子菜单（中英双语）
 - 单测 `testLayoutAliases`；swift test 37/37+4/4；未跑全量回归
 
-### 未发布 · Slidev 借鉴 M1 收尾：页码范围 PDF 导出 + 当前页 PNG 导出
+### v0.34.0 · Slidev 借鉴 M1 收尾：页码范围 PDF 导出 + 当前页 PNG 导出
 - 新增 `parseSlideRange` 解析 1,3-5,8（兼容中文逗号，去重排序，越界/倒序报错）
 - 导出菜单新增「导出 PDF（指定页码范围）…」与「导出当前页 PNG…」（中英双语），范围导出逐页快照并保留书签映射
 - 暗色导出按当前主题输出（暗色主题即暗色导出），暂不额外叠加滤镜
 - 单测新增 testSlideRangeParser；M1 节点全部完成；未跑全量回归
 
-### 未发布 · Slidev 借鉴 M1：演讲者 HUD 三种布局预设
+### v0.34.0 · Slidev 借鉴 M1：演讲者 HUD 三种布局预设
 - 备注标题行新增「布局：标准 / 备注优先 / 下一页优先」循环按钮（中英双语），一键切换并保留手动展开备注功能
 - 标准：备注 150 + 下一页预览；备注优先：备注 280 + 隐藏下一页预览；下一页优先：备注 110 + 显示下一页预览
 - 新探针 `SD_SMOKE_HUDPRESET` 验证循环三态与回到标准；`HUDPRESET_OK: true`
 - 未跑全量回归
 
-### 未发布 · Slidev 借鉴 M1：HUD 步骤计数与下一步预览按 data-fragment-index 分组
+### v0.34.0 · Slidev 借鉴 M1：HUD 步骤计数与下一步预览按 data-fragment-index 分组
 - `navStateJS` fragmentVisible/fragmentTotal 从“DOM 元素个数”改成“步骤组数”：相同 data-fragment-index 算同一步；隐式 fragment 各自一步
 - HUD 下一页预览 JS 同步按步骤组显示（同组片段在同一步一起出现），不再按元素 index 截断
 - 备注 [click] 高亮/手机备注使用统一步骤计数；验证 ANIM2_OK/HIDDEN_OK；未全测
 
-### 未发布 · Slidev 借鉴 M1：手机备注 [click] 同步 + 右键同一步出现
+### v0.34.0 · Slidev 借鉴 M1：手机备注 [click] 同步 + 右键同一步出现
 - 手机遥控页 `renderNotes` 解析 `[click]` / `[click:n]` 分段；服务端状态新增 `fragment`（当前 HUD fragmentVisible），按当前步高亮对应备注段并去掉标记显示
 - 右键「设为逐条出现」新增「同一步出现（步骤 1）」→ `fragmentStep:1`，选中多行/文字包裹时带 `data-fragment-index="1"`；`fragmentSelection` 支持可选 fragmentIndex
 - 更新 SLIDEV_BORROW_PLAN 节点状态；未跑全量回归
 
-### 未发布 · Slidev 借鉴 M1 起步：备注 [click] 高亮 + 同一步片段条目
+### v0.34.0 · Slidev 借鉴 M1 起步：备注 [click] 高亮 + 同一步片段条目
 - 新增 `ClickNoteMarkers`：解析备注 `[click]` / `[click:n]` 分段（前导段=步骤 0，bare 递增，显式设为绝对步）
 - HUD 备注按当前 fragmentVisible 高亮对应段并自动滚动（编辑态不打扰；失焦/翻页后恢复高亮）
 - 速查表与斜杠「本页动画」新增 `fragment-step-same`（同一步出现 index=1）与 `fragment-step-2`（指定第 2 步），中英双语
 - 新增 docs/SLIDEV_BORROW_PLAN.md 开发节点；单测覆盖 ClickNoteMarkers 与条目；未全测
 
-### 未发布 · 动画补齐：Auto-Animate 分组/重启、嵌套 Marp 分步列表、背景切换 6 种值
+### v0.34.0 · 动画补齐：Auto-Animate 分组/重启、嵌套 Marp 分步列表、背景切换 6 种值
 - 速查表/斜杠「本页动画」新增 `auto-animate-id`（分组）与 `auto-animate-restart`（重新开始匹配）片段
 - `transformFragmentLists` 改为递归树解析：支持嵌套的 Marp `*` / `1)` 分步列表，子项也生成 `li.fragment` 并嵌套为 HTML 子列表；平铺列表输出保持兼容
 - 背景切换动画在速查表补全 slide/zoom/convex/concave/none（原有 fade=bg-transition），斜杠菜单改为「背景切换动画 ▸」子菜单 6 项
 - 单测覆盖新增 id 与嵌套列表 4 个 fragment 断言；未跑全量回归
 
-### 未发布 · 右键「设为逐条出现」补全全部 19 种效果 + 交替出现
+### v0.34.0 · 右键「设为逐条出现」补全全部 19 种效果 + 交替出现
 - MarkdownTextView 右键菜单补齐 Reveal 全部 fragment 效果（新增 shrink、fade-in-then-out、fade-in-then-semi-out、semi-fade-out、highlight-blue/green、highlight-current-*、current-visible）
 - 新增「交替出现（每次只显示当前行）」映射到 `fade-in-then-out`；选中多行后逐行包成 fragment，播放时前一条隐藏、当前条显示
 - 斜杠菜单对应条目改名为「交替出现（淡入后前一条淡出）」提高可发现性
 - 未跑全量回归
 
-### 未发布 · 修复右键「放大进入 / 放大强调」等 transform 类动画无效
+### v0.34.0 · 修复右键「放大进入 / 放大强调」等 transform 类动画无效
 - 根因：Reveal 的 zoom-in/grow/shrink/fade-up/down/right/left 依赖 CSS transform，而默认插入的是内联 `<span>`，CSS transform 对 `display:inline` 元素不生效
 - 模板 CSS 为这些效果的内联 span 增加 `display: inline-block`（仅针对 transform 类，不影响其他 fragment/块元素）
 - 新探针 `SD_SMOKE_FRAGTRANSFORM`：zoom-in 初始 `inline-block:matrix(0.1…)`，展示后 grow 为 `matrix(1.3…)`、fade-up 为平移到 `0,40px` 起点；`FRAGTRANSFORM_OK: true`
 - 未跑全量回归
 
-### 未发布 · 演讲者备注框替换为独立 NSTextView（NSScrollView）
+### v0.34.0 · 演讲者备注框替换为独立 NSTextView（NSScrollView）
 - 移除 `NSTextField`/field editor 方案，改用 `NotesTextView: NSTextView` + `NSScrollView`：独立 NSTextStorage、原生多行/IME/撤销，不再共享 window field editor
 - 备注编辑态判断简化为 `window.firstResponder === notes`；文本变化走 `textDidChange`，失焦走 `textDidEndEditing`；占位文字由 NSTextView draw 绘制
 - 更新 HUD 布局约束（notesScroll 150/230 高度）、调试方法/布局探针；debugSetNote 触发 NSTextView 通知
 - 验证：swift test 38/38；HUDNOTETYPE_OK=true；INPUTSTABLE_OK=true；无 Auto Layout 冲突；未跑全量回归
 
-### 未发布 · 备注草稿边界收尾：保存/结束演讲/关窗提交 + Esc 退出备注编辑
+### v0.34.0 · 备注草稿边界收尾：保存/结束演讲/关窗提交 + Esc 退出备注编辑
 - `commitNotesIfEditing(returnFocus:)` 统一草稿提交；`save()`、退出演讲（含 keepTalk）前调用 `commitPendingHUDNoteIfNeeded()`
 - 演讲中在 HUD 备注框按 Esc：提交备注并交还焦点给预览（不再透传给输入框）
 - `debugCommitHUDNotes` 保留；未跑全量回归
 
-### 未发布 · 演讲者备注编辑稳定性 P0-P2：去除 mouseExited 失焦 + 草稿提交模型
+### v0.34.0 · 演讲者备注编辑稳定性 P0-P2：去除 mouseExited 失焦 + 草稿提交模型
 - 移除 `NotesTextField.mouseExited` 自动结束编辑，鼠标移出备注框不再抢焦点/打断输入；改由失焦、切换页、显式提交时提交备注
 - 统一使用 field editor 当前文本 `currentNotesText`（修复编辑中 `notes.stringValue` 为旧值导致的回写/提交丢内容）；`debugNotesString` 同步
 - 备注改为草稿提交模型：输入期间只保留在 field editor，不再 400ms 定时整篇回写 Markdown；`controlTextDidEndEditing` 与切换 slide 时提交旧页备注（提交前读取当前编辑器文本并退出编辑态，再刷新新页备注）
 - 新探针 `SD_SMOKE_HUDNOTETYPE`：备注分 3 段输入 ab/cd/ef，中间强制 updateHUD，内容完整且仍聚焦；显式提交后 Markdown 源包含 `abcdef`；`HUDNOTETYPE_OK: true`
 - 未跑全量回归
 
-### 未发布 · 编辑稳定性 P2：分屏连续输入回归探针
+### v0.34.0 · 编辑稳定性 P2：分屏连续输入回归探针
 - 新增 `SD_SMOKE_INPUTP2`：分屏编辑器中分 3 段输入 abc/def/ghi（段间等待触发多次渲染），断言文本完整、光标在末尾、编辑器仍聚焦、无 marked text、期间确实发生 ≥1 次渲染
 - 回归脚本加入 INPUTP2（P2 测试补全；HUD 备注/演讲态光标已有 INPUTSTABLE 覆盖）
 - 未跑全量回归
 
-### 未发布 · 编辑稳定性 P1 收尾：大纲/补全防抖
+### v0.34.0 · 编辑稳定性 P1 收尾：大纲/补全防抖
 - `refreshCompletionForCurrentText` 改为 80ms 防抖（已有补全会话时仍立即刷新过滤）；输入法组合中跳过
 - 编辑器聚焦时 `renderToPreview` 不再同步 `outlineTable.reloadData()`，改为 280ms 防抖 `scheduleOutlineRefresh()`；非输入焦点路径仍同步重建大纲
 - 定向验证：swift test、INPUTSTABLE、MARP22（补全暗色面板）等；未跑全量回归
 
-### 未发布 · 编辑稳定性 P1：高亮不碰 textStorage + 后台解析管线
+### v0.34.0 · 编辑稳定性 P1：高亮不碰 textStorage + 后台解析管线
 - `MarkdownHighlighter` 语法高亮改用 `NSLayoutManager` temporary attributes（颜色/标题字体），仅首次缺少基础属性时补写永久字体/颜色；不再每 340ms 全量改写 textStorage/typingAttributes
 - 打字触发的 render 改为后台 `Task.detached { MarkdownPipeline.render }` 解析，主线程只应用最新结果；`renderGeneration` 丢弃过期任务，PDF 保持同步渲染
 - 保留同步 `renderToPreview()` 给加载/导出等确定性路径；新增 `applyParsedDeckForTyping` / `applyRenderedDeck`
 - 定向验证：swift test 38/38、INPUTSTABLE_OK true、MARP25_OK true；未跑全量回归
 
-### 未发布 · 修复分屏/演讲者窗口编辑被打断（P0）
+### v0.34.0 · 修复分屏/演讲者窗口编辑被打断（P0）
 - HUD 备注框更新改用 `notes.currentEditor() != nil || firstResponder === notes` 判断编辑态，编辑期间不再重写 `notes.stringValue`（之前误把 field editor 当成失焦）
 - `previewSlideChanged` 在编辑器为 firstResponder 时直接返回，渲染/预览重载触发的 slidechanged 不再移动编辑器光标和大纲选中行
 - 备注回写 `AppModel.applyNote` 改走 `applyTextReplacementPreservingCaret(..., quiet: true)`：整篇替换期间 `suppressEditorSideEffects` 跳过 completion/highlight/render/HUD 刷新，只保留自动保存调度；不再形成「备注输入 → 整篇重写 → render → updateHUD → 覆盖备注」回环
 - 输入防抖进一步放宽：render 300ms→450ms、highlight 180ms→340ms，降低分屏输入时主线程抢占
 - 新探针 `SD_SMOKE_INPUTSTABLE`：HUD 备注编辑中输入 XYZ 后强制 updateHUD，内容仍在且仍是 firstResponder；编辑器演讲态强制 renderToPreview 后光标位置不变；`INPUTSTABLE_OK: true`；未跑全量回归
 
-### 未发布 · 精简「插入」菜单：Reveal 组件按分类折叠为子菜单
+### v0.34.0 · 精简「插入」菜单：Reveal 组件按分类折叠为子菜单
 - 原「Reveal 功能」把 80+ 条目平铺成一长列；现改为二级分类子菜单（动画/背景/布局/图片排版/媒体嵌入/公式图表代码/全局配置/Marp 语法等）
 - 去掉与「插入」顶层重复的基础项（分页符、垂直子页、演讲者备注、Mermaid、代码块、公式块）；保留 visibility hidden/uncounted 等独有项
 - 条目新增 toolTip 说明；斜杠菜单和速查表仍保留全量搜索入口

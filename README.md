@@ -4,13 +4,13 @@
 
 **本地优先的 macOS 演示 App**：内置 Markdown 编辑器 + Reveal.js 实时预览 + 集成演讲者界面 + 观众窗，同时支持把 **PDF 直接作为演示文稿** 播放。纯 Swift 实现，零 Node、零浏览器依赖，资源全部内嵌，首次启动即可完全离线使用。
 
-> 当前版本：**v0.33.0**（macOS 14+ · Apple Silicon arm64）；main 分支持续增加功能，最新能力见下方功能说明。
+> 当前版本：**v0.34.0**（macOS 14+ · Apple Silicon arm64）；main 分支持续增加功能，最新能力见下方功能说明。
 
 > **本项目使用 Hermes + deepseek-flash 编程工具开发（Hermes Agent + DeepSeek Flash）。** 欢迎感兴趣的朋友一起来增加新的功能、完善程序——欢迎提交 Issue 和 Pull Request！
 
 ## 功能亮点
 
-### 未发布开发更新（v0.33.0 之后）
+### v0.34.0 更新
 - **统一指令模型**：块级 YAML / Marp 指令 / Reveal `.slide` 属性统一归一化为 Reveal 属性（`SlideDirectives`）；详见 `docs/DIRECTIVES.md`；兼容语法归入速查表「兼容语法（Marp）」分组
 - **统一入口**：导出中心（格式/范围/选项按文档类型适配）、统一搜索（当前文档/当前演示/当前文件夹）、分享中心（遥控/局域网/HTML/数据包）、主题中心（右侧选中主题色板预览）
 - **演讲者体验**：HUD 备注升级独立 NSTextView（草稿提交/保存与退出自动提交/Esc 回预览）；备注支持 `[click]` / `[click:n]` 标记并与手机遥控页同步高亮；HUD 三种布局预设（标准/备注优先/下一页优先）；同一步 `data-fragment-index` 速查/斜杠/右键入口与步骤分组预览
@@ -125,7 +125,7 @@
 
 ## 安装（DMG）
 
-1. 从 [Releases](https://github.com/zlizpro/muyan/releases) 下载最新 `Muyan-0.33.0-arm64.dmg`
+1. 从 [Releases](https://github.com/zlizpro/muyan/releases) 下载最新 `Muyan-0.34.0-arm64.dmg`
 2. 打开 DMG，把 **Muyan.app** 拖入 **Applications**
 3. 首次启动若被 Gatekeeper 拦截（本应用为 ad-hoc 签名、未做 Apple 公证），在「应用程序」里**右键 → 打开**，或执行：
 
@@ -143,7 +143,7 @@ xattr -dr com.apple.quarantine /Applications/Muyan.app
 swift run                        # 开发运行
 swift test                       # 单元测试（18 项）
 bash Scripts/build_app.sh        # release 编译 + 打包 + ad-hoc 签名 + 安装到 /Applications
-bash Scripts/make_dmg.sh         # 上一步 + 生成并校验 build/Muyan-0.33.0-arm64.dmg
+bash Scripts/make_dmg.sh         # 上一步 + 生成并校验 build/Muyan-0.34.0-arm64.dmg
 bash Scripts/regression.sh       # 一键回归：22 项单测 + 10 个核心 GUI 探针 + 实时手机遥控检查（13 项）
 ```
 

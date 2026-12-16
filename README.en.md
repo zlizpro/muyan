@@ -2,7 +2,7 @@
 
 A **local-first macOS presentation app** with a built-in Markdown editor, live Reveal.js preview, an integrated presenter console, a directly operable audience window — and **PDF decks presented with the same experience**. Pure Swift, zero Node, zero browser dependency, all assets bundled offline from first launch.
 
-> Current version: **v0.33.0** · macOS 14+ · Apple Silicon (arm64); main keeps receiving new features (see below).
+> Current version: **v0.34.0** · macOS 14+ · Apple Silicon (arm64); main keeps receiving new features (see below).
 
 [简体中文 README](README.md)
 
@@ -10,7 +10,7 @@ A **local-first macOS presentation app** with a built-in Markdown editor, live R
 
 ## Features
 
-### Unreleased development updates (after v0.33.0)
+### What's new in v0.34.0
 - **Unified directives**: block YAML / Marp directives / Reveal `.slide` meta normalize into one `SlideDirectives` model rendered to Reveal attributes (see `docs/DIRECTIVES.md`); legacy syntax grouped under Compatibility (Marp)
 - **Unified centers**: Export Center (format/range/options adapt to Markdown/PDF), Unified Search (document / presentation / folder), Share Center (remote / LAN / HTML / package), Theme Center (selected-theme swatch preview)
 - **Presenter experience**: HUD notes on a dedicated NSTextView (draft commit, save/exit commit, Esc returns to preview); `[click]` / `[click:n]` note markers synced with phone remote highlight; 3 HUD layout presets; same-step `data-fragment-index` entries and step-group counting/preview
@@ -122,7 +122,7 @@ The app makes **no external network requests at runtime** (except background ifr
 
 ## Install (DMG)
 
-1. Download `Muyan-0.33.0-arm64.dmg` from [Releases](https://github.com/zlizpro/muyan/releases)
+1. Download `Muyan-0.34.0-arm64.dmg` from [Releases](https://github.com/zlizpro/muyan/releases)
 2. Open the DMG and drag **Muyan.app** into **Applications**
 3. If Gatekeeper blocks the first launch (the app is ad-hoc signed and not notarized), right-click **Muyan.app → Open** in Applications, or run:
 
@@ -138,7 +138,7 @@ Requirements: macOS 14+, Apple Silicon, Xcode Command Line Tools (Swift 6).
 swift run                        # development run
 swift test                       # unit tests (18)
 bash Scripts/build_app.sh        # release build + .app + ad-hoc sign + install to /Applications
-bash Scripts/make_dmg.sh         # same + build & verify build/Muyan-0.33.0-arm64.dmg
+bash Scripts/make_dmg.sh         # same + build & verify build/Muyan-0.34.0-arm64.dmg
 bash Scripts/regression.sh       # one-shot regression: 22 unit tests + 10 core GUI probes + live remote check
 ```
 
