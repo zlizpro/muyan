@@ -231,7 +231,7 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         let timerRow = NSStackView(views: [timeBtn, spacer, pause, reset])
         timerRow.orientation = .horizontal
         timerRow.alignment = .centerY
-        timerRow.spacing = 6
+        timerRow.spacing = 10
         timerRowView = NSStackView()
 
         // ── Tool buttons: 画笔 / 激光, big and visible ───────────────────────
@@ -248,7 +248,7 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         let toolsRow = NSStackView(views: [inkBtn, laserBtn])
         toolsRow.orientation = .horizontal
         toolsRow.distribution = .fillEqually
-        toolsRow.spacing = 8
+        toolsRow.spacing = 12
 
         // ── Contextual ink bar: 2 rows, big dropdowns + big action buttons ───
         let brushPopup = NSPopUpButton(frame: .zero, pullsDown: false)
@@ -300,11 +300,11 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         let ctxRow2 = NSStackView(views: [inkUndo, inkRedo, whiteCanvas, inkClear])
         ctxRow2.orientation = .horizontal
         ctxRow2.distribution = .fillEqually
-        ctxRow2.spacing = 6
+        ctxRow2.spacing = 8
         let inkStack = NSStackView(views: [ctxRow1, ctxRow2])
         inkStack.orientation = .vertical
         inkStack.alignment = .leading
-        inkStack.spacing = 6
+        inkStack.spacing = 8
         inkStack.isHidden = true
         inkBar = inkStack
 
@@ -396,17 +396,18 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         let buttons = NSStackView(views: [prev, next, end])
         buttons.orientation = .horizontal
         buttons.distribution = .fillEqually
-        buttons.spacing = 6
+        buttons.spacing = 10
 
         let flexSpacer = NSView()
         flexSpacer.setContentHuggingPriority(.init(1), for: .vertical)
         let stack = NSStackView(views: [timerRow, toolsRow, inkStack, notesCapRow, notes, embeddedNotesLabel, nextTitle, nextBox, flexSpacer, buttons])
         stack.orientation = .vertical
         stack.alignment = .leading
-        stack.spacing = 9
+        stack.spacing = 10
         stack.translatesAutoresizingMaskIntoConstraints = false
         addSubview(stack)
         let nh = notes.heightAnchor.constraint(equalToConstant: 150)
+        nh.priority = .defaultHigh
         notesHeightConstraint = nh
         NSLayoutConstraint.activate([
             stack.topAnchor.constraint(equalTo: topAnchor, constant: 10),
@@ -420,6 +421,7 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
             ctxRow2.widthAnchor.constraint(equalTo: stack.widthAnchor),
             notesCapRow.widthAnchor.constraint(equalTo: stack.widthAnchor),
             notes.widthAnchor.constraint(equalTo: stack.widthAnchor),
+            notes.heightAnchor.constraint(greaterThanOrEqualToConstant: 110),
             nh,
             embeddedNotesLabel.widthAnchor.constraint(equalTo: stack.widthAnchor),
             nextTitle.widthAnchor.constraint(equalTo: stack.widthAnchor),

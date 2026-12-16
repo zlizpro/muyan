@@ -74,35 +74,40 @@ final class FlatBigButton: NSButton {
     }
 
     func applyStyle() {
-        let font = NSFont.systemFont(ofSize: fontSize, weight: .semibold)
+        let font = NSFont.systemFont(ofSize: fontSize, weight: kind == .primary ? .semibold : .medium)
         var textColor: NSColor = .labelColor
-        var borderColor: NSColor = .separatorColor
-        var bgColor: NSColor = NSColor.labelColor.withAlphaComponent(0.05)
+        var borderColor: NSColor = NSColor.separatorColor.withAlphaComponent(0.75)
+        var bgColor: NSColor = NSColor.controlBackgroundColor
         switch kind {
         case .primary:
-            textColor = .controlAccentColor
-            borderColor = NSColor.controlAccentColor.withAlphaComponent(0.45)
-            bgColor = NSColor.controlAccentColor.withAlphaComponent(0.10)
+            textColor = .white
+            borderColor = NSColor.controlAccentColor
+            bgColor = .controlAccentColor
         case .destructive:
             textColor = .systemRed
-            borderColor = .separatorColor
-            bgColor = NSColor.labelColor.withAlphaComponent(0.05)
+            borderColor = NSColor.separatorColor.withAlphaComponent(0.75)
+            bgColor = NSColor.controlBackgroundColor
         case .normal:
             if isSelectedStyle {
                 textColor = .controlAccentColor
                 borderColor = NSColor.controlAccentColor.withAlphaComponent(0.55)
-                bgColor = NSColor.controlAccentColor.withAlphaComponent(0.14)
+                bgColor = NSColor.controlAccentColor.withAlphaComponent(0.10)
             }
         }
         if isSelectedStyle && kind != .normal {
             borderColor = NSColor.controlAccentColor.withAlphaComponent(0.55)
-            bgColor = NSColor.controlAccentColor.withAlphaComponent(0.14)
         }
         title = ""
         attributedTitle = NSAttributedString(string: baseTitle, attributes: [.font: font, .foregroundColor: textColor])
-        contentTintColor = isSelectedStyle || kind == .primary ? .controlAccentColor : (kind == .destructive ? .systemRed : .labelColor)
-        layer?.backgroundColor = bgColor.cgColor
+        contentTintColor = kind == .primary ? .white : (kind == .destructive ? .systemRed : (isSelectedStyle ? .controlAccentColor : .labelColor))
+        layer?.cornerRadius = 9
+        layer?.borderWidth = 1
         layer?.borderColor = borderColor.cgColor
+        layer?.backgroundColor = bgColor.cgColor
+        layer?.shadowColor = NSColor.black.cgColor
+        layer?.shadowOpacity = kind == .primary ? 0.18 : 0.08
+        layer?.shadowRadius = 1.5
+        layer?.shadowOffset = CGSize(width: 0, height: -1)
         if let symbol = iconName {
             image = NSImage(systemSymbolName: symbol, accessibilityDescription: baseTitle)
             imagePosition = .imageLeading
@@ -133,7 +138,8 @@ final class PresentationTopBar: NSView {
     private let overviewButton = FlatBigButton()
     private let curtainButton = FlatBigButton()
     private let audienceButton = FlatBigButton()
-    private let moveButton = FlatBigButton()
+    private var audienceVisible = false
+    private var moveAvailable = false
 
     private var pageIndex = 0
     private var total = 1
@@ -150,19 +156,18 @@ final class PresentationTopBar: NSView {
         let left = NSStackView()
         left.orientation = .horizontal
         left.alignment = .centerY
-        left.spacing = 2
+        left.spacing = 8
         let spacer = NSView()
         spacer.setContentHuggingPriority(.init(1), for: .horizontal)
         let right = NSStackView()
         right.orientation = .horizontal
         right.alignment = .centerY
-        right.spacing = 2
+        right.spacing = 10
 
         styleFlat(pageButton, title: "第 1 / 1 页 ▾", symbol: "list.bullet", action: #selector(pageTapped), tip: L10n.t("跳转页码 / 书签", "Jump to page / bookmark"))
         styleFlat(overviewButton, title: L10n.t("总览", "Overview"), symbol: "rectangle.grid.2x2", action: #selector(overviewTapped), tip: L10n.t("幻灯片总览（O）", "Slide overview (O)"))
         styleFlat(curtainButton, title: L10n.t("幕布", "Curtain") + " ▾", symbol: "rectangle.on.rectangle", action: #selector(curtainTapped), tip: L10n.t("观众画面控制：冻结 / 黑屏 / 白屏 / 休息", "Audience screen: freeze / black / white / break"))
-        styleFlat(audienceButton, title: L10n.t("观众窗", "Audience"), symbol: "rectangle.on.rectangle", action: #selector(audienceTapped), tip: L10n.t("开启 / 关闭观众窗（误关闭后可恢复）", "Show / hide the audience window"))
-        styleFlat(moveButton, title: L10n.t("移动", "Move") + " ▾", symbol: "arrow.up.and.down.square", action: #selector(moveTapped), tip: L10n.t("下拉：把观众窗移到某块显示器或某个桌面", "Menu: move the audience window to a display or desktop"))
+        styleFlat(audienceButton, title: L10n.t("观众窗", "Audience") + " ▾", symbol: "rectangle.on.rectangle", action: #selector(audienceWindowTapped(_:)), tip: L10n.t("观众窗：显示 / 隐藏、移动到桌面", "Audience window: show / hide, move to desktop"))
 
         left.addArrangedSubview(pageButton)
         right.addArrangedSubview(overviewButton)
@@ -170,12 +175,11 @@ final class PresentationTopBar: NSView {
         right.addArrangedSubview(sep1)
         right.addArrangedSubview(curtainButton)
         right.addArrangedSubview(audienceButton)
-        right.addArrangedSubview(moveButton)
 
         let stack = NSStackView(views: [left, spacer, right])
         stack.orientation = .horizontal
         stack.alignment = .centerY
-        stack.spacing = 8
+        stack.spacing = 10
         stack.translatesAutoresizingMaskIntoConstraints = false
         addSubview(stack)
         NSLayoutConstraint.activate([
@@ -200,7 +204,7 @@ final class PresentationTopBar: NSView {
     }
 
     private func styleFlat(_ b: FlatBigButton, title: String, symbol: String?, action: Selector, tip: String) {
-        b.configure(title: title, symbol: symbol, action: action, target: self, fontSize: 13.5, hPad: 13, height: 44)
+        b.configure(title: title, symbol: symbol, action: action, target: self, fontSize: 13.5, hPad: 16, height: 44)
         b.toolTip = tip
         b.translatesAutoresizingMaskIntoConstraints = false
     }
@@ -231,20 +235,23 @@ final class PresentationTopBar: NSView {
         refreshCurtainStyle()
     }
 
+    func setAudienceWindow(visible: Bool, movable: Bool) {
+        audienceVisible = visible
+        moveAvailable = movable
+        audienceButton.toolTip = visible
+            ? L10n.t("观众窗：隐藏、移动到桌面", "Audience window: hide, move to desktop")
+            : L10n.t("观众窗：显示、移动到桌面", "Audience window: show, move to desktop")
+    }
+
     func setMoveAvailable(_ available: Bool) {
-        // Always visible in the top bar so users can find it; disabled when
-        // the audience window is not currently a movable window.
-        moveButton.isHidden = false
-        moveButton.isEnabled = available
-        moveButton.alphaValue = available ? 1.0 : 0.45
+        setAudienceWindow(visible: audienceVisible, movable: available)
     }
 
     func refreshLocalization() {
         pageButton.setFlatTitle(L10n.t("第 \(min(pageIndex + 1, total)) / \(total) 页", "Slide \(min(pageIndex + 1, total)) / \(total)") + " ▾")
         overviewButton.setFlatTitle(L10n.t("总览", "Overview"))
         curtainButton.setFlatTitle(L10n.t("幕布", "Curtain") + " ▾")
-        audienceButton.setFlatTitle(L10n.t("观众窗", "Audience"))
-        moveButton.setFlatTitle(L10n.t("移动", "Move") + " ▾")
+        audienceButton.setFlatTitle(L10n.t("观众窗", "Audience") + " ▾")
     }
 
     private func refreshCurtainStyle() {
@@ -299,7 +306,87 @@ final class PresentationTopBar: NSView {
     @objc private func openPDFSearchChosen() { onOpenPDFSearch?() }
 
     @objc private func overviewTapped() { onToggleOverview?() }
-    @objc private func audienceTapped() { onToggleAudience?() }
+
+    @objc private func audienceWindowTapped(_ sender: NSButton) {
+        let visible = AppModel.shared.audienceWindow?.window?.isVisible ?? audienceVisible
+        let movable = AppModel.shared.audienceWindow?.isWindowedDisplay ?? moveAvailable
+        let menu = NSMenu(title: L10n.t("观众窗", "Audience Window"))
+        let toggle = NSMenuItem(title: visible ? L10n.t("隐藏观众窗", "Hide Audience Window") : L10n.t("显示观众窗", "Show Audience Window"),
+                                action: #selector(toggleAudienceChosen), keyEquivalent: "")
+        toggle.target = self
+        menu.addItem(toggle)
+        menu.addItem(.separator())
+
+        let moveRoot = NSMenuItem(title: L10n.t("移动到 ▸", "Move to ▸"), action: nil, keyEquivalent: "")
+        let moveMenu = NSMenu(title: L10n.t("移动到", "Move to"))
+        let displays = displayLister?() ?? []
+        if movable {
+            if !displays.isEmpty {
+                let header = NSMenuItem(title: L10n.t("显示器", "Displays"), action: nil, keyEquivalent: "")
+                header.isEnabled = false
+                moveMenu.addItem(header)
+                for d in displays {
+                    var title = d.label
+                    if d.isCurrent { title += L10n.t("（观众窗在此）", " (audience)") }
+                    else if d.isEditorScreen { title += L10n.t("（主窗口）", " (presenter)") }
+                    let item = NSMenuItem(title: title, action: #selector(displayChosen(_:)), keyEquivalent: "")
+                    item.target = self
+                    item.representedObject = NSNumber(value: d.id)
+                    moveMenu.addItem(item)
+                }
+                moveMenu.addItem(.separator())
+            }
+            let spaces = spaceLister?() ?? []
+            var addedSpace = false
+            for d in displays {
+                let mine = spaces.filter { $0.displayID == d.id }
+                if mine.isEmpty { continue }
+                let header = NSMenuItem(title: L10n.t("桌面 · \(d.label)", "Desktops · \(d.label)"), action: nil, keyEquivalent: "")
+                header.isEnabled = false
+                moveMenu.addItem(header)
+                for space in mine {
+                    let suffix = space.isCurrent ? L10n.t("（当前）", " (current)") : ""
+                    let item = NSMenuItem(title: space.label + suffix, action: #selector(spaceChosen(_:)), keyEquivalent: "")
+                    item.target = self
+                    item.representedObject = NSNumber(value: space.id)
+                    moveMenu.addItem(item)
+                }
+                addedSpace = true
+            }
+            if !addedSpace {
+                let spaceHeader = NSMenuItem(title: L10n.t("桌面", "Desktops"), action: nil, keyEquivalent: "")
+                spaceHeader.isEnabled = false
+                if !spaces.isEmpty { moveMenu.addItem(spaceHeader) }
+                for space in spaces {
+                    let suffix = space.isCurrent ? L10n.t("（当前）", " (current)") : ""
+                    let item = NSMenuItem(title: space.label + suffix, action: #selector(spaceChosen(_:)), keyEquivalent: "")
+                    item.target = self
+                    item.representedObject = NSNumber(value: space.id)
+                    moveMenu.addItem(item)
+                }
+            }
+            if moveMenu.items.isEmpty {
+                let empty = NSMenuItem(title: L10n.t("（没有可用桌面）", "(No desktops)"), action: nil, keyEquivalent: "")
+                empty.isEnabled = false
+                moveMenu.addItem(empty)
+            }
+        } else {
+            let hint = NSMenuItem(title: L10n.t("观众窗未以可移动窗口打开", "Audience window is not a movable window"), action: nil, keyEquivalent: "")
+            hint.isEnabled = false
+            moveMenu.addItem(hint)
+        }
+        moveRoot.submenu = moveMenu
+        menu.addItem(moveRoot)
+        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: sender.bounds.height + 6), in: sender)
+    }
+
+    @objc private func toggleAudienceChosen() {
+        onToggleAudience?()
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.audienceVisible = AppModel.shared.audienceWindow?.window?.isVisible ?? !self.audienceVisible
+        }
+    }
 
     @objc private func curtainTapped(_ sender: NSButton) {
         let menu = NSMenu(title: L10n.t("观众画面", "Audience Screen"))
@@ -368,61 +455,6 @@ final class PresentationTopBar: NSView {
         }
     }
 
-    @objc private func moveTapped(_ sender: NSButton) {
-        let menu = NSMenu(title: L10n.t("移动观众窗到", "Move Audience Window to"))
-        let displays = displayLister?() ?? []
-        if !displays.isEmpty {
-            let header = NSMenuItem(title: L10n.t("显示器", "Displays"), action: nil, keyEquivalent: "")
-            header.isEnabled = false
-            menu.addItem(header)
-            for d in displays {
-                var title = d.label
-                if d.isCurrent { title += L10n.t("（观众窗在此）", " (audience)") }
-                else if d.isEditorScreen { title += L10n.t("（主窗口）", " (presenter)") }
-                let item = NSMenuItem(title: title, action: #selector(displayChosen(_:)), keyEquivalent: "")
-                item.target = self
-                item.representedObject = NSNumber(value: d.id)
-                menu.addItem(item)
-            }
-            menu.addItem(.separator())
-        }
-        let spaces = spaceLister?() ?? []
-        var addedSpace = false
-        for d in displays {
-            let mine = spaces.filter { $0.displayID == d.id }
-            if mine.isEmpty { continue }
-            let header = NSMenuItem(title: L10n.t("桌面 · \(d.label)", "Desktops · \(d.label)"), action: nil, keyEquivalent: "")
-            header.isEnabled = false
-            menu.addItem(header)
-            for space in mine {
-                let suffix = space.isCurrent ? L10n.t("（当前）", " (current)") : ""
-                let item = NSMenuItem(title: space.label + suffix, action: #selector(spaceChosen(_:)), keyEquivalent: "")
-                item.target = self
-                item.representedObject = NSNumber(value: space.id)
-                menu.addItem(item)
-            }
-            addedSpace = true
-        }
-        if !addedSpace {
-            let spaceHeader = NSMenuItem(title: L10n.t("桌面", "Desktops"), action: nil, keyEquivalent: "")
-            spaceHeader.isEnabled = false
-            if !spaces.isEmpty { menu.addItem(spaceHeader) }
-            for space in spaces {
-                let suffix = space.isCurrent ? L10n.t("（当前）", " (current)") : ""
-                let item = NSMenuItem(title: space.label + suffix, action: #selector(spaceChosen(_:)), keyEquivalent: "")
-                item.target = self
-                item.representedObject = NSNumber(value: space.id)
-                menu.addItem(item)
-            }
-        }
-        if menu.items.isEmpty {
-            let empty = NSMenuItem(title: L10n.t("（没有可用桌面）", "(No desktops)"), action: nil, keyEquivalent: "")
-            empty.isEnabled = false
-            menu.addItem(empty)
-        }
-        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: sender.bounds.height + 4), in: sender)
-    }
-
     @objc private func spaceChosen(_ item: NSMenuItem) {
         guard let n = item.representedObject as? NSNumber else { return }
         onMoveAudienceToSpace?(n.uint64Value)
@@ -436,7 +468,7 @@ final class PresentationTopBar: NSView {
     // MARK: - probe helpers
 
     func debugInfo() -> String {
-        "page=[\(pageButton.baseTitle)] overview=[\(overviewButton.baseTitle)] curtain=[\(curtainButton.baseTitle)] audience=[\(audienceButton.baseTitle)] moveHidden=\(moveButton.isHidden) moveEnabled=\(moveButton.isEnabled) curtainActive=\(freezeActive || blackoutActive || whiteoutActive || breakRemaining != nil)"
+        "page=[\(pageButton.baseTitle)] overview=[\(overviewButton.baseTitle)] curtain=[\(curtainButton.baseTitle)] audience=[\(audienceButton.baseTitle)] audienceVisible=\(audienceVisible) moveAvailable=\(moveAvailable) curtainActive=\(freezeActive || blackoutActive || whiteoutActive || breakRemaining != nil)"
     }
 
     func debugCurtainTitles() -> String {

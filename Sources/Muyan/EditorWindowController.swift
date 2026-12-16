@@ -730,7 +730,11 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         tb.onWhiteout = { AppModel.shared.toggleWhiteout() }
         tb.onStartBreak = { minutes in AppModel.shared.startBreak(minutes: minutes) }
         tb.onEndBreak = { AppModel.shared.endBreak() }
-        tb.onToggleAudience = { AppModel.shared.toggleAudienceWindow() }
+        tb.onToggleAudience = { [weak self] in
+            AppModel.shared.toggleAudienceWindow()
+            self?.syncTopBarStates()
+            DispatchQueue.main.async { self?.syncTopBarStates() }
+        }
         tb.spaceLister = { DesktopSpaces.list() }
         tb.displayLister = {
             DesktopSpaces.displays(audienceScreen: AppModel.shared.audienceWindow?.window?.screen,
@@ -1346,7 +1350,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
                                  blackout: AppModel.shared.isBlackedOut,
                                  whiteout: AppModel.shared.isWhitedOut,
                                  breakRemaining: AppModel.shared.breakActive ? AppModel.shared.breakRemaining : nil)
-        presentTopBar?.setMoveAvailable(AppModel.shared.audienceWindow?.isWindowedDisplay ?? false)
+        presentTopBar?.setAudienceWindow(visible: AppModel.shared.audienceWindow?.window?.isVisible ?? false,
+                                         movable: AppModel.shared.audienceWindow?.isWindowedDisplay ?? false)
     }
 
     func debugTopBarInfo() -> String { presentTopBar?.debugInfo() ?? "none" }
