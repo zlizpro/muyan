@@ -450,17 +450,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
             it.target = self
         }
         insertMenu.addItem(.separator())
-        let revealRoot = insertMenu.addItem(withTitle: L10n.t("Reveal 功能", "Reveal Features"), action: nil, keyEquivalent: "")
-        let revealMenu = NSMenu(title: L10n.t("Reveal 功能", "Reveal Features"))
-        var lastCategory = ""
-        for e in RevealCatalog.entries {
-            if e.category != lastCategory {
-                if !lastCategory.isEmpty { revealMenu.addItem(.separator()) }
-                lastCategory = e.category
+        let revealRoot = insertMenu.addItem(withTitle: L10n.t("Reveal 组件", "Reveal Components"), action: nil, keyEquivalent: "")
+        let revealMenu = NSMenu(title: L10n.t("Reveal 组件", "Reveal Components"))
+        // Top-level Insert already covers these basic blocks; avoid duplicating
+        // them in the component tree.
+        let alreadyInInsert: Set<String> = ["slide-break", "vertical-break", "speaker-note", "mermaid", "code-block", "math-block"]
+        let allCategory = L10n.t("全部", "All")
+        for cat in RevealCatalog.categories where cat != allCategory {
+            let entries = RevealCatalog.entries.filter { $0.category == cat && !alreadyInInsert.contains($0.id) }
+            guard !entries.isEmpty else { continue }
+            let sub = NSMenu(title: cat)
+            for e in entries {
+                let it = sub.addItem(withTitle: e.title, action: #selector(insertRevealByIdAction(_:)), keyEquivalent: "")
+                it.target = self
+                it.representedObject = e.id
+                it.toolTip = e.detail
             }
-            let it = revealMenu.addItem(withTitle: e.title, action: #selector(insertRevealByIdAction(_:)), keyEquivalent: "")
-            it.target = self
-            it.representedObject = e.id
+            let subItem = NSMenuItem(title: cat, action: nil, keyEquivalent: "")
+            subItem.submenu = sub
+            revealMenu.addItem(subItem)
         }
         revealRoot.submenu = revealMenu
 

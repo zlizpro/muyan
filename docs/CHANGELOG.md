@@ -4,6 +4,12 @@
 
 ## 2026-12-16
 
+### 未发布 · 精简「插入」菜单：Reveal 组件按分类折叠为子菜单
+- 原「Reveal 功能」把 80+ 条目平铺成一长列；现改为二级分类子菜单（动画/背景/布局/图片排版/媒体嵌入/公式图表代码/全局配置/Marp 语法等）
+- 去掉与「插入」顶层重复的基础项（分页符、垂直子页、演讲者备注、Mermaid、代码块、公式块）；保留 visibility hidden/uncounted 等独有项
+- 条目新增 toolTip 说明；斜杠菜单和速查表仍保留全量搜索入口
+- 未跑全量回归
+
 ### v0.33.0 · 斜杠菜单新增「演示配置」子菜单
 - 斜杠菜单新增「演示配置 ▸」：代码高亮主题、4:3/竖屏画幅、方向键 split、高级配置模板、视差背景、RTL/shuffle/loop、data-state、Auto-Animate 开关、打开演示设置…
 - 新增 `AppModel.showPresentationSettings()` / `SettingsWindowController.selectPresentationTab()`；清理重复的 `vertical-slide` 速查条目
