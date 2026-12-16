@@ -4,6 +4,12 @@
 
 ## 2026-12-16
 
+### v0.37.0 · 新增「垂直子页」插入命令（--）
+- 斜杠菜单 / 右键插入新增「垂直子页（当前页下方）」/「Vertical Sub-slide」，插入 `\n--\n\n` 并定位到子页正文
+- 顶部「插入」菜单新增「垂直子页 --」/「Vertical Sub-slide --」；速查表新增 `vertical-break`（分页与备注）条目
+- 斜杠搜索关键词补齐：子页 / vertical / sub-slide / subslide / subpage / vslide
+- `MarkdownEditing.verticalSlideBreak()`；单测 `testVerticalSlideSnippet`（4+31 全部通过）；探针 `SD_SMOKE_VSLIDE`：`hasSep=true slides=2 vertical=1`；未跑全量回归
+
 ### v0.36.0 · 演讲者 HUD 导航提示（方向罗盘 + fragment 进度 + 下一步预览）
 - 演讲者 HUD 在下一页预览标题行加入 ← ↑ ↓ → 方向按钮（按 `Reveal.availableRoutes()` 点亮/禁用，可点击走 `Reveal.left/right/up/down()`），下方显示当前位置（横向/垂直层）+ `●●○ 2/3` fragment 进度 + `Alt+方向键跳过片段` 提示
 - 上一页/下一页按钮文案随动作动态变化：「下一条片段 1/2」「撤回上一条片段」「↓ 下一垂直子页」「↑ 上一垂直子页」「演示结束」等；碎片未显示完时下一预览标题显示「下一步：片段 1/2」

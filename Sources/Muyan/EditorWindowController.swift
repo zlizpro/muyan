@@ -1230,6 +1230,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         add(menu, L10n.t("代码逐行高亮（分步）", "Code line highlight (steps)"), #selector(slashRevealById(_:)), "code-lines")
         add(menu, L10n.t("Mermaid 图", "Mermaid Diagram"), #selector(insertMermaid))
         add(menu, L10n.t("分页（新的一页）", "New Slide"), #selector(insertSlideBreak))
+        add(menu, L10n.t("垂直子页（当前页下方）", "Vertical Sub-slide"), #selector(insertVerticalSlideBreak))
         add(menu, L10n.t("演讲者备注", "Speaker Note"), #selector(insertSpeakerNote))
 
         // --- Reveal animations (natural language; apply directly to this slide) ---
@@ -1563,7 +1564,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         let pairs: [(String, [String])] = [
             ("表格", ["table"]), ("图片", ["image", "img", "picture"]),
             ("公式", ["math", "latex", "formula"]), ("代码", ["code", "fence"]),
-            ("分页", ["slide", "page break", "new slide"]), ("备注", ["note", "speaker"]),
+            ("分页", ["slide", "page break", "new slide"]), ("子页", ["vertical", "sub-slide", "subslide", "subpage", "vslide"]), ("备注", ["note", "speaker"]),
             ("动画", ["animation", "fragment", "effect"]), ("背景", ["background", "bg"]),
             ("换页", ["transition"]), ("排版", ["layout", "columns", "callout"]),
             ("设置", ["settings"]), ("视频", ["video"]), ("网页", ["iframe", "web"]),
@@ -4295,6 +4296,10 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
 
     @objc func insertSlideBreak() {
         insertAtCaret(MarkdownEditing.slideBreak())
+    }
+
+    @objc func insertVerticalSlideBreak() {
+        insertAtCaret(MarkdownEditing.verticalSlideBreak())
     }
 
     @objc func insertSpeakerNote() {

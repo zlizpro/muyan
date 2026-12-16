@@ -104,6 +104,7 @@ enum MarkdownEditing {
     }
 
     static func slideBreak() -> String { "\n---\n\n" }
+    static func verticalSlideBreak() -> String { "\n--\n\n" }
 
     static func speakerNote() -> String { "\n<!-- 备注： -->\n" }
 

@@ -492,7 +492,17 @@ final class PipelineTests: XCTestCase {
         XCTAssertFalse(html.contains("<style scoped>"))
     }
 
-    func testMarpFragmentLists() {
+    func testVerticalSlideSnippet() {
+        XCTAssertEqual(MarkdownEditing.verticalSlideBreak(), "\n--\n\n")
+        let entry = RevealCatalog.entry(id: "vertical-break")
+        XCTAssertNotNil(entry)
+        XCTAssertTrue((entry?.snippet ?? "").contains("\n--\n\n"))
+        let deck = MarkdownPipeline.render(text: "# A\n\nbody\n--\n\n## Sub\n\nmore")
+        XCTAssertEqual(deck.slides.count, 2)
+        XCTAssertTrue(deck.slides[1].vertical)
+    }
+
+        func testMarpFragmentLists() {
         let md = "* First **bold**\n* Second\n\n1) One\n1) Two\n\n```md\n* Not fragment\n```"
         let deck = MarkdownPipeline.render(text: md)
         let html = deck.slides[0].html

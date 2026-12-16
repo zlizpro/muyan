@@ -4373,6 +4373,34 @@ extension AppDelegate {
             }
         }
 
+        if ProcessInfo.processInfo.environment["SD_SMOKE_VSLIDE"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let path = "/tmp/muyan_vslide.md"
+            try? "# 主页面\n\n主内容".write(toFile: path, atomically: true, encoding: .utf8)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { MainActor.assumeIsolated { AppModel.shared.openPath(path) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    let ns = ed.textView.string as NSString
+                    ed.textView.setSelectedRange(NSRange(location: ns.length, length: 0))
+                    ed.insertRevealSnippet("vertical-break")
+                    ed.textView.insertText("子页内容", replacementRange: ed.textView.selectedRange())
+                    let buf = ed.currentText()
+                    let hasSep = buf.contains("\n--\n\n")
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                        MainActor.assumeIsolated {
+                            let slides = AppModel.shared.document?.deck.slides ?? []
+                            let vCount = slides.filter { $0.vertical }.count
+                            let ok = hasSep && slides.count == 2 && vCount == 1
+                            print("VSLIDE_INFO: hasSep=\(hasSep) slides=\(slides.count) vertical=\(vCount) bufferTail=\(buf.suffix(12).debugDescription)")
+                            print("VSLIDE_OK: \(ok)")
+                            exit(0)
+                        }
+                    }
+                }
+            }
+        }
+
         if ProcessInfo.processInfo.environment["SD_SMOKE_HUDNAV"] == "1" {
             setvbuf(stdout, nil, _IONBF, 0)
             let path = "/tmp/muyan_hudnav.md"

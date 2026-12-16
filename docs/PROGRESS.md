@@ -6,7 +6,7 @@
 
 | 项 | 值 |
 |---|---|
-| 版本 | 0.36.0（HUD 导航提示 + 下一步预览） |
+| 版本 | 0.37.0（新增垂直子页插入命令） |
 | 更新于 | 2026-12-15 |
 | 单测 | 18/18 通过 |
 | 源码规模 | ~10.7k 行（Sources 10.3k + Tests 0.35k，27 个 Swift 文件） |
@@ -217,6 +217,7 @@
 | v0.11.7 | 自动补全 P0+P1+P2：CompletionPopup；斜杠输入过滤+键盘/鼠标选择；frontmatter 自动补全（修复行尾边界）；代码围栏语言；图片/md 路径补全 | ✅ | SD_SMOKE_AUTOCOMPLETE: FRONTMATTER count=1→theme: white；CODE count=1→```swift；PATH count=1→assets/cover.png；SLASH count=1(/表)→插入表格且 /表 移除 |
 | v0.11.8 | 安全加固：WKWebView 导航白名单；PDF scheme 仅当前 PDF+尺寸 clamp；遥控 header/HttpOnly cookie、去 query token、连接上限与 stop 取消、去 CORS*；指针颜色 hex 校验 | ✅ | SD_SMOKE_SECURITY: none=false pdf=true other=false clamp 2400/320；nav template/asset/iframe/pdf=allow outside/webMain/link=deny；remote header=200 cookie=200 query=401 old=401 new=200；regression PASS=14 FAIL=0 |
 | v0.11.9 | PDF 演讲保留左侧大纲/页面侧边栏（168 紧凑全高）；resize 保持；退出恢复 236 编辑侧栏 | ✅ | SD_SMOKE_PDFPRESENTSIDE: leftHidden=false sideHidden=false outlineHidden=false outlineW=168 rows=3 splitX=206 preview=675x685；after splitX=274 outlineW=236 |
+| v0.37.0 | 垂直子页插入入口：斜杠/右键插入 + 插入菜单 + 速查表 vertical-break + 搜索关键词 | ✅ | swift test 35/35；SD_SMOKE_VSLIDE: hasSep=true slides=2 vertical=1；未全测 |
 | v0.36.0 | 演讲者 HUD：方向罗盘（availableRoutes）、fragment 进度、垂直层位置、动态按钮文案、nextView 按下一步预览（含 fragment visible 数） | ✅ | SD_SMOKE_HUDNAV: HUDNAV_OK=true（INIT nextF 0/2 nextView fv=1/2；FRAG1 1/2；FRAG2 nextView h=1 fv=2/2；垂直栈 D=true 下一垂直子页；VERT U=true 垂直 2/2）；未全测 |
 | v0.35.0 | 动画全量核对（Reveal 9 效果 + Marp 分步列表 + autoScaling 共存）；修复右键逐条出现多行/列表包裹 | ✅ | SD_SMOKE_ANIM2: n=11 steps=11 allShown=true marpLi=2 spans=9；listOK=true wordOK=true li item1:1/item2:1 MarpA/B:1；未全测 |
 | v0.34.0 | 修复输入被打断：高亮 180ms 防抖 + marked text 跳过，渲染避让 IME 组合 | ✅ | SD_SMOKE_MARP25: afterInsert=true marked before=true after=true hasABC=true；定向验证，未全测 |

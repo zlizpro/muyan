@@ -433,6 +433,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         insertItem.submenu = insertMenu
         for (title, sel, key) in [
             (L10n.t("分页 ---", "Slide Break ---"), #selector(insertSlideBreakAction), ""),
+            (L10n.t("垂直子页 --", "Vertical Sub-slide --"), #selector(insertVerticalSlideBreakAction), ""),
             (L10n.t("格式化表格", "Format Table"), #selector(formatTableAction), ""),
             (L10n.t("演讲者备注", "Speaker Note"), #selector(insertSpeakerNoteAction), ""),
             ("-", Selector(("noop")), ""),
@@ -599,6 +600,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     @objc func codeAction() { AppModel.shared.editorWindow?.codeSelection() }
     @objc func linkAction() { AppModel.shared.editorWindow?.linkSelection() }
     @objc func insertSlideBreakAction() { AppModel.shared.editorWindow?.insertSlideBreak() }
+    @objc func insertVerticalSlideBreakAction() { AppModel.shared.editorWindow?.insertVerticalSlideBreak() }
 
     @objc func formatTableAction() { AppModel.shared.editorWindow?.formatTableAtCaret() }
 
