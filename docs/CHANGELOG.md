@@ -4,55 +4,55 @@
 
 ## 2026-12-16
 
-### v0.40.0 · Auto-Animate 高级属性接入
+### 未发布 · Auto-Animate 高级属性接入
 - 速查表 / 斜杠菜单「本页动画」新增 `data-auto-animate-duration`（时长）、`data-auto-animate-easing`（缓动曲线）、`data-auto-animate-unmatched="false"`（关闭未匹配元素淡入淡出）三个片段
 - RevealCatalog 对应 id：`auto-animate-duration`、`auto-animate-easing`、`auto-animate-unmatched`
 - 单测覆盖新增 3 个 id；未跑全量回归
 
-### v0.39.0 · P0 可见性：支持 data-visibility="uncounted"
+### 未发布 · P0 可见性：支持 data-visibility="uncounted"
 - `Slide.visibility/isHidden/isUncounted` + `MarkdownDeck.countedPageInfo(for:)`：uncounted 页正常播放但不计入页码总数
 - 演讲者 HUD 页码与顶部演示栏页码改用 countedPageInfo；速查表/斜杠菜单新增「本页不计数（uncounted）」片段
 - 单测 `testUncountedSlidePageInfo`（36+1 全部通过）
 - `hidden` 暂不接入：Reveal 初始化会直接移除 hidden section，导致 `flatMap`/slidechanged 的幕演页索引错位；需要专门做「编辑库索引 ↔ Reveal 播放索引」映射后再开放，避免半吊子支持。未跑全量回归
 
-### v0.38.0 · P0：补全 10 种 Fragment 效果、修 Shift+方向键被吞、演讲快捷键速查 + 背景属性片段
+### 未发布 · P0：补全 10 种 Fragment 效果、修 Shift+方向键被吞、演讲快捷键速查 + 背景属性片段
 - Fragment 速查/斜杠/右键「文字出现方式」补齐 Reveal 支持的 10 个效果：`shrink`、`fade-in-then-out`、`fade-in-then-semi-out`、`semi-fade-out`、`highlight-blue`、`highlight-green`、`highlight-current-red/blue/green`、`current-visible`（RevealCatalog 新增条目）
 - 修复 Markdown 演示中 Shift+←/→ 被 PDF 帧翻页拦截吞掉：`AppModel.shouldInterceptFrameShift(isPDF:keyCode:)` 仅在 PDF 时拦截，Markdown 放行给 Reveal 跳首/尾页
 - 新增「帮助 → 演讲快捷键…」原生弹窗，列出幕演实际按键（含 Alt+方向跳过片段、垂直子页 ↑/↓、B/W/F/L/P/Z 等），避免 Reveal `?` 帮助显示冲突的默认键位
 - 背景速查/斜杠菜单补 `data-background-opacity`、`data-background-size`、`data-background-position`、`data-background-repeat`、`data-background-video` 多源（mp4/webm）
 - 单测 36/36（新增 `testAdditionalFragmentCatalog` 含 10 fragment id、背景 id、Shift 拦截判定）；未跑全量回归
 
-### v0.37.0 · 新增「垂直子页」插入命令（--）
+### 未发布 · 新增「垂直子页」插入命令（--）
 - 斜杠菜单 / 右键插入新增「垂直子页（当前页下方）」/「Vertical Sub-slide」，插入 `\n--\n\n` 并定位到子页正文
 - 顶部「插入」菜单新增「垂直子页 --」/「Vertical Sub-slide --」；速查表新增 `vertical-break`（分页与备注）条目
 - 斜杠搜索关键词补齐：子页 / vertical / sub-slide / subslide / subpage / vslide
 - `MarkdownEditing.verticalSlideBreak()`；单测 `testVerticalSlideSnippet`（4+31 全部通过）；探针 `SD_SMOKE_VSLIDE`：`hasSep=true slides=2 vertical=1`；未跑全量回归
 
-### v0.36.0 · 演讲者 HUD 导航提示（方向罗盘 + fragment 进度 + 下一步预览）
+### 未发布 · 演讲者 HUD 导航提示（方向罗盘 + fragment 进度 + 下一步预览）
 - 演讲者 HUD 在下一页预览标题行加入 ← ↑ ↓ → 方向按钮（按 `Reveal.availableRoutes()` 点亮/禁用，可点击走 `Reveal.left/right/up/down()`），下方显示当前位置（横向/垂直层）+ `●●○ 2/3` fragment 进度 + `Alt+方向键跳过片段` 提示
 - 上一页/下一页按钮文案随动作动态变化：「下一条片段 1/2」「撤回上一条片段」「↓ 下一垂直子页」「↑ 上一垂直子页」「演示结束」等；碎片未显示完时下一预览标题显示「下一步：片段 1/2」
 - 下一页预览（方案 B）：`nextView` 关闭编辑全显示，按真实下一步渲染 —— 有未显示片段时显示当前页并只亮起 `visible+1` 条片段；否则显示下一张/下一垂直子页；片段显示完/垂直子页只读 DOM 切换 `.visible`
 - 新增 `HUDRouteState` + `RevealJSBridge.navStateJS()`；`onSlideChanged/onFragmentChanged/updateHUD` 后刷新状态；`hud.onDirection` 接到 `navigatePresentation(direction:)`
 - 探针 `SD_SMOKE_HUDNAV`：`HUDNAV_OK: true` —— INIT flat0 frag0/2 下一步片段1/2 + nextView fv=1/2；点 → 后 frag1/2；frag2/2 后 nextView h=1 fv=2/2；进入垂直栈 1/2 D=true 显示「↓ 下一垂直子页」；垂直子页 2/2 U=true；无 Auto Layout 冲突；未跑全量回归
 
-### v0.35.0 · 修复右键「设为逐条出现」多行/列表选择动画错误 + 动画全量核对
+### 未发布 · 修复右键「设为逐条出现」多行/列表选择动画错误 + 动画全量核对
 - 根因：`fragmentSelection` 把整段选中文本（含多行/列表）整体塞进单个 `<span class="fragment ...">`，列表标记被吞进 span，Markdown 结构被破坏，动画只作用于一个坏掉的块
 - 修复：多行或整行块选择改为逐行包裹并保留列表标记/引用/标题前缀（`- <span class="fragment fade-up">item</span>`）；单行行内选择保持原内联包裹；替换后选中范围同步调整
 - 动画核对：9 种效果类（fade-up/down/right/left、zoom-in、grow、strike、highlight-red、fade-out）与 Marp 的 `*` 分步列表（li.fragment）共存于 autoScaling 包装下仍能逐条推进：`n=11 steps=11 allShown=true marpLi=2 spans=9`
 - 探针 `SD_SMOKE_ANIM2`：右键多行列表选择后 buffer 为 `- <span class="fragment fade-up">item1</span>` / `item2`，预览 li 分别为 item1:1/item2:1，MarpA/MarpB:1，selectword 1；未跑全量回归
 
-### v0.34.0 · 修复输入被打断（语法高亮/渲染在 IME 组合期间干扰）
+### 未发布 · 修复输入被打断（语法高亮/渲染在 IME 组合期间干扰）
 - 根因：`onTextChanged` 每次按键同步调用 `MarkdownHighlighter.apply`，对整篇文本执行 `addAttribute(.font/.paragraphStyle/.foregroundColor)`；既在中文输入法 marked text 组合期间改字体/属性导致候选被提交/打断，又让大文档每次按键卡顿
 - 修复：高亮改为 180ms 防抖异步执行，`MarkdownHighlighter.apply` 遇到 `hasMarkedText()` 直接跳过（组合结束后再高亮）；渲染也改为跳过 marked text 组合期，每 220ms 重试直到组合结束再渲染
 - 探针 `SD_SMOKE_MARP25`：模拟插入 `abc` + marked text「ni」组合，`afterInsert=true`、`before=true after=true`、最终文本保留 abc；未跑全量回归
 
-### v0.33.0 · 斜杠/补全内容随系统语言自动切换（中/英）
+### 未发布 · 斜杠/补全内容随系统语言自动切换（中/英）
 - `MarkdownEditing.friendlyCompletionTitle` 全量改为 `L10n.t(中文, English)` 双语映射：换页动画、页码格式、公式、class、frontmatter 快捷片段、主题说明等
 - `RevealCatalog.categories/entries` 由 `static let` 改为计算属性，避免首次访问时把 L10n 结果固化；切换语言后由 `refreshLocalizedChrome()` 清斜杠缓存即时重建
 - 探针 `SD_SMOKE_MARP24`：zh 下「淡入 · fade / Gaia · 暖米色（gaia）/ 左侧分屏背景（左图右文）」，en 下「Fade · fade / Gaia · warm cream (gaia) / Split background: left 40%」
 - 单测同步更新（系统中文环境下通过）；未跑全量回归
 
-### v0.32.0 · 补全值也显示中文说明（换页动画/页码/公式/frontmatter 片段）
+### 未发布 · 补全值也显示中文说明（换页动画/页码/公式/frontmatter 片段）
 - `friendlyCompletionTitle` 补齐：transition（淡入/平移/缩放/凸面/凹面/无动画）、slideNumber 格式（当前页/总页数等）、katex/mathjax、lead、以及 frontmatter 快捷整行片段（主题/换页/页码/自动缩放/Marp 标题分页/公式）；插入仍是原值
 - 单测覆盖与探针 `SD_SMOKE_MARP23`（定向验证，未跑全量回归）
 

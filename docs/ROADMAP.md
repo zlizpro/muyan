@@ -195,12 +195,12 @@
 - [x] 深化：斜杠/补全文案人性化（v0.29.0）
 - [x] 深化：上下文感知斜杠命令（frontmatter / Marp 指令）（v0.30.0）
 - [x] 修复：斜杠命令面板跟随亮/暗主题（v0.31.0）
-- [x] 优化：补全值中文说明（transition / slideNumber / math / frontmatter 片段）（v0.32.0）
-- [x] 优化：斜杠/补全/速查表文案随系统语言自动切换中/英（v0.33.0）
-- [x] 修复：输入被打断（高亮/渲染避让中文输入法 marked text）（v0.34.0）
-- [x] 修复：右键「设为逐条出现」多行/列表选择错误包裹；核对 Reveal/Marp 动画兼容（v0.35.0）
-- [x] 演讲者 HUD 导航提示：←↑↓→ 可用方向、fragment 进度、垂直层位置、下一步预览（v0.36.0）
-- [x] 新增「垂直子页」插入命令：斜杠/右键/插入菜单/速查表（v0.37.0）
-- [x] P0 第一批：Fragment 全 19 种效果、修复 Markdown Shift+方向键、演讲快捷键弹窗、背景属性片段（v0.38.0）
-- [x] P0 可见性：uncounted 页不计入 HUD/顶栏页码（v0.39.0）；hidden 待播放索引映射后开放
-- [x] Auto-Animate 高级属性：duration / easing / unmatched（v0.40.0）
+- [x] 优化：补全值中文说明（transition / slideNumber / math / frontmatter 片段）（未发布）
+- [x] 优化：斜杠/补全/速查表文案随系统语言自动切换中/英（未发布）
+- [x] 修复：输入被打断（高亮/渲染避让中文输入法 marked text）（未发布）
+- [x] 修复：右键「设为逐条出现」多行/列表选择错误包裹；核对 Reveal/Marp 动画兼容（未发布）
+- [x] 演讲者 HUD 导航提示：←↑↓→ 可用方向、fragment 进度、垂直层位置、下一步预览（未发布）
+- [x] 新增「垂直子页」插入命令：斜杠/右键/插入菜单/速查表（未发布）
+- [x] P0 第一批：Fragment 全 19 种效果、修复 Markdown Shift+方向键、演讲快捷键弹窗、背景属性片段（未发布）
+- [x] P0 可见性：uncounted 页不计入 HUD/顶栏页码（未发布）；hidden 待播放索引映射后开放
+- [x] Auto-Animate 高级属性：duration / easing / unmatched（未发布）
