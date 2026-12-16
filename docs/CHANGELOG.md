@@ -4,6 +4,13 @@
 
 ## 2026-12-16
 
+### v0.38.0 · P0：补全 10 种 Fragment 效果、修 Shift+方向键被吞、演讲快捷键速查 + 背景属性片段
+- Fragment 速查/斜杠/右键「文字出现方式」补齐 Reveal 支持的 10 个效果：`shrink`、`fade-in-then-out`、`fade-in-then-semi-out`、`semi-fade-out`、`highlight-blue`、`highlight-green`、`highlight-current-red/blue/green`、`current-visible`（RevealCatalog 新增条目）
+- 修复 Markdown 演示中 Shift+←/→ 被 PDF 帧翻页拦截吞掉：`AppModel.shouldInterceptFrameShift(isPDF:keyCode:)` 仅在 PDF 时拦截，Markdown 放行给 Reveal 跳首/尾页
+- 新增「帮助 → 演讲快捷键…」原生弹窗，列出幕演实际按键（含 Alt+方向跳过片段、垂直子页 ↑/↓、B/W/F/L/P/Z 等），避免 Reveal `?` 帮助显示冲突的默认键位
+- 背景速查/斜杠菜单补 `data-background-opacity`、`data-background-size`、`data-background-position`、`data-background-repeat`、`data-background-video` 多源（mp4/webm）
+- 单测 36/36（新增 `testAdditionalFragmentCatalog` 含 10 fragment id、背景 id、Shift 拦截判定）；未跑全量回归
+
 ### v0.37.0 · 新增「垂直子页」插入命令（--）
 - 斜杠菜单 / 右键插入新增「垂直子页（当前页下方）」/「Vertical Sub-slide」，插入 `\n--\n\n` 并定位到子页正文
 - 顶部「插入」菜单新增「垂直子页 --」/「Vertical Sub-slide --」；速查表新增 `vertical-break`（分页与备注）条目

@@ -469,6 +469,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         helpItem.submenu = helpMenu
         let revealHelp = helpMenu.addItem(withTitle: L10n.t("Reveal 速查表…", "Reveal Cheat Sheet…"), action: #selector(showRevealHelpAction), keyEquivalent: "/")
         revealHelp.target = self
+        let shortcuts = helpMenu.addItem(withTitle: L10n.t("演讲快捷键…", "Presentation Shortcuts…"), action: #selector(showPresentationShortcutsAction), keyEquivalent: "")
+        shortcuts.target = self
 
         NSApplication.shared.mainMenu = mainMenu
     }
@@ -616,6 +618,54 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     @objc func showLibrarySearchAction() { AppModel.shared.showLibrarySearch() }
 
     @objc func showRevealHelpAction() { AppModel.shared.showRevealHelp() }
+    @objc func showPresentationShortcutsAction() {
+        let zh = L10n.isZh
+        let title = zh ? "演讲快捷键（幕演）" : "Presentation Shortcuts (Muyan)"
+        let body = zh ? """
+        播放与片段
+        → / ↓ / 空格 / PageDown / N / J：下一步（先显示下一条片段，再翻页）
+        ← / ↑ / PageUp / Shift+空格 / P / H / K：上一步（先撤回上一条片段）
+        Alt + 方向键：跳过片段直接翻页
+        Shift + ← / →：跳到第一页 / 最后一页（仅 Markdown 演示）
+        ↑ / ↓：进入垂直子页时切换子页
+        Home / End：第一张 / 最后一张横向页
+        O：总览；Esc：结束休息 / 退出填充 / 结束演讲
+
+        演讲工具（演讲中，且焦点不在备注框时）
+        B：黑屏    W：白屏    F：冻结观众
+        L：激光笔  P：画笔    Z：撤销墨迹    Shift+Z：重做墨迹
+        Ctrl+Shift+K：白画布
+
+        提示
+        • 演讲者 HUD 的 ← ↑ ↓ → 会显示当前可走的方向与垂直层数
+        • 片段进度用 ○● 显示；「下一步」预览会显示真实的下一步画面
+        • 在备注框里输入时，方向键用于移动文字光标；点击预览后方向键才控制翻页
+        """ : """
+        Playback & fragments
+        → / ↓ / Space / PageDown / N / J: next (reveal next fragment first, then next slide)
+        ← / ↑ / PageUp / Shift+Space / P / H / K: previous (undo last fragment first)
+        Alt + arrows: skip fragments and move directly
+        Shift + ← / →: jump to first / last slide (Markdown decks)
+        ↑ / ↓: move between vertical sub-slides when inside a vertical stack
+        Home / End: first / last horizontal slide
+        O: overview; Esc: end break / fill / presentation
+
+        Presentation tools (while presenting, focus outside notes)
+        B: blackout    W: whiteout    F: freeze audience
+        L: laser       P: ink         Z: undo ink    Shift+Z: redo ink
+        Ctrl+Shift+K: white canvas
+
+        Tips
+        • The presenter HUD compass shows available directions and vertical position
+        • Fragment progress uses ○●; the next preview shows the real next step
+        • While typing in notes, arrows move the text cursor; click the preview first
+        """
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.informativeText = body
+        alert.addButton(withTitle: zh ? "好" : "OK")
+        alert.runModal()
+    }
 
     @objc func showSlideSettingsAction() { AppModel.shared.editorWindow?.showCurrentSlideSettings() }
 

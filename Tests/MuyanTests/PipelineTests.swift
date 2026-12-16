@@ -492,7 +492,23 @@ final class PipelineTests: XCTestCase {
         XCTAssertFalse(html.contains("<style scoped>"))
     }
 
-    func testVerticalSlideSnippet() {
+    func testAdditionalFragmentCatalog() {
+        for id in ["frag-shrink", "frag-fade-in-then-out", "frag-fade-in-then-semi-out",
+                   "frag-semi-fade-out", "frag-highlight-blue", "frag-highlight-green",
+                   "frag-highlight-current-red", "frag-highlight-current-blue",
+                   "frag-highlight-current-green", "frag-current-visible"] {
+            XCTAssertNotNil(RevealCatalog.entry(id: id), id)
+        }
+        XCTAssertFalse(AppModel.shouldInterceptFrameShift(isPDF: false, keyCode: 124))
+        XCTAssertTrue(AppModel.shouldInterceptFrameShift(isPDF: true, keyCode: 124))
+        XCTAssertTrue(AppModel.shouldInterceptFrameShift(isPDF: true, keyCode: 123))
+        XCTAssertFalse(AppModel.shouldInterceptFrameShift(isPDF: false, keyCode: 123))
+        for id in ["bg-opacity", "bg-size", "bg-position", "bg-repeat", "bg-video-multi"] {
+            XCTAssertNotNil(RevealCatalog.entry(id: id), id)
+        }
+    }
+
+        func testVerticalSlideSnippet() {
         XCTAssertEqual(MarkdownEditing.verticalSlideBreak(), "\n--\n\n")
         let entry = RevealCatalog.entry(id: "vertical-break")
         XCTAssertNotNil(entry)

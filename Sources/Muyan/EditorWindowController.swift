@@ -1251,6 +1251,16 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             (L10n.t("删除线", "Strike"), "frag-strike"),
             (L10n.t("红色高亮", "Highlight red"), "frag-highlight-red"),
             (L10n.t("先显示、点击后消失", "Fade out"), "frag-fade-out"),
+            (L10n.t("缩小强调", "Shrink"), "frag-shrink"),
+            (L10n.t("淡入后再次点击淡出", "Fade in then out"), "frag-fade-in-then-out"),
+            (L10n.t("淡入后半透明", "Fade in then semi out"), "frag-fade-in-then-semi-out"),
+            (L10n.t("半透明淡出", "Semi fade out"), "frag-semi-fade-out"),
+            (L10n.t("蓝色高亮", "Highlight blue"), "frag-highlight-blue"),
+            (L10n.t("绿色高亮", "Highlight green"), "frag-highlight-green"),
+            (L10n.t("当前项红色高亮", "Current red"), "frag-highlight-current-red"),
+            (L10n.t("当前项蓝色高亮", "Current blue"), "frag-highlight-current-blue"),
+            (L10n.t("当前项绿色高亮", "Current green"), "frag-highlight-current-green"),
+            (L10n.t("仅当前步骤可见", "Current visible"), "frag-current-visible"),
         ]
         for (title, id) in variants {
             add(variantMenu, title, #selector(slashRevealById(_:)), id)
@@ -1289,6 +1299,11 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         add(bg, L10n.t("背景视频（本地文件）", "Background Video (local)"), #selector(slashRevealById(_:)), "bg-video")
         add(bg, L10n.t("背景网页 / iframe（需联网）", "Background iframe (online)"), #selector(slashRevealById(_:)), "bg-iframe")
         add(bg, L10n.t("背景切换动画（淡入）", "Background transition (fade)"), #selector(slashRevealById(_:)), "bg-transition")
+        add(bg, L10n.t("背景图透明度", "Background opacity"), #selector(slashRevealById(_:)), "bg-opacity")
+        add(bg, L10n.t("背景尺寸（cover / contain）", "Background size"), #selector(slashRevealById(_:)), "bg-size")
+        add(bg, L10n.t("背景位置对齐", "Background position"), #selector(slashRevealById(_:)), "bg-position")
+        add(bg, L10n.t("背景平铺", "Background repeat"), #selector(slashRevealById(_:)), "bg-repeat")
+        add(bg, L10n.t("背景视频多格式（mp4/webm）", "Background video multi-source"), #selector(slashRevealById(_:)), "bg-video-multi")
         add(bg, L10n.t("清除本页背景（跟随主题）", "Clear background (follow theme)"), #selector(slashSetSlideBackground(_:)), "")
         bgRoot.submenu = bg
         menu.addItem(bgRoot)

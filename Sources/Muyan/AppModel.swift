@@ -485,6 +485,12 @@ final class AppModel {
         NSApp.activate(ignoringOtherApps: true)
     }
 
+    /// Frame-by-frame stepping is PDF-only; in Markdown decks Shift+Arrow
+    /// must fall through to Reveal (jump to first/last slide).
+    nonisolated static func shouldInterceptFrameShift(isPDF: Bool, keyCode: UInt16) -> Bool {
+        isPDF && (keyCode == 123 || keyCode == 124)
+    }
+
     private func installEscMonitor() {
         guard escMonitor == nil else { return }
         escMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
@@ -513,10 +519,12 @@ final class AppModel {
                 }
                 if chars == "b" { self.toggleBlackout(); return nil }
                 if chars == "w" { self.toggleWhiteout(); return nil }
-                if event.modifierFlags.contains(.shift), event.keyCode == 124 {
+                if event.modifierFlags.contains(.shift), event.keyCode == 124,
+                   Self.shouldInterceptFrameShift(isPDF: self.document?.isPDF == true, keyCode: 124) {
                     self.nextFramePresentation(); return nil
                 }
-                if event.modifierFlags.contains(.shift), event.keyCode == 123 {
+                if event.modifierFlags.contains(.shift), event.keyCode == 123,
+                   Self.shouldInterceptFrameShift(isPDF: self.document?.isPDF == true, keyCode: 123) {
                     self.previousFramePresentation(); return nil
                 }
                 if chars == "f" { self.toggleFreezeAudience(); return nil }
