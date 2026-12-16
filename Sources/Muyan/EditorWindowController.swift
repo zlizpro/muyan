@@ -3210,6 +3210,9 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             panel.onPrev = { [weak self] in self?.retreatPresentation() }
             panel.onNext = { [weak self] in self?.advancePresentation() }
             panel.onDirection = { [weak self] dir in self?.navigatePresentation(direction: dir) }
+            panel.onShowShortcuts = {
+                NSApp.sendAction(#selector(AppDelegate.showPresentationShortcutsAction), to: NSApp.delegate, from: nil)
+            }
             panel.onEnd = { AppModel.shared.endPresentation() }
             panel.onToggleAudience = { AppModel.shared.toggleAudienceWindow() }
             panel.onToggleFreeze = { AppModel.shared.toggleFreezeAudience() }

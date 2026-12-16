@@ -4,6 +4,10 @@
 
 ## 2026-12-16
 
+### 未发布 · 演讲者 HUD 增加「?」快捷键帮助按钮
+- HUD 导航行右侧新增 `?` 按钮（与方向罗盘同高），点击直接打开「演讲快捷键」弹窗，不用进菜单找
+- 中英随系统语言；未跑全量回归
+
 ### 未发布 · 代码高亮主题切换（monokai / zenburn）
 - 模板给 highlight.js 样式表加 `id="hljs-theme"`，`load` 读取 frontmatter `codeTheme`（monokai/zenburn，非法值回落 monokai）并切换样式
 - 速查表新增 `config-code-theme`；frontmatter 自动补全新增 `codeTheme:` / 值候选 monokai、zenburn 及中文说明

@@ -30,6 +30,7 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
     var onPrev: (() -> Void)?
     var onNext: (() -> Void)?
     var onDirection: ((String) -> Void)?
+    var onShowShortcuts: (() -> Void)?
     var onEnd: (() -> Void)?
     var onNoteChanged: ((_ note: String) -> Void)?
     var onNotesEditingFinished: (() -> Void)?
@@ -402,11 +403,12 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         let routeUp = makeRouteButton("↑", #selector(routeUpTapped), L10n.t("上一垂直子页（↑）", "Previous vertical sub-slide (↑)"))
         let routeDown = makeRouteButton("↓", #selector(routeDownTapped), L10n.t("下一垂直子页（↓）", "Next vertical sub-slide (↓)"))
         let routeRight = makeRouteButton("→", #selector(routeRightTapped), L10n.t("下一张 / 下一条片段（→）", "Next slide / fragment (→)"))
+        let helpBtn = makeRouteButton("?", #selector(shortcutsTapped), L10n.t("演讲快捷键…", "Presentation shortcuts…"))
         routeLeftButton = routeLeft
         routeUpButton = routeUp
         routeDownButton = routeDown
         routeRightButton = routeRight
-        let navHeader = NSStackView(views: [nextTitle, NSView(), routeLeft, routeUp, routeDown, routeRight])
+        let navHeader = NSStackView(views: [nextTitle, NSView(), routeLeft, routeUp, routeDown, routeRight, helpBtn])
         navHeader.orientation = .horizontal
         navHeader.alignment = .centerY
         navHeader.spacing = 4
@@ -1398,6 +1400,7 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
 
     // MARK: - actions
 
+    @objc private func shortcutsTapped() { onShowShortcuts?() }
     @objc private func routeLeftTapped() { onDirection?("left") }
     @objc private func routeUpTapped() { onDirection?("up") }
     @objc private func routeDownTapped() { onDirection?("down") }
