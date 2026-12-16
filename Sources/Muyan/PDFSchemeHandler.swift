@@ -7,6 +7,30 @@ import WebKit
 /// Page images are lazily requested by Reveal (data-src) and cached in a bounded
 /// NSCache so long PDFs don't keep every page bitmap in memory.
 final class PDFSchemeHandler: NSObject, WKURLSchemeHandler {
+    /// Only the currently opened PDF may be served by this scheme handler.
+    private static let allowLock = NSLock()
+    nonisolated(unsafe) private static var allowedPDFPaths: Set<String> = []
+
+    static func setAllowedPDF(_ url: URL?) {
+        allowLock.lock()
+        defer { allowLock.unlock() }
+        if let url {
+            allowedPDFPaths = [url.resolvingSymlinksInPath().path]
+        } else {
+            allowedPDFPaths = []
+        }
+    }
+
+    static func clampDimension(_ requested: Double) -> Double {
+        min(2400, max(320, requested))
+    }
+
+    static func isAllowedPDF(_ path: String) -> Bool {
+        allowLock.lock()
+        defer { allowLock.unlock() }
+        return allowedPDFPaths.contains(URL(fileURLWithPath: path).resolvingSymlinksInPath().path)
+    }
+
     private static let cache: NSCache<NSString, NSData> = {
         let c = NSCache<NSString, NSData>()
         c.totalCostLimit = 128 * 1024 * 1024
@@ -21,8 +45,15 @@ final class PDFSchemeHandler: NSObject, WKURLSchemeHandler {
             fail(urlSchemeTask)
             return
         }
-        let maxDim = Double(comps.queryItems?.first(where: { $0.name == "w" })?.value ?? "1600") ?? 1600
-        let split = comps.queryItems?.first(where: { $0.name == "split" })?.value ?? "off"
+        guard PDFSchemeHandler.isAllowedPDF(file) else {
+            fail(urlSchemeTask)
+            return
+        }
+        let requestedDim = Double(comps.queryItems?.first(where: { $0.name == "w" })?.value ?? "1600") ?? 1600
+        // Clamp attacker-controlled dimensions; split pages render at 2x.
+        let maxDim = PDFSchemeHandler.clampDimension(requestedDim)
+        let splitRaw = comps.queryItems?.first(where: { $0.name == "split" })?.value ?? "off"
+        let split = ["off", "notesRight", "notesLeft", "notesTop", "notesBottom"].contains(splitRaw) ? splitRaw : "off"
         let splitActive = split != "off"
         let key = "\(file)#\(index)#\(Int(maxDim))#\(split)" as NSString
         if let cached = PDFSchemeHandler.cache.object(forKey: key) {
@@ -37,7 +68,7 @@ final class PDFSchemeHandler: NSObject, WKURLSchemeHandler {
         let box = page.bounds(for: .mediaBox)
         let w = max(1, box.width), h = max(1, box.height)
         // Split notes render the full page at 2x so the visible slide half keeps full resolution.
-        let renderDim = splitActive ? maxDim * 2 : maxDim
+        let renderDim = splitActive ? min(4800, maxDim * 2) : maxDim
         let scale = CGFloat(renderDim) / max(w, h)
         let size = CGSize(width: max(1, (w * scale).rounded()), height: max(1, (h * scale).rounded()))
         let image = page.thumbnail(of: size, for: .mediaBox)

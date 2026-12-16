@@ -6,7 +6,7 @@
 
 | 项 | 值 |
 |---|---|
-| 版本 | 0.11.7（自动补全 P0+P1+P2：斜杠过滤 / frontmatter 自动 / 代码语言与路径） |
+| 版本 | 0.11.8（安全加固：导航白名单 / PDF scheme 限制 / 遥控 HttpOnly cookie 与连接清理） |
 | 更新于 | 2026-12-15 |
 | 单测 | 18/18 通过 |
 | 源码规模 | ~10.7k 行（Sources 10.3k + Tests 0.35k，27 个 Swift 文件） |
@@ -215,6 +215,7 @@
 | v0.11.5 | 演讲编辑自动冻结当前页，保存后自动释放；手动冻结不自动解除；冻结期间暂存 deck | ✅ | SD_SMOKE_AUTOFREEZE: BEFORE false/false/dirty=false → FROZEN frozen=true auto=true pendingDeck=true → RELEASED frozen=false dirty=false pendingDeck=false；MANUAL 保持 frozen=true auto=false |
 | v0.11.6 | 斜杠命令任意位置触发（行首/行中/中文后/数字后/空格后），屏蔽 // 与 ://；演示中编辑栏可用 | ✅ | SD_SMOKE_SLASH2: MID_CJK=true AFTER_SPACE=true URL=false LINE_START=true AFTER_DIGIT=true |
 | v0.11.7 | 自动补全 P0+P1+P2：CompletionPopup；斜杠输入过滤+键盘/鼠标选择；frontmatter 自动补全（修复行尾边界）；代码围栏语言；图片/md 路径补全 | ✅ | SD_SMOKE_AUTOCOMPLETE: FRONTMATTER count=1→theme: white；CODE count=1→```swift；PATH count=1→assets/cover.png；SLASH count=1(/表)→插入表格且 /表 移除 |
+| v0.11.8 | 安全加固：WKWebView 导航白名单；PDF scheme 仅当前 PDF+尺寸 clamp；遥控 header/HttpOnly cookie、去 query token、连接上限与 stop 取消、去 CORS*；指针颜色 hex 校验 | ✅ | SD_SMOKE_SECURITY: none=false pdf=true other=false clamp 2400/320；nav template/asset/iframe/pdf=allow outside/webMain/link=deny；remote header=200 cookie=200 query=401 old=401 new=200；regression PASS=14 FAIL=0 |
 | P2 | 跨页淡入 + 激光外观 + 手机遥控 + 大 PDF 自适应分辨率 | ✅ | P2R：slide→fade→slide，dot18px/ring30px 双窗；REMOTE curl：1→2→3→2，white true/false，HTML，end false |
 | P3 | 大 PDF 按需渲染缓存 + 手机遥控口令/二维码/备注计时同步 | ✅ | PDFVIEW scheme 1600px；remote 无口令 403、k=2468 state notes/elapsed、next/timer、页面 token |
 | P3 | P3-3 指针自定义编辑器（形状/颜色/大小/边框/阴影/实时预览） | ✅ | POINTER：40px 绿方形 6px 白边预览/观众一致；面板 visible=true |

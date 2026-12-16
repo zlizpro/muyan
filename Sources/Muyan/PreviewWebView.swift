@@ -23,6 +23,8 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
     private var pendingInkMapJSON: String?
     private var pendingDeck: (deck: MarkdownDeck, jumpTo: Int?, demo: Bool, clean: Bool)?
     private var configured = false
+    private var allowedTemplatePath: String?
+    private var allowedReadRootPath: String?
     /// Debug label so probe output can be attributed to a window.
     var probeTag = "preview"
     /// Fired on Reveal `slidechanged` (h, v) — three-window sync source.
@@ -93,7 +95,52 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
                 baseURL: nil)
             return
         }
+        allowedTemplatePath = staged.template.resolvingSymlinksInPath().path
+        allowedReadRootPath = staged.dir.resolvingSymlinksInPath().path
         loadFileURL(staged.template, allowingReadAccessTo: staged.dir)
+    }
+
+    /// Pure navigation allowlist (testable): the staged deck template, its
+    /// asset folder, about:blank, internal `muyan-pdf://` images, and HTTP(S)
+    /// subframes for background iframes. Main-frame links never replace the deck.
+    static func isAllowedNavigation(url: URL, isMainFrame: Bool, isLinkActivated: Bool,
+                                    allowedTemplatePath: String?, allowedReadRootPath: String?) -> Bool {
+        let scheme = url.scheme?.lowercased() ?? ""
+        if isLinkActivated { return false }
+        if scheme == "muyan-pdf" || url.absoluteString == "about:blank" { return true }
+        if url.isFileURL {
+            let path = url.resolvingSymlinksInPath().path
+            if let t = allowedTemplatePath, path == t { return true }
+            if let root = allowedReadRootPath, path.hasPrefix(root + "/") { return true }
+            return false
+        }
+        if !isMainFrame && (scheme == "http" || scheme == "https") { return true }
+        return false
+    }
+
+    /// Navigation allowlist: only the staged deck template / its assets,
+    /// about:blank, internal `muyan-pdf://` page images and HTTP(S) iframes
+    /// (for background iframes) may load. Main-frame external links open in
+    /// the default browser instead of replacing the deck UI.
+    func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
+                 decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        guard let url = navigationAction.request.url else {
+            decisionHandler(.cancel); return
+        }
+        let isMainFrame = navigationAction.targetFrame?.isMainFrame ?? true
+        let isLink = navigationAction.navigationType == .linkActivated
+        if isLink {
+            let scheme = url.scheme?.lowercased() ?? ""
+            if ["http", "https", "mailto"].contains(scheme) {
+                NSWorkspace.shared.open(url)
+            }
+            decisionHandler(.cancel)
+            return
+        }
+        let ok = Self.isAllowedNavigation(url: url, isMainFrame: isMainFrame, isLinkActivated: isLink,
+                                          allowedTemplatePath: allowedTemplatePath,
+                                          allowedReadRootPath: allowedReadRootPath)
+        decisionHandler(ok ? .allow : .cancel)
     }
 
     /// Editing preview shows all fragments (so text isn't invisible while

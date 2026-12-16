@@ -4,6 +4,19 @@
 
 ## 2026-12-16
 
+### v0.11.8 · 安全加固（P1 + 指针颜色校验）
+- `PreviewWebView` 导航白名单（`WKNavigationDelegate.decidePolicyFor`）：仅允许 staged 模板及资产目录 `file://`、`about:blank`、`muyan-pdf://` 与 HTTP(S) 子 frame（背景 iframe）；主 frame 外链改为 `NSWorkspace.open` 并取消导航，防止恶意 Markdown/链接替换预览 UI
+- `PDFSchemeHandler`：只服务当前打开的 PDF（`setAllowedPDF` 白名单，`open`/`openPDF` 更新）；`w` 限制 320–2400（split 渲染上限 4800）；split 仅接受 off/notesRight/notesLeft/notesTop/notesBottom
+- 手机遥控：
+  - API 认证只接受 `X-Muyan-Token`、`Authorization: Bearer` 或 `HttpOnly; SameSite=Strict` cookie，**不再接受 `?t=` URL query**
+  - 配对/轮换响应下发 HttpOnly cookie；手机页面改用 `muyan_paired` 标记 + 同源 cookie，不再把 token 存 localStorage / URL
+  - `RemoteControlServer` 跟踪活动连接（上限 32）、`stop()` 取消所有连接；移除 SSE `Access-Control-Allow-Origin: *`，API 响应加 `Cache-Control: no-store` / `X-Content-Type-Options: nosniff`
+  - 旧手机需重新输入 6 位配对码（旧 token/cookie 方式不兼容）
+- `importPointerConfig` 校验 `color`/`borderColor` 必须为 `#RRGGBB` 或 `#RRGGBBAA`
+- 验证：`SD_SMOKE_SECURITY`：PDF allowlist none=false/pdf=true/other=false，clampHi=2400/clampLo=320；导航 template/asset=allow、outside/webMain/link=deny、iframe/pdfScheme=allow；远端实测 header=200/cookie=200/query=401/old=401/new=200；`bash Scripts/regression.sh` PASS=14 FAIL=0
+
+## 2026-12-16
+
 ### v0.11.7 · 编辑器自动补全（P0+P1+P2）
 - 新增 `CompletionPopup` 光标旁浮动候选面板（非激活、不抢焦点、↑/↓/Tab/Enter/Esc、鼠标点击）
 - P0 斜杠命令输入过滤：

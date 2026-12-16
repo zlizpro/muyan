@@ -118,6 +118,7 @@ final class AppModel {
         welcomeWindow?.close()
         welcomeWindow = nil
         editorWindow?.showWindow(nil)
+        PDFSchemeHandler.setAllowedPDF(nil)
         document = Document(folderURL: folderURL, fileURL: fileURL, text: text, bookmark: bookmark)
         editorWindow?.reloadDocument()
         audienceWindow?.reload(document: document!)
@@ -166,6 +167,7 @@ final class AppModel {
         welcomeWindow?.close()
         welcomeWindow = nil
         editorWindow?.showWindow(nil)
+        PDFSchemeHandler.setAllowedPDF(url)
         document = Document(folderURL: url.deletingLastPathComponent(),
                             fileURL: url, text: "", bookmark: bookmark, pdfDeck: pdf)
         editorWindow?.reloadDocument()
@@ -1124,6 +1126,9 @@ final class AppModel {
         guard let shape = obj["shape"] as? String, allowedShapes.contains(shape) else { return false }
         guard let color = obj["color"] as? String, let size = obj["size"] as? NSNumber,
               let bw = obj["borderWidth"] as? NSNumber, let bc = obj["borderColor"] as? String else { return false }
+        let hexColor = #"^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$"#
+        guard color.range(of: hexColor, options: .regularExpression) != nil,
+              bc.range(of: hexColor, options: .regularExpression) != nil else { return false }
         let config: [String: Any] = [
             "shape": shape, "color": color, "size": max(4, min(120, size.doubleValue)),
             "borderWidth": max(0, min(20, bw.doubleValue)), "borderColor": bc,

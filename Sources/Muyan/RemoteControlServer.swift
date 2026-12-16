@@ -7,7 +7,10 @@ import Network
 /// Phones pair once with a 6-digit code and keep a device token (localStorage).
 final class RemoteControlServer: @unchecked Sendable {
     private let queue = DispatchQueue(label: "dev.muyan.remote")
+    private let queueKey = DispatchSpecificKey<UInt8>()
     private var listener: NWListener?
+    private var activeConnections: [ObjectIdentifier: NWConnection] = [:]
+    private let maxConnections = 32
     private let port: UInt16
 
     /// Current 6-digit pairing code shown on the Mac.
@@ -25,6 +28,7 @@ final class RemoteControlServer: @unchecked Sendable {
 
     init(port: UInt16 = 8765) {
         self.port = port
+        queue.setSpecific(key: queueKey, value: 1)
     }
 
     func start() throws {
@@ -43,11 +47,35 @@ final class RemoteControlServer: @unchecked Sendable {
     }
 
     func stop() {
-        listener?.cancel()
-        listener = nil
+        let work: () -> Void = { [weak self] in
+            guard let self else { return }
+            self.listener?.cancel()
+            self.listener = nil
+            for (_, conn) in self.activeConnections { conn.cancel() }
+            self.activeConnections.removeAll()
+        }
+        if DispatchQueue.getSpecific(key: queueKey) != nil {
+            work()
+        } else {
+            queue.sync(execute: work)
+        }
     }
 
     private func handle(_ conn: NWConnection) {
+        guard activeConnections.count < maxConnections else {
+            conn.cancel()
+            return
+        }
+        let id = ObjectIdentifier(conn)
+        activeConnections[id] = conn
+        conn.stateUpdateHandler = { [weak self] state in
+            switch state {
+            case .failed, .cancelled:
+                self?.activeConnections.removeValue(forKey: id)
+            default:
+                break
+            }
+        }
         conn.start(queue: queue)
         receive(on: conn, buffer: Data())
     }
@@ -67,8 +95,7 @@ final class RemoteControlServer: @unchecked Sendable {
             let first = lines.first ?? ""
             let parts = first.split(separator: " ")
             let target = parts.count > 1 ? String(parts[1]) : "/"
-            let cookieHeader = lines.first(where: { $0.lowercased().hasPrefix("cookie:") }) ?? ""
-            self.respond(target: target, cookieHeader: cookieHeader, conn: conn)
+            self.respond(target: target, headerLines: lines, conn: conn)
         }
     }
 
@@ -83,11 +110,18 @@ final class RemoteControlServer: @unchecked Sendable {
         return out
     }
 
-    private func respond(target: String, cookieHeader: String, conn: NWConnection) {
+    private func respond(target: String, headerLines: [String], conn: NWConnection) {
         let pieces = target.split(separator: "?", maxSplits: 1, omittingEmptySubsequences: false)
         let pathOnly = String(pieces.first ?? "/")
         let query = pieces.count > 1 ? String(pieces[1]) : ""
         let params = queryParams(query)
+        var headers: [String: String] = [:]
+        for line in headerLines.dropFirst() {
+            guard let colon = line.firstIndex(of: ":") else { continue }
+            let name = line[..<colon].trimmingCharacters(in: .whitespaces).lowercased()
+            let value = line[line.index(after: colon)...].trimmingCharacters(in: .whitespaces)
+            headers[name] = value
+        }
 
         if pathOnly == "/" {
             send(html: RemoteControlServer.page, conn: conn)
@@ -113,7 +147,9 @@ final class RemoteControlServer: @unchecked Sendable {
             let token = UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased()
             trustedTokens.insert(token)
             onTokensChanged?(Array(trustedTokens))
-            send(status: "200 OK", body: "{\"token\":\"\(token)\"}", contentType: "application/json", conn: conn)
+            let cookie = "\(RemoteControlServer.cookieName)=\(token); Path=/; HttpOnly; SameSite=Strict"
+            send(status: "200 OK", body: "{\"token\":\"\(token)\"}", contentType: "application/json", conn: conn,
+                 extraHeaders: ["Set-Cookie": cookie])
             return
         }
 
@@ -122,12 +158,17 @@ final class RemoteControlServer: @unchecked Sendable {
             return
         }
 
-        // Authorization: device token via ?t= (localStorage) or cookie.
-        var token = params["t"]
-        if token == nil || token?.isEmpty == true {
-            if let range = cookieHeader.range(of: "muyan_token=") {
-                let rest = cookieHeader[range.upperBound...]
-                token = String(rest.split(separator: ";").first ?? "")
+        // Authorization: header or HttpOnly cookie only (never URL query).
+        var token: String?
+        if let h = headers["x-muyan-token"], !h.isEmpty {
+            token = h
+        } else if let auth = headers["authorization"], auth.lowercased().hasPrefix("bearer ") {
+            token = String(auth.dropFirst(7)).trimmingCharacters(in: .whitespaces)
+        } else if let cookie = headers["cookie"] {
+            let prefix = RemoteControlServer.cookieName + "="
+            if let range = cookie.range(of: prefix) {
+                let rest = cookie[range.upperBound...]
+                token = String(rest.split(separator: ";").first ?? "").trimmingCharacters(in: .whitespaces)
             }
         }
         let authorized = token.map { trustedTokens.contains($0) } ?? false
@@ -145,7 +186,9 @@ final class RemoteControlServer: @unchecked Sendable {
             trustedTokens.remove(old)
             trustedTokens.insert(newToken)
             onTokensChanged?(Array(trustedTokens))
-            send(status: "200 OK", body: "{\"token\":\"\(newToken)\"}", contentType: "application/json", conn: conn)
+            let cookie = "\(RemoteControlServer.cookieName)=\(newToken); Path=/; HttpOnly; SameSite=Strict"
+            send(status: "200 OK", body: "{\"token\":\"\(newToken)\"}", contentType: "application/json", conn: conn,
+                 extraHeaders: ["Set-Cookie": cookie])
             return
         }
         let action = String(pathOnly.dropFirst(5))
@@ -160,7 +203,7 @@ final class RemoteControlServer: @unchecked Sendable {
 
     /// Server-Sent Events stream: pushes state every ~350ms.
     private func streamEvents(conn: NWConnection) {
-        let header = "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-cache\r\nConnection: keep-alive\r\nAccess-Control-Allow-Origin: *\r\n\r\n"
+        let header = "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-cache\r\nX-Content-Type-Options: nosniff\r\nConnection: keep-alive\r\n\r\n"
         conn.send(content: Data(header.utf8), completion: .contentProcessed { [weak self] error in
             if error != nil { conn.cancel(); return }
             self?.pumpEvents(conn: conn)
@@ -179,8 +222,11 @@ final class RemoteControlServer: @unchecked Sendable {
         })
     }
 
-    private func send(status: String, body: String, contentType: String, conn: NWConnection) {
-        send(response: "HTTP/1.1 \(status)\r\nContent-Type: \(contentType)\r\nContent-Length: \(Data(body.utf8).count)\r\nConnection: close\r\n\r\n\(body)", conn: conn)
+    private func send(status: String, body: String, contentType: String, conn: NWConnection,
+                      extraHeaders: [String: String] = [:]) {
+        var head = "HTTP/1.1 \(status)\r\nContent-Type: \(contentType)\r\nContent-Length: \(Data(body.utf8).count)\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n"
+        for (k, v) in extraHeaders { head += "\(k): \(v)\r\n" }
+        send(response: head + "\r\n\(body)", conn: conn)
     }
 
     private func send(html: String, conn: NWConnection) {
@@ -190,6 +236,8 @@ final class RemoteControlServer: @unchecked Sendable {
     private func send(response: String, conn: NWConnection) {
         conn.send(content: Data(response.utf8), completion: .contentProcessed { _ in conn.cancel() })
     }
+
+    static let cookieName = "muyan_token"
 
     static let page = """
     <!doctype html><html lang="zh"><head><meta charset="utf-8">
@@ -245,10 +293,10 @@ final class RemoteControlServer: @unchecked Sendable {
       </div>
     </div>
     <script>
-    var token = localStorage.getItem('muyan_token') || '';
+    var paired = localStorage.getItem('muyan_paired') === '1';
     var K = new URLSearchParams(location.search).get('k') || '';
     var es = null;
-    function apiUrl(a){ return '/api/'+a+'?t='+encodeURIComponent(token); }
+    function apiUrl(a){ return '/api/'+a; }
     function showPair(){ document.getElementById('ctrl').style.display='none'; document.getElementById('pairView').style.display='block'; if(es){es.close(); es=null;} }
     function showControl(){ document.getElementById('pairView').style.display='none'; document.getElementById('ctrl').style.display='block'; connect(); }
     function pairWith(code){
@@ -256,7 +304,9 @@ final class RemoteControlServer: @unchecked Sendable {
         if(!r.ok) return r.json().catch(function(){return {};}).then(function(j){ throw new Error(j.error||'bad'); });
         return r.json();
       }).then(function(j){
-        token=j.token; localStorage.setItem('muyan_token', token); showControl();
+        localStorage.removeItem('muyan_token');
+        localStorage.setItem('muyan_paired','1');
+        paired = true; showControl();
       });
     }
     function showPairErr(err){
@@ -280,7 +330,7 @@ final class RemoteControlServer: @unchecked Sendable {
       nt.textContent=(s.notes && s.notes.length)?s.notes:'本页无备注';
     }
     function handleAuth(r){
-      if(r.status===401){ localStorage.removeItem('muyan_token'); token=''; showPair(); return null; }
+      if(r.status===401){ localStorage.removeItem('muyan_paired'); paired=false; showPair(); return null; }
       return r.ok ? r.json() : null;
     }
     function act(a){ fetch(apiUrl(a)).then(handleAuth).then(function(s){if(s) show(s);}).catch(function(){}); }
@@ -299,7 +349,7 @@ final class RemoteControlServer: @unchecked Sendable {
       if(v===null) return;
       var m=parseInt(v,10);
       if(!(m>0)) return;
-      fetch('/api/settimer?minutes='+encodeURIComponent(m)+'&t='+encodeURIComponent(token)).then(handleAuth).then(function(s){if(s) show(s);}).catch(function(){});
+      fetch('/api/settimer?minutes='+encodeURIComponent(m)).then(handleAuth).then(function(s){if(s) show(s);}).catch(function(){});
     }
     (function(){
       var pad=document.getElementById('pad');
@@ -309,8 +359,8 @@ final class RemoteControlServer: @unchecked Sendable {
         var r=pad.getBoundingClientRect();
         var x=Math.max(0,Math.min(1,(ev.clientX-r.left)/r.width));
         var y=Math.max(0,Math.min(1,(ev.clientY-r.top)/r.height));
-        if(!token) return;
-        fetch('/api/pointer?x='+x.toFixed(3)+'&y='+y.toFixed(3)+'&on='+(on?'1':'0')+'&t='+encodeURIComponent(token)).catch(function(){});
+        if(!paired) return;
+        fetch('/api/pointer?x='+x.toFixed(3)+'&y='+y.toFixed(3)+'&on='+(on?'1':'0')).catch(function(){});
       }
       pad.addEventListener('pointerdown',function(ev){ ev.preventDefault(); pad.classList.add('active'); try{pad.setPointerCapture(ev.pointerId);}catch(e){} send(ev,true); });
       pad.addEventListener('pointermove',function(ev){ if(!pad.classList.contains('active')) return; ev.preventDefault(); var now=Date.now(); if(now-last<45) return; last=now; send(ev,true); });
@@ -320,8 +370,8 @@ final class RemoteControlServer: @unchecked Sendable {
       pad.addEventListener('pointerleave',function(ev){ if(pad.classList.contains('active')) { pad.classList.remove('active'); send(ev,false); } });
     })();
     function init(){
-      if(!token && K){ pairWith(K).catch(function(err){ showPair(); showPairErr(err); }); }
-      else if(token){ showControl(); }
+      if(!paired && K){ pairWith(K).catch(function(err){ showPair(); showPairErr(err); }); }
+      else if(paired){ showControl(); }
       else { showPair(); }
     }
     init();

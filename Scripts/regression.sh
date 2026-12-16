@@ -98,17 +98,18 @@ env SD_SMOKE_P10SEC=1 SD_FORCE_SINGLE=1 timeout 14 "$BIN" > "$LOG_DIR/P10SEC.log
 PROBE_PID=$!
 sleep 4.6
 TOKEN=$(curl -s --max-time 3 "http://127.0.0.1:18765/api/pair?code=123456" | python3 -c 'import sys,json;print(json.load(sys.stdin).get("token",""))' 2>/dev/null || true)
-ROTATED=$(curl -s --max-time 3 "http://127.0.0.1:18765/api/rotate?t=$TOKEN" | python3 -c 'import sys,json;print(json.load(sys.stdin).get("token",""))' 2>/dev/null || true)
-OLD_CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 3 "http://127.0.0.1:18765/api/state?t=$TOKEN" 2>/dev/null || echo 000)
-NEW_CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 3 "http://127.0.0.1:18765/api/state?t=$ROTATED" 2>/dev/null || echo 000)
+ROTATED=$(curl -s --max-time 3 -H "X-Muyan-Token: $TOKEN" "http://127.0.0.1:18765/api/rotate" | python3 -c 'import sys,json;print(json.load(sys.stdin).get("token",""))' 2>/dev/null || true)
+OLD_CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 3 -H "X-Muyan-Token: $TOKEN" "http://127.0.0.1:18765/api/state" 2>/dev/null || echo 000)
+NEW_CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 3 -H "X-Muyan-Token: $ROTATED" "http://127.0.0.1:18765/api/state" 2>/dev/null || echo 000)
+QUERY_CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 3 "http://127.0.0.1:18765/api/state?t=$ROTATED" 2>/dev/null || echo 000)
 kill "$PROBE_PID" 2>/dev/null || true
 sleep 0.4
 kill_app
-if [ "${#TOKEN}" = "32" ] && [ "${#ROTATED}" = "32" ] && [ "$TOKEN" != "$ROTATED" ] && [ "$OLD_CODE" = "401" ] && [ "$NEW_CODE" = "200" ]; then
+if [ "${#TOKEN}" = "32" ] && [ "${#ROTATED}" = "32" ] && [ "$TOKEN" != "$ROTATED" ] && [ "$OLD_CODE" = "401" ] && [ "$NEW_CODE" = "200" ] && [ "$QUERY_CODE" = "401" ]; then
   record "REMOTE_LIVE (pair/rotate/401/200)" 1
 else
   record "REMOTE_LIVE (pair/rotate/401/200)" 0
-  echo "    token=${#TOKEN} rotated=${#ROTATED} old=$OLD_CODE new=$NEW_CODE" >&2
+  echo "    token=${#TOKEN} rotated=${#ROTATED} old=$OLD_CODE new=$NEW_CODE query=$QUERY_CODE" >&2
 fi
 
 echo

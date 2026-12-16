@@ -4282,5 +4282,33 @@ extension AppDelegate {
             }
         }
 
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_SECURITY"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                MainActor.assumeIsolated {
+                    let tpl = "/tmp/allowed/__deck.html"
+                    let asset = "/tmp/allowed/reveal/reveal.js"
+                    let outside = "/etc/passwd"
+                    let pdfAllow = URL(fileURLWithPath: "/tmp/muyan_pdf_test.pdf")
+                    PDFSchemeHandler.setAllowedPDF(nil)
+                    let noneAllowed = PDFSchemeHandler.isAllowedPDF(pdfAllow.path)
+                    PDFSchemeHandler.setAllowedPDF(pdfAllow)
+                    let pdfAllowed = PDFSchemeHandler.isAllowedPDF(pdfAllow.path)
+                    let pdfOther = PDFSchemeHandler.isAllowedPDF("/tmp/other.pdf")
+                    let navTemplate = PreviewWebView.isAllowedNavigation(url: URL(fileURLWithPath: tpl), isMainFrame: true, isLinkActivated: false, allowedTemplatePath: tpl, allowedReadRootPath: "/tmp/allowed")
+                    let navAsset = PreviewWebView.isAllowedNavigation(url: URL(fileURLWithPath: asset), isMainFrame: true, isLinkActivated: false, allowedTemplatePath: tpl, allowedReadRootPath: "/tmp/allowed")
+                    let navOutside = PreviewWebView.isAllowedNavigation(url: URL(fileURLWithPath: outside), isMainFrame: true, isLinkActivated: false, allowedTemplatePath: tpl, allowedReadRootPath: "/tmp/allowed")
+                    let navWeb = PreviewWebView.isAllowedNavigation(url: URL(string: "https://example.com")!, isMainFrame: true, isLinkActivated: false, allowedTemplatePath: tpl, allowedReadRootPath: "/tmp/allowed")
+                    let navIframe = PreviewWebView.isAllowedNavigation(url: URL(string: "https://example.com")!, isMainFrame: false, isLinkActivated: false, allowedTemplatePath: tpl, allowedReadRootPath: "/tmp/allowed")
+                    let navLink = PreviewWebView.isAllowedNavigation(url: URL(string: "https://example.com")!, isMainFrame: true, isLinkActivated: true, allowedTemplatePath: tpl, allowedReadRootPath: "/tmp/allowed")
+                    let navPDF = PreviewWebView.isAllowedNavigation(url: URL(string: "muyan-pdf://page/0?file=/x")!, isMainFrame: true, isLinkActivated: false, allowedTemplatePath: tpl, allowedReadRootPath: "/tmp/allowed")
+                    print("SECURITY: none=\(noneAllowed) pdf=\(pdfAllowed) otherPDF=\(pdfOther) clampHi=\(Int(PDFSchemeHandler.clampDimension(1000000))) clampLo=\(Int(PDFSchemeHandler.clampDimension(10)))")
+                    print("SECURITY_NAV: template=\(navTemplate) asset=\(navAsset) outside=\(navOutside) webMain=\(navWeb) iframe=\(navIframe) link=\(navLink) pdfScheme=\(navPDF)")
+                    exit(0)
+                }
+            }
+        }
+
     }
 }
