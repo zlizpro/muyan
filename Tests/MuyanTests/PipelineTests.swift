@@ -492,6 +492,16 @@ final class PipelineTests: XCTestCase {
         XCTAssertFalse(html.contains("<style scoped>"))
     }
 
+    func testUnifiedSearchEngine() {
+        let text = "alpha\nbeta alpha\ngamma"
+        let hits = UnifiedSearchEngine.lineHits(in: text, query: "ALPHA")
+        XCTAssertEqual(hits.count, 2)
+        XCTAssertEqual(hits.first?.line, 1)
+        let slides = UnifiedSearchEngine.slideHits(htmls: ["<h1>Alpha</h1>", "<p>beta</p>"], query: "alpha")
+        XCTAssertEqual(slides.count, 1)
+        XCTAssertEqual(slides.first?.slide, 0)
+    }
+
     func testTransitionValidation() {
         XCTAssertEqual(SlideDirectives.validTransition(" zoom "), "zoom")
         XCTAssertEqual(SlideDirectives.validTransition("bogus"), "")

@@ -2012,6 +2012,12 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         }
     }
 
+    func searchableMarkdownText() -> String { textView.string }
+    func jumpToPreviewSlideFromSearch(_ index: Int) {
+        previewSlideIndex = index
+        preview.goToSlide(index)
+    }
+
     func openSlideSearch() {
         let js = """
         (function(){

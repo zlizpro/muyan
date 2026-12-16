@@ -255,6 +255,15 @@ final class AppModel {
 
     func debugRevealHelpVisible() -> Bool { revealHelpWindow?.window?.isVisible ?? false }
 
+    var unifiedSearchWindow: UnifiedSearchWindowController?
+
+    func showUnifiedSearch(scope: Int = 0) {
+        if unifiedSearchWindow == nil { unifiedSearchWindow = UnifiedSearchWindowController() }
+        unifiedSearchWindow?.configure(editor: editorWindow, scope: scope)
+        unifiedSearchWindow?.showWindow(nil)
+        NSApplication.shared.activate(ignoringOtherApps: true)
+    }
+
     func showLibrarySearch() {
         if searchWindow == nil { searchWindow = LibrarySearchWindowController() }
         searchWindow?.showWindow(nil)

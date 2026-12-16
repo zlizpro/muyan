@@ -428,8 +428,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         findPrev.target = nil
         findPrev.tag = Int(NSFindPanelAction.previous.rawValue)
         editMenu.addItem(.separator())
-        let librarySearch = editMenu.addItem(withTitle: L10n.t("在演示库中搜索…", "Search Library…"), action: #selector(showLibrarySearchAction), keyEquivalent: "f")
-        librarySearch.keyEquivalentModifierMask = [.command, .shift]
+        let unifiedSearch = editMenu.addItem(withTitle: L10n.t("搜索…（当前文档 / 演示 / 文件夹）", "Search… (Document / Presentation / Folder)"), action: #selector(showUnifiedSearchAction), keyEquivalent: "f")
+        unifiedSearch.keyEquivalentModifierMask = [.command, .shift]
+        unifiedSearch.target = self
+        let librarySearch = editMenu.addItem(withTitle: L10n.t("在演示库中搜索…（旧入口）", "Search Library… (legacy)"), action: #selector(showLibrarySearchAction), keyEquivalent: "f")
+        librarySearch.keyEquivalentModifierMask = [.command, .option, .shift]
         librarySearch.target = self
         editMenu.addItem(.separator())
         let editSlideItem = editMenu.addItem(withTitle: L10n.t("编辑当前页", "Edit Current Slide"), action: #selector(editSlideAction), keyEquivalent: "e")
@@ -636,6 +639,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         AppModel.shared.editorWindow?.applyTypewriterSetting()
     }
 
+    @objc func showUnifiedSearchAction() { AppModel.shared.showUnifiedSearch(scope: 0) }
     @objc func showLibrarySearchAction() { AppModel.shared.showLibrarySearch() }
 
     @objc func showRevealHelpAction() { AppModel.shared.showRevealHelp() }
