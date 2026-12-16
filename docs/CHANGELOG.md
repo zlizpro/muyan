@@ -4,6 +4,11 @@
 
 ## 2026-12-16
 
+### v0.26.0 · 导出前体检增加版式检查（字号过小 / 对比度过低）
+- `PreviewWebView.typographyIssues`：在渲染后的页面上检查每页文字字号（<14px 警告）和文字/背景对比度（<3:1 警告），排除备注/header/footer/背景面板
+- 「导出前体检…」改为异步汇总：基础检查（空页/缺图/坏链接/重复标题/溢出）+ 版式检查一起弹窗
+- 探针 `SD_SMOKE_MARP15`：8px 小字与灰底灰字（1.1:1）均检出，MARP15_OK=true
+
 ### v0.25.0 · 局域网分享页跟随主讲翻页
 - 新增 `LANShareState` 线程安全状态与 `/s/<token>/state` JSON 端点；分享页注入轮询脚本（1s）调用 `Reveal.slide(index, 0)` 自动跟随主讲当前页
 - 编辑器 `preview.onSlideChanged` 实时更新分享状态；分享弹窗提示「页面会跟随主讲翻页」

@@ -3664,15 +3664,28 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
                                    overflowSlides: overflowSlides, deck: doc.deck)
     }
 
-    func presentPreflight() {
-        guard let doc = AppModel.shared.document, !doc.isPDF else { return }
-        let issues = preflightIssues()
+    func preflightIssuesWithTypography(_ completion: @escaping ([PreflightIssue]) -> Void) {
+        guard let doc = AppModel.shared.document, !doc.isPDF else { completion([]); return }
+        let base = preflightIssues()
+        preview.typographyIssues { extra in
+            DispatchQueue.main.async { completion(base + extra) }
+        }
+    }
+
+    private func showPreflightAlert(_ issues: [PreflightIssue]) {
         let alert = NSAlert()
         alert.messageText = issues.isEmpty
             ? L10n.t("导出前体检通过", "Preflight passed")
             : L10n.t("发现 \(issues.count) 项问题", "\(issues.count) issues found")
         alert.informativeText = DeckPreflight.reportText(issues)
-        alert.beginSheetModal(for: window!)
+        if let window { alert.beginSheetModal(for: window) }
+    }
+
+    func presentPreflight() {
+        guard let doc = AppModel.shared.document, !doc.isPDF else { return }
+        preflightIssuesWithTypography { [weak self] issues in
+            self?.showPreflightAlert(issues)
+        }
     }
 
     func presentExportPPTX() {

@@ -6,7 +6,7 @@
 
 | 项 | 值 |
 |---|---|
-| 版本 | 0.25.0（局域网分享页跟随主讲翻页） |
+| 版本 | 0.26.0（导出前体检增加版式检查） |
 | 更新于 | 2026-12-15 |
 | 单测 | 18/18 通过 |
 | 源码规模 | ~10.7k 行（Sources 10.3k + Tests 0.35k，27 个 Swift 文件） |
@@ -217,6 +217,7 @@
 | v0.11.7 | 自动补全 P0+P1+P2：CompletionPopup；斜杠输入过滤+键盘/鼠标选择；frontmatter 自动补全（修复行尾边界）；代码围栏语言；图片/md 路径补全 | ✅ | SD_SMOKE_AUTOCOMPLETE: FRONTMATTER count=1→theme: white；CODE count=1→```swift；PATH count=1→assets/cover.png；SLASH count=1(/表)→插入表格且 /表 移除 |
 | v0.11.8 | 安全加固：WKWebView 导航白名单；PDF scheme 仅当前 PDF+尺寸 clamp；遥控 header/HttpOnly cookie、去 query token、连接上限与 stop 取消、去 CORS*；指针颜色 hex 校验 | ✅ | SD_SMOKE_SECURITY: none=false pdf=true other=false clamp 2400/320；nav template/asset/iframe/pdf=allow outside/webMain/link=deny；remote header=200 cookie=200 query=401 old=401 new=200；regression PASS=14 FAIL=0 |
 | v0.11.9 | PDF 演讲保留左侧大纲/页面侧边栏（168 紧凑全高）；resize 保持；退出恢复 236 编辑侧栏 | ✅ | SD_SMOKE_PDFPRESENTSIDE: leftHidden=false sideHidden=false outlineHidden=false outlineW=168 rows=3 splitX=206 preview=675x685；after splitX=274 outlineW=236 |
+| v0.26.0 | 导出前体检增加版式检查：字号 <14px、对比度 <3:1 | ✅ | SD_SMOKE_MARP15: count=2 检出 8px 小字与 1.1:1 低对比度；回归含 MARP15 |
 | v0.25.0 | 分享页跟随主讲：/state 轮询 + Reveal.slide 同步 | ✅ | SD_SMOKE_MARP14: state={"index":1} hasScript=true；回归含 MARP14 |
 | v0.24.0 | 局域网分享：临时端口 + 随机令牌路径服务单文件 HTML，QR 弹窗 + 停止分享 | ✅ | SD_SMOKE_MARP13: tokenLen=64 good=true bad=true ips=1；回归含 MARP13 |
 | v0.23.0 | 导出前体检：空页/缺图/坏链接/重复标题/溢出检查 + 菜单与报告弹窗 | ✅ | SD_SMOKE_MARP12: count=5 检出 nope-missing.png、does-not-exist.md、溢出、重复标题、没有可见内容；回归含 MARP12 |

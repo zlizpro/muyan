@@ -4373,6 +4373,35 @@ extension AppDelegate {
             }
         }
 
+        if ProcessInfo.processInfo.environment["SD_SMOKE_MARP15"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let path = "/tmp/muyan_typo.md"
+            let fixture = """
+            ---
+            theme: default
+            ---
+            # Typography 测试
+
+            <span style="font-size: 8px">tiny text</span>
+
+            <p style="color: rgb(120,120,120); background-color: rgb(130,130,130)">low contrast text</p>
+            """
+            try? fixture.write(toFile: path, atomically: true, encoding: .utf8)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { MainActor.assumeIsolated { AppModel.shared.openPath(path) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.3) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    ed.preflightIssuesWithTypography { issues in
+                        let joined = issues.map { $0.message }.joined(separator: " | ")
+                        let ok = joined.contains("字号过小") && joined.contains("对比度过低")
+                        print("MARP15_INFO: count=\(issues.count) \(joined)")
+                        print("MARP15_OK: \(ok)")
+                        exit(0)
+                    }
+                }
+            }
+        }
+
         if ProcessInfo.processInfo.environment["SD_SMOKE_MARP14"] == "1" {
             setvbuf(stdout, nil, _IONBF, 0)
             let state = LANShareState()

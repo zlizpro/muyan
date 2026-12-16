@@ -442,6 +442,88 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
         }
     }
 
+    /// Typography preflight: detect tiny text (<14px) and low text/background
+    /// contrast (<3:1) per slide in the rendered deck.
+    func typographyIssues(_ completion: @escaping ([PreflightIssue]) -> Void) {
+        guard pageReady else { completion([]); return }
+        let js = #"""
+        (function(){
+          if (!window.Reveal || !Reveal.getSlides) return '[]';
+          function parseRGB(s){
+            var m = s && s.match(/rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)(?:[,\s\/]+([\d.]+))?\s*\)/);
+            if (!m) return null;
+            return [ +m[1], +m[2], +m[3], m[4] === undefined ? 1 : +m[4] ];
+          }
+          function lum(c){
+            var a = c.slice(0,3).map(function(v){ v = v / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+            return 0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2];
+          }
+          function contrast(f, b){
+            var l1 = lum(f), l2 = lum(b), hi = Math.max(l1,l2), lo = Math.min(l1,l2);
+            return (hi + 0.05) / (lo + 0.05);
+          }
+          function bgOf(el){
+            var cur = el;
+            while (cur && cur.nodeType === 1) {
+              var cs = getComputedStyle(cur);
+              var c = parseRGB(cs.backgroundColor);
+              if (c && c[3] > 0.5) return c;
+              if (cs.backgroundImage && cs.backgroundImage !== 'none') return null;
+              cur = cur.parentElement;
+            }
+            var vp = document.querySelector('.reveal-viewport') || document.body;
+            var vc = parseRGB(getComputedStyle(vp).backgroundColor);
+            if (vc && vc[3] > 0.3) return vc;
+            var hc = parseRGB(getComputedStyle(document.documentElement).backgroundColor);
+            if (hc && hc[3] > 0.3) return hc;
+            return [0, 0, 0, 1];
+          }
+          var out = [];
+          var slides = Reveal.getSlides();
+          for (var si = 0; si < slides.length; si++) {
+            var sec = slides[si];
+            var tiny = false, low = false;
+            var els = sec.querySelectorAll('h1,h2,h3,h4,h5,h6,p,li,span,a,td,th,blockquote');
+            for (var i = 0; i < els.length; i++) {
+              var el = els[i];
+              if (el.closest('aside.notes') || el.classList.contains('marp-header') || el.classList.contains('marp-footer') || el.closest('.marp-bg-pane')) continue;
+              var txt = (el.textContent || '').trim();
+              if (!txt) continue;
+              var cs = getComputedStyle(el);
+              var fs = parseFloat(cs.fontSize) || 0;
+              if (!tiny && fs > 0 && fs < 14) {
+                out.push({ slide: si, message: '第 ' + (si + 1) + ' 页有字号过小的文字（' + Math.round(fs) + 'px）：' + txt.slice(0, 24) });
+                tiny = true;
+              }
+              var fg = parseRGB(cs.color);
+              var bg = bgOf(el);
+              if (!low && fg && bg) {
+                var cr = contrast(fg, bg);
+                if (cr < 3.0) {
+                  out.push({ slide: si, message: '第 ' + (si + 1) + ' 页文字与背景对比度过低（' + cr.toFixed(1) + ':1）：' + txt.slice(0, 24) });
+                  low = true;
+                }
+              }
+            }
+          }
+          return JSON.stringify(out);
+        })()
+        """#
+        evaluateJavaScript(js) { result, _ in
+            guard let str = result as? String,
+                  let data = str.data(using: .utf8),
+                  let arr = (try? JSONSerialization.jsonObject(with: data)) as? [[String: Any]] else {
+                completion([]); return
+            }
+            let issues: [PreflightIssue] = arr.compactMap { item in
+                guard let msg = item["message"] as? String else { return nil }
+                let slide = (item["slide"] as? NSNumber)?.intValue
+                return PreflightIssue(severity: .warning, slide: slide, message: msg)
+            }
+            completion(issues)
+        }
+    }
+
     /// Indices of slides whose visible top-level content extends outside the
     /// slide safe area (marp-vscode-style overflow diagnostic).
     func overflowSlides(_ completion: @escaping ([Int]) -> Void) {
