@@ -504,9 +504,17 @@ final class PipelineTests: XCTestCase {
         XCTAssertEqual(p2.current, 2); XCTAssertEqual(p2.total, 2)
         XCTAssertNotNil(RevealCatalog.entry(id: "visibility-uncounted"))
         for id in ["auto-animate-duration", "auto-animate-easing", "auto-animate-unmatched",
-                   "media-video", "media-video-autoplay", "media-audio", "media-iframe"] {
+                   "media-video", "media-video-autoplay", "media-audio", "media-iframe",
+                   "config-advanced", "config-parallax"] {
             XCTAssertNotNil(RevealCatalog.entry(id: id), id)
         }
+        let md = "---\nnavigationMode: li\n---\n# A"
+        let caret = ("---\nnavigationMode: li" as NSString).length
+        let cands = MarkdownEditing.frontmatterCompletions(in: md, caretOffset: caret, themeIDs: [], transitionIDs: [])
+        XCTAssertTrue(cands?.contains("linear") == true)
+        let md2 = "---\nnav\n---\n# A"
+        let c2 = MarkdownEditing.frontmatterCompletions(in: md2, caretOffset: ("---\nnav" as NSString).length, themeIDs: [], transitionIDs: [])
+        XCTAssertTrue(c2?.contains("navigationMode: ") == true)
     }
 
     func testAdditionalFragmentCatalog() {

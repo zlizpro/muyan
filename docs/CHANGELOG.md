@@ -4,6 +4,12 @@
 
 ## 2026-12-16
 
+### 未发布 · 高级配置条目 + frontmatter 自动补全
+- 速查表「全局配置」新增 `config-advanced`（navigationMode / mouseWheel / loop / transitionSpeed / showSlideNumber / progress）与 `config-parallax`（parallaxBackground*）片段
+- frontmatter 自动补全新增键：navigationMode、transitionSpeed、mouseWheel、loop、progress、showSlideNumber、autoPlayMedia、preloadIframes、autoAnimateDuration、autoAnimateEasing、autoAnimateUnmatched；并补齐值候选（default/linear/grid、fast/slow、all/speaker/print 等）
+- 对应键的中文友好标签纳入 `friendlyCompletionTitle`
+- 单测覆盖新增 id 与 frontmatter 补全；未跑全量回归
+
 ### 未发布 · 媒体嵌入片段（视频/音频/iframe）
 - 速查表新增「媒体嵌入」分类与 4 个条目：本地视频、静音循环自动播放视频（data-autoplay）、本地音频、内容区 iframe
 - 斜杠菜单新增「媒体嵌入 ▸」子菜单（中英双语随系统语言）

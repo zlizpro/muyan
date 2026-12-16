@@ -200,6 +200,13 @@ enum MarkdownEditing {
             case "math": pool = ["katex", "mathjax"]
             case "headingdivider": pool = ["1", "2", "3", "4", "5", "6"]
             case "autoscaling": pool = ["true", "false"]
+            case "navigationmode": pool = ["default", "linear", "grid"]
+            case "transitionspeed": pool = ["default", "fast", "slow"]
+            case "showslidenumber": pool = ["all", "speaker", "print"]
+            case "mousewheel", "loop", "progress", "rtl", "shuffle", "autoplaymedia", "preloadiframes", "autoanimateunmatched":
+                pool = ["true", "false"]
+            case "autoanimateduration": pool = ["0.5", "0.8", "1", "1.5"]
+            case "autoanimateeasing": pool = ["ease", "linear", "ease-out", "ease-in-out", "cubic-bezier(0.2, 0.8, 0.2, 1)"]
             default: pool = []
             }
             let filtered = pool.filter { $0.lowercased().hasPrefix(valuePrefix) }
@@ -207,7 +214,11 @@ enum MarkdownEditing {
         } else {
             let keys = ["theme: ", "transition: ", "slideNumber: ", "paginate: ",
                         "marp: ", "header: ", "footer: ", "headingDivider: ",
-                        "math: ", "style: ", "autoScaling: "]
+                        "math: ", "style: ", "autoScaling: ",
+                        "navigationMode: ", "transitionSpeed: ", "mouseWheel: ",
+                        "loop: ", "progress: ", "showSlideNumber: ",
+                        "autoPlayMedia: ", "preloadIframes: ",
+                        "autoAnimateDuration: ", "autoAnimateEasing: ", "autoAnimateUnmatched: "]
             let filtered = keys.filter { $0.lowercased().hasPrefix(line.lowercased()) }
             return filtered.isEmpty ? nil : filtered
         }
@@ -264,6 +275,17 @@ enum MarkdownEditing {
             "transition: slide": ("换页动画：平移 · transition: slide", "Transition: Slide · transition: slide"),
             "paginate: true": ("显示页码 · paginate: true", "Show page numbers · paginate: true"),
             "autoScaling: true": ("内容自动缩放 · autoScaling: true", "Auto-fit content · autoScaling: true"),
+            "navigationMode:": ("导航模式 · navigationMode", "Navigation mode · navigationMode"),
+            "transitionSpeed:": ("换页速度 · transitionSpeed", "Transition speed · transitionSpeed"),
+            "mouseWheel:": ("鼠标滚轮翻页 · mouseWheel", "Mouse wheel navigation · mouseWheel"),
+            "loop:": ("循环播放 · loop", "Loop presentation · loop"),
+            "progress:": ("显示进度条 · progress", "Show progress bar · progress"),
+            "showSlideNumber:": ("显示页码范围 · showSlideNumber", "Where to show slide numbers · showSlideNumber"),
+            "autoPlayMedia:": ("进入页面自动播放媒体 · autoPlayMedia", "Autoplay media on slide entry · autoPlayMedia"),
+            "preloadIframes:": ("预加载 iframe · preloadIframes", "Preload iframes · preloadIframes"),
+            "autoAnimateDuration:": ("自动动画时长（秒）· autoAnimateDuration", "Auto-Animate duration (s) · autoAnimateDuration"),
+            "autoAnimateEasing:": ("自动动画缓动 · autoAnimateEasing", "Auto-Animate easing · autoAnimateEasing"),
+            "autoAnimateUnmatched:": ("未匹配元素自动动画 · autoAnimateUnmatched", "Auto-Animate unmatched elements · autoAnimateUnmatched"),
             "marp: true": ("启用 Marp 语法 · marp: true", "Enable Marp syntax · marp: true"),
             "headingDivider: 2": ("按二级标题自动分页 · headingDivider: 2", "Auto-split at H2 · headingDivider: 2"),
             "slideNumber: c/t": ("页码：当前页 / 总页数 · slideNumber: c/t", "Page numbers: current / total · slideNumber: c/t"),
