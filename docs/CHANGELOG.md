@@ -4,6 +4,14 @@
 
 ## 2026-12-16
 
+### v0.7.1 · 一键回归脚本 + CI 探针
+- 新增 `Scripts/regression.sh`：一次跑完 `swift test`（22 项）+ fixture + 10 个核心 GUI 探针（FRAGSYNC/CLICKADV/BLACKLOGIC/P9/P9B/P10/P10ANNOT/P10FRAME/P10NAV/P10SPLIT）+ 实时手机遥控配对/轮换/401/200；任意检查失败退出码 1，日志落 `$TMPDIR/muyan_regression`
+- 新增 `SD_SMOKE_FIXTURE` 探针生成 3 页测试 PDF；CI 增加 `bash Scripts/regression.sh --skip-tests --no-build`
+- 本机实测：`PASS=13 FAIL=0`
+- 文档：README 增加一键回归命令说明
+
+## 2026-12-16
+
 ### v0.7.0 · 可编辑墨迹注释 PDF + MuyanCore 模块 + CI
 - **真实 PDF 墨迹注释导出**：`PDFInkExporter.exportWithAnnotations` 为每笔生成一条 `PDFAnnotationInk`（真实 Ink 注释，可在预览中查看/编辑/打印）；白画布笔迹放在追加的纯白页上；批注文件菜单新增「导出可编辑墨迹注释 PDF…」；验证：2 页导出，p1/p2 各 1 条 Ink 注释，p1 中心蓝线 (59,130,247)/红底，p2 中心绿线 (92,201,87)/白底
 - **MuyanCore 模块**：新增 SwiftPM 库 target `MuyanCore`；提取 `PresentationTimerModel`（秒表/倒计时文本与分级颜色）与 `RemotePairingPolicy` + `PairingAttemptLimiter`（配对码过期/校验/限流）；HUD 计时、RemoteControlServer 改用 Core 实现

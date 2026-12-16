@@ -3901,5 +3901,26 @@ extension AppDelegate {
             }
         }
 
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_FIXTURE"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let pdfURL = URL(fileURLWithPath: "/tmp/muyan_pdf_test.pdf")
+            try? FileManager.default.removeItem(at: pdfURL)
+            let pdf = PDFDocument()
+            let colors: [NSColor] = [.systemRed, .systemGreen, .systemBlue]
+            for i in 0..<3 {
+                let img = NSImage(size: NSSize(width: 1280, height: 720))
+                img.lockFocus(); colors[i].setFill(); NSRect(x: 0, y: 0, width: 1280, height: 720).fill()
+                ("PDF PAGE \(i + 1)" as NSString).draw(at: NSPoint(x: 420, y: 330), withAttributes: [
+                    .font: NSFont.boldSystemFont(ofSize: 64), .foregroundColor: NSColor.white
+                ])
+                img.unlockFocus()
+                if let p = PDFPage(image: img) { pdf.insert(p, at: i) }
+            }
+            pdf.write(to: pdfURL)
+            print("FIXTURE_OK")
+            exit(0)
+        }
+
     }
 }

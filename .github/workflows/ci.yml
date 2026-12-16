@@ -16,3 +16,6 @@ jobs:
         run: swift test
       - name: Release build
         run: swift build -c release
+      - name: Regression probes (GUI host)
+        timeout-minutes: 10
+        run: bash Scripts/regression.sh --skip-tests --no-build

@@ -53,7 +53,8 @@
 - [x] 拆出 `MuyanCore` 库（PresentationTimerModel + RemotePairingPolicy/PairingAttemptLimiter）+ `MuyanCoreTests` 纯逻辑单测；HUD 与 RemoteControlServer 已改用（v0.7.0）。
 - [ ] 继续拆 `MuyanRendering` / `MuyanRemote`（当前渲染/网络仍在 App 目标，后续渐进迁移）。
 - [x] 新增 `.github/workflows/ci.yml`：push/PR 跑 `swift test` + `swift build -c release`（v0.7.0）。
-- [ ] 功能稳定 ID + ADR 记录关键决策；关键探针进 CI（待后续）。
+- [x] 关键回归探针进 CI：`Scripts/regression.sh`（13 项：单测 + 10 个 GUI 探针 + 实时遥控配对/轮换 + fixture），CI 在 release build 后执行（v0.7.1）。
+- [ ] 功能稳定 ID + ADR 记录关键决策（待后续）。
 - [ ] 清理 README 手机遥控旧 `?k=` 段落；补充 P7 token 流程说明。
 - [ ] Developer ID 签名/公证与沙盒评估（公开分发）。
 
