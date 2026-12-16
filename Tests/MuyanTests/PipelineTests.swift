@@ -502,4 +502,12 @@ final class PipelineTests: XCTestCase {
         XCTAssertTrue(html.contains("<strong>bold</strong>"))
         XCTAssertTrue(html.contains("* Not fragment"))
     }
+
+    func testMarpFitHeading() {
+        let deck = MarkdownPipeline.render(text: "# <!-- fit --> 一个非常非常长的标题\n## Normal")
+        let html = deck.slides[0].html
+        XCTAssertTrue(html.contains("<h1 class=\"marp-fit\">一个非常非常长的标题</h1>"))
+        XCTAssertFalse(html.contains("<!-- fit -->"))
+        XCTAssertTrue(html.contains("<h2") && html.contains("Normal</h2>"))
+    }
 }

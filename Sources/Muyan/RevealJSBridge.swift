@@ -52,6 +52,7 @@ enum RevealJSBridge {
           .reveal section.marp-bg-right { padding-right: calc(var(--marp-split, 50%) + 28px) !important; }
           .reveal .marp-autoscale { width: 100%; transform-origin: center center; }
           .reveal .marp-fragment-list { display: inline-block; text-align: left; }
+          .reveal .marp-fit { white-space: nowrap; }
           .reveal .slides section:has(.pdf-slide) { padding: 0 !important; top: 0 !important; height: 100% !important; }
           .pdf-slide { position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: #000; overflow: hidden; }
           .pdf-zoom-layer { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; transform-origin: 50% 50%; will-change: transform; }
@@ -102,6 +103,7 @@ enum RevealJSBridge {
         <script>
         window.addEventListener('resize', function () {
           if (window.Muyan && window.Muyan.layoutPDFOverlays) window.Muyan.layoutPDFOverlays();
+          if (window.Muyan && window.Muyan.fitHeadings) window.Muyan.fitHeadings();
         });
         document.addEventListener('click', function (ev) {
           // Ink / annotation mode: clicks draw instead of navigating.
@@ -219,6 +221,21 @@ enum RevealJSBridge {
           inkBrush: 'pen',
           laserTrail: [],
           laserStyle: 'laser',
+          fitHeadings: function() {
+            var cfg = (window.Reveal && Reveal.getConfig) ? Reveal.getConfig() : { width: 1280, height: 720 };
+            var maxW = (cfg.width || 1280) * 0.9;
+            var heads = document.querySelectorAll('.reveal .slides section .marp-fit');
+            for (var i = 0; i < heads.length; i++) {
+              var h = heads[i];
+              h.style.fontSize = '';
+              var cs = window.getComputedStyle(h);
+              var base = parseFloat(cs.fontSize) || 40;
+              var w = h.scrollWidth || 0;
+              if (w > maxW && base > 18) {
+                h.style.fontSize = Math.max(18, Math.floor(base * maxW / w)) + 'px';
+              }
+            }
+          },
           setLaserStyle(style, custom) {
             const ok = ['laser', 'dot', 'ring', 'custom'];
             this.laserStyle = ok.indexOf(style) >= 0 ? style : 'laser';
@@ -1002,6 +1019,7 @@ enum RevealJSBridge {
               try { Reveal.configure({ transition: this._restoreTransition || 'slide' }); } catch (e) {}
               requestAnimationFrame(() => {
                 try { window.Muyan.applyAutoScaling(config && (config.autoScaling === true || config.autoScaling === 'true')); } catch (e) {}
+                try { window.Muyan.fitHeadings(); } catch (e) {}
                 deck.style.visibility = 'visible';
                 window.Muyan.layoutPDFOverlays();
                 if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.probe) {

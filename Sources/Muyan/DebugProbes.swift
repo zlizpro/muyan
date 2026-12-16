@@ -4373,6 +4373,33 @@ extension AppDelegate {
             }
         }
 
+        if ProcessInfo.processInfo.environment["SD_SMOKE_MARP9"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let path = "/tmp/muyan_marp9.md"
+            let fixture = """
+            ---
+            theme: gaia
+            ---
+            # <!-- fit --> 这是一个特别特别特别特别特别特别特别特别特别长的标题
+            """
+            try? fixture.write(toFile: path, atomically: true, encoding: .utf8)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { MainActor.assumeIsolated { AppModel.shared.openPath(path) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    ed.debugEval("JSON.stringify({fit:!!document.querySelector('h1.marp-fit'),text:(document.querySelector('h1.marp-fit')||{}).textContent||'',fs:parseFloat(getComputedStyle(document.querySelector('h1.marp-fit')).fontSize),raw:document.body.innerText.indexOf('fit')>=0,w:(document.querySelector('h1.marp-fit')||{scrollWidth:0}).scrollWidth})") { result in
+                        let info = result ?? "{}"
+                        let fsStr = (info.components(separatedBy: "\"fs\":" ).last ?? "").components(separatedBy: ",").first ?? ""
+                        let fs = Double(fsStr) ?? 99
+                        let ok = info.contains("\"fit\":true") && info.contains("特别特别") && fs > 10 && fs < 65 && info.contains("\"raw\":false")
+                        print("MARP9_INFO: \(info)")
+                        print("MARP9_OK: \(ok)")
+                        exit(0)
+                    }
+                }
+            }
+        }
+
         if ProcessInfo.processInfo.environment["SD_SMOKE_MARP8"] == "1" {
             setvbuf(stdout, nil, _IONBF, 0)
             let path = "/tmp/muyan_marp8.md"

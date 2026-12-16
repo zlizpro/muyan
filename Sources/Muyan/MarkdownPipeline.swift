@@ -167,6 +167,7 @@ public enum MarkdownPipeline {
             var meta: [String: String] = [:]
             Self.applyMarpDirectives(effective, to: &meta)
             for (k, v) in explicitMeta { meta[k] = v }
+            Self.transformFitHeadings(&markdown)
             Self.transformFragmentLists(&markdown)
             let scopeClass = "marp-scope-\(slidesOut.count)"
             if !scopedStyles.isEmpty { Self.addClass(scopeClass, to: &meta) }
@@ -291,6 +292,46 @@ public enum MarkdownPipeline {
         let vertical: Bool
     }
 
+    /// Marp fitting header: `# <!-- fit --> Long title` → `<h1 class="marp-fit">…</h1>`
+    /// (the template JS shrinks the heading to fit one line).
+    private static func transformFitHeadings(_ markdown: inout String) {
+        let lines = markdown.components(separatedBy: "\n")
+        var out: [String] = []
+        var inFence = false
+        var fenceMarker = ""
+        let headRE = try? NSRegularExpression(pattern: #"^(#{1,6})\s+(.+)$"#)
+        let fitRE = try? NSRegularExpression(pattern: #"<!--\s*fit\s*-->"#, options: .caseInsensitive)
+        for line in lines {
+            let t = line.trimmingCharacters(in: .whitespaces)
+            if t.hasPrefix("```") || t.hasPrefix("~~~") {
+                let marker = String(t.prefix(3))
+                if !inFence { inFence = true; fenceMarker = marker }
+                else if marker == fenceMarker { inFence = false }
+                out.append(line)
+                continue
+            }
+            if !inFence, let hre = headRE, let fre = fitRE {
+                let ns = line as NSString
+                if let m = hre.firstMatch(in: line, range: NSRange(location: 0, length: ns.length)),
+                   m.numberOfRanges > 2 {
+                    let level = ns.substring(with: m.range(at: 1)).count
+                    let raw = ns.substring(with: m.range(at: 2))
+                    let rawNS = raw as NSString
+                    let r = NSRange(location: 0, length: rawNS.length)
+                    if fre.firstMatch(in: raw, range: r) != nil {
+                        let cleaned = fre.stringByReplacingMatches(in: raw, range: r, withTemplate: "")
+                            .trimmingCharacters(in: .whitespaces)
+                        out.append("<h\(level) class=\"marp-fit\">\(inlineMarkdownHTML(cleaned))</h\(level)>")
+                        out.append("")
+                        continue
+                    }
+                }
+            }
+            out.append(line)
+        }
+        markdown = out.joined(separator: "\n")
+    }
+
     /// Convert Marp fragmented lists (`* item` / `1) item`) into Reveal
     /// fragment lists. Skips fenced code blocks and preserves inline markdown.
     private static func transformFragmentLists(_ markdown: inout String) {
@@ -333,6 +374,7 @@ public enum MarkdownPipeline {
                     + items.map { "<li class=\"fragment\">\(inlineMarkdownHTML($0))</li>" }.joined()
                     + "</\(tag)>"
                 out.append(html)
+                out.append("")
                 i = j
                 continue
             }
@@ -572,10 +614,9 @@ public enum MarkdownPipeline {
 
     private static func inlineMarkdownHTML(_ text: String) -> String {
         var h = Self.cmarkToHTML(text).trimmingCharacters(in: .whitespacesAndNewlines)
-        if h.hasPrefix("<p>"), h.hasSuffix("</p>") {
-            h = String(h.dropFirst(3).dropLast(4))
-        }
-        return h
+        h = h.replacingOccurrences(of: "<p(?: [^>]*)?>", with: "", options: .regularExpression)
+        h = h.replacingOccurrences(of: "</p>", with: "", options: .regularExpression)
+        return h.trimmingCharacters(in: .newlines).replacingOccurrences(of: "\n", with: " ")
     }
 
     static func parseHeadingDivider(_ raw: String?) -> Set<Int> {

@@ -4,6 +4,12 @@
 
 ## 2026-12-16
 
+### v0.20.0 · P2 深化：Marp fitting header（`# <!-- fit -->` 自动缩放标题）
+- 标题行内 `<!-- fit -->`（`# <!-- fit --> 长标题`）转成 `<hN class="marp-fit">` 并由模板 JS 测量 `scrollWidth` 后按比例缩小字号（最小 18px），一行放得下
+- 模板新增 `window.Muyan.fitHeadings()`，加载后与窗口 resize 时调用；`.marp-fit { white-space: nowrap }`
+- 修复 `inlineMarkdownHTML` 在 cmark SOURCEPOS 模式下未剥离 `<p data-sourcepos=…>` 的问题（同时改善 header/footer/fragment 列表内联）
+- 单测 `testMarpFitHeading`；探针 `SD_SMOKE_MARP9`：fit=true fs=33 w=960 无原始 fit 文本
+
 ### v0.19.0 · P2 深化：PPTX 嵌入演讲者备注
 - PPTX 现在为有备注的页生成标准 notes 部件：`ppt/notesMasters/notesMaster1.xml` + `theme2.xml` + `ppt/notesSlides/notesSlideN.xml` 及对应 rels；presentation 增加 `notesMasterIdLst`，slide rels 增加 notesSlide 关系，[Content_Types] 增加 override
 - 备注按段落写入 `<a:t>`（支持多行、XML 转义），编辑器导出的 PPTX 自动携带当前页备注
