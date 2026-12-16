@@ -4,6 +4,15 @@
 
 ## 2026-12-16
 
+### 未发布 · HUD 右侧工具区视觉优化（备注卡片 + 布局菜单）
+- 画笔/激光按钮改为等宽 40pt、间距 8 的统一分段行
+- 备注标题、布局、展开与备注文本区收进圆角备注卡片（32pt header），备注输入去边框/随卡片背景
+- 「布局：标准」长按钮改为固定宽度「布局 ▾」下拉菜单：标准视图 / 备注优先 / 下一页优先（勾选当前项）+ 展开/收起备注；按钮宽度不再跳动
+- 展开按钮固定 64pt；刷新配色同步卡片边框/背景
+- 验证 HUDPRESET_OK / HUDNOTETYPE_OK；swift test 49/49+4/4；未跑全量回归
+
+## 2026-12-16
+
 ### v0.34.0 · Slidev 借鉴 M3（仅全局层 + 块级 frontmatter）
 - 块级 frontmatter：幻灯片最前面写 ```yaml 代码块，解析为 layout/class/background/backgroundImage/transition/visibility/autoScaling 等本页属性（空行占位保持源码行号映射）
 - 全局层：frontmatter `globalTop` / `globalBottom`（或 `globalLayers: {top,bottom}`）注入每页顶部/底部 `.muyan-layer` 浮层，支持 Markdown 与 `{{page}}` / `{{total}}` 占位符（按 uncounted/hidden 计数）
