@@ -4053,5 +4053,40 @@ extension AppDelegate {
             }
         }
 
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_MENU2"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+                MainActor.assumeIsolated {
+                    let main = NSApplication.shared.mainMenu
+                    let topItems = main?.items ?? []
+                    let titles = topItems.map { $0.submenu?.title ?? "" }
+                    print("MENU2_TOP: " + titles.joined(separator: " | "))
+                    func dump(_ name: String) {
+                        if let item = topItems.first(where: { $0.submenu?.title == name }), let sub = item.submenu {
+                            let rows = sub.items.map { it -> String in
+                                if let s = it.submenu { return "\(it.title)[\(s.items.count)]" }
+                                return it.title.isEmpty ? "---" : it.title
+                            }
+                            print("MENU2_\(name): " + rows.joined(separator: " | "))
+                        } else { print("MENU2_\(name): missing") }
+                    }
+                    dump("显示")
+                    dump("演示")
+                    dump("文件")
+                    let pres = topItems.first(where: { $0.submenu?.title == "演示" })?.submenu
+                    for name in ["演讲控制", "绘图与指针", "观众与遥控", "PDF"] {
+                        if let sub = pres?.items.first(where: { $0.title == name })?.submenu {
+                            print("MENU2_演示_\(name): " + sub.items.map { $0.title.isEmpty ? "---" : $0.title }.joined(separator: " | "))
+                        }
+                    }
+                    if let edit = topItems.first(where: { $0.submenu?.title == "编辑" })?.submenu {
+                        print("MENU2_编辑_HAS: " + edit.items.filter { $0.title.contains("编辑当前页") }.map { $0.title }.joined(separator: ","))
+                    }
+                    exit(0)
+                }
+            }
+        }
+
     }
 }

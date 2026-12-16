@@ -4,7 +4,7 @@ import Foundation
 import UniformTypeIdentifiers
 
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenuItemValidation {
     private var recentMenu: NSMenu?
     private var audienceSpaceMenu: NSMenu?
     private var historyMenu: NSMenu?
@@ -112,18 +112,42 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         hist.delegate = self
         historyMenu = hist
         historyItem.submenu = hist
-        let exportPDFItem = fileMenu.addItem(withTitle: L10n.t("导出 PDF…", "Export PDF…"), action: #selector(exportPDFAction), keyEquivalent: "")
+        let exportRoot = fileMenu.addItem(withTitle: L10n.t("导出", "Export"), action: nil, keyEquivalent: "")
+        let exportMenu = NSMenu(title: L10n.t("导出", "Export"))
+        exportRoot.submenu = exportMenu
+        let exportPDFItem = exportMenu.addItem(withTitle: L10n.t("导出 PDF…", "Export PDF…"), action: #selector(exportPDFAction), keyEquivalent: "")
         exportPDFItem.target = self
-        let exportImagesItem = fileMenu.addItem(withTitle: L10n.t("导出图片序列…", "Export Image Sequence…"), action: #selector(exportImagesAction), keyEquivalent: "")
+        let exportImagesItem = exportMenu.addItem(withTitle: L10n.t("导出图片序列…", "Export Image Sequence…"), action: #selector(exportImagesAction), keyEquivalent: "")
         exportImagesItem.target = self
+        exportMenu.addItem(.separator())
+        let annPDF = exportMenu.addItem(withTitle: L10n.t("导出带批注 PDF…（PDF 演示）", "Export Annotated PDF… (PDF decks)"), action: #selector(exportAnnotatedPDFAction), keyEquivalent: "")
+        annPDF.target = self
+        let annPDFWhite = exportMenu.addItem(withTitle: L10n.t("导出带批注 PDF（含白画布）…", "Export Annotated PDF (with White Canvas)…"), action: #selector(exportAnnotatedPDFWhiteAction), keyEquivalent: "")
+        annPDFWhite.target = self
+        let annPDFInk = exportMenu.addItem(withTitle: L10n.t("导出可编辑墨迹注释 PDF…", "Export PDF with Editable Ink Annotations…"), action: #selector(exportAnnotatedPDFInkAction), keyEquivalent: "")
+        annPDFInk.target = self
+        let annPNG = exportMenu.addItem(withTitle: L10n.t("导出当前页（含批注）PNG…", "Export Current Slide (with ink) as PNG…"), action: #selector(exportAnnotatedPNGAction), keyEquivalent: "")
+        annPNG.target = self
+        let annExport = exportMenu.addItem(withTitle: L10n.t("导出批注数据（JSON）…", "Export Annotations (JSON)…"), action: #selector(exportAnnotationsJSONAction), keyEquivalent: "")
+        annExport.target = self
+        let exportData = exportMenu.addItem(withTitle: L10n.t("导出数据包（.muyan）…", "Export Data Package (.muyan)…"), action: #selector(exportDataPackageAction), keyEquivalent: "")
+        exportData.target = self
+        let importRoot = fileMenu.addItem(withTitle: L10n.t("导入", "Import"), action: nil, keyEquivalent: "")
+        let importMenu = NSMenu(title: L10n.t("导入", "Import"))
+        importRoot.submenu = importMenu
+        let annImport = importMenu.addItem(withTitle: L10n.t("导入批注数据…", "Import Annotations…"), action: #selector(importAnnotationsJSONAction), keyEquivalent: "")
+        annImport.target = self
+        let importData = importMenu.addItem(withTitle: L10n.t("导入数据包（.muyan）…", "Import Data Package (.muyan)…"), action: #selector(importDataPackageAction), keyEquivalent: "")
+        importData.target = self
+        let storedData = fileMenu.addItem(withTitle: L10n.t("已存文档数据…", "Stored Document Data…"), action: #selector(showStoredDataAction), keyEquivalent: "")
+        storedData.target = self
         saveItem.target = self
 
-        // View
+        // View (workspace / page appearance only; presentation controls live in 演示)
         let viewItem = NSMenuItem()
         mainMenu.addItem(viewItem)
         let viewMenu = NSMenu(title: L10n.t("显示", "View"))
         viewItem.submenu = viewMenu
-        // --- Layout / view modes ---
         let splitItem = viewMenu.addItem(withTitle: L10n.t("切换分栏 (编辑 | 预览)", "Toggle Split (Editor | Preview)"), action: #selector(toggleSplit), keyEquivalent: "\\")
         splitItem.target = self
         let outlineItem = viewMenu.addItem(withTitle: L10n.t("页面大纲", "Outline"), action: #selector(toggleOutlineAction), keyEquivalent: "O")
@@ -136,22 +160,41 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         typewriterItem.target = self
         typewriterItem.state = UserDefaults.standard.bool(forKey: "muyan.typewriter") ? .on : .off
         viewMenu.addItem(.separator())
+        let slideSettingsItem = viewMenu.addItem(withTitle: L10n.t("本页设置…", "Slide Settings…"), action: #selector(showSlideSettingsAction), keyEquivalent: "")
+        slideSettingsItem.target = self
+        let themeItem = viewMenu.addItem(withTitle: L10n.t("主题与动画…", "Theme & Transition…"), action: #selector(themeSheetAction), keyEquivalent: "T")
+        themeItem.target = self
+        viewMenu.addItem(.separator())
+        let reloadItem = viewMenu.addItem(withTitle: L10n.t("重新渲染", "Re-render"), action: #selector(reload), keyEquivalent: "r")
+        reloadItem.target = self
+        let editorItem = viewMenu.addItem(withTitle: L10n.t("编辑器窗口", "Editor Window"), action: #selector(showEditorAction), keyEquivalent: "0")
+        editorItem.target = self
 
-        // --- Presenting ---
-        let startItem = viewMenu.addItem(withTitle: L10n.t("开始演讲", "Start Presenting"), action: #selector(startPresentationAction), keyEquivalent: "\r")
+        // 演示 (start/stop, presentation controls, tools, audience/remote, PDF)
+        let presentationItem = NSMenuItem()
+        mainMenu.addItem(presentationItem)
+        let presentationMenu = NSMenu(title: L10n.t("演示", "Presentation"))
+        presentationItem.submenu = presentationMenu
+        let startItem = presentationMenu.addItem(withTitle: L10n.t("开始演讲", "Start Presenting"), action: #selector(startPresentationAction), keyEquivalent: "\r")
         startItem.keyEquivalentModifierMask = [.command]
         startItem.target = self
-        let endItem = viewMenu.addItem(withTitle: L10n.t("结束演讲", "End Talk"), action: #selector(endPresentationAction), keyEquivalent: "")
+        let endItem = presentationMenu.addItem(withTitle: L10n.t("结束演讲", "End Talk"), action: #selector(endPresentationAction), keyEquivalent: "")
         endItem.target = self
-        let blackoutItem = viewMenu.addItem(withTitle: L10n.t("黑屏 / 恢复（演讲中按 B）", "Black Screen / Resume (B while presenting)"), action: #selector(toggleBlackoutAction), keyEquivalent: "")
+        presentationMenu.addItem(.separator())
+
+        // 演讲控制
+        let controlsRoot = presentationMenu.addItem(withTitle: L10n.t("演讲控制", "Presentation Controls"), action: nil, keyEquivalent: "")
+        let controlsMenu = NSMenu(title: L10n.t("演讲控制", "Presentation Controls"))
+        controlsRoot.submenu = controlsMenu
+        let blackoutItem = controlsMenu.addItem(withTitle: L10n.t("黑屏 / 恢复（演讲中按 B）", "Black Screen / Resume (B while presenting)"), action: #selector(toggleBlackoutAction), keyEquivalent: "")
         blackoutItem.target = self
-        let whiteoutItem = viewMenu.addItem(withTitle: L10n.t("白屏 / 恢复（演讲中按 W）", "White Screen / Resume (W while presenting)"), action: #selector(toggleWhiteoutAction), keyEquivalent: "")
+        let whiteoutItem = controlsMenu.addItem(withTitle: L10n.t("白屏 / 恢复（演讲中按 W）", "White Screen / Resume (W while presenting)"), action: #selector(toggleWhiteoutAction), keyEquivalent: "")
         whiteoutItem.target = self
-        let whiteCanvasItem = viewMenu.addItem(withTitle: L10n.t("白画布（演讲中按 ⌃⇧K）", "White Canvas (⌃⇧K while presenting)"), action: #selector(toggleWhiteCanvasAction), keyEquivalent: "")
+        let whiteCanvasItem = controlsMenu.addItem(withTitle: L10n.t("白画布（⌃⇧K）", "White Canvas (⌃⇧K)"), action: #selector(toggleWhiteCanvasAction), keyEquivalent: "")
         whiteCanvasItem.target = self
-        let freezeItem = viewMenu.addItem(withTitle: L10n.t("冻结 / 解除冻结观众画面（F）", "Freeze / Unfreeze Audience (F)"), action: #selector(toggleFreezeAction), keyEquivalent: "")
+        let freezeItem = controlsMenu.addItem(withTitle: L10n.t("冻结 / 解除冻结观众画面（F）", "Freeze / Unfreeze Audience (F)"), action: #selector(toggleFreezeAction), keyEquivalent: "")
         freezeItem.target = self
-        let breakRoot = viewMenu.addItem(withTitle: L10n.t("休息倒计时", "Break Countdown"), action: nil, keyEquivalent: "")
+        let breakRoot = controlsMenu.addItem(withTitle: L10n.t("休息倒计时", "Break Countdown"), action: nil, keyEquivalent: "")
         let breakMenu = NSMenu(title: L10n.t("休息倒计时", "Break Countdown"))
         for m in [5, 10, 15, 30] {
             let it = breakMenu.addItem(withTitle: L10n.t("\(m) 分钟", "\(m) minutes"), action: #selector(startBreakAction(_:)), keyEquivalent: "")
@@ -162,16 +205,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let endBreakItem = breakMenu.addItem(withTitle: L10n.t("结束休息", "End Break"), action: #selector(endBreakAction), keyEquivalent: "")
         endBreakItem.target = self
         breakRoot.submenu = breakMenu
-        let remoteItem = viewMenu.addItem(withTitle: L10n.t("手机遥控…（局域网）", "Phone Remote… (LAN)"), action: #selector(toggleRemoteAction(_:)), keyEquivalent: "")
-        let refreshCodeItem = viewMenu.addItem(withTitle: L10n.t("刷新手机遥控配对码…", "Refresh Phone Remote Pairing Code…"), action: #selector(refreshRemoteCodeAction), keyEquivalent: "")
-        refreshCodeItem.target = self
-        let pairedItem = viewMenu.addItem(withTitle: L10n.t("已配对遥控设备…", "Paired Remote Devices…"), action: #selector(showPairedDevicesAction), keyEquivalent: "")
-        pairedItem.target = self
-        remoteItem.target = self
-        let crossfadeItem = viewMenu.addItem(withTitle: L10n.t("跨页淡入（0.4s）", "Crossfade Slides (0.4s)"), action: #selector(toggleCrossfadeAction(_:)), keyEquivalent: "")
-        crossfadeItem.target = self
-        crossfadeItem.state = UserDefaults.standard.bool(forKey: "muyan.crossfade") ? .on : .off
-        let laserStyleRoot = viewMenu.addItem(withTitle: L10n.t("激光外观", "Laser Style"), action: nil, keyEquivalent: "")
+
+        // 绘图与指针
+        let drawingRoot = presentationMenu.addItem(withTitle: L10n.t("绘图与指针", "Drawing & Pointer"), action: nil, keyEquivalent: "")
+        let drawingMenu = NSMenu(title: L10n.t("绘图与指针", "Drawing & Pointer"))
+        drawingRoot.submenu = drawingMenu
+        let overviewItem = drawingMenu.addItem(withTitle: L10n.t("总览模式（O）", "Overview Mode (O)"), action: #selector(toggleOverviewAction), keyEquivalent: "")
+        overviewItem.target = self
+        let laserItem = drawingMenu.addItem(withTitle: L10n.t("激光笔（L）", "Laser Pointer (L)"), action: #selector(toggleLaserAction), keyEquivalent: "")
+        laserItem.target = self
+        let laserStyleRoot = drawingMenu.addItem(withTitle: L10n.t("激光外观", "Laser Style"), action: nil, keyEquivalent: "")
         let laserStyleMenu = NSMenu(title: L10n.t("激光外观", "Laser Style"))
         let savedStyle = UserDefaults.standard.string(forKey: "muyan.laserStyle") ?? "laser"
         for (title, id) in [(L10n.t("红色激光（默认）", "Red Laser (default)"), "laser"),
@@ -195,13 +238,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         importPointer.target = self
         laserStyleMenu.addItem(importPointer)
         laserStyleRoot.submenu = laserStyleMenu
-        let overviewItem = viewMenu.addItem(withTitle: L10n.t("总览模式（O）", "Overview Mode (O)"), action: #selector(toggleOverviewAction), keyEquivalent: "")
-        overviewItem.target = self
-        let laserItem = viewMenu.addItem(withTitle: L10n.t("激光笔（演讲中按 L）", "Laser Pointer (L while presenting)"), action: #selector(toggleLaserAction), keyEquivalent: "")
-        laserItem.target = self
-        let inkItem = viewMenu.addItem(withTitle: L10n.t("画笔批注（演讲中按 P）", "Ink Annotation (P while presenting)"), action: #selector(toggleInkAction), keyEquivalent: "")
+        let inkItem = drawingMenu.addItem(withTitle: L10n.t("画笔批注（P）", "Ink Annotation (P)"), action: #selector(toggleInkAction), keyEquivalent: "")
         inkItem.target = self
-        let inkColorRoot = viewMenu.addItem(withTitle: L10n.t("画笔颜色", "Ink Color"), action: nil, keyEquivalent: "")
+        let inkColorRoot = drawingMenu.addItem(withTitle: L10n.t("画笔颜色", "Ink Color"), action: nil, keyEquivalent: "")
         let inkColorMenu = NSMenu(title: L10n.t("画笔颜色", "Ink Color"))
         let inkColors: [(String, String)] = [
             (L10n.t("红色", "Red"), "#ff3b30"),
@@ -218,7 +257,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             it.representedObject = hex
         }
         inkColorRoot.submenu = inkColorMenu
-        let inkWidthRoot = viewMenu.addItem(withTitle: L10n.t("画笔粗细", "Ink Width"), action: nil, keyEquivalent: "")
+        let inkWidthRoot = drawingMenu.addItem(withTitle: L10n.t("画笔粗细", "Ink Width"), action: nil, keyEquivalent: "")
         let inkWidthMenu = NSMenu(title: L10n.t("画笔粗细", "Ink Width"))
         for (name, w) in [(L10n.t("细", "Thin"), 2.0), (L10n.t("中", "Medium"), 4.0), (L10n.t("粗", "Thick"), 8.0)] {
             let it = inkWidthMenu.addItem(withTitle: name, action: #selector(setInkWidthAction(_:)), keyEquivalent: "")
@@ -226,81 +265,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             it.representedObject = NSNumber(value: w)
         }
         inkWidthRoot.submenu = inkWidthMenu
-        let undoInkItem = viewMenu.addItem(withTitle: L10n.t("撤销上一笔批注（演讲中按 Z）", "Undo Last Stroke (Z while presenting)"), action: #selector(undoInkAction), keyEquivalent: "")
+        let undoInkItem = drawingMenu.addItem(withTitle: L10n.t("撤销上一笔批注（Z）", "Undo Last Stroke (Z)"), action: #selector(undoInkAction), keyEquivalent: "")
         undoInkItem.target = self
-        let redoInkItem = viewMenu.addItem(withTitle: L10n.t("重做上一笔批注（演讲中按 ⇧Z）", "Redo Last Stroke (⇧Z while presenting)"), action: #selector(redoInkAction), keyEquivalent: "")
+        let redoInkItem = drawingMenu.addItem(withTitle: L10n.t("重做上一笔批注（⇧Z）", "Redo Last Stroke (⇧Z)"), action: #selector(redoInkAction), keyEquivalent: "")
         redoInkItem.target = self
-        let clearInkItem = viewMenu.addItem(withTitle: L10n.t("清除全部批注", "Clear All Annotations"), action: #selector(clearInkAction), keyEquivalent: "")
+        let clearInkItem = drawingMenu.addItem(withTitle: L10n.t("清除全部批注", "Clear All Annotations"), action: #selector(clearInkAction), keyEquivalent: "")
         clearInkItem.target = self
-        let annRoot = viewMenu.addItem(withTitle: L10n.t("批注文件", "Annotation Files"), action: nil, keyEquivalent: "")
-        let annMenu = NSMenu(title: L10n.t("批注文件", "Annotation Files"))
-        let annPDF = annMenu.addItem(withTitle: L10n.t("导出带批注 PDF…（PDF 演示）", "Export Annotated PDF… (PDF decks)"), action: #selector(exportAnnotatedPDFAction), keyEquivalent: "")
-        annPDF.target = self
-        let annPDFWhite = annMenu.addItem(withTitle: L10n.t("导出带批注 PDF（含白画布）…", "Export Annotated PDF (with White Canvas)…"), action: #selector(exportAnnotatedPDFWhiteAction), keyEquivalent: "")
-        annPDFWhite.target = self
-        let annPDFInk = annMenu.addItem(withTitle: L10n.t("导出可编辑墨迹注释 PDF…", "Export PDF with Editable Ink Annotations…"), action: #selector(exportAnnotatedPDFInkAction), keyEquivalent: "")
-        annPDFInk.target = self
-        let annPNG = annMenu.addItem(withTitle: L10n.t("导出当前页（含批注）PNG…", "Export Current Slide (with ink) as PNG…"), action: #selector(exportAnnotatedPNGAction), keyEquivalent: "")
-        annPNG.target = self
-        let annExport = annMenu.addItem(withTitle: L10n.t("导出批注数据（JSON）…", "Export Annotations (JSON)…"), action: #selector(exportAnnotationsJSONAction), keyEquivalent: "")
-        annExport.target = self
-        let annImport = annMenu.addItem(withTitle: L10n.t("导入批注数据…", "Import Annotations…"), action: #selector(importAnnotationsJSONAction), keyEquivalent: "")
-        annImport.target = self
-        annRoot.submenu = annMenu
-        let dataRoot = viewMenu.addItem(withTitle: L10n.t("文档数据", "Document Data"), action: nil, keyEquivalent: "")
-        let dataMenu = NSMenu(title: L10n.t("文档数据", "Document Data"))
-        let exportData = dataMenu.addItem(withTitle: L10n.t("导出数据包（.muyan）…", "Export Data Package (.muyan)…"), action: #selector(exportDataPackageAction), keyEquivalent: "")
-        exportData.target = self
-        let importData = dataMenu.addItem(withTitle: L10n.t("导入数据包（.muyan）…", "Import Data Package (.muyan)…"), action: #selector(importDataPackageAction), keyEquivalent: "")
-        importData.target = self
-        dataMenu.addItem(.separator())
-        let storedData = dataMenu.addItem(withTitle: L10n.t("已存文档数据…", "Stored Document Data…"), action: #selector(showStoredDataAction), keyEquivalent: "")
-        storedData.target = self
-        dataRoot.submenu = dataMenu
-        let autoSlideRoot = viewMenu.addItem(withTitle: L10n.t("整份自动轮播", "Auto-Advance Deck"), action: nil, keyEquivalent: "")
-        let autoSlideMenu = NSMenu(title: L10n.t("整份自动轮播", "Auto-Advance Deck"))
-        for sec in [0, 3, 5, 10, 30] {
-            let title = sec == 0 ? L10n.t("关闭自动轮播", "Off") : L10n.t("每 \(sec) 秒翻页", "Advance every \(sec)s")
-            let it = autoSlideMenu.addItem(withTitle: title, action: #selector(setDeckAutoSlideAction(_:)), keyEquivalent: "")
-            it.target = self
-            it.representedObject = NSNumber(value: sec)
-        }
-        autoSlideRoot.submenu = autoSlideMenu
-        let rerunOCRItem = viewMenu.addItem(withTitle: L10n.t("重新运行 PDF OCR", "Re-run PDF OCR"), action: #selector(rerunPDFOCRAction), keyEquivalent: "")
-        rerunOCRItem.target = self
-        let splitRoot = viewMenu.addItem(withTitle: L10n.t("PDF 分屏备注", "PDF Split Notes"), action: nil, keyEquivalent: "")
-        let splitMenu = NSMenu(title: L10n.t("PDF 分屏备注", "PDF Split Notes"))
-        for mode in PDFSplitNotesMode.allCases {
-            let it = splitMenu.addItem(withTitle: mode.label, action: #selector(setSplitNotesAction(_:)), keyEquivalent: "")
-            it.target = self
-            it.representedObject = mode.rawValue
-            it.state = (AppModel.shared.currentSplitNotesMode == mode) ? .on : .off
-        }
-        splitRoot.submenu = splitMenu
-        let nextFrameItem = viewMenu.addItem(withTitle: L10n.t("PDF 下一帧（⇧→）", "PDF Next Frame (⇧→)"), action: #selector(nextFrameAction), keyEquivalent: "")
-        nextFrameItem.target = self
-        let prevFrameItem = viewMenu.addItem(withTitle: L10n.t("PDF 上一帧（⇧←）", "PDF Previous Frame (⇧←)"), action: #selector(previousFrameAction), keyEquivalent: "")
-        prevFrameItem.target = self
-        let searchPDFItem = viewMenu.addItem(withTitle: L10n.t("PDF 全文搜索…", "PDF Full-Text Search…"), action: #selector(pdfSearchAction), keyEquivalent: "")
-        searchPDFItem.target = self
-        let thumbsItem = viewMenu.addItem(withTitle: L10n.t("PDF 页面缩略图", "PDF Page Thumbnails"), action: #selector(pdfThumbnailsAction), keyEquivalent: "")
-        thumbsItem.target = self
-        let goBackItem = viewMenu.addItem(withTitle: L10n.t("返回上一页（⌃G）", "Go Back (⌃G)"), action: #selector(goBackPresentationAction), keyEquivalent: "g")
-        goBackItem.keyEquivalentModifierMask = [.control]
-        goBackItem.target = self
-        let editSlideItem = viewMenu.addItem(withTitle: L10n.t("编辑当前页", "Edit Current Slide"), action: #selector(editSlideAction), keyEquivalent: "e")
-        editSlideItem.target = self
-        let slideSettingsItem = viewMenu.addItem(withTitle: L10n.t("本页设置…", "Slide Settings…"), action: #selector(showSlideSettingsAction), keyEquivalent: "")
-        slideSettingsItem.target = self
-        let themeItem = viewMenu.addItem(withTitle: L10n.t("主题与动画…", "Theme & Transition…"), action: #selector(themeSheetAction), keyEquivalent: "T")
-        themeItem.target = self
-        viewMenu.addItem(.separator())
 
-        // --- Audience window (submenu keeps legacy/advanced options out of the main list) ---
-        let audienceRoot = viewMenu.addItem(withTitle: L10n.t("观众窗", "Audience"), action: nil, keyEquivalent: "")
+        // 观众与遥控
+        let audienceRemoteRoot = presentationMenu.addItem(withTitle: L10n.t("观众与遥控", "Audience & Remote"), action: nil, keyEquivalent: "")
+        let audienceRemoteMenu = NSMenu(title: L10n.t("观众与遥控", "Audience & Remote"))
+        audienceRemoteRoot.submenu = audienceRemoteMenu
+        let audienceRoot = audienceRemoteMenu.addItem(withTitle: L10n.t("观众窗", "Audience"), action: nil, keyEquivalent: "")
         let audienceMenu = NSMenu(title: L10n.t("观众窗", "Audience"))
         audienceRoot.submenu = audienceMenu
-
         let toggleAudienceItem = audienceMenu.addItem(withTitle: L10n.t("打开 / 关闭观众窗", "Toggle Audience Window"), action: #selector(toggleAudienceAction), keyEquivalent: "")
         toggleAudienceItem.target = self
         let audFillItem = audienceMenu.addItem(withTitle: L10n.t("切换全屏", "Toggle Fullscreen"), action: #selector(toggleAudienceFullscreen), keyEquivalent: "")
@@ -310,21 +288,62 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         spaceMenu.delegate = self
         audienceSpaceMenu = spaceMenu
         moveAudienceItem.submenu = spaceMenu
+        audienceRemoteMenu.addItem(.separator())
+        let remoteItem = audienceRemoteMenu.addItem(withTitle: L10n.t("手机遥控…（局域网）", "Phone Remote… (LAN)"), action: #selector(toggleRemoteAction(_:)), keyEquivalent: "")
+        remoteItem.target = self
+        let refreshCodeItem = audienceRemoteMenu.addItem(withTitle: L10n.t("刷新手机遥控配对码…", "Refresh Phone Remote Pairing Code…"), action: #selector(refreshRemoteCodeAction), keyEquivalent: "")
+        refreshCodeItem.target = self
+        let pairedItem = audienceRemoteMenu.addItem(withTitle: L10n.t("已配对遥控设备…", "Paired Remote Devices…"), action: #selector(showPairedDevicesAction), keyEquivalent: "")
+        pairedItem.target = self
 
-        viewMenu.addItem(.separator())
-
-        // --- Window / refresh ---
-        let zoomInItem = viewMenu.addItem(withTitle: L10n.t("放大 PDF（⌘+）", "Zoom In PDF (⌘+)"), action: #selector(zoomInPDFAction), keyEquivalent: "+")
+        // PDF
+        let pdfRoot = presentationMenu.addItem(withTitle: L10n.t("PDF", "PDF"), action: nil, keyEquivalent: "")
+        let pdfMenu = NSMenu(title: L10n.t("PDF", "PDF"))
+        pdfRoot.submenu = pdfMenu
+        let splitRoot = pdfMenu.addItem(withTitle: L10n.t("PDF 分屏备注", "PDF Split Notes"), action: nil, keyEquivalent: "")
+        let splitMenu = NSMenu(title: L10n.t("PDF 分屏备注", "PDF Split Notes"))
+        for mode in PDFSplitNotesMode.allCases {
+            let it = splitMenu.addItem(withTitle: mode.label, action: #selector(setSplitNotesAction(_:)), keyEquivalent: "")
+            it.target = self
+            it.representedObject = mode.rawValue
+            it.state = (AppModel.shared.currentSplitNotesMode == mode) ? .on : .off
+        }
+        splitRoot.submenu = splitMenu
+        let nextFrameItem = pdfMenu.addItem(withTitle: L10n.t("PDF 下一帧（⇧→）", "PDF Next Frame (⇧→)"), action: #selector(nextFrameAction), keyEquivalent: "")
+        nextFrameItem.target = self
+        let prevFrameItem = pdfMenu.addItem(withTitle: L10n.t("PDF 上一帧（⇧←）", "PDF Previous Frame (⇧←)"), action: #selector(previousFrameAction), keyEquivalent: "")
+        prevFrameItem.target = self
+        let searchPDFItem = pdfMenu.addItem(withTitle: L10n.t("PDF 全文搜索…", "PDF Full-Text Search…"), action: #selector(pdfSearchAction), keyEquivalent: "")
+        searchPDFItem.target = self
+        let thumbsItem = pdfMenu.addItem(withTitle: L10n.t("PDF 页面缩略图", "PDF Page Thumbnails"), action: #selector(pdfThumbnailsAction), keyEquivalent: "")
+        thumbsItem.target = self
+        let rerunOCRItem = pdfMenu.addItem(withTitle: L10n.t("重新运行 PDF OCR", "Re-run PDF OCR"), action: #selector(rerunPDFOCRAction), keyEquivalent: "")
+        rerunOCRItem.target = self
+        pdfMenu.addItem(.separator())
+        let zoomInItem = pdfMenu.addItem(withTitle: L10n.t("放大 PDF（⌘+）", "Zoom In PDF (⌘+)"), action: #selector(zoomInPDFAction), keyEquivalent: "+")
         zoomInItem.target = self
-        let zoomOutItem = viewMenu.addItem(withTitle: L10n.t("缩小 PDF（⌘-）", "Zoom Out PDF (⌘-)"), action: #selector(zoomOutPDFAction), keyEquivalent: "-")
+        let zoomOutItem = pdfMenu.addItem(withTitle: L10n.t("缩小 PDF（⌘-）", "Zoom Out PDF (⌘-)"), action: #selector(zoomOutPDFAction), keyEquivalent: "-")
         zoomOutItem.target = self
-        let zoomResetItem = viewMenu.addItem(withTitle: L10n.t("PDF 实际大小（⌥⌘0）", "Actual Size PDF (⌥⌘0)"), action: #selector(zoomResetPDFAction), keyEquivalent: "0")
+        let zoomResetItem = pdfMenu.addItem(withTitle: L10n.t("PDF 实际大小（⌥⌘0）", "Actual Size PDF (⌥⌘0)"), action: #selector(zoomResetPDFAction), keyEquivalent: "0")
         zoomResetItem.keyEquivalentModifierMask = [.command, .option]
         zoomResetItem.target = self
-        let editorItem = viewMenu.addItem(withTitle: L10n.t("编辑器窗口", "Editor Window"), action: #selector(showEditorAction), keyEquivalent: "0")
-        editorItem.target = self
-        let reloadItem = viewMenu.addItem(withTitle: L10n.t("重新渲染", "Re-render"), action: #selector(reload), keyEquivalent: "r")
-        reloadItem.target = self
+
+        presentationMenu.addItem(.separator())
+        let crossfadeItem = presentationMenu.addItem(withTitle: L10n.t("跨页淡入（0.4s）", "Crossfade Slides (0.4s)"), action: #selector(toggleCrossfadeAction(_:)), keyEquivalent: "")
+        crossfadeItem.target = self
+        crossfadeItem.state = UserDefaults.standard.bool(forKey: "muyan.crossfade") ? .on : .off
+        let autoSlideRoot = presentationMenu.addItem(withTitle: L10n.t("整份自动轮播", "Auto-Advance Deck"), action: nil, keyEquivalent: "")
+        let autoSlideMenu = NSMenu(title: L10n.t("整份自动轮播", "Auto-Advance Deck"))
+        for sec in [0, 3, 5, 10, 30] {
+            let title = sec == 0 ? L10n.t("关闭自动轮播", "Off") : L10n.t("每 \(sec) 秒翻页", "Advance every \(sec)s")
+            let it = autoSlideMenu.addItem(withTitle: title, action: #selector(setDeckAutoSlideAction(_:)), keyEquivalent: "")
+            it.target = self
+            it.representedObject = NSNumber(value: sec)
+        }
+        autoSlideRoot.submenu = autoSlideMenu
+        let goBackItem = presentationMenu.addItem(withTitle: L10n.t("返回上一页（⌃G）", "Go Back (⌃G)"), action: #selector(goBackPresentationAction), keyEquivalent: "g")
+        goBackItem.keyEquivalentModifierMask = [.control]
+        goBackItem.target = self
 
         // Edit
         let editItem = NSMenuItem()
@@ -375,6 +394,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let librarySearch = editMenu.addItem(withTitle: L10n.t("在演示库中搜索…", "Search Library…"), action: #selector(showLibrarySearchAction), keyEquivalent: "f")
         librarySearch.keyEquivalentModifierMask = [.command, .shift]
         librarySearch.target = self
+        editMenu.addItem(.separator())
+        let editSlideItem = editMenu.addItem(withTitle: L10n.t("编辑当前页", "Edit Current Slide"), action: #selector(editSlideAction), keyEquivalent: "e")
+        editSlideItem.target = self
 
         // Insert
         let insertItem = NSMenuItem()
@@ -741,6 +763,45 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func reload() { AppModel.shared.reloadAll() }
     @objc func toggleSplit() { AppModel.shared.editorWindow?.toggleSplit() }
     @objc func focusPreview() { AppModel.shared.editorWindow?.focusPreview() }
+    func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        guard let action = menuItem.action else { return true }
+        let presentingOnly: [Selector] = [
+            #selector(toggleBlackoutAction), #selector(toggleWhiteoutAction),
+            #selector(toggleWhiteCanvasAction), #selector(toggleFreezeAction),
+            #selector(startBreakAction(_:)), #selector(endBreakAction),
+            #selector(toggleOverviewAction), #selector(toggleLaserAction),
+            #selector(toggleInkAction), #selector(setInkColorAction(_:)),
+            #selector(setInkWidthAction(_:)), #selector(undoInkAction),
+            #selector(redoInkAction), #selector(clearInkAction),
+            #selector(goBackPresentationAction), #selector(laserStyleAction(_:)),
+            #selector(showPointerSettingsAction), #selector(exportPointerConfigAction),
+            #selector(importPointerConfigAction), #selector(toggleCrossfadeAction(_:)),
+            #selector(toggleAudienceAction), #selector(toggleAudienceFullscreen),
+            #selector(toggleRemoteAction(_:)), #selector(refreshRemoteCodeAction),
+            #selector(showPairedDevicesAction),
+        ]
+        let pdfOnly: [Selector] = [
+            #selector(nextFrameAction), #selector(previousFrameAction),
+            #selector(pdfSearchAction), #selector(pdfThumbnailsAction),
+            #selector(rerunPDFOCRAction), #selector(setSplitNotesAction(_:)),
+            #selector(zoomInPDFAction), #selector(zoomOutPDFAction),
+            #selector(zoomResetPDFAction),
+        ]
+        if action == #selector(startPresentationAction) {
+            return AppModel.shared.document != nil && !AppModel.shared.isPresenting
+        }
+        if action == #selector(endPresentationAction) {
+            return AppModel.shared.isPresenting
+        }
+        if presentingOnly.contains(action) {
+            return AppModel.shared.isPresenting
+        }
+        if pdfOnly.contains(action) {
+            return AppModel.shared.document?.isPDF == true
+        }
+        return true
+    }
+
     @objc func startPresentationAction() { AppModel.shared.startPresentation() }
     @objc func endPresentationAction() { AppModel.shared.endPresentation() }
 
