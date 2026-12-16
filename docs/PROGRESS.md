@@ -4,9 +4,6 @@
 
 ## 快照
 
-> 未发布（v0.34.2 之后）：方案B 原生侧边栏（NSSplitViewController + sidebar item）+ 原生统一 NSToolbar；已全量回归 51/51，本地构建未推送。
-
-
 > v0.34.2：演讲者顶部栏侧栏开关（sidebar.left），演讲中自由收起/展开 + presentationSidebarVisible 持久化。
 
 

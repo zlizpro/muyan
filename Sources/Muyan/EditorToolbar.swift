@@ -32,7 +32,7 @@ extension EditorWindowController: NSToolbarDelegate {
     }
 
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        [.muyanSidebar, .muyanNew, .muyanOpen, .space, .muyanMode, .flexibleSpace, .muyanTheme, .muyanTransition, .muyanAppearance, .muyanQuick, .muyanPresent]
+        [.muyanNew, .muyanOpen, .space, .muyanTheme, .muyanTransition, .flexibleSpace, .muyanPresent]
     }
 
     func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
@@ -43,64 +43,6 @@ extension EditorWindowController: NSToolbarDelegate {
                  itemForItemIdentifier itemIdentifier: NSToolbarItem.Identifier,
                  willBeInsertedIntoToolbar flag: Bool) -> NSToolbarItem? {
         switch itemIdentifier {
-        case .muyanSidebar:
-            let item = NSToolbarItem(itemIdentifier: itemIdentifier)
-            item.label = L10n.t("侧边栏", "Sidebar")
-            item.toolTip = L10n.t("显示 / 隐藏侧边栏", "Show / hide sidebar")
-            let btn = NSButton(title: "", target: self, action: #selector(toolbarToggleSidebar))
-            btn.image = NSImage(systemSymbolName: "sidebar.left", accessibilityDescription: item.label)
-            btn.imagePosition = .imageOnly
-            btn.bezelStyle = .texturedRounded
-            btn.contentTintColor = .labelColor
-            btn.toolTip = item.toolTip
-            btn.widthAnchor.constraint(equalToConstant: 34).isActive = true
-            btn.heightAnchor.constraint(equalToConstant: 26).isActive = true
-            toolbarSidebarButton = btn
-            item.view = btn
-            return item
-
-        case .muyanMode:
-            let item = NSToolbarItem(itemIdentifier: itemIdentifier)
-            item.label = L10n.t("视图", "View")
-            let seg = NSSegmentedControl(labels: [L10n.t("编辑", "Edit"), L10n.t("分屏", "Split"), L10n.t("预览", "Preview")],
-                                         trackingMode: .selectOne, target: self, action: #selector(modeChanged(_:)))
-            seg.segmentStyle = .texturedRounded
-            seg.controlSize = .regular
-            seg.font = .systemFont(ofSize: 12, weight: .medium)
-            for i in 0..<3 { seg.setWidth(54, forSegment: i) }
-            seg.selectedSegment = editorMode.rawValue
-            toolbarModeControl = seg
-            item.view = seg
-            return item
-
-        case .muyanAppearance:
-            let item = NSToolbarItem(itemIdentifier: itemIdentifier)
-            item.label = L10n.t("外观", "Appearance")
-            item.toolTip = L10n.t("切换白天 / 黑夜模式", "Toggle light / dark mode")
-            let btn = NSButton(title: "", target: self, action: #selector(toggleAppearanceMode))
-            btn.bezelStyle = .texturedRounded
-            btn.font = .systemFont(ofSize: 15)
-            btn.widthAnchor.constraint(equalToConstant: 34).isActive = true
-            btn.heightAnchor.constraint(equalToConstant: 26).isActive = true
-            btn.toolTip = item.toolTip
-            toolbarAppearanceButton = btn
-            item.view = btn
-            return item
-
-        case .muyanQuick:
-            let item = NSToolbarItem(itemIdentifier: itemIdentifier)
-            item.label = L10n.t("主题与动画", "Theme & Motion")
-            item.toolTip = L10n.t("主题与换页动画", "Theme & transition")
-            let btn = NSButton(title: "", target: self, action: #selector(toggleQuickSettings(_:)))
-            btn.image = NSImage(systemSymbolName: "sparkles", accessibilityDescription: item.label)
-            btn.bezelStyle = .texturedRounded
-            btn.widthAnchor.constraint(equalToConstant: 34).isActive = true
-            btn.heightAnchor.constraint(equalToConstant: 26).isActive = true
-            btn.toolTip = item.toolTip
-            toolbarQuickButton = btn
-            item.view = btn
-            return item
-
         case .muyanNew:
             let item = NSToolbarItem(itemIdentifier: itemIdentifier)
             item.label = L10n.t("新建", "New")
@@ -161,7 +103,6 @@ extension EditorWindowController: NSToolbarDelegate {
     // MARK: - actions
 
     @objc func toolbarNewDeck() { AppModel.shared.presentNewDeck() }
-    @objc func toolbarToggleSidebar() { toggleOutline() }
     @objc func toolbarOpen() { AppModel.shared.openFolder() }
     @objc func toolbarPresent() {
         // Three states: not presenting -> start; presenting without the
@@ -261,8 +202,4 @@ extension NSToolbarItem.Identifier {
     static let muyanTransition = NSToolbarItem.Identifier("muyan.transition")
     static let muyanPresent = NSToolbarItem.Identifier("muyan.present")
     static let muyanAudience = NSToolbarItem.Identifier("muyan.audience")
-    static let muyanSidebar = NSToolbarItem.Identifier("muyan.sidebar")
-    static let muyanMode = NSToolbarItem.Identifier("muyan.mode")
-    static let muyanAppearance = NSToolbarItem.Identifier("muyan.appearance")
-    static let muyanQuick = NSToolbarItem.Identifier("muyan.quick")
 }
