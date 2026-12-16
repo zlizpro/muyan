@@ -4,6 +4,12 @@
 
 ## 2026-12-16
 
+### v0.33.0 · 斜杠/补全内容随系统语言自动切换（中/英）
+- `MarkdownEditing.friendlyCompletionTitle` 全量改为 `L10n.t(中文, English)` 双语映射：换页动画、页码格式、公式、class、frontmatter 快捷片段、主题说明等
+- `RevealCatalog.categories/entries` 由 `static let` 改为计算属性，避免首次访问时把 L10n 结果固化；切换语言后由 `refreshLocalizedChrome()` 清斜杠缓存即时重建
+- 探针 `SD_SMOKE_MARP24`：zh 下「淡入 · fade / Gaia · 暖米色（gaia）/ 左侧分屏背景（左图右文）」，en 下「Fade · fade / Gaia · warm cream (gaia) / Split background: left 40%」
+- 单测同步更新（系统中文环境下通过）；未跑全量回归
+
 ### v0.32.0 · 补全值也显示中文说明（换页动画/页码/公式/frontmatter 片段）
 - `friendlyCompletionTitle` 补齐：transition（淡入/平移/缩放/凸面/凹面/无动画）、slideNumber 格式（当前页/总页数等）、katex/mathjax、lead、以及 frontmatter 快捷整行片段（主题/换页/页码/自动缩放/Marp 标题分页/公式）；插入仍是原值
 - 单测覆盖与探针 `SD_SMOKE_MARP23`（定向验证，未跑全量回归）

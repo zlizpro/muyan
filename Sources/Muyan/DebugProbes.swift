@@ -4373,6 +4373,29 @@ extension AppDelegate {
             }
         }
 
+        if ProcessInfo.processInfo.environment["SD_SMOKE_MARP24"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let old = L10n.override
+            L10n.override = .zh
+            let zhFade = MarkdownEditing.friendlyCompletionTitle("fade")
+            let zhGaia = MarkdownEditing.friendlyCompletionTitle("gaia")
+            let zhTitle = RevealCatalog.entry(id: "marp-bg-split")?.title ?? ""
+            let zhContext = L10n.t("换页动画（transition）", "Transition (transition)")
+            L10n.override = .en
+            let enFade = MarkdownEditing.friendlyCompletionTitle("fade")
+            let enGaia = MarkdownEditing.friendlyCompletionTitle("gaia")
+            let enTitle = RevealCatalog.entry(id: "marp-bg-split")?.title ?? ""
+            let enContext = L10n.t("换页动画（transition）", "Transition (transition)")
+            L10n.override = old
+            let ok = zhFade.contains("淡入") && enFade.contains("Fade") && enFade.contains("fade")
+                && zhGaia.contains("暖米") && enGaia.contains("warm cream")
+                && zhTitle.contains("左侧分屏背景") && enTitle.contains("Split background")
+                && enContext.contains("Transition")
+            print("MARP24_INFO: zh=[\(zhFade) | \(zhGaia) | \(zhTitle)] en=[\(enFade) | \(enGaia) | \(enTitle)]")
+            print("MARP24_OK: \(ok)")
+            exit(0)
+        }
+
         if ProcessInfo.processInfo.environment["SD_SMOKE_MARP23"] == "1" {
             setvbuf(stdout, nil, _IONBF, 0)
             let vals = ["concave", "convex", "fade", "none", "slide", "zoom", "c/t", "katex", "lead", "transition: fade"]

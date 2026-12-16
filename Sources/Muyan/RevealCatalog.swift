@@ -14,7 +14,7 @@ struct RevealEntry: Identifiable {
 enum RevealCatalog {
     static let cursorToken = "⟪cursor⟫"
 
-    static let categories: [String] = [
+    static var categories: [String] { [
         L10n.t("全部", "All"),
         L10n.t("分页与备注", "Slides & Notes"),
         L10n.t("动画", "Fragments & Transitions"),
@@ -24,9 +24,9 @@ enum RevealCatalog {
         L10n.t("公式·图表·代码", "Math, Diagrams, Code"),
         L10n.t("全局配置", "Deck Settings"),
         L10n.t("Marp 语法", "Marp Syntax"),
-    ]
+    ] }
 
-    static let entries: [RevealEntry] = [
+    static var entries: [RevealEntry] { [
         RevealEntry(id: "slide-break", category: L10n.t("分页与备注", "Slides & Notes"),
                     title: L10n.t("分页符", "Slide break"),
                     detail: L10n.t("单独一行三个减号，切到下一页", "Three dashes on their own line start a new slide"),
@@ -232,7 +232,7 @@ enum RevealCatalog {
                     detail: L10n.t("在 -- 后开始一页垂直子页，嵌套在当前页下面，按 → 依次进入", "Starts a vertical sub-slide nested under the current slide"),
                     snippet: "\n\n--\n\n## 子页标题\n\n⟪cursor⟫"),
 
-    ]
+    ] }
 
     static func entry(id: String) -> RevealEntry? {
         entries.first { $0.id == id }
