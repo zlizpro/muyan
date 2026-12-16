@@ -103,6 +103,7 @@ final class SettingsWindowController: NSWindowController {
         aspect.target = self
         aspect.action = #selector(deckAspectChanged(_:))
         row(L10n.t("画幅比例", "Aspect ratio"), aspect)
+        row(L10n.t("方向键模式", "Arrow key mode"), popup("arrowMode", ["standard", "split"], "standard"), width: 180)
 
         func check(_ title: String, _ key: String, _ fallback: Bool) -> NSButton {
             let b = NSButton(checkboxWithTitle: title, target: self, action: #selector(deckCheckChanged(_:)))

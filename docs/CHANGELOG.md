@@ -4,6 +4,12 @@
 
 ## 2026-12-16
 
+### 未发布 · 剩余三项：方向键 split 模式、Overview 文本筛选、PDF 原生逐帧片段导出
+- `arrowMode: split`（frontmatter/设置中心/补全/速查片段）：←/→ 仅控制当前页 fragment，↑/↓ 忽略 fragment 直接翻页
+- Overview 模式输入任意文字即可按标题/正文过滤幻灯片，Backspace 删字、Esc 清空筛选（再按 Esc 关闭总览），顶部显示筛选提示
+- PDF 片段分页导出改用 Reveal 原生 `availableFragments().next` + `Reveal.next()` 逐帧推进并截图，正确还原 fade-out / current-visible 等状态语义
+- 未跑全量回归
+
 ### 未发布 · 设置中心新增「演示」高级配置页
 - 设置窗口新增「演示 / Presentation」页签：导航模式、换页速度、页码范围、代码高亮主题、画幅比例（16:9/4:3/9:16）、鼠标滚轮、循环、进度条、自动播放媒体
 - 修改写入当前文档 frontmatter（`EditorWindowController.applyDeckConfig` / `deckConfigString`），复用撤销与自动保存；PDF 模式不修改

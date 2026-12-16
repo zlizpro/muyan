@@ -208,6 +208,7 @@ enum MarkdownEditing {
             case "autoanimateduration": pool = ["0.5", "0.8", "1", "1.5"]
             case "autoanimateeasing": pool = ["ease", "linear", "ease-out", "ease-in-out", "cubic-bezier(0.2, 0.8, 0.2, 1)"]
             case "codetheme": pool = ["monokai", "zenburn"]
+            case "arrowmode": pool = ["standard", "split"]
             case "width", "height": pool = []
             default: pool = []
             }
@@ -221,7 +222,7 @@ enum MarkdownEditing {
                         "loop: ", "progress: ", "showSlideNumber: ",
                         "autoPlayMedia: ", "preloadIframes: ",
                         "autoAnimateDuration: ", "autoAnimateEasing: ", "autoAnimateUnmatched: ",
-                        "codeTheme: ", "width: ", "height: "]
+                        "codeTheme: ", "width: ", "height: ", "arrowMode: "]
             let filtered = keys.filter { $0.lowercased().hasPrefix(line.lowercased()) }
             return filtered.isEmpty ? nil : filtered
         }
@@ -292,6 +293,7 @@ enum MarkdownEditing {
             "codeTheme:": ("代码高亮主题 · codeTheme", "Code highlight theme · codeTheme"),
             "width:": ("画布宽度 · width", "Canvas width · width"),
             "height:": ("画布高度 · height", "Canvas height · height"),
+            "arrowMode:": ("方向键模式 · arrowMode", "Arrow key mode · arrowMode"),
             "marp: true": ("启用 Marp 语法 · marp: true", "Enable Marp syntax · marp: true"),
             "headingDivider: 2": ("按二级标题自动分页 · headingDivider: 2", "Auto-split at H2 · headingDivider: 2"),
             "slideNumber: c/t": ("页码：当前页 / 总页数 · slideNumber: c/t", "Page numbers: current / total · slideNumber: c/t"),

@@ -4221,12 +4221,51 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
                                                        includeNotes: includeNotes, restoreEditing: restoreEditing, completion: completion)
                                 return
                             }
-                            let n = Int((str.components(separatedBy: "\"n\":").last ?? "").components(separatedBy: "}").first ?? "") ?? 0
-                            self.separateFragmentStep(slideIndex: index, fragmentStep: 0, fragmentTotal: n,
-                                                      total: total, images: images, pageMap: pageMap,
-                                                      destination: destination, originalTransition: originalTransition,
-                                                      includeNotes: includeNotes, restoreEditing: restoreEditing,
-                                                      completion: completion)
+                            self.separateNativeFragmentStep(slideIndex: index, total: total, images: images, pageMap: pageMap,
+                                                            destination: destination, originalTransition: originalTransition,
+                                                            includeNotes: includeNotes, restoreEditing: restoreEditing,
+                                                            completion: completion)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func separateNativeFragmentStep(slideIndex: Int, total: Int, images: [NSImage], pageMap: [Int],
+                                            destination: URL, originalTransition: String, includeNotes: Bool,
+                                            restoreEditing: Bool, completion: @escaping (Result<Int, Error>) -> Void) {
+        let cfg = WKSnapshotConfiguration()
+        let w = self.preview.bounds.width
+        let h = w / max(0.25, self.currentPreviewAspect)
+        let y = max(0, (self.preview.bounds.height - h) / 2)
+        cfg.rect = NSRect(x: 0, y: y, width: w, height: h)
+        cfg.snapshotWidth = NSNumber(value: 1280)
+        self.preview.takeSnapshot(with: cfg) { image, _ in
+            MainActor.assumeIsolated {
+                var next = images
+                if let image { next.append(image) }
+                var map = pageMap
+                map.append(slideIndex)
+                self.preview.evaluateJavaScript("(function(){try{return !!(Reveal.availableFragments().next);}catch(e){return false;}})()") { result, _ in
+                    MainActor.assumeIsolated {
+                        let hasNext = (result as? Bool) ?? ((result as? NSNumber)?.boolValue ?? false)
+                        if hasNext {
+                            self.preview.evaluateJavaScript("Reveal.next()") { _, _ in
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.16) {
+                                    MainActor.assumeIsolated {
+                                        self.separateNativeFragmentStep(slideIndex: slideIndex, total: total, images: next, pageMap: map,
+                                                                        destination: destination, originalTransition: originalTransition,
+                                                                        includeNotes: includeNotes, restoreEditing: restoreEditing,
+                                                                        completion: completion)
+                                    }
+                                }
+                            }
+                        } else {
+                            self.separateSlideStep(slideIndex + 1, total: total, images: next, pageMap: map,
+                                                   destination: destination, originalTransition: originalTransition,
+                                                   includeNotes: includeNotes, restoreEditing: restoreEditing,
+                                                   completion: completion)
                         }
                     }
                 }

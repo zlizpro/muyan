@@ -852,6 +852,7 @@ enum RevealJSBridge {
           },
 
           load(slides, config, jumpTo, demo) {
+            this.arrowMode = (config && config.arrowMode) || 'standard';
             if (jumpTo != null) this.jumpTo = jumpTo;
             this.demoNext = (demo === true);
             const deck = document.getElementById('slides');
@@ -1050,6 +1051,56 @@ enum RevealJSBridge {
                     rawSlide(h, v, f);
                     if (!inEdit() && curHidden()) { skipHidden(1); if (curHidden()) skipHidden(-1); }
                   };
+                }
+              } catch (e) {}
+              // Split arrow mode + overview text filter.
+              try {
+                if (!window.Muyan._extraKeysWrapped) {
+                  window.Muyan._extraKeysWrapped = true;
+                  const zh = (navigator.language || 'zh').toLowerCase().indexOf('zh') === 0;
+                  const applyFilter = (q) => {
+                    const secs = Array.prototype.slice.call(document.querySelectorAll('#slides > section'));
+                    secs.forEach(function(sec){
+                      const ok = !q || (sec.textContent || '').toLowerCase().indexOf(q) >= 0;
+                      sec.style.visibility = ok ? '' : 'hidden';
+                      sec.style.opacity = ok ? '' : '0.05';
+                    });
+                    let lbl = document.getElementById('muyan-overview-query');
+                    if (!q) { if (lbl) lbl.remove(); return; }
+                    if (!lbl) {
+                      lbl = document.createElement('div');
+                      lbl.id = 'muyan-overview-query';
+                      lbl.style.cssText = 'position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:100001;padding:8px 14px;border-radius:8px;background:rgba(20,20,20,.85);color:#fff;font:13px -apple-system,system-ui,sans-serif;';
+                      document.body.appendChild(lbl);
+                    }
+                    lbl.textContent = (zh ? '总览筛选：' : 'Overview filter: ') + q + (zh ? '（Esc 清除）' : ' (Esc clears)');
+                  };
+                  window.Muyan._ovQuery = '';
+                  window.Muyan._applyOverviewFilter = applyFilter;
+                  Reveal.on('overviewhidden', function(){ window.Muyan._ovQuery = ''; try { applyFilter(''); } catch(e){} });
+                  document.addEventListener('keydown', function(e){
+                    try {
+                      const el = document.activeElement;
+                      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return;
+                      if (document.documentElement.classList.contains('muyan-edit-preview')) return;
+                      if (Reveal.isOverview && Reveal.isOverview()) {
+                        if (e.key === 'Escape' && window.Muyan._ovQuery) { window.Muyan._ovQuery = ''; applyFilter(''); e.preventDefault(); e.stopPropagation(); return; }
+                        if (e.key === 'Backspace' && window.Muyan._ovQuery) { window.Muyan._ovQuery = window.Muyan._ovQuery.slice(0,-1); applyFilter(window.Muyan._ovQuery); e.preventDefault(); e.stopPropagation(); return; }
+                        if (e.key && e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                          window.Muyan._ovQuery = (window.Muyan._ovQuery || '') + e.key.toLowerCase();
+                          applyFilter(window.Muyan._ovQuery);
+                          e.preventDefault(); e.stopPropagation(); return;
+                        }
+                        return;
+                      }
+                      if (window.Muyan.arrowMode === 'split') {
+                        if (e.keyCode === 37) { if (Reveal.availableFragments().prev) Reveal.prev(); e.preventDefault(); e.stopPropagation(); }
+                        else if (e.keyCode === 39) { if (Reveal.availableFragments().next) Reveal.next(); e.preventDefault(); e.stopPropagation(); }
+                        else if (e.keyCode === 38) { Reveal.prev({ skipFragments: true }); e.preventDefault(); e.stopPropagation(); }
+                        else if (e.keyCode === 40) { Reveal.next({ skipFragments: true }); e.preventDefault(); e.stopPropagation(); }
+                      }
+                    } catch (err) {}
+                  }, true);
                 }
               } catch (e) {}
               const target = (this.jumpTo != null) ? this.jumpTo : this.current[0];
