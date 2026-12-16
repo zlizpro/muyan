@@ -104,7 +104,7 @@ extension AppDelegate {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
                     MainActor.assumeIsolated { AppModel.shared.startPresentation() }
                 }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 3.2) {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 3.6) {
                     MainActor.assumeIsolated {
                         let ds = DesktopSpaces.displays(audienceScreen: AppModel.shared.audienceWindow?.window?.screen,
                                                         editorScreen: AppModel.shared.editorWindow?.window?.screen)
@@ -196,7 +196,7 @@ extension AppDelegate {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
                     MainActor.assumeIsolated { AppModel.shared.startPresentation() }
                 }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 3.2) {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 3.6) {
                     MainActor.assumeIsolated {
                         let aw = AppModel.shared.audienceWindow?.window
                         print("SINGLEAUD: presenting=\(AppModel.shared.isPresenting) audVisible=\(aw?.isVisible ?? false) audKey=\(aw?.isKeyWindow ?? false) frame=\(aw?.frame ?? .zero) mask=\(aw?.styleMask.rawValue ?? 0) behavior=\(aw?.collectionBehavior.rawValue ?? 0) titleVis=\(aw?.titleVisibility.rawValue ?? -1) editorVisible=\(AppModel.shared.editorWindow?.window?.isVisible ?? false) hud=\(AppModel.shared.editorWindow?.debugHUDInfo() ?? "-")")
@@ -236,7 +236,7 @@ extension AppDelegate {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 3.4) {
                     MainActor.assumeIsolated { AppModel.shared.editorWindow?.debugInsertAtCaret("\n\nLIVE-EDIT-OK") }
                 }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 6.0) {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 6.8) {
                     MainActor.assumeIsolated {
                         let ed = AppModel.shared.editorWindow
                         let text = ed?.currentText() ?? ""
@@ -547,7 +547,7 @@ extension AppDelegate {
                         AppModel.shared.editorWindow?.toolbarPresent()
                     }
                 }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 3.8) {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 4.2) {
                     MainActor.assumeIsolated {
                         let titles = NSApp.windows.filter { $0.isVisible }.map(\.title)
                         print("TOOLBAR_END: label=\(AppModel.shared.editorWindow?.presentToolbarItem?.label ?? "nil") presenting=\(AppModel.shared.isPresenting) windows=\(titles)")
@@ -715,7 +715,7 @@ extension AppDelegate {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
                     MainActor.assumeIsolated { AppModel.shared.openExampleDeck() }
                 }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 3.2) {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 3.6) {
                     MainActor.assumeIsolated {
                         let title = AppModel.shared.editorWindow?.window?.title ?? "nil"
                         let path = AppModel.shared.document?.fileURL.path ?? "nil"
@@ -1791,7 +1791,7 @@ extension AppDelegate {
             try? src.write(toFile: tmp, atomically: true, encoding: .utf8)
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath(tmp) } }
             DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) { MainActor.assumeIsolated { AppModel.shared.startPresentation() } }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 3.2) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.6) {
                 MainActor.assumeIsolated {
                     guard let ed = AppModel.shared.editorWindow else { return }
                     let st = "JSON.stringify({h:Reveal.getIndices().h,v:Reveal.getIndices().v,f:Reveal.getIndices().f,vis:document.querySelectorAll('.slide.present .fragment.visible, section.present .fragment.visible').length})"
@@ -2281,7 +2281,7 @@ extension AppDelegate {
                 pdf.write(to: pdfURL)
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath(pdfURL.path) } }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 3.2) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.6) {
                 MainActor.assumeIsolated {
                     guard let ed = AppModel.shared.editorWindow else { return }
                     let js = """
@@ -3109,7 +3109,7 @@ extension AppDelegate {
             }
 
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath(pdfURL.path) } }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 3.2) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.6) {
                 MainActor.assumeIsolated {
                     guard let ed = AppModel.shared.editorWindow, let doc = AppModel.shared.document, let pdf = doc.pdfDeck else { return }
                     let html = doc.deck.slides[0].html
@@ -3165,7 +3165,7 @@ extension AppDelegate {
         if ProcessInfo.processInfo.environment["SD_SMOKE_P4LINK"] == "1" {
             setvbuf(stdout, nil, _IONBF, 0)
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath("/tmp/muyan_p4_raw.pdf") } }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 3.2) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.6) {
                 MainActor.assumeIsolated {
                     guard let ed = AppModel.shared.editorWindow else { return }
                     ed.debugEval("String(document.querySelectorAll('#muyan-pdf-links .muyan-pdf-link').length)") { n in
@@ -3201,7 +3201,7 @@ extension AppDelegate {
             pdf.write(to: pdfURL)
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath(pdfURL.path) } }
             DispatchQueue.main.asyncAfter(deadline: .now() + 2.8) { MainActor.assumeIsolated { AppModel.shared.startPresentation() } }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 3.8) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4.2) {
                 MainActor.assumeIsolated {
                     guard let ed = AppModel.shared.editorWindow else { return }
                     let js = "JSON.stringify({scale:Muyan.zoomScale, px:Muyan.zoomPanX, py:Muyan.zoomPanY, tf:(document.querySelector('section.present .pdf-zoom-layer')||{style:{}}).style.transform||'', fw:Math.round(Muyan.inkFrame().w), fh:Math.round(Muyan.inkFrame().h)})"
@@ -3245,7 +3245,7 @@ extension AppDelegate {
             pdf.write(to: pdfURL)
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath(pdfURL.path) } }
             DispatchQueue.main.asyncAfter(deadline: .now() + 2.8) { MainActor.assumeIsolated { AppModel.shared.startPresentation() } }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 3.8) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4.2) {
                 MainActor.assumeIsolated {
                     guard let ed = AppModel.shared.editorWindow else { return }
                     AppModel.shared.toggleInk()
@@ -3320,7 +3320,7 @@ extension AppDelegate {
             if let p = PDFPage(image: img) { pdf.insert(p, at: 0) }
             pdf.write(to: pdfURL)
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath(pdfURL.path) } }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 6.0) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 6.8) {
                 MainActor.assumeIsolated {
                     let doc = AppModel.shared.document
                     let hits = doc?.pdfDeck?.search("SCANNED") ?? []
@@ -3348,7 +3348,7 @@ extension AppDelegate {
             pdf.write(to: pdfURL)
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath(pdfURL.path) } }
             let js = "JSON.stringify(Array.from(document.querySelectorAll('.pdf-slide img')).map(function(i){return i.getAttribute('src')?'1':'0';}).join(''))"
-            DispatchQueue.main.asyncAfter(deadline: .now() + 3.2) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.6) {
                 MainActor.assumeIsolated {
                     guard let ed = AppModel.shared.editorWindow else { return }
                     ed.debugEval(js) { l0 in
@@ -3953,13 +3953,13 @@ extension AppDelegate {
             setvbuf(stdout, nil, _IONBF, 0)
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { MainActor.assumeIsolated { AppModel.shared.openPath("/tmp/muyan_pdf_test.pdf") } }
             DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) { MainActor.assumeIsolated { AppModel.shared.startPresentation() } }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 3.2) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.6) {
                 MainActor.assumeIsolated {
                     print("V3_INIT: \(AppModel.shared.editorWindow?.debugTopBarInfo() ?? "") | \(AppModel.shared.editorWindow?.debugHUDBottomRectsForProbe() ?? "")")
                     AppModel.shared.toggleFreezeAudience()
                 }
             }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 3.8) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4.2) {
                 MainActor.assumeIsolated {
                     print("V3_FREEZE: \(AppModel.shared.editorWindow?.debugTopBarInfo() ?? "")")
                     AppModel.shared.toggleFreezeAudience()
@@ -4001,7 +4001,7 @@ extension AppDelegate {
                     }
                 }
             }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 3.8) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4.2) {
                 MainActor.assumeIsolated {
                     if let w = AppModel.shared.audienceWindow?.window {
                         print("SPACEHIDE_MOVED: spaces=\(DesktopSpaces.spaces(for: w)) \(AppModel.shared.audienceWindow?.debugFillState() ?? "-") style=\(Int(w.styleMask.rawValue)) frame=\(w.frame)")
@@ -4045,7 +4045,7 @@ extension AppDelegate {
                     AppModel.shared.editorWindow?.debugSimulateNotesMouseExit()
                 }
             }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 3.8) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4.2) {
                 MainActor.assumeIsolated {
                     print("NOTEBLUR_EXITED: \(AppModel.shared.editorWindow?.debugFocusInfo() ?? "-")")
                     exit(0)
@@ -4095,12 +4095,12 @@ extension AppDelegate {
             UserDefaults.standard.set(true, forKey: "muyan.presentSplitVertical")
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { MainActor.assumeIsolated { AppModel.shared.openPath("sample/slides.md") } }
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { MainActor.assumeIsolated { AppModel.shared.startPresentation() } }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 3.2) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.6) {
                 MainActor.assumeIsolated {
                     print("SPLIT2_VERTICAL: \(AppModel.shared.editorWindow?.debugPresentationSplitInfo() ?? "-")")
                 }
             }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 3.8) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4.2) {
                 MainActor.assumeIsolated {
                     SettingsStore.presentationSplitVertical = false
                     NotificationCenter.default.post(name: .muyanPresentationSplitChanged, object: nil)
@@ -4184,6 +4184,99 @@ extension AppDelegate {
                     print("SLASH2_URL=\(MarkdownTextView.shouldTriggerSlash(afterSlashAt: 6, in: c))")
                     print("SLASH2_LINE_START=\(MarkdownTextView.shouldTriggerSlash(afterSlashAt: 0, in: d))")
                     print("SLASH2_AFTER_DIGIT=\(MarkdownTextView.shouldTriggerSlash(afterSlashAt: 2, in: e))")
+                    exit(0)
+                }
+            }
+        }
+
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_AUTOCOMPLETE"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            UserDefaults.standard.set(true, forKey: "muyan.presentationIntegrated")
+            let path = "/tmp/muyan_autocomplete/test.md"
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { MainActor.assumeIsolated { AppModel.shared.openPath(path) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    let ns = ed.debugTextForTest() as NSString
+                    let r = ns.range(of: "theme: wh")
+                    print("AC_TEXT_HEAD: \(ns.substring(to: min(ns.length, 30)).replacingOccurrences(of: "\n", with: "\\n")) r=\(r.location)")
+                    ed.debugSetCaretForTest(r.location + r.length)
+                    ed.debugInsertAtCaret("i")
+                    print("AC_AFTER_I: \(ed.debugTextForTest().contains("theme: whi"))")
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    print("AC_FRONTMATTER: \(ed.debugCompletionInfo())")
+                    ed.debugCompletionAccept()
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.1) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    print("AC_FRONTMATTER_DONE: \(ed.debugCompletionInfo()) hasTheme=\(ed.debugTextForTest().contains("theme: white"))")
+                    let ns = ed.debugTextForTest() as NSString
+                    ed.debugSetCaretForTest(ns.length)
+                    ed.debugInsertAtCaret("\n```sw")
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.6) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    print("AC_CODE_FENCE: \(ed.debugCompletionInfo())")
+                    ed.debugCompletionAccept()
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4.2) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    print("AC_CODE_DONE: \(ed.debugCompletionInfo()) hasSwift=\(ed.debugTextForTest().contains("```swift"))")
+                    let ns = ed.debugTextForTest() as NSString
+                    ed.debugSetCaretForTest(ns.length)
+                    ed.debugInsertAtCaret("\n![](ass")
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4.7) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    print("AC_PATH: \(ed.debugCompletionInfo())")
+                    ed.debugCompletionAccept()
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5.3) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    print("AC_PATH_DONE: \(ed.debugCompletionInfo()) hasPath=\(ed.debugTextForTest().contains("assets/cover.png"))")
+                    let ns = ed.debugTextForTest() as NSString
+                    ed.debugSetCaretForTest(ns.length)
+                    ed.debugInsertAtCaret("\n")
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5.5) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    ed.debugInsertAtCaret("/")
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5.8) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    ed.debugInsertAtCaret("表")
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 6.2) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    print("AC_SLASH_FILTER: \(ed.debugCompletionInfo())")
+                    ed.debugCompletionAccept()
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 6.8) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    print("AC_SLASH_DONE: \(ed.debugCompletionInfo()) slashRemoved=\(!ed.debugTextForTest().contains("/表")) tail=\(String(ed.debugTextForTest().suffix(80)).replacingOccurrences(of: "\n", with: "\\n"))")
                     exit(0)
                 }
             }

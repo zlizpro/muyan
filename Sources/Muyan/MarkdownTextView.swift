@@ -15,12 +15,18 @@ final class MarkdownTextView: NSTextView, NSTextViewDelegate {
     var onSmartPaste: (() -> Bool)?
     /// Formatting requested from the context menu / selection pill.
     var onFormat: ((String) -> Void)?
-    /// Typing "/" at the start of a line asks the controller to show the
-    /// slash-command menu.
+    /// Typing "/" asks the controller to start the slash-command session.
     var onSlashCommand: (() -> Void)?
+    /// Controller hook for completion popup keys (arrows / Enter / Esc / Tab).
+    var onKeyDown: ((NSEvent) -> Bool)?
     /// Typewriter mode: keep the caret line vertically centred.
     var typewriterMode = false {
         didSet { if typewriterMode { centerCaretIfNeeded() } }
+    }
+
+    override func keyDown(with event: NSEvent) {
+        if onKeyDown?(event) == true { return }
+        super.keyDown(with: event)
     }
 
     override func paste(_ sender: Any?) {

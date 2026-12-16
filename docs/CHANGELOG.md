@@ -4,6 +4,25 @@
 
 ## 2026-12-16
 
+### v0.11.7 · 编辑器自动补全（P0+P1+P2）
+- 新增 `CompletionPopup` 光标旁浮动候选面板（非激活、不抢焦点、↑/↓/Tab/Enter/Esc、鼠标点击）
+- P0 斜杠命令输入过滤：
+  - 任意光标位置输入 `/` 弹出命令候选，继续输入中文/英文关键词实时过滤（含 table/image/code/note 等别名），默认显示常用前 40 条
+  - 选中后删除整段 `/query` 并从原位置执行插入/命令
+- P1 frontmatter 自动补全：
+  - 在 YAML 内输入键前缀或 `theme: ` / `transition: ` / `slideNumber: ` 自动弹出候选，不再需要 ⌥Esc（仍保留 ⌥Esc）
+  - 修复 `frontmatterCompletions` 在最后一行行尾 caret 等于 `bodyStart.location` 时返回 nil 的边界问题
+- P2 上下文补全：
+  - 代码围栏 ``` / ~~~ 行自动提示常见语言（swift/python/js/...），仅开围栏行触发
+  - `![](` 自动提示 `assets/` 与文档目录图片；`[…](` 提示同目录其他 `.md` 文件
+- 定向验证 `SD_SMOKE_AUTOCOMPLETE`：
+  - FRONTMATTER session=frontmatter visible=true count=1 → 接受后 theme: white / session=none
+  - CODE_FENCE session=code visible=true count=1 → 接受后 ```swift / session=none
+  - PATH session=path visible=true count=1 → 接受后 assets/cover.png / session=none
+  - SLASH_FILTER session=slash visible=true count=1（/表）→ 接受后插入表格且 /表 已移除
+
+## 2026-12-16
+
 ### v0.11.6 · 斜杠命令可在任意光标位置触发
 - `MarkdownTextView.shouldTriggerSlash`：不再要求“当前行只有 `/`”，在行首、行中、中文后、空格后、数字后等任意光标位置输入 `/` 都会弹出插入菜单；仅屏蔽 `//` 与 `://` 避免 URL/路径误触发
 - 触发后仍自动删除输入的那一个 `/`，菜单选项从当前光标处插入；演示期间编辑栏同样可用（移除 presentationMode 拦截）

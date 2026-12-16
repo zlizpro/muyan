@@ -83,6 +83,11 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     private var editorMode: EditorMode = .split
     private var previewTrailing: NSLayoutConstraint?
     private var autoFreezeReleaseTask: Task<Void, Never>?
+    private let completionPopup = CompletionPopup()
+    private var completionSession: CompletionSessionKind?
+    private var slashEntriesCache: [SlashEntry] = []
+    private var slashMenuCache: NSMenu?
+    private var completionRefreshScheduled = false
     private var splitRootTrailing: NSLayoutConstraint?
     private var splitRootLeading: NSLayoutConstraint?
     private var splitHUDTrailing: NSLayoutConstraint?
@@ -180,7 +185,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         }
         textView.onSmartPaste = { [weak self] in self?.handleSmartPaste() ?? false }
         textView.onFormat = { [weak self] kind in self?.applyFormat(kind) }
-        textView.onSlashCommand = { [weak self] in self?.showSlashMenu() }
+        textView.onSlashCommand = { [weak self] in self?.startSlashCompletion() }
+        textView.onKeyDown = { [weak self] event in self?.handleCompletionKey(event) ?? false }
         preview.onClickAdvance = { [weak self] in
             self?.advancePresentation()
         }
@@ -953,6 +959,9 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     }
 
     @objc func refreshLocalizedChrome() {
+        slashEntriesCache = []
+        slashMenuCache = nil
+        closeCompletion()
         updateWindowTitle()
         modeControl?.setLabel(L10n.t("编辑", "Edit"), forSegment: 0)
         modeControl?.setLabel(L10n.t("分屏", "Split"), forSegment: 1)
@@ -1177,18 +1186,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         applyWrap(r)
     }
 
-    private func showSlashMenu() {
-        // Available anywhere in the editor, including live editing during a talk.
-        let sel = textView.selectedRange()
-        let ns = textView.string as NSString
-        if sel.location > 0, ns.character(at: sel.location - 1) == 47 {
-            let range = NSRange(location: sel.location - 1, length: 1)
-            if textView.shouldChangeText(in: range, replacementString: "") {
-                textView.textStorage?.replaceCharacters(in: range, with: "")
-                textView.didChangeText()
-                textView.setSelectedRange(NSRange(location: range.location, length: 0))
-            }
-        }
+    private func buildSlashMenu() -> NSMenu {
         let menu = NSMenu(title: L10n.t("插入", "Insert"))
         func add(_ target: NSMenu, _ title: String, _ action: Selector, _ obj: Any? = nil) {
             let it = NSMenuItem(title: title, action: action, keyEquivalent: "")
@@ -1290,13 +1288,397 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         // --- open the full slide settings dialog ---
         add(menu, L10n.t("本页设置…（自己选颜色 / 动画）", "Slide Settings… (pick color / transition)"), #selector(showCurrentSlideSettings))
 
-        let caret = textView.selectedRange().location
-        let screenRect = textView.firstRect(forCharacterRange: NSRange(location: caret, length: 0), actualRange: nil)
-        if let w = window, let root = w.contentView {
-            let inWindow = w.convertFromScreen(screenRect)
-            let p = root.convert(NSPoint(x: inWindow.minX, y: inWindow.minY), from: nil)
-            menu.popUp(positioning: nil, at: NSPoint(x: p.x, y: p.y - 6), in: root)
+        return menu
+    }
+
+    // MARK: - editor completion (slash / frontmatter / code fence / paths)
+
+    private enum CompletionSessionKind {
+        case slash(anchor: Int)
+        case frontmatter(range: NSRange)
+        case codeFence(range: NSRange)
+        case path(range: NSRange)
+    }
+
+    private struct SlashEntry {
+        let title: String
+        let detail: String
+        let keywords: [String]
+        let item: NSMenuItem
+    }
+
+    private struct FrontmatterContext {
+        let range: NSRange
+        let candidates: [String]
+        let detail: String
+    }
+
+    private struct SimpleCompletionContext {
+        let range: NSRange
+        let candidates: [String]
+        let detail: String
+    }
+
+    private let codeLanguages = [
+        "swift", "python", "javascript", "typescript", "json", "bash", "sh", "zsh",
+        "c", "cpp", "objective-c", "java", "kotlin", "go", "rust", "ruby", "php",
+        "html", "css", "scss", "sql", "yaml", "toml", "xml", "markdown", "latex", "mermaid",
+    ]
+
+    private func caretScreenRect() -> NSRect {
+        let len = (textView.string as NSString).length
+        let loc = min(max(0, textView.selectedRange().location), len)
+        let r = textView.firstRect(forCharacterRange: NSRange(location: loc, length: 0), actualRange: nil)
+        if r.width == 0 && r.height == 0 { return NSRect(x: 0, y: 0, width: 1, height: 18) }
+        return r
+    }
+
+    private func handleCompletionKey(_ event: NSEvent) -> Bool {
+        guard completionSession != nil else { return false }
+        if !completionPopup.isVisible {
+            if event.keyCode == 53 { closeCompletion(); return true }
+            return false
         }
+        switch event.keyCode {
+        case 53: // Esc
+            closeCompletion()
+            return true
+        case 125: // ↓
+            completionPopup.moveSelection(1)
+            return true
+        case 126: // ↑
+            completionPopup.moveSelection(-1)
+            return true
+        case 36, 76, 48: // Return / keypad Enter / Tab
+            completionPopup.acceptSelected()
+            return true
+        default:
+            return false
+        }
+    }
+
+    private func closeCompletion() {
+        completionSession = nil
+        completionPopup.hide()
+    }
+
+    private func startSlashCompletion() {
+        let sel = textView.selectedRange()
+        let ns = textView.string as NSString
+        guard sel.length == 0, sel.location > 0, sel.location <= ns.length,
+              ns.character(at: sel.location - 1) == 47 else { return }
+        let anchor = sel.location - 1
+        completionSession = .slash(anchor: anchor)
+        showSlashPopup(anchor: anchor, query: "", caret: sel.location)
+    }
+
+    private func refreshCompletionForCurrentText() {
+        if let session = completionSession {
+            switch session {
+            case .slash(let anchor):
+                let sel = textView.selectedRange()
+                let ns = textView.string as NSString
+                guard sel.length == 0, sel.location > anchor, anchor < ns.length,
+                      ns.character(at: anchor) == 47 else { closeCompletion(); return }
+                let query = ns.substring(with: NSRange(location: anchor + 1, length: sel.location - anchor - 1))
+                guard !query.contains("\n") && !query.contains("/") else { closeCompletion(); return }
+                showSlashPopup(anchor: anchor, query: query, caret: sel.location)
+            case .frontmatter:
+                refreshFrontmatterCompletion()
+            case .codeFence:
+                refreshCodeFenceCompletion()
+            case .path:
+                refreshPathCompletion()
+            }
+            return
+        }
+        if let ctx = frontmatterContext() {
+            completionSession = .frontmatter(range: ctx.range)
+            showCandidatePopup(candidates: ctx.candidates, range: ctx.range, detail: ctx.detail)
+            return
+        }
+        if let ctx = codeFenceContext() {
+            completionSession = .codeFence(range: ctx.range)
+            showCandidatePopup(candidates: ctx.candidates, range: ctx.range, detail: ctx.detail)
+            return
+        }
+        if let ctx = pathContext() {
+            completionSession = .path(range: ctx.range)
+            showCandidatePopup(candidates: ctx.candidates, range: ctx.range, detail: ctx.detail)
+        }
+    }
+
+    private func showCandidatePopup(candidates: [String], range: NSRange, detail: String) {
+        guard !candidates.isEmpty else { completionPopup.hide(); return }
+        let prev = completionPopup.selectedIndex
+        let items = candidates.map { cand in
+            let display = cand.trimmingCharacters(in: .whitespaces)
+            return CompletionPopup.Item(title: display, detail: detail, action: { [weak self] in
+                self?.applyCompletionInsertion(range: range, text: cand)
+            })
+        }
+        completionPopup.show(items: items, near: caretScreenRect(), selected: prev)
+    }
+
+    private func applyCompletionInsertion(range: NSRange, text: String) {
+        closeCompletion()
+        let ns = textView.string as NSString
+        guard range.location >= 0, NSMaxRange(range) <= ns.length else { return }
+        if textView.shouldChangeText(in: range, replacementString: text) {
+            textView.textStorage?.replaceCharacters(in: range, with: text)
+            textView.didChangeText()
+            textView.setSelectedRange(NSRange(location: range.location + (text as NSString).length, length: 0))
+        }
+    }
+
+    private func showSlashPopup(anchor: Int, query: String, caret: Int) {
+        let entries = filteredSlashEntries(query)
+        guard !entries.isEmpty else {
+            completionPopup.hide()
+            return
+        }
+        let prev = completionPopup.selectedIndex
+        let items = entries.map { entry in
+            CompletionPopup.Item(title: entry.title, detail: entry.detail, action: { [weak self] in
+                self?.acceptSlashEntry(entry, anchor: anchor, caret: caret)
+            })
+        }
+        completionPopup.show(items: items, near: caretScreenRect(), selected: prev)
+    }
+
+    private func acceptSlashEntry(_ entry: SlashEntry, anchor: Int, caret: Int) {
+        closeCompletion()
+        let ns = textView.string as NSString
+        guard anchor >= 0, anchor < ns.length, ns.character(at: anchor) == 47,
+              caret > anchor, caret <= ns.length else { return }
+        let range = NSRange(location: anchor, length: caret - anchor)
+        if textView.shouldChangeText(in: range, replacementString: "") {
+            textView.textStorage?.replaceCharacters(in: range, with: "")
+            textView.didChangeText()
+        }
+        textView.setSelectedRange(NSRange(location: anchor, length: 0))
+        window?.makeFirstResponder(textView)
+        if let action = entry.item.action {
+            _ = NSApp.sendAction(action, to: entry.item.target ?? self, from: entry.item)
+        }
+    }
+
+    private func slashEntries() -> [SlashEntry] {
+        if !slashEntriesCache.isEmpty { return slashEntriesCache }
+        let menu = buildSlashMenu()
+        slashMenuCache = menu
+        var out: [SlashEntry] = []
+        func clean(_ s: String) -> String {
+            s.replacingOccurrences(of: " ▸", with: "").replacingOccurrences(of: "▸", with: "").trimmingCharacters(in: .whitespaces)
+        }
+        func walk(_ menu: NSMenu, path: [String]) {
+            for item in menu.items {
+                if item.isSeparatorItem { continue }
+                let title = item.title
+                if let sub = item.submenu {
+                    walk(sub, path: path + [clean(title)])
+                } else if item.action != nil {
+                    var kws = [title, clean(title)] + path.map(clean)
+                    for kw in slashAliases(for: title) { kws.append(kw) }
+                    let detail = path.last.map(clean) ?? L10n.t("插入", "Insert")
+                    out.append(SlashEntry(title: title, detail: detail, keywords: kws, item: item))
+                }
+            }
+        }
+        walk(menu, path: [])
+        slashEntriesCache = out
+        return out
+    }
+
+    private func slashAliases(for title: String) -> [String] {
+        let pairs: [(String, [String])] = [
+            ("表格", ["table"]), ("图片", ["image", "img", "picture"]),
+            ("公式", ["math", "latex", "formula"]), ("代码", ["code", "fence"]),
+            ("分页", ["slide", "page break", "new slide"]), ("备注", ["note", "speaker"]),
+            ("动画", ["animation", "fragment", "effect"]), ("背景", ["background", "bg"]),
+            ("换页", ["transition"]), ("排版", ["layout", "columns", "callout"]),
+            ("设置", ["settings"]), ("视频", ["video"]), ("网页", ["iframe", "web"]),
+            ("链接", ["link", "url"]), ("网格", ["grid"]), ("图注", ["caption"]),
+            ("两栏", ["two columns"]), ("三栏", ["three columns"]), ("提示框", ["callout"]),
+            ("逐条", ["fragment", "step"]), ("自动轮播", ["auto", "advance"]),
+        ]
+        let lower = title.lowercased()
+        var out: [String] = []
+        for (zh, en) in pairs {
+            if title.contains(zh) || en.contains(where: { lower.contains($0) }) {
+                out.append(zh)
+                out.append(contentsOf: en)
+            }
+        }
+        return out
+    }
+
+    private func filteredSlashEntries(_ rawQuery: String) -> [SlashEntry] {
+        let q = rawQuery.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let all = slashEntries()
+        guard !q.isEmpty else { return Array(all.prefix(40)) }
+        var scored: [(Int, Int, SlashEntry)] = []
+        for (i, e) in all.enumerated() {
+            let t = e.title.lowercased()
+            let d = e.detail.lowercased()
+            let kws = e.keywords.map { $0.lowercased() }
+            var score: Int?
+            if t.hasPrefix(q) { score = 0 }
+            else if t.contains(q) { score = 1 }
+            else if kws.contains(where: { $0.hasPrefix(q) }) { score = 2 }
+            else if kws.contains(where: { $0.contains(q) }) { score = 3 }
+            else if d.contains(q) { score = 4 }
+            if let s = score { scored.append((s, i, e)) }
+        }
+        return scored.sorted { $0.0 == $1.0 ? $0.1 < $1.1 : $0.0 < $1.0 }.prefix(40).map { $0.2 }
+    }
+
+    private func frontmatterContext() -> FrontmatterContext? {
+        let ns = textView.string as NSString
+        let sel = textView.selectedRange()
+        guard sel.length == 0 else { return nil }
+        let caret = min(sel.location, ns.length)
+        let themes = DeckTemplates.themes().map(\.id)
+        let transitions = DeckTemplates.transitions.map(\.id)
+        guard let candidates = MarkdownEditing.frontmatterCompletions(
+            in: textView.string, caretOffset: caret, themeIDs: themes, transitionIDs: transitions),
+            !candidates.isEmpty else { return nil }
+        let lineRange = ns.lineRange(for: NSRange(location: caret, length: 0))
+        let lineStart = lineRange.location
+        let lineUp = ns.substring(with: NSRange(location: lineStart, length: caret - lineStart)) as NSString
+        guard lineUp.trimmingCharacters(in: .whitespaces).isEmpty == false else { return nil }
+        var lead = 0
+        while lead < lineUp.length, lineUp.character(at: lead) == 32 || lineUp.character(at: lead) == 9 { lead += 1 }
+        if let colon = lineUp.range(of: ":").location as Int?, colon != NSNotFound {
+            var start = colon + 1
+            while start < lineUp.length, lineUp.character(at: start) == 32 || lineUp.character(at: start) == 9 { start += 1 }
+            let valuePrefix = lineUp.substring(from: start)
+            let trimmed = valuePrefix.trimmingCharacters(in: .whitespaces)
+            if !trimmed.isEmpty, candidates.count == 1, candidates[0].lowercased() == trimmed.lowercased() {
+                return nil
+            }
+            let range = NSRange(location: lineStart + start, length: lineUp.length - start)
+            return FrontmatterContext(range: range, candidates: candidates, detail: L10n.t("frontmatter 值", "frontmatter value"))
+        }
+        let range = NSRange(location: lineStart + lead, length: lineUp.length - lead)
+        return FrontmatterContext(range: range, candidates: candidates, detail: L10n.t("frontmatter 键", "frontmatter key"))
+    }
+
+    private func refreshFrontmatterCompletion() {
+        guard let ctx = frontmatterContext() else { closeCompletion(); return }
+        completionSession = .frontmatter(range: ctx.range)
+        showCandidatePopup(candidates: ctx.candidates, range: ctx.range, detail: ctx.detail)
+    }
+
+    private func codeFenceContext() -> SimpleCompletionContext? {
+        let ns = textView.string as NSString
+        let sel = textView.selectedRange()
+        guard sel.length == 0 else { return nil }
+        let caret = min(sel.location, ns.length)
+        let lineRange = ns.lineRange(for: NSRange(location: caret, length: 0))
+        let lineStart = lineRange.location
+        let lineUp = ns.substring(with: NSRange(location: lineStart, length: caret - lineStart)) as NSString
+        var lead = 0
+        while lead < lineUp.length, lineUp.character(at: lead) == 32 || lineUp.character(at: lead) == 9 { lead += 1 }
+        guard lead + 3 <= lineUp.length else { return nil }
+        let fence = lineUp.substring(with: NSRange(location: lead, length: 3))
+        guard fence == "```" || fence == "~~~" else { return nil }
+        var contentEnd = NSMaxRange(lineRange)
+        if contentEnd > lineStart, ns.character(at: contentEnd - 1) == 10 { contentEnd -= 1 }
+        guard caret == contentEnd else { return nil }
+        let query = lineUp.substring(from: lead + 3)
+        let allowed = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789+#.-")
+        guard query.unicodeScalars.allSatisfy({ allowed.contains($0) }) else { return nil }
+        let before = ns.substring(to: lineStart > 0 ? lineStart - 1 : 0)
+        let fenceCount = before.components(separatedBy: "\n").filter {
+            let t = $0.trimmingCharacters(in: .whitespaces)
+            return t.hasPrefix("```") || t.hasPrefix("~~~")
+        }.count
+        guard fenceCount % 2 == 0 else { return nil }
+        let q = query.lowercased()
+        let cands = codeLanguages.filter { $0.lowercased().hasPrefix(q) }
+        if !q.isEmpty, cands.count == 1, cands[0].lowercased() == q { return nil }
+        guard !cands.isEmpty else { return nil }
+        let range = NSRange(location: lineStart + lead + 3, length: lineUp.length - (lead + 3))
+        return SimpleCompletionContext(range: range, candidates: cands, detail: L10n.t("代码语言", "Language"))
+    }
+
+    private func refreshCodeFenceCompletion() {
+        guard let ctx = codeFenceContext() else { closeCompletion(); return }
+        completionSession = .codeFence(range: ctx.range)
+        showCandidatePopup(candidates: ctx.candidates, range: ctx.range, detail: ctx.detail)
+    }
+
+    private func pathContext() -> SimpleCompletionContext? {
+        guard let doc = AppModel.shared.document, !doc.isPDF else { return nil }
+        let ns = textView.string as NSString
+        let sel = textView.selectedRange()
+        guard sel.length == 0 else { return nil }
+        let caret = min(sel.location, ns.length)
+        let lineRange = ns.lineRange(for: NSRange(location: caret, length: 0))
+        let lineStart = lineRange.location
+        let linePrefix = ns.substring(with: NSRange(location: lineStart, length: caret - lineStart)) as NSString
+        let parenRange = linePrefix.range(of: "(", options: .backwards)
+        guard parenRange.location != NSNotFound else { return nil }
+        let paren = parenRange.location
+        guard paren > 0, linePrefix.character(at: paren - 1) == 93 else { return nil } // preceding "]"
+        let beforeBracket = linePrefix.substring(to: paren - 1) as NSString
+        let bracketRange = beforeBracket.range(of: "[", options: .backwards)
+        guard bracketRange.location != NSNotFound else { return nil }
+        let isImage = bracketRange.location > 0 && beforeBracket.character(at: bracketRange.location - 1) == 33 // "!["
+        let query = linePrefix.substring(from: paren + 1)
+        guard !query.isEmpty, !query.contains(" "), !query.contains("\t"),
+              !query.contains(":"), !query.contains(")") else { return nil }
+        let q = query.lowercased()
+        var rels: [String] = []
+        let fm = FileManager.default
+        let imageExts: Set<String> = ["png", "jpg", "jpeg", "gif", "svg", "webp", "heic", "bmp", "tiff"]
+        if isImage {
+            let assets = doc.folderURL.appendingPathComponent("assets", isDirectory: true)
+            if let files = try? fm.contentsOfDirectory(at: assets, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles]) {
+                for f in files.sorted(by: { $0.lastPathComponent < $1.lastPathComponent })
+                where imageExts.contains(f.pathExtension.lowercased()) {
+                    rels.append("assets/" + f.lastPathComponent)
+                }
+            }
+            if let files = try? fm.contentsOfDirectory(at: doc.folderURL, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles]) {
+                for f in files.sorted(by: { $0.lastPathComponent < $1.lastPathComponent })
+                where imageExts.contains(f.pathExtension.lowercased()) {
+                    rels.append(f.lastPathComponent)
+                }
+            }
+        } else {
+            if let files = try? fm.contentsOfDirectory(at: doc.folderURL, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles]) {
+                for f in files.sorted(by: { $0.lastPathComponent < $1.lastPathComponent })
+                where f.pathExtension.lowercased() == "md" && f.lastPathComponent != doc.fileURL.lastPathComponent {
+                    rels.append(f.lastPathComponent)
+                }
+            }
+        }
+        let cands = rels.filter { $0.lowercased().contains(q) }
+        if cands.count == 1, cands[0].lowercased() == q { return nil }
+        guard !cands.isEmpty else { return nil }
+        let range = NSRange(location: lineStart + paren + 1, length: linePrefix.length - (paren + 1))
+        return SimpleCompletionContext(range: range, candidates: Array(cands.prefix(40)),
+                                       detail: isImage ? L10n.t("图片", "Image") : L10n.t("Markdown 文件", "Markdown file"))
+    }
+
+    private func refreshPathCompletion() {
+        guard let ctx = pathContext() else { closeCompletion(); return }
+        completionSession = .path(range: ctx.range)
+        showCandidatePopup(candidates: ctx.candidates, range: ctx.range, detail: ctx.detail)
+    }
+
+    private func debugCompletionSnapshot() -> String {
+        let kind: String
+        switch completionSession {
+        case .slash(let a)?: kind = "slash@\(a)"
+        case .frontmatter(let r)?: kind = "frontmatter[\(r.location),\(r.length)]"
+        case .codeFence(let r)?: kind = "code[\(r.location),\(r.length)]"
+        case .path(let r)?: kind = "path[\(r.location),\(r.length)]"
+        case nil: kind = "none"
+        }
+        return "session=\(kind) visible=\(completionPopup.isVisible) count=\(completionPopup.count) selected=\(completionPopup.selectedIndex)"
     }
 
     private func applySlideMetaText(_ newText: String) {
@@ -1576,6 +1958,14 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
 
     func debugPDFThumbsInfo() -> String { pdfNavigator?.debugInfo ?? "none" }
     func debugHUDInkInfo() -> String { hud?.debugInkBarInfo() ?? "none" }
+    func debugCompletionInfo() -> String { debugCompletionSnapshot() }
+    func debugCompletionAccept() { completionPopup.acceptSelected() }
+    func debugSetCaretForTest(_ offset: Int) {
+        let len = (textView.string as NSString).length
+        textView.setSelectedRange(NSRange(location: min(max(0, offset), len), length: 0))
+        window?.makeFirstResponder(textView)
+    }
+    func debugTextForTest() -> String { textView.string }
     func debugEditingFreezeInfo() -> String {
         "frozen=\(AppModel.shared.isAudienceFrozen) auto=\(AppModel.shared.isAudienceFrozenAuto) dirty=\(isDirty) pendingDeck=\(AppModel.shared.hasPendingDeckWhileFrozen)"
     }
@@ -2261,6 +2651,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     /// Caret moved: jump the preview after a short debounce (arrow-key bursts
     /// shouldn't re-render anything, just Reveal.slide).
     private func selectionMoved() {
+        if completionSession != nil { refreshCompletionForCurrentText() }
         updateSelectionBar()
         selectionTask?.cancel()
         selectionTask = Task { [weak self] in
@@ -2320,6 +2711,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     }
 
     func startCompletion() {
+        closeCompletion()
         window?.makeFirstResponder(textView)
         textView.complete(nil)
     }
@@ -2442,6 +2834,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     private func onTextChanged() {
         isDirty = true
         handlePresentationEditingAutoFreeze()
+        refreshCompletionForCurrentText()
         MarkdownHighlighter.apply(to: textView)
         renderTask?.cancel()
         renderTask = Task { [weak self] in
@@ -2639,6 +3032,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         guard presentationMode else { return }
         autoFreezeReleaseTask?.cancel()
         autoFreezeReleaseTask = nil
+        closeCompletion()
         presentationMode = false
         preview.setEditingPreview(true)
         preview.setClickAdvance(false)
@@ -2671,6 +3065,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         guard presentationMode else { return }
         autoFreezeReleaseTask?.cancel()
         autoFreezeReleaseTask = nil
+        closeCompletion()
         presentationMode = false
         preview.setEditingPreview(true)
         preview.setClickAdvance(false)

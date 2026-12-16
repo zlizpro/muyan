@@ -1,0 +1,199 @@
+import AppKit
+
+/// Lightweight, non-activating suggestion list anchored at the editor caret.
+/// Used by slash commands, frontmatter completion, code-fence languages and
+/// local image/link path completion.
+@MainActor
+final class CompletionPopup: NSObject, NSTableViewDataSource, NSTableViewDelegate {
+    struct Item {
+        let title: String
+        let detail: String
+        let action: () -> Void
+    }
+
+    private let panel: NSPanel
+    private let scrollView = NSScrollView()
+    private let tableView = NSTableView()
+    private let emptyLabel = NSTextField(labelWithString: "")
+    private var items: [Item] = []
+    private(set) var selectedIndex = 0
+    private let rowHeight: CGFloat = 28
+    private let maxVisibleRows = 8
+    private let popupWidth: CGFloat = 380
+
+    var isVisible: Bool { panel.isVisible }
+    var count: Int { items.count }
+
+    override init() {
+        panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 380, height: 200),
+                        styleMask: [.borderless, .nonactivatingPanel],
+                        backing: .buffered, defer: false)
+        super.init()
+        panel.isFloatingPanel = true
+        panel.level = .floating
+        panel.hidesOnDeactivate = false
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = true
+        panel.collectionBehavior = [.canJoinAllSpaces, .transient, .ignoresCycle]
+
+        let container = NSView()
+        container.wantsLayer = true
+        container.layer?.cornerRadius = 10
+        container.layer?.borderWidth = 1
+        container.layer?.borderColor = NSColor.separatorColor.cgColor
+        container.layer?.backgroundColor = NSColor.windowBackgroundColor.cgColor
+        container.layer?.masksToBounds = true
+        panel.contentView = container
+
+        let col = NSTableColumn(identifier: NSUserInterfaceItemIdentifier("completion"))
+        col.resizingMask = .autoresizingMask
+        tableView.addTableColumn(col)
+        tableView.headerView = nil
+        tableView.rowHeight = rowHeight
+        tableView.intercellSpacing = NSSize(width: 0, height: 0)
+        tableView.backgroundColor = .clear
+        tableView.selectionHighlightStyle = .regular
+        tableView.allowsEmptySelection = false
+        tableView.allowsMultipleSelection = false
+        tableView.style = .plain
+        tableView.columnAutoresizingStyle = .uniformColumnAutoresizingStyle
+        tableView.dataSource = self
+        tableView.delegate = self
+        tableView.target = self
+        tableView.action = #selector(rowClicked(_:))
+
+        scrollView.documentView = tableView
+        scrollView.hasVerticalScroller = true
+        scrollView.autohidesScrollers = true
+        scrollView.drawsBackground = false
+        scrollView.borderType = .noBorder
+        scrollView.translatesAutoresizingMaskIntoConstraints = false
+        container.addSubview(scrollView)
+        emptyLabel.font = .systemFont(ofSize: 12)
+        emptyLabel.textColor = .secondaryLabelColor
+        emptyLabel.alignment = .center
+        emptyLabel.translatesAutoresizingMaskIntoConstraints = false
+        emptyLabel.isHidden = true
+        container.addSubview(emptyLabel)
+        NSLayoutConstraint.activate([
+            scrollView.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 4),
+            scrollView.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -4),
+            scrollView.topAnchor.constraint(equalTo: container.topAnchor, constant: 4),
+            scrollView.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -4),
+            emptyLabel.centerXAnchor.constraint(equalTo: container.centerXAnchor),
+            emptyLabel.centerYAnchor.constraint(equalTo: container.centerYAnchor),
+        ])
+    }
+
+    func show(items: [Item], near caretScreenRect: NSRect, selected: Int = 0) {
+        self.items = items
+        tableView.reloadData()
+        guard !items.isEmpty else { hide(); return }
+        selectedIndex = min(max(0, selected), items.count - 1)
+        tableView.selectRowIndexes(IndexSet(integer: selectedIndex), byExtendingSelection: false)
+        let visible = min(items.count, maxVisibleRows)
+        let height = CGFloat(visible) * rowHeight + 8
+        let screen = NSScreen.screens.first(where: { $0.frame.contains(NSPoint(x: caretScreenRect.minX, y: caretScreenRect.midY)) })
+            ?? NSScreen.main
+        var x = caretScreenRect.minX
+        var y = caretScreenRect.minY - height - 4
+        if let vf = screen?.visibleFrame {
+            if y < vf.minY + 4 { y = caretScreenRect.maxY + 4 }
+            x = max(vf.minX + 4, min(x, vf.maxX - popupWidth - 4))
+            y = max(vf.minY + 4, min(y, vf.maxY - height - 4))
+        }
+        panel.setFrame(NSRect(x: x, y: y, width: popupWidth, height: height), display: true)
+        panel.level = .floating
+        panel.orderFrontRegardless()
+        scrollView.flashScrollers()
+    }
+
+    func update(items: [Item], near caretScreenRect: NSRect) {
+        self.items = items
+        tableView.reloadData()
+        guard !items.isEmpty else { hide(); return }
+        if selectedIndex >= items.count { selectedIndex = items.count - 1 }
+        if selectedIndex < 0 { selectedIndex = 0 }
+        tableView.selectRowIndexes(IndexSet(integer: selectedIndex), byExtendingSelection: false)
+        tableView.scrollRowToVisible(selectedIndex)
+        var frame = panel.frame
+        let visible = min(items.count, maxVisibleRows)
+        frame.size.height = CGFloat(visible) * rowHeight + 8
+        frame.origin.x = caretScreenRect.minX
+        frame.origin.y = caretScreenRect.minY - frame.height - 4
+        if let vf = NSScreen.main?.visibleFrame {
+            if frame.origin.y < vf.minY + 4 { frame.origin.y = caretScreenRect.maxY + 4 }
+            frame.origin.x = max(vf.minX + 4, min(frame.origin.x, vf.maxX - popupWidth - 4))
+            frame.origin.y = max(vf.minY + 4, min(frame.origin.y, vf.maxY - frame.height - 4))
+        }
+        panel.setFrame(frame, display: true)
+        if !panel.isVisible { panel.orderFrontRegardless() }
+    }
+
+    func hide() {
+        panel.orderOut(nil)
+        items = []
+        selectedIndex = 0
+        tableView.reloadData()
+    }
+
+    func moveSelection(_ delta: Int) {
+        guard !items.isEmpty else { return }
+        selectedIndex = (selectedIndex + delta + items.count) % items.count
+        tableView.selectRowIndexes(IndexSet(integer: selectedIndex), byExtendingSelection: false)
+        tableView.scrollRowToVisible(selectedIndex)
+    }
+
+    func acceptSelected() {
+        guard items.indices.contains(selectedIndex) else { hide(); return }
+        let item = items[selectedIndex]
+        hide()
+        item.action()
+    }
+
+    @objc private func rowClicked(_ sender: Any?) {
+        let row = tableView.clickedRow
+        guard items.indices.contains(row) else { return }
+        selectedIndex = row
+        acceptSelected()
+    }
+
+    func numberOfRows(in tableView: NSTableView) -> Int { items.count }
+
+    func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
+        let id = NSUserInterfaceItemIdentifier("CompletionCell")
+        let cell: NSTableCellView
+        if let reused = tableView.makeView(withIdentifier: id, owner: self) as? NSTableCellView {
+            cell = reused
+        } else {
+            cell = NSTableCellView()
+            cell.identifier = id
+            let title = NSTextField(labelWithString: "")
+            title.tag = 101
+            title.font = .systemFont(ofSize: 12.5, weight: .medium)
+            title.lineBreakMode = .byTruncatingTail
+            title.translatesAutoresizingMaskIntoConstraints = false
+            let detail = NSTextField(labelWithString: "")
+            detail.tag = 102
+            detail.font = .systemFont(ofSize: 10.5)
+            detail.textColor = .secondaryLabelColor
+            detail.lineBreakMode = .byTruncatingTail
+            detail.alignment = .right
+            detail.translatesAutoresizingMaskIntoConstraints = false
+            cell.addSubview(title)
+            cell.addSubview(detail)
+            NSLayoutConstraint.activate([
+                title.leadingAnchor.constraint(equalTo: cell.leadingAnchor, constant: 10),
+                title.centerYAnchor.constraint(equalTo: cell.centerYAnchor),
+                detail.trailingAnchor.constraint(equalTo: cell.trailingAnchor, constant: -10),
+                detail.centerYAnchor.constraint(equalTo: cell.centerYAnchor),
+                detail.leadingAnchor.constraint(greaterThanOrEqualTo: title.trailingAnchor, constant: 8),
+            ])
+        }
+        guard items.indices.contains(row) else { return cell }
+        (cell.viewWithTag(101) as? NSTextField)?.stringValue = items[row].title
+        (cell.viewWithTag(102) as? NSTextField)?.stringValue = items[row].detail
+        return cell
+    }
+}

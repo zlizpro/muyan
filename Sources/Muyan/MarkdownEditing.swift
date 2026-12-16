@@ -176,7 +176,7 @@ enum MarkdownEditing {
         // Frontmatter must start at the very beginning.
         guard ns.hasPrefix("---") else { return nil }
         let bodyStart = ns.range(of: "\n---", options: [], range: NSRange(location: 3, length: ns.length - 3))
-        guard bodyStart.location != NSNotFound, loc < bodyStart.location else { return nil }
+        guard bodyStart.location != NSNotFound, loc <= bodyStart.location else { return nil }
 
         let lineRange = ns.lineRange(for: NSRange(location: loc, length: 0))
         let prefixLength = loc - lineRange.location
