@@ -910,7 +910,8 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
     func update(deck: MarkdownDeck, index: Int, forceNotes: Bool, embeddedNote: String = "") {
         self.index = index
         total = max(1, deck.slides.count)
-        pageLabel.stringValue = "\(min(index + 1, total))/\(total)"
+        let pageInfo = deck.countedPageInfo(for: index)
+        pageLabel.stringValue = "\(pageInfo.current)/\(pageInfo.total)"
         pageJumpButton?.isHidden = (pageJumpProvider?().isEmpty ?? true)
         if forceNotes || window?.firstResponder !== notes {
             let text = deck.slides.indices.contains(index)

@@ -492,6 +492,19 @@ final class PipelineTests: XCTestCase {
         XCTAssertFalse(html.contains("<style scoped>"))
     }
 
+    func testUncountedSlidePageInfo() {
+        let deck = MarkdownPipeline.render(text: "# A\n\n---\n\n<!-- .slide: data-visibility=\"uncounted\" -->\n\n## U\n\n---\n\n# C")
+        XCTAssertEqual(deck.slides.count, 3)
+        XCTAssertTrue(deck.slides[1].isUncounted)
+        let p0 = deck.countedPageInfo(for: 0)
+        let p1 = deck.countedPageInfo(for: 1)
+        let p2 = deck.countedPageInfo(for: 2)
+        XCTAssertEqual(p0.current, 1); XCTAssertEqual(p0.total, 2)
+        XCTAssertEqual(p1.current, 1); XCTAssertEqual(p1.total, 2)
+        XCTAssertEqual(p2.current, 2); XCTAssertEqual(p2.total, 2)
+        XCTAssertNotNil(RevealCatalog.entry(id: "visibility-uncounted"))
+    }
+
     func testAdditionalFragmentCatalog() {
         for id in ["frag-shrink", "frag-fade-in-then-out", "frag-fade-in-then-semi-out",
                    "frag-semi-fade-out", "frag-highlight-blue", "frag-highlight-green",

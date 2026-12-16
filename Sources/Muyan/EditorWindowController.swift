@@ -1231,6 +1231,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         add(menu, L10n.t("Mermaid 图", "Mermaid Diagram"), #selector(insertMermaid))
         add(menu, L10n.t("分页（新的一页）", "New Slide"), #selector(insertSlideBreak))
         add(menu, L10n.t("垂直子页（当前页下方）", "Vertical Sub-slide"), #selector(insertVerticalSlideBreak))
+        add(menu, L10n.t("本页不计数（uncounted）", "Uncounted slide"), #selector(slashRevealById(_:)), "visibility-uncounted")
         add(menu, L10n.t("演讲者备注", "Speaker Note"), #selector(insertSpeakerNote))
 
         // --- Reveal animations (natural language; apply directly to this slide) ---
@@ -3415,7 +3416,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         let embedded = doc.isPDF ? (doc.pdfDeck?.auxiliaryNotes(at: index) ?? "") : ""
         hud?.setPDFMode(doc.isPDF)
         hud?.update(deck: doc.deck, index: index, forceNotes: forceNotes, embeddedNote: embedded)
-        presentTopBar?.update(page: index + 1, total: doc.deck.slides.count)
+        let pageInfo = doc.deck.countedPageInfo(for: index)
+        presentTopBar?.update(page: pageInfo.current, total: pageInfo.total)
         syncTopBarStates()
         refreshHUDRouteState()
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in

@@ -4,6 +4,12 @@
 
 ## 2026-12-16
 
+### v0.39.0 · P0 可见性：支持 data-visibility="uncounted"
+- `Slide.visibility/isHidden/isUncounted` + `MarkdownDeck.countedPageInfo(for:)`：uncounted 页正常播放但不计入页码总数
+- 演讲者 HUD 页码与顶部演示栏页码改用 countedPageInfo；速查表/斜杠菜单新增「本页不计数（uncounted）」片段
+- 单测 `testUncountedSlidePageInfo`（36+1 全部通过）
+- `hidden` 暂不接入：Reveal 初始化会直接移除 hidden section，导致 `flatMap`/slidechanged 的幕演页索引错位；需要专门做「编辑库索引 ↔ Reveal 播放索引」映射后再开放，避免半吊子支持。未跑全量回归
+
 ### v0.38.0 · P0：补全 10 种 Fragment 效果、修 Shift+方向键被吞、演讲快捷键速查 + 背景属性片段
 - Fragment 速查/斜杠/右键「文字出现方式」补齐 Reveal 支持的 10 个效果：`shrink`、`fade-in-then-out`、`fade-in-then-semi-out`、`semi-fade-out`、`highlight-blue`、`highlight-green`、`highlight-current-red/blue/green`、`current-visible`（RevealCatalog 新增条目）
 - 修复 Markdown 演示中 Shift+←/→ 被 PDF 帧翻页拦截吞掉：`AppModel.shouldInterceptFrameShift(isPDF:keyCode:)` 仅在 PDF 时拦截，Markdown 放行给 Reveal 跳首/尾页

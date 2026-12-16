@@ -19,6 +19,13 @@ public struct Slide: Encodable, Sendable, Equatable {
         self.meta = meta
         self.vertical = vertical
     }
+
+    /// Reveal `data-visibility="hidden" | "uncounted"` (slide-level meta).
+    public var visibility: String? {
+        meta["data-visibility"]?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    }
+    public var isHidden: Bool { visibility == "hidden" }
+    public var isUncounted: Bool { visibility == "uncounted" }
 }
 
 /// A parsed deck: Reveal configuration (from YAML frontmatter) + slides.
@@ -29,6 +36,20 @@ public struct MarkdownDeck: Encodable, Sendable, Equatable {
     public init(config: [String: EncodableAny], slides: [Slide]) {
         self.config = config
         self.slides = slides
+    }
+
+    /// 1-based current/total page numbers with `data-visibility` slides
+    /// excluded from the presentation count (uncounted/hidden).
+    public func countedPageInfo(for index: Int) -> (current: Int, total: Int) {
+        var total = 0
+        var current = 0
+        for (i, slide) in slides.enumerated() {
+            guard !slide.isUncounted, !slide.isHidden else { continue }
+            total += 1
+            if i <= index { current = total }
+        }
+        if total == 0 { return (1, 1) }
+        return (max(1, min(current, total)), total)
     }
 }
 
