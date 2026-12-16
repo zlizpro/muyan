@@ -2,7 +2,7 @@
 
 A **local-first macOS presentation app** with a built-in Markdown editor, live Reveal.js preview, an integrated presenter console, a directly operable audience window — and **PDF decks presented with the same experience**. Pure Swift, zero Node, zero browser dependency, all assets bundled offline from first launch.
 
-> Current version: **v0.5.2** · macOS 14+ · Apple Silicon (arm64); main keeps receiving new features (see below).
+> Current version: **v0.6.0** · macOS 14+ · Apple Silicon (arm64); main keeps receiving new features (see below).
 
 [简体中文 README](README.md)
 
@@ -14,6 +14,7 @@ A **local-first macOS presentation app** with a built-in Markdown editor, live R
 - **Open PDF directly**: header Open button / File menu / command line / drag-in; uses the same integrated presenter console and audience window; **source PDF is read-only** and never rewritten
 - **Docked left sidebar**: PDF bookmark outline (indented; falls back to page list when no bookmarks), 360px page thumbnails, titles/page numbers, note dot, auto-highlighted current page and click-to-jump
 - **Navigation**: click sidebar or preview to move; ⌃G Go Back toggles current / previously visited page; HUD page-number `▾` menu lists PDF bookmarks + all pages (with "Page Thumbnails…" and "Search PDF…"); View menu opens the **floating thumbnail navigator** (thumbnails + full-text search + next-match cycle)
+- **Freeze audience (F)** keeps the audience on the current page while you keep navigating; HUD button and View menu included. **Break countdown** (5/10/15/30/custom) shows a large black countdown on the audience screen; Space/Return/Esc ends it. Display stays awake while presenting; plain shortcuts are disabled while typing in notes/search fields.
 - **PDF full-text search**: uses the PDFKit text layer; scanned pages are OCRed on-device via Vision (zh/en, background, cached in `<pdf>.muyan-ocr.json`); case-insensitive, snippets, click result or press Return to jump
 - **Per-page notes**: editable HUD notes in PDF mode, auto-saved to `<pdf>.muyan-notes.json`; restored on reopen and after PDF auto-reload
 - **PDF auto-reload**: FSEvents watches the file; when the PDF is rebuilt/overwritten, pages are rebuilt while keeping the current page and notes
@@ -101,7 +102,7 @@ The app makes **no external network requests at runtime** (except background ifr
 
 ## Install (DMG)
 
-1. Download `Muyan-0.5.2-arm64.dmg` from [Releases](https://github.com/zlizpro/muyan/releases)
+1. Download `Muyan-0.6.0-arm64.dmg` from [Releases](https://github.com/zlizpro/muyan/releases)
 2. Open the DMG and drag **Muyan.app** into **Applications**
 3. If Gatekeeper blocks the first launch (the app is ad-hoc signed and not notarized), right-click **Muyan.app → Open** in Applications, or run:
 
@@ -117,7 +118,7 @@ Requirements: macOS 14+, Apple Silicon, Xcode Command Line Tools (Swift 6).
 swift run                        # development run
 swift test                       # unit tests (18)
 bash Scripts/build_app.sh        # release build + .app + ad-hoc sign + install to /Applications
-bash Scripts/make_dmg.sh         # same + build & verify build/Muyan-0.5.2-arm64.dmg
+bash Scripts/make_dmg.sh         # same + build & verify build/Muyan-0.6.0-arm64.dmg
 ```
 
 ## Keyboard shortcuts

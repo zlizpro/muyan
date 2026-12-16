@@ -50,6 +50,9 @@ enum RevealJSBridge {
           html.muyan-ink-on .muyan-pdf-link { pointer-events: none; }
           .muyan-pdf-hl { position: fixed; background: rgba(255,214,10,.38); border-radius: 2px; pointer-events: none; }
           .muyan-pdf-hl.current { background: rgba(255,149,0,.58); box-shadow: 0 0 0 1px rgba(255,149,0,.9); }
+          #muyan-break-overlay { position: fixed; inset: 0; background: #000; color: #f5f5f7; z-index: 100000; display: none; flex-direction: column; align-items: center; justify-content: center; font-family: -apple-system, system-ui, sans-serif; }
+          #muyan-break-time { font-size: 22vw; font-weight: 300; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; line-height: 1; }
+          .muyan-break-label { margin-top: 3vh; font-size: 2.2vw; color: #a1a1aa; }
           #muyan-whiteboard { position: fixed; inset: 0; background: #fff; z-index: 99996; display: none; pointer-events: none; }
           html.muyan-whitecanvas #muyan-whiteboard { display: block; }
           #muyan-ink { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 99997; display: block; pointer-events: none; }
@@ -68,6 +71,7 @@ enum RevealJSBridge {
         <div class="reveal" id="deck">
           <div class="slides" id="slides"></div>
         </div>
+        <div id="muyan-break-overlay"><div id="muyan-break-time">05:00</div><div class="muyan-break-label">休息中 · 按 Esc 结束</div></div>
         <div id="muyan-pdf-links"></div>
         <div id="muyan-pdf-highlights"></div>
         <div id="muyan-whiteboard"></div>
@@ -262,6 +266,19 @@ enum RevealJSBridge {
             layers.forEach((l) => { l.style.transformOrigin = '50% 50%'; l.style.transform = tf; });
             this.redrawInk();
             this.layoutPDFOverlays();
+          },
+          showBreak(seconds) {
+            const el = document.getElementById('muyan-break-overlay');
+            const t = document.getElementById('muyan-break-time');
+            if (!el || !t) return;
+            const secs = Math.max(0, Math.floor(Number(seconds) || 0));
+            const m = Math.floor(secs / 60), s = secs % 60;
+            t.textContent = (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+            el.style.display = 'flex';
+          },
+          hideBreak() {
+            const el = document.getElementById('muyan-break-overlay');
+            if (el) el.style.display = 'none';
           },
           setPDFZoom(scale, panX, panY) {
             this.zoomScale = Math.min(4, Math.max(1, Number(scale) || 1));

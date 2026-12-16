@@ -261,6 +261,15 @@ final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHand
         evaluateJavaScript("window.Muyan && Muyan.setPDFZoom(\(pdfZoomScale), \(pdfZoomPanX), \(pdfZoomPanY))", completionHandler: nil)
     }
 
+    func setBreakOverlay(seconds: Int?) {
+        guard pageReady else { return }
+        if let seconds {
+            evaluateJavaScript("window.Muyan && Muyan.showBreak(\(seconds))", completionHandler: nil)
+        } else {
+            evaluateJavaScript("window.Muyan && Muyan.hideBreak()", completionHandler: nil)
+        }
+    }
+
     func setSearchHighlights(_ rects: [CGRect]) {
         guard pageReady else { return }
         let arr: [[String: Any]] = rects.map {

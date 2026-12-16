@@ -1296,6 +1296,19 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
 
     func isEditorFocused() -> Bool { window?.firstResponder === textView }
 
+    /// Any text input (Markdown editor, HUD notes field, search field, sheet)
+    /// owns the keyboard; plain-letter shortcuts must stay off.
+    func isTextInputActive() -> Bool {
+        if window?.attachedSheet != nil { return true }
+        guard let fr = window?.firstResponder else { return false }
+        if fr is NSTextView { return true }
+        if fr is NSTextField { return true }
+        return false
+    }
+
+    func setFreezeUI(_ on: Bool) { hud?.setFreezeState(on) }
+    func updateBreakUI(active: Bool, remaining: Int?) { hud?.setBreakState(active: active, remaining: remaining) }
+
     func debugHUDTools() -> String { hud?.debugToolSummary() ?? "no-hud" }
 
     func debugHUDNextView(_ completion: @escaping (String) -> Void) {
@@ -1411,6 +1424,11 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     func debugHUDNotesText() -> String { hud?.debugNotesString ?? "" }
     func debugHUDEmbeddedNotes() -> String { hud?.debugEmbeddedNotes ?? "" }
     func debugAudienceHUDTitle() -> String { hud?.debugAudienceTitle ?? "" }
+    func debugHUDControlInfo() -> String { hud?.debugControlInfo() ?? "no-hud" }
+    func debugFocusHUDNotes() -> Bool {
+        hud?.debugFocusNotes()
+        return isTextInputActive()
+    }
     func debugClickAudienceHUD() { hud?.debugClickAudience() }
 
     func refreshPDFHUDForDebug() {
@@ -2251,6 +2269,9 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             panel.onNext = { [weak self] in self?.advancePresentation() }
             panel.onEnd = { AppModel.shared.endPresentation() }
             panel.onToggleAudience = { AppModel.shared.toggleAudienceWindow() }
+            panel.onToggleFreeze = { AppModel.shared.toggleFreezeAudience() }
+            panel.onStartBreak = { minutes in AppModel.shared.startBreak(minutes: minutes) }
+            panel.onEndBreak = { AppModel.shared.endBreak() }
             panel.onBlackout = { AppModel.shared.toggleBlackout() }
             panel.onWhiteout = { AppModel.shared.toggleWhiteout() }
             panel.onToggleWhiteCanvas = { AppModel.shared.toggleWhiteCanvas() }

@@ -2,6 +2,17 @@
 
 格式：按日期倒序；每条写「做了什么 + 如何验证」。完成即记录，不做事后补写。
 
+## 2026-12-16
+
+### v0.6.0 · P9 演讲控制力（第一批：参照 SlidePilot 思路）
+- Freeze Screen（F / HUD「❄ 冻结画面」/ 显示菜单）：观众屏停在当前页，演讲者可继续翻页/操作；解除后同步当前页、笔迹、白画布与屏幕状态；观众窗重开仍恢复当前页
+- Break 倒计时（HUD「☕ 休息 Break」/ 显示菜单）：5/10/15/30/自定义分钟；观众窗黑底大字倒计时；Space/Return/Esc 或按钮结束；与黑/白屏/冻结互斥
+- 统一输入上下文 `isTextInputActive()`：HUD 备注/搜索框/弹窗输入时禁用 plain 快捷键且 Esc 不结束演讲（修复备注键入被 B/W/L/P 捕获隐患）
+- 演示期间防息屏：IOKit NoDisplaySleep 断言，随演讲/观众窗持有与释放
+- 手机遥控状态增加 frozen/breakRemaining，新增 freeze 动作与「❄ 冻结 / 恢复」按钮
+- 新增 docs/SLIDEPILOT_DIFF_AND_BORROW_PLAN.md；README 手机遥控旧 ?k= 段落修正
+- 验证 SD_SMOKE_P9：冻结时 audPage 保持 1、演示者到 2、解除后观众同步 2；Break overlay flex/01:00→none；awake true→false；notes 输入上下文 true；单测 18/18
+
 ## 2026-12-15
 
 ### v0.5.2 · 计时控制条放大与文字标签

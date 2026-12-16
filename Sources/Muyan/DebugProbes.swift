@@ -3472,5 +3472,72 @@ extension AppDelegate {
             }
         }
 
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_P9"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath("/tmp/muyan_pdf_test.pdf") } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.6) { MainActor.assumeIsolated { AppModel.shared.startPresentation() } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.6) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    AppModel.shared.advancePresentation()
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                        MainActor.assumeIsolated {
+                            print("P9_START: controls=\(ed.debugHUDControlInfo()) awake=\(AppModel.shared.isDisplayAwakeHeld) audPage=\(AppModel.shared.audienceWindow?.currentPageIndex ?? -1)")
+                            AppModel.shared.toggleFreezeAudience()
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                                MainActor.assumeIsolated {
+                                    print("P9_FREEZE_ON: frozen=\(AppModel.shared.isAudienceFrozen) controls=\(ed.debugHUDControlInfo()) audPage=\(AppModel.shared.audienceWindow?.currentPageIndex ?? -1)")
+                                    AppModel.shared.advancePresentation()
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                                        MainActor.assumeIsolated {
+                                            print("P9_FROZEN_MOVE: presenterIdx=\(ed.presentationIndex) audPage=\(AppModel.shared.audienceWindow?.currentPageIndex ?? -1)")
+                                            AppModel.shared.toggleFreezeAudience()
+                                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                                                MainActor.assumeIsolated {
+                                                    print("P9_FREEZE_OFF: frozen=\(AppModel.shared.isAudienceFrozen) audPage=\(AppModel.shared.audienceWindow?.currentPageIndex ?? -1) controls=\(ed.debugHUDControlInfo())")
+                                                    AppModel.shared.toggleBlackout()
+                                                    AppModel.shared.startBreak(minutes: 1)
+                                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                                                        MainActor.assumeIsolated {
+                                                            print("P9_BREAK: active=\(AppModel.shared.breakActive) remaining=\(AppModel.shared.breakRemainingSeconds) black=\(AppModel.shared.isBlackedOut) controls=\(ed.debugHUDControlInfo())")
+                                                            AppModel.shared.audienceWindow?.debugEval("JSON.stringify({disp:getComputedStyle(document.getElementById('muyan-break-overlay')).display,time:document.getElementById('muyan-break-time').textContent})") { ov in
+                                                                print("P9_BREAK_OVERLAY: \(ov ?? "nil")")
+                                                                AppModel.shared.endBreak()
+                                                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                                                                    MainActor.assumeIsolated {
+                                                                        AppModel.shared.audienceWindow?.debugEval("getComputedStyle(document.getElementById('muyan-break-overlay')).display") { ov2 in
+                                                                            print("P9_BREAK_END: active=\(AppModel.shared.breakActive) overlay=\(ov2 ?? "nil") controls=\(ed.debugHUDControlInfo())")
+                                                                            let focused = ed.debugFocusHUDNotes()
+                                                                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                                                                                MainActor.assumeIsolated {
+                                                                                    print("P9_INPUT: notesTextInput=\(focused) isTextInputActive=\(ed.isTextInputActive()) editorFocused=\(ed.isEditorFocused())")
+                                                                                    AppModel.shared.endPresentation()
+                                                                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                                                                                        MainActor.assumeIsolated {
+                                                                                            print("P9_END: presenting=\(AppModel.shared.isPresenting) awake=\(AppModel.shared.isDisplayAwakeHeld) frozen=\(AppModel.shared.isAudienceFrozen) break=\(AppModel.shared.breakActive)")
+                                                                                            exit(0)
+                                                                                        }
+                                                                                    }
+                                                                                }
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
     }
 }

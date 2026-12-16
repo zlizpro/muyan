@@ -1,6 +1,7 @@
 import AppKit
 import CoreImage
 import Foundation
+import IOKit.pwr_mgt
 import WebKit
 
 /// Current project: folder + slide file.
@@ -249,6 +250,13 @@ final class AppModel {
         "borderWidth": 4, "borderColor": "#ff3b30", "shadow": false,
     ]
     private(set) var isRemoteControlOn = false
+    // P9: audience freeze / break countdown / display awake
+    private(set) var isAudienceFrozen = false
+    private(set) var breakActive = false
+    private(set) var breakRemaining: Int?
+    private var breakEndDate: Date?
+    private var breakTimer: Timer?
+    private var displayAssertionID: IOPMAssertionID = 0
     private(set) var pdfZoomScale: CGFloat = 1
     private(set) var pdfZoomPanX: CGFloat = 0
     private(set) var pdfZoomPanY: CGFloat = 0
@@ -289,6 +297,9 @@ final class AppModel {
         isWhiteCanvasOn = false
         isLaserOn = false
         isInkOn = false
+        isAudienceFrozen = false
+        editorWindow?.setFreezeUI(false)
+        editorWindow?.updateBreakUI(active: false, remaining: nil)
         if let savedColor = UserDefaults.standard.string(forKey: "muyan.inkColor") { inkColor = savedColor }
         let savedWidth = UserDefaults.standard.double(forKey: "muyan.inkWidth")
         if savedWidth > 0 { inkWidth = savedWidth }
@@ -337,6 +348,7 @@ final class AppModel {
         editorWindow?.window?.makeKeyAndOrderFront(nil)
         editorWindow?.enterPresentationMode()
         installEscMonitor()
+        updateDisplayAwake()
         if let savedInk = loadSavedInkJSON() {
             editorWindow?.applyInkMap(savedInk)
             audienceWindow?.applyInkMap(savedInk)
@@ -393,6 +405,9 @@ final class AppModel {
     func endPresentation() {
         guard isPresenting else { return }
         let lastSlide = max(lastPresentedIndex, editorWindow?.presentationIndex ?? 0)
+        endBreak()
+        isAudienceFrozen = false
+        editorWindow?.setFreezeUI(false)
         isPresenting = false
         onPresentationChange?(false)
         if let monitor = escMonitor {
@@ -419,6 +434,7 @@ final class AppModel {
         audienceWindow?.leavePresentationStyle()
         audienceWindow?.close()
         editorWindow?.exitPresentationMode(lastSlide: lastSlide)
+        updateDisplayAwake()
         // Resume editing exactly where the talk ended.
         editorWindow?.showWindow(nil)
         editorWindow?.jumpToSlide(lastSlide)
@@ -433,22 +449,31 @@ final class AppModel {
         guard escMonitor == nil else { return }
         escMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard let self else { return event }
-            if event.keyCode == 53 { // Esc
+            let textInput = self.editorWindow?.isTextInputActive() ?? false
+            if event.keyCode == 53 { // Esc: end break, leave text fields, exit audience fill, else end talk
+                if self.breakActive && !textInput {
+                    self.endBreak(); return nil
+                }
+                if textInput && !self.breakActive { return event }
                 if self.audienceWindow?.exitFillIfNeeded() == true {
                     return nil
                 }
                 self.endPresentation()
                 return nil
             }
+            if self.breakActive && !textInput && (event.keyCode == 49 || event.keyCode == 36) {
+                self.endBreak(); return nil
+            }
             if let chars = event.charactersIgnoringModifiers?.lowercased(),
                !event.modifierFlags.contains(.command),
-               self.editorWindow?.isEditorFocused() != true,
+               !textInput,
                self.isPresenting {
                 if event.modifierFlags.contains([.control, .shift]), chars == "k" {
                     self.toggleWhiteCanvas(); return nil
                 }
                 if chars == "b" { self.toggleBlackout(); return nil }
                 if chars == "w" { self.toggleWhiteout(); return nil }
+                if chars == "f" { self.toggleFreezeAudience(); return nil }
                 if chars == "l" { self.toggleLaser(); return nil }
                 if chars == "p" { self.toggleInk(); return nil }
                 if chars == "z" {
@@ -502,6 +527,7 @@ final class AppModel {
 
     func audienceWindowWillClose() {
         audienceWindow?.leavePresentationStyle()
+        DispatchQueue.main.async { [weak self] in self?.updateDisplayAwake() }
     }
 
     /// Nothing left on screen: quietly restore the editor (no extra closes).
@@ -585,10 +611,12 @@ final class AppModel {
             if !isLaserOn { ac.laserAt(0, 0, false) }
             if let savedInk = loadSavedInkJSON() { ac.applyInkMap(savedInk) }
             if let doc = document { ac.pushDeck(doc.deck) }
+            if breakActive { ac.setBreakOverlay(seconds: breakRemaining ?? 0) }
         } else {
             let target = NSScreen.screens.first(where: { $0 !== editorScreen }) ?? NSScreen.main
             if let target { ac.present(on: target) }
         }
+        updateDisplayAwake()
         NSApp.activate(ignoringOtherApps: true)
     }
 
@@ -743,13 +771,126 @@ final class AppModel {
     var audienceIndex: Int { audienceWindow?.currentPageIndex ?? -1 }
     var presentedIndex: Int { lastPresentedIndex }
 
+    // MARK: - P9 freeze / break / display awake
+
+    /// Freeze audience view while the presenter keeps working.
+    func toggleFreezeAudience() {
+        guard isPresenting, !breakActive else { return }
+        isAudienceFrozen.toggle()
+        if isAudienceFrozen {
+            if isBlackedOut {
+                isBlackedOut = false
+                editorWindow?.setBlackout(false)
+                audienceWindow?.setBlackout(false)
+            }
+            if isWhitedOut {
+                isWhitedOut = false
+                editorWindow?.setWhiteout(false)
+                audienceWindow?.setWhiteout(false)
+            }
+            if isLaserOn {
+                isLaserOn = false
+                editorWindow?.setLaser(false)
+                audienceWindow?.laserAt(0, 0, false)
+            }
+            if isInkOn {
+                isInkOn = false
+                editorWindow?.setInk(false)
+            }
+        } else {
+            syncAudienceAfterFreeze()
+        }
+        editorWindow?.setFreezeUI(isAudienceFrozen)
+    }
+
+    private func syncAudienceAfterFreeze() {
+        guard isPresenting else { return }
+        audienceWindow?.setBlackout(isBlackedOut)
+        audienceWindow?.setWhiteout(isWhitedOut)
+        audienceWindow?.setWhiteCanvas(isWhiteCanvasOn)
+        audienceWindow?.goTo(max(0, lastPresentedIndex))
+        if let ink = editorWindow?.inkMapJSONSync() {
+            audienceWindow?.applyInkMap(ink)
+        }
+    }
+
+    /// Start a break countdown on the audience screen (5/10/15/30 or custom minutes).
+    func startBreak(minutes: Int) {
+        guard isPresenting else { return }
+        let m = min(180, max(1, minutes))
+        if isAudienceFrozen {
+            isAudienceFrozen = false
+            editorWindow?.setFreezeUI(false)
+        }
+        if isBlackedOut {
+            isBlackedOut = false
+            editorWindow?.setBlackout(false)
+            audienceWindow?.setBlackout(false)
+        }
+        if isWhitedOut {
+            isWhitedOut = false
+            editorWindow?.setWhiteout(false)
+            audienceWindow?.setWhiteout(false)
+        }
+        breakActive = true
+        breakEndDate = Date().addingTimeInterval(Double(m * 60))
+        breakRemaining = m * 60
+        breakTimer?.invalidate()
+        updateBreakTick()
+        breakTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.updateBreakTick() }
+        }
+    }
+
+    private func updateBreakTick() {
+        guard breakActive, let end = breakEndDate else { return }
+        let rem = max(0, Int(ceil(end.timeIntervalSinceNow)))
+        breakRemaining = rem
+        audienceWindow?.setBreakOverlay(seconds: rem)
+        editorWindow?.updateBreakUI(active: true, remaining: rem)
+        if rem <= 0 {
+            breakTimer?.invalidate()
+            breakTimer = nil
+        }
+    }
+
+    func endBreak() {
+        guard breakActive else { return }
+        breakActive = false
+        breakRemaining = nil
+        breakEndDate = nil
+        breakTimer?.invalidate()
+        breakTimer = nil
+        audienceWindow?.setBreakOverlay(seconds: nil)
+        editorWindow?.updateBreakUI(active: false, remaining: nil)
+    }
+
+    var breakRemainingSeconds: Int { breakRemaining ?? 0 }
+
+    private func updateDisplayAwake() {
+        let need = isPresenting || (audienceWindow?.window?.isVisible == true)
+        if need {
+            if displayAssertionID == 0 {
+                IOPMAssertionCreateWithName(kIOPMAssertionTypeNoDisplaySleep as CFString,
+                                            IOPMAssertionLevel(kIOPMAssertionLevelOn),
+                                            "Muyan presentation" as CFString,
+                                            &displayAssertionID)
+            }
+        } else if displayAssertionID != 0 {
+            IOPMAssertionRelease(displayAssertionID)
+            displayAssertionID = 0
+        }
+    }
+
+    var isDisplayAwakeHeld: Bool { displayAssertionID != 0 }
+
     /// Presenter deck moved: mirror the page in the audience window.
     func presenterMoved(to index: Int) {
         if isPresenting && index != lastPresentedIndex {
             previousPresentedIndex = lastPresentedIndex
         }
         lastPresentedIndex = index
-        audienceWindow?.goTo(index)
+        if !isAudienceFrozen { audienceWindow?.goTo(index) }
     }
 
     /// SlidePilot-style Go Back (⌃G): toggle between current and previously shown page.
@@ -761,6 +902,14 @@ final class AppModel {
     /// Black screen toggle (B): hides preview and audience until pressed again.
     func toggleBlackout() {
         guard isPresenting else { return }
+        if !isBlackedOut {
+            if breakActive { endBreak() }
+            if isAudienceFrozen {
+                isAudienceFrozen = false
+                editorWindow?.setFreezeUI(false)
+                syncAudienceAfterFreeze()
+            }
+        }
         isBlackedOut.toggle()
         if isBlackedOut {
             if isWhitedOut {
@@ -789,6 +938,14 @@ final class AppModel {
     /// White screen toggle (W): SlidePilot-style white curtain for the audience.
     func toggleWhiteout() {
         guard isPresenting else { return }
+        if !isWhitedOut {
+            if breakActive { endBreak() }
+            if isAudienceFrozen {
+                isAudienceFrozen = false
+                editorWindow?.setFreezeUI(false)
+                syncAudienceAfterFreeze()
+            }
+        }
         isWhitedOut.toggle()
         if isWhitedOut {
             if isBlackedOut {
@@ -812,7 +969,7 @@ final class AppModel {
 
     /// Per-slide white canvas (⌃⇧K): blank white page with its own ink strokes.
     func toggleWhiteCanvas() {
-        guard isPresenting, !isBlackedOut, !isWhitedOut else { return }
+        guard isPresenting, !isBlackedOut, !isWhitedOut, !isAudienceFrozen, !breakActive else { return }
         isWhiteCanvasOn.toggle()
         editorWindow?.setWhiteCanvas(isWhiteCanvasOn)
         audienceWindow?.setWhiteCanvas(isWhiteCanvasOn)
@@ -896,6 +1053,8 @@ final class AppModel {
             "black": isBlackedOut,
             "white": isWhitedOut,
             "whiteCanvas": isWhiteCanvasOn,
+            "frozen": isAudienceFrozen,
+            "breakRemaining": breakRemainingSeconds,
             "notes": combinedNotes,
             "elapsed": editorWindow?.currentTimerElapsed ?? 0,
             "timerRunning": editorWindow?.currentTimerRunning ?? false,
@@ -915,6 +1074,7 @@ final class AppModel {
         case "black": toggleBlackout()
         case "white": toggleWhiteout()
         case "whitecanvas": toggleWhiteCanvas()
+        case "freeze": toggleFreezeAudience()
         case "timer": editorWindow?.toggleTimerPauseFromRemote()
         case "end": endPresentation()
         default: break
@@ -1071,7 +1231,7 @@ final class AppModel {
     }
 
     func toggleLaser() {
-        guard isPresenting, !isBlackedOut, !isWhitedOut else { return }
+        guard isPresenting, !isBlackedOut, !isWhitedOut, !isAudienceFrozen, !breakActive else { return }
         isLaserOn.toggle()
         applyLaserStyleToWindows()
         editorWindow?.setLaser(isLaserOn)
@@ -1079,14 +1239,14 @@ final class AppModel {
     }
 
     func toggleInk() {
-        guard isPresenting, !isBlackedOut, !isWhitedOut else { return }
+        guard isPresenting, !isBlackedOut, !isWhitedOut, !isAudienceFrozen, !breakActive else { return }
         isInkOn.toggle()
         editorWindow?.setInk(isInkOn)
     }
 
     func clearInk() {
         editorWindow?.clearInkAll()
-        audienceWindow?.clearInk()
+        if !isAudienceFrozen { audienceWindow?.clearInk() }
     }
 
     func clearPageInk() {
@@ -1094,18 +1254,22 @@ final class AppModel {
     }
 
     func presenterLaserMoved(x: Double, y: Double, on: Bool) {
+        guard !isAudienceFrozen else { return }
         audienceWindow?.laserAt(x, y, on)
     }
 
     func presenterInkSegment(x0: Double, y0: Double, x1: Double, y1: Double, color: String, width: Double, brush: String) {
+        guard !isAudienceFrozen else { return }
         audienceWindow?.drawInk(x0: x0, y0: y0, x1: x1, y1: y1, color: color, width: width, brush: brush)
     }
 
     func presenterClearInk() {
+        guard !isAudienceFrozen else { return }
         audienceWindow?.clearInk()
     }
 
     func presenterInkRedraw(slide: Int, json: String, white: Bool = false) {
+        guard !isAudienceFrozen else { return }
         audienceWindow?.setInkStrokes(json, slide: slide, white: white)
     }
 

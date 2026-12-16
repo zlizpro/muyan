@@ -71,6 +71,7 @@ final class AudienceWindowController: NSWindowController, NSWindowDelegate {
     func setSearchHighlights(_ rects: [CGRect]) { web.setSearchHighlights(rects) }
     func clearSearchHighlights() { web.clearSearchHighlights() }
     func setPDFZoom(_ scale: CGFloat, panX: CGFloat, panY: CGFloat) { web.setPDFZoom(scale, panX: panX, panY: panY) }
+    func setBreakOverlay(seconds: Int?) { web.setBreakOverlay(seconds: seconds) }
 
     func debugEval(_ js: String, completion: @escaping (String) -> Void) {
         web.evaluateJavaScript(js) { result, _ in completion((result as? String) ?? "\(result ?? "nil")") }

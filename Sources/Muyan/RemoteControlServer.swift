@@ -204,6 +204,7 @@ final class RemoteControlServer: @unchecked Sendable {
         <button onclick="act('timer')">⏯ 计时</button>
         <button onclick="act('black')">黑屏 / 恢复</button>
         <button onclick="act('white')">白屏 / 恢复</button>
+        <button onclick="act('freeze')">❄ 冻结 / 恢复</button>
         <button class="wide danger" onclick="act('end')">结束演讲</button>
       </div>
     </div>
@@ -232,8 +233,9 @@ final class RemoteControlServer: @unchecked Sendable {
     function show(s){
       var el=document.getElementById('state'); var nt=document.getElementById('notes');
       if(!s.presenting){el.textContent='当前未在演讲';nt.textContent='';return;}
+      var br=(s.breakRemaining>0)?(' · 休息中 '+fmt(s.breakRemaining)):'';
       el.innerHTML='第 '+(s.slide||0)+' / '+(s.total||0)+' 页 · <span>'+(s.timerRunning?'▶ ':'⏸ ')+fmt(s.elapsed||0)+'</span>'+
-        (s.black?' · 黑屏':(s.white?' · 白屏':''))+(s.whiteCanvas?' · 白画布':'');
+        (s.black?' · 黑屏':(s.white?' · 白屏':''))+(s.frozen?' · ❄ 冻结':'')+br+(s.whiteCanvas?' · 白画布':'');
       nt.textContent=(s.notes && s.notes.length)?s.notes:'本页无备注';
     }
     function handleAuth(r){

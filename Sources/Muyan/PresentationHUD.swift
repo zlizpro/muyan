@@ -26,6 +26,9 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
     var onUndoInk: (() -> Void)?
     var onRedoInk: (() -> Void)?
     var onToggleWhiteCanvas: (() -> Void)?
+    var onToggleFreeze: (() -> Void)?
+    var onStartBreak: ((Int) -> Void)?
+    var onEndBreak: (() -> Void)?
     var onClearPageInk: (() -> Void)?
     var pageJumpProvider: (() -> [(title: String, index: Int)])?
     var onJumpToPage: ((Int) -> Void)?
@@ -43,6 +46,10 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
     private var editSlideButton: NSButton?
     private var moveSpaceButton: NSButton?
     private var audienceButton: NSButton?
+    private var freezeButton: NSButton?
+    private var breakButton: NSButton?
+    private var freezeActive = false
+    private var breakRemaining: Int?
     private var titleLabel: NSTextField?
     private var nextTitleLabel: NSTextField?
     private var prevButton: NSButton?
@@ -145,6 +152,21 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         toolRow.orientation = .horizontal
         toolRow.distribution = .fillEqually
         toolRow.spacing = 6
+        let freezeBtn = makeToolButton(title: L10n.t("❄ 冻结画面", "❄ Freeze"),
+                                       symbol: "snowflake",
+                                       action: #selector(freezeTapped))
+        freezeBtn.setButtonType(.pushOnPushOff)
+        freezeBtn.toolTip = L10n.t("冻结观众画面（F）：演讲者继续操作，观众屏停在当前页", "Freeze the audience screen (F) while you keep navigating")
+        freezeButton = freezeBtn
+        let breakBtn = makeToolButton(title: L10n.t("☕ 休息 Break", "☕ Break"),
+                                      symbol: "cup.and.saucer",
+                                      action: #selector(breakTapped))
+        breakBtn.toolTip = L10n.t("休息倒计时（5/10/15/30 分钟或自定义）", "Break countdown (5/10/15/30 min or custom)")
+        breakButton = breakBtn
+        let controlRow = NSStackView(views: [freezeBtn, breakBtn])
+        controlRow.orientation = .horizontal
+        controlRow.distribution = .fillEqually
+        controlRow.spacing = 8
         let audBtn = NSButton(title: L10n.t("观众窗", "Audience"), target: self, action: #selector(audienceTapped))
         audBtn.bezelStyle = .rounded
         audBtn.controlSize = .small
@@ -314,7 +336,7 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         let buttons = NSStackView(views: [prev, next, buttonSpacer, end])
         buttons.orientation = .horizontal
 
-        let stack = NSStackView(views: [headerRow, statusRow, timerRow, toolRow, inkBar!, notes, embeddedNotesLabel, nextTitle, nextBox, buttons])
+        let stack = NSStackView(views: [headerRow, statusRow, timerRow, toolRow, controlRow, inkBar!, notes, embeddedNotesLabel, nextTitle, nextBox, buttons])
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = 8
@@ -330,6 +352,7 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
             statusRow.widthAnchor.constraint(equalTo: stack.widthAnchor),
             timerRow.widthAnchor.constraint(equalTo: stack.widthAnchor),
             toolRow.widthAnchor.constraint(equalTo: stack.widthAnchor),
+            controlRow.widthAnchor.constraint(equalTo: stack.widthAnchor),
             inkBar!.widthAnchor.constraint(equalTo: stack.widthAnchor),
             notes.widthAnchor.constraint(equalTo: stack.widthAnchor),
             notes.heightAnchor.constraint(equalToConstant: 150),
@@ -400,6 +423,8 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         laserButton?.toolTip = L10n.t("激光笔（L）", "Laser pointer (L)")
         let blackOn = blackoutButton?.state == .on
         setBlackoutActive(blackOn)
+        setFreezeState(freezeActive)
+        setBreakState(active: breakRemaining != nil, remaining: breakRemaining)
         updatePauseButtonTitle()
         resetButton?.title = L10n.t("↺ 重置", "↺ Reset")
         resetButton?.toolTip = L10n.t("重置计时", "Reset timer")
@@ -505,6 +530,66 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
     }
 
     @objc private func audienceTapped() { onToggleAudience?() }
+
+    @objc private func freezeTapped() { onToggleFreeze?() }
+
+    @objc private func breakTapped() {
+        if breakRemaining != nil {
+            onEndBreak?()
+            return
+        }
+        let menu = NSMenu(title: L10n.t("休息倒计时", "Break Countdown"))
+        for m in [5, 10, 15, 30] {
+            let it = menu.addItem(withTitle: L10n.t("\(m) 分钟", "\(m) minutes"), action: #selector(breakMinutesChosen(_:)), keyEquivalent: "")
+            it.target = self
+            it.tag = m
+        }
+        menu.addItem(.separator())
+        let custom = menu.addItem(withTitle: L10n.t("自定义分钟数…", "Custom minutes…"), action: #selector(customBreakChosen), keyEquivalent: "")
+        custom.target = self
+        if let btn = breakButton {
+            menu.popUp(positioning: nil, at: NSPoint(x: 0, y: btn.bounds.height + 4), in: btn)
+        }
+    }
+
+    @objc private func breakMinutesChosen(_ item: NSMenuItem) { onStartBreak?(item.tag) }
+
+    @objc private func customBreakChosen() {
+        let a = NSAlert()
+        a.messageText = L10n.t("休息倒计时（分钟）", "Break countdown (minutes)")
+        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 160, height: 24))
+        field.stringValue = "10"
+        a.accessoryView = field
+        a.addButton(withTitle: L10n.t("开始", "Start"))
+        a.addButton(withTitle: L10n.t("取消", "Cancel"))
+        if a.runModal() == .alertFirstButtonReturn {
+            let m = min(180, max(1, Int(field.stringValue.trimmingCharacters(in: .whitespaces)) ?? 10))
+            onStartBreak?(m)
+        }
+    }
+
+    func setFreezeState(_ on: Bool) {
+        freezeActive = on
+        freezeButton?.state = on ? .on : .off
+        freezeButton?.title = on ? L10n.t("❄ 已冻结", "❄ Frozen") : L10n.t("❄ 冻结画面", "❄ Freeze")
+    }
+
+    func setBreakState(active: Bool, remaining: Int?) {
+        breakRemaining = active ? (remaining ?? 0) : nil
+        if active {
+            let secs = max(0, remaining ?? 0)
+            breakButton?.title = L10n.t("结束休息 \(String(format: "%02d:%02d", secs / 60, secs % 60))",
+                                        "End Break \(String(format: "%02d:%02d", secs / 60, secs % 60))")
+        } else {
+            breakButton?.title = L10n.t("☕ 休息 Break", "☕ Break")
+        }
+    }
+
+    func debugFocusNotes() { window?.makeFirstResponder(notes) }
+
+    func debugControlInfo() -> String {
+        "freeze=[\(freezeButton?.title ?? "")] state=\(freezeButton?.state == .on) break=[\(breakButton?.title ?? "")]"
+    }
 
     var debugAudienceTitle: String { audienceButton?.title ?? "" }
     func debugClickAudience() { audienceTapped() }

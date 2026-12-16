@@ -6,7 +6,7 @@
 
 | 项 | 值 |
 |---|---|
-| 版本 | 0.5.2（PDF 演示 P0–P8 完成 + 观众窗恢复 + 大号计时按钮） |
+| 版本 | 0.6.0（PDF P0–P8 + 观众窗恢复 + 大号计时 + P9 冻结/Break/输入上下文/防息屏） |
 | 更新于 | 2026-12-15 |
 | 单测 | 18/18 通过 |
 | 源码规模 | ~10.7k 行（Sources 10.3k + Tests 0.35k，27 个 Swift 文件） |
@@ -194,6 +194,7 @@
 | PDF | P5：缩放平移双窗同步 + 白画布导出 PDF | ✅ | ZOOM：2x 双窗一致 frame 921→1842，翻页重置；P5X：plain 1页/white 2页，页1蓝线/页2白底绿线 |
 | PDF | P6：扫描件 Vision OCR 搜索 + 大 PDF 懒加载 | ✅ | OCR：hits=1 isOCR=true 旁车 loaded=1；LAZY：1100 → 0011（当前页±1） |
 | Remote | P7：6 位配对码 + 设备 token + 已配对设备管理 | ✅ | 无 token 401；错码 403；配对→token state 200；next 1→2；SSE data；移除后 200→401；PAIRSTORE true |
+| P9 | 冻结观众画面 / Break 倒计时 / 输入上下文 / 防息屏 | ✅ | P9：FREEZE_ON audPage=1，演示者 2；解除 audPage=2；BREAK overlay flex 01:00→none；awake true→false；notes textInput=true |
 | P2 | 跨页淡入 + 激光外观 + 手机遥控 + 大 PDF 自适应分辨率 | ✅ | P2R：slide→fade→slide，dot18px/ring30px 双窗；REMOTE curl：1→2→3→2，white true/false，HTML，end false |
 | P3 | 大 PDF 按需渲染缓存 + 手机遥控口令/二维码/备注计时同步 | ✅ | PDFVIEW scheme 1600px；remote 无口令 403、k=2468 state notes/elapsed、next/timer、页面 token |
 | P3 | P3-3 指针自定义编辑器（形状/颜色/大小/边框/阴影/实时预览） | ✅ | POINTER：40px 绿方形 6px 白边预览/观众一致；面板 visible=true |

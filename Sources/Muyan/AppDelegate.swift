@@ -149,6 +149,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         whiteoutItem.target = self
         let whiteCanvasItem = viewMenu.addItem(withTitle: L10n.t("白画布（演讲中按 ⌃⇧K）", "White Canvas (⌃⇧K while presenting)"), action: #selector(toggleWhiteCanvasAction), keyEquivalent: "")
         whiteCanvasItem.target = self
+        let freezeItem = viewMenu.addItem(withTitle: L10n.t("冻结 / 解除冻结观众画面（F）", "Freeze / Unfreeze Audience (F)"), action: #selector(toggleFreezeAction), keyEquivalent: "")
+        freezeItem.target = self
+        let breakRoot = viewMenu.addItem(withTitle: L10n.t("休息倒计时", "Break Countdown"), action: nil, keyEquivalent: "")
+        let breakMenu = NSMenu(title: L10n.t("休息倒计时", "Break Countdown"))
+        for m in [5, 10, 15, 30] {
+            let it = breakMenu.addItem(withTitle: L10n.t("\(m) 分钟", "\(m) minutes"), action: #selector(startBreakAction(_:)), keyEquivalent: "")
+            it.target = self
+            it.tag = m
+        }
+        breakMenu.addItem(.separator())
+        let endBreakItem = breakMenu.addItem(withTitle: L10n.t("结束休息", "End Break"), action: #selector(endBreakAction), keyEquivalent: "")
+        endBreakItem.target = self
+        breakRoot.submenu = breakMenu
         let remoteItem = viewMenu.addItem(withTitle: L10n.t("手机遥控…（局域网）", "Phone Remote… (LAN)"), action: #selector(toggleRemoteAction(_:)), keyEquivalent: "")
         let pairedItem = viewMenu.addItem(withTitle: L10n.t("已配对遥控设备…", "Paired Remote Devices…"), action: #selector(showPairedDevicesAction), keyEquivalent: "")
         pairedItem.target = self
@@ -522,6 +535,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func toggleWhiteoutAction() { AppModel.shared.toggleWhiteout() }
 
     @objc func toggleWhiteCanvasAction() { AppModel.shared.toggleWhiteCanvas() }
+    @objc func toggleFreezeAction() { AppModel.shared.toggleFreezeAudience() }
+    @objc func startBreakAction(_ sender: NSMenuItem) { AppModel.shared.startBreak(minutes: sender.tag) }
+    @objc func endBreakAction() { AppModel.shared.endBreak() }
 
     @objc func toggleCrossfadeAction(_ sender: NSMenuItem) {
         AppModel.shared.toggleCrossfadeSetting()
