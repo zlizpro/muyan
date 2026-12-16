@@ -4,6 +4,11 @@ import Foundation
 /// (block YAML, Marp comment directives, Reveal `.slide` meta) is normalized
 /// into this struct and rendered to Reveal attributes in one place.
 struct SlideDirectives: Equatable {
+    static let transitionValues: Set<String> = ["none", "fade", "slide", "zoom", "convex", "concave"]
+    static func validTransition(_ value: String) -> String {
+        let v = value.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return transitionValues.contains(v) ? v : ""
+    }
     var layout: String = ""
     var classNames: String = ""
     var backgroundColor: String = ""
@@ -67,7 +72,7 @@ struct SlideDirectives: Equatable {
             case "backgroundSize": backgroundSize = value
             case "backgroundPosition": backgroundPosition = value
             case "backgroundRepeat": backgroundRepeat = value
-            case "transition": transition = value
+            case "transition": transition = Self.validTransition(value)
             case "autoScaling": autoScaling = Self.truthy(value) ? "true" : "false"
             default: break
             }
@@ -85,8 +90,8 @@ struct SlideDirectives: Equatable {
             case "backgroundSize": backgroundSize = value
             case "backgroundPosition": backgroundPosition = value
             case "backgroundRepeat": backgroundRepeat = value
-            case "backgroundTransition": backgroundTransition = value
-            case "transition": transition = value
+            case "backgroundTransition": backgroundTransition = Self.validTransition(value)
+            case "transition": transition = Self.validTransition(value)
             case "visibility": visibility = value.lowercased()
             case "autoScaling": autoScaling = Self.truthy(value) ? "true" : "false"
             case "autoAnimate": autoAnimate = Self.truthy(value)
@@ -112,8 +117,8 @@ struct SlideDirectives: Equatable {
             case "data-background-size": backgroundSize = value
             case "data-background-position": backgroundPosition = value
             case "data-background-repeat": backgroundRepeat = value
-            case "data-background-transition": backgroundTransition = value
-            case "data-transition": transition = value
+            case "data-background-transition": backgroundTransition = Self.validTransition(value)
+            case "data-transition": transition = Self.validTransition(value)
             case "data-visibility": visibility = value.lowercased()
             case "data-auto-scaling": autoScaling = Self.truthy(value) ? "true" : "false"
             case "data-auto-animate": autoAnimate = true

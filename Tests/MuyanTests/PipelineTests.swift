@@ -492,6 +492,18 @@ final class PipelineTests: XCTestCase {
         XCTAssertFalse(html.contains("<style scoped>"))
     }
 
+    func testTransitionValidation() {
+        XCTAssertEqual(SlideDirectives.validTransition(" zoom "), "zoom")
+        XCTAssertEqual(SlideDirectives.validTransition("bogus"), "")
+        let deck = MarkdownPipeline.render(text: "```yaml\ntransition: bogus\nbackgroundTransition: convex\n```\n\n# T")
+        XCTAssertNil(deck.slides[0].meta["data-transition"])
+        XCTAssertEqual(deck.slides[0].meta["data-background-transition"], "convex")
+        let legacy = RevealCatalog.entries.filter { $0.legacy }
+        XCTAssertTrue(legacy.contains { $0.id == "marp-bg-split" })
+        XCTAssertTrue(legacy.contains { $0.id == "code-lines" })
+        XCTAssertFalse(RevealCatalog.entries.filter { $0.legacy }.contains { $0.id == "layout-cover" })
+    }
+
     func testCatalogIDsUnique() {
         let ids = RevealCatalog.entries.map(\.id)
         XCTAssertEqual(ids.count, Set(ids).count)

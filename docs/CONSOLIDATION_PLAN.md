@@ -24,22 +24,22 @@
 
 ## 节点 N0：清查与零风险清理
 - [x] catalog 去重：移除重复的 `fragment-step-same` / `fragment-step-2`（`auto-animate` 与 `auto-animate-flag` 保留：前者跨页示例、后者单页片段）
-- [~] 每条 RevealCatalog 条目增加 canonical / legacy 标记（N2 处理）
+- [x] 每条 RevealCatalog 条目增加 canonical / legacy 标记（Marp/columns/img-side/code-lines/slide-transition 归 legacy）
 - [x] 更新 README/README.en 过时数字（fragment 19 种等）与功能说明
 - 验收：`swift test` 全绿；catalog 无重复 id 单测；无行为变化
 
 ## 节点 N1：统一指令解析模型（SlideDirectives）
 - [x] 新增 `SlideDirectives`（layout/class/background*/transition/backgroundTransition/visibility/autoScaling/autoAnimate*；style/layers 仍由既有路径处理）
 - [x] 输入归一化：块级 YAML、`.slide data-*`、Marp 注释指令 → 同一模型
-- [~] 统一输出 Reveal attributes/class；transition 6 值校验在 N1 余项处理（当前透传 + 诊断已有）
+- [x] 统一输出 Reveal attributes/class；统一 transition / backgroundTransition 6 值校验（非法值忽略）
 - [x] 块级 frontmatter 补全 autoAnimate 系列别名（autoAnimate/autoAnimateDuration/autoAnimateEasing/autoAnimateUnmatched/autoAnimateId/autoAnimateRestart）
 - [x] 保留 Marp/Reveal 兼容解析
 - 验收：同一配置四种写法输出的 Slide.meta/html 等价单测；现有 41+ 测试全绿
 
 ## 节点 N2：入口统一与文档
-- [ ] 斜杠/右键/速查默认只呈现 canonical 写法；兼容写法收进「兼容语法」分组
-- [ ] 合并重复概念：布局（layout-* 为唯一推荐；columns/img-side/marp-class-lead 标注兼容）、背景（block YAML 为主；bg-*/marp-bg-* 合并分组）、过渡（slide-transition/marp-transition/bg-transition 统一分组）
-- [ ] 新增 `docs/DIRECTIVES.md`：推荐写法 / 兼容写法 / 对应关系总表
+- [x] 斜杠/右键/速查默认只呈现 canonical 写法；兼容写法收进「兼容语法（Marp）」分组（速查 All 隐藏 legacy）
+- [~] 合并重复概念：legacy 标记完成；菜单分组进一步合并留待后续（布局/背景/过渡分组已按兼容分类隔离）
+- [x] 新增 `docs/DIRECTIVES.md`：推荐写法 / 兼容写法 / 对应关系总表
 - 验收：菜单项无重复、无孤立条目；中英双语校验
 
 ## 节点 N3：导出中心

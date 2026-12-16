@@ -1416,8 +1416,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         menu.addItem(cfgRoot)
 
         // --- Marp syntax (directives / bg / fragments / fit / scoped) ---
-        let marpRoot = NSMenuItem(title: L10n.t("Marp 语法 ▸", "Marp Syntax ▸"), action: nil, keyEquivalent: "")
-        let marp = NSMenu(title: L10n.t("Marp 语法", "Marp Syntax"))
+        let marpRoot = NSMenuItem(title: L10n.t("兼容语法（Marp） ▸", "Compatibility (Marp) ▸"), action: nil, keyEquivalent: "")
+        let marp = NSMenu(title: L10n.t("兼容语法（Marp）", "Compatibility (Marp)"))
         add(marp, L10n.t("左侧分屏背景（左图右文）", "Split background: left 40%"), #selector(slashRevealById(_:)), "marp-bg-split")
         add(marp, L10n.t("右侧分屏背景（左文右图）", "Split background: right 40%"), #selector(slashRevealById(_:)), "marp-bg-right")
         add(marp, L10n.t("整页背景图", "Full background image (![bg])"), #selector(slashRevealById(_:)), "marp-bg-full")

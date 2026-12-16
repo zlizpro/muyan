@@ -9,6 +9,16 @@ struct RevealEntry: Identifiable {
     let title: String
     let detail: String
     let snippet: String
+    let legacy: Bool
+
+    init(id: String, category: String, title: String, detail: String, snippet: String, legacy: Bool = false) {
+        self.id = id
+        self.category = category
+        self.title = title
+        self.detail = detail
+        self.snippet = snippet
+        self.legacy = legacy
+    }
 }
 
 enum RevealCatalog {
@@ -25,7 +35,7 @@ enum RevealCatalog {
         L10n.t("图标", "Icons"),
         L10n.t("公式·图表·代码", "Math, Diagrams, Code"),
         L10n.t("全局配置", "Deck Settings"),
-        L10n.t("Marp 语法", "Marp Syntax"),
+        L10n.t("兼容语法（Marp）", "Compatibility (Marp)"),
     ] }
 
     static var entries: [RevealEntry] { [
@@ -233,7 +243,7 @@ enum RevealCatalog {
         RevealEntry(id: "slide-transition", category: L10n.t("动画", "Fragments & Transitions"),
                     title: L10n.t("单页换页动画", "Per-slide transition"),
                     detail: L10n.t("覆盖全局 transition，可选 slide/fade/zoom/convex/concave/none", "Override the deck transition for this slide only"),
-                    snippet: "\n<!-- .slide: data-transition=\"zoom\" -->\n⟪cursor⟫"),
+                    snippet: "\n<!-- .slide: data-transition=\"zoom\" -->\n⟪cursor⟫", legacy: true),
         RevealEntry(id: "bg-color", category: L10n.t("背景", "Backgrounds"),
                     title: L10n.t("单页背景色", "Slide background color"),
                     detail: L10n.t("给当前页设置纯色背景", "Solid background for this slide"),
@@ -249,7 +259,7 @@ enum RevealCatalog {
         RevealEntry(id: "columns", category: L10n.t("布局", "Layout"),
                     title: L10n.t("两栏布局", "Two columns"),
                     detail: L10n.t("左右两栏并排，可直接在栏内写 Markdown", "Two side-by-side columns; markdown works inside"),
-                    snippet: "\n<div style=\"display:flex; gap:32px; align-items:flex-start;\">\n<div style=\"flex:1\">\n\n⟪cursor⟫左栏内容\n\n</div>\n<div style=\"flex:1\">\n\n右栏内容\n\n</div>\n</div>\n"),
+                    snippet: "\n<div style=\"display:flex; gap:32px; align-items:flex-start;\">\n<div style=\"flex:1\">\n\n⟪cursor⟫左栏内容\n\n</div>\n<div style=\"flex:1\">\n\n右栏内容\n\n</div>\n</div>\n", legacy: true),
         RevealEntry(id: "columns-3", category: L10n.t("布局", "Layout"),
                     title: L10n.t("三栏布局", "Three columns"),
                     detail: L10n.t("三列等宽布局", "Three equal columns"),
@@ -265,7 +275,7 @@ enum RevealCatalog {
         RevealEntry(id: "img-side", category: L10n.t("图片排版", "Image Layout"),
                     title: L10n.t("左文右图", "Text left, image right"),
                     detail: L10n.t("左边写要点，右边放图，垂直居中", "Bullets on the left, image vertically centered on the right"),
-                    snippet: "\n<div style=\"display:flex; gap:32px; align-items:center;\">\n<div style=\"flex:1\">\n\n⟪cursor⟫左侧文字要点\n\n- 要点一\n- 要点二\n\n</div>\n<div style=\"flex:1\">\n<img src=\"assets/图片.png\" style=\"width:100%; border-radius:12px; box-shadow:0 8px 24px rgba(0,0,0,.25);\">\n</div>\n</div>\n"),
+                    snippet: "\n<div style=\"display:flex; gap:32px; align-items:center;\">\n<div style=\"flex:1\">\n\n⟪cursor⟫左侧文字要点\n\n- 要点一\n- 要点二\n\n</div>\n<div style=\"flex:1\">\n<img src=\"assets/图片.png\" style=\"width:100%; border-radius:12px; box-shadow:0 8px 24px rgba(0,0,0,.25);\">\n</div>\n</div>\n", legacy: true),
         RevealEntry(id: "img-pair", category: L10n.t("图片排版", "Image Layout"),
                     title: L10n.t("两张图并排", "Two images side by side"),
                     detail: L10n.t("左右各一张，等宽居中", "Two equal images side by side"),
@@ -457,7 +467,7 @@ enum RevealCatalog {
         RevealEntry(id: "code-lines", category: L10n.t("公式·图表·代码", "Math, Diagrams, Code"),
                     title: L10n.t("代码逐行高亮", "Code with step-by-step line highlighting"),
                     detail: L10n.t("data-line-numbers 支持 1-2|3|4，按点击步进高亮", "data-line-numbers like 1-2|3|4 steps lines on click"),
-                    snippet: "\n<pre><code data-trim data-line-numbers=\"1-2|3|4\" class=\"language-swift\">\n⟪cursor⟫let a = 1\nlet b = 2\nprint(a + b)\n</code></pre>\n"),
+                    snippet: "\n<pre><code data-trim data-line-numbers=\"1-2|3|4\" class=\"language-swift\">\n⟪cursor⟫let a = 1\nlet b = 2\nprint(a + b)\n</code></pre>\n", legacy: true),
         RevealEntry(id: "bg-video", category: L10n.t("背景", "Backgrounds"),
                     title: L10n.t("单页背景视频（本地）", "Slide background video (local)"),
                     detail: L10n.t("视频放在文档旁 assets/，自动循环静音播放", "Video in assets/, loops muted"),
@@ -510,58 +520,58 @@ enum RevealCatalog {
                     title: L10n.t("背景切换动画", "Background transition"),
                     detail: L10n.t("本页换背景时的过渡：fade / slide / convex / concave / zoom / none", "Transition when this slide appears"),
                     snippet: "\n<!-- .slide: data-background-transition=\"fade\" -->\n⟪cursor⟫"),
-        RevealEntry(id: "marp-bg-split", category: L10n.t("Marp 语法", "Marp Syntax"),
+        RevealEntry(id: "marp-bg-split", category: L10n.t("兼容语法（Marp）", "Compatibility (Marp)"),
                     title: L10n.t("左侧分屏背景（左图右文）", "Split background: left 40%"),
                     detail: L10n.t("Marp 语法 ![bg left:40%](图片)，内容自动避让左侧", "Marp ![bg left:40%](image); content avoids the left pane"),
-                    snippet: "\n![bg left:40%](assets/⟪cursor⟫bg.jpg)\n\n"),
-        RevealEntry(id: "marp-bg-right", category: L10n.t("Marp 语法", "Marp Syntax"),
+                    snippet: "\n![bg left:40%](assets/⟪cursor⟫bg.jpg)\n\n", legacy: true),
+        RevealEntry(id: "marp-bg-right", category: L10n.t("兼容语法（Marp）", "Compatibility (Marp)"),
                     title: L10n.t("右侧分屏背景（左文右图）", "Split background: right 40%"),
                     detail: L10n.t("Marp 语法 ![bg right:40%](图片)", "Marp ![bg right:40%](image)"),
-                    snippet: "\n![bg right:40%](assets/⟪cursor⟫bg.jpg)\n\n"),
-        RevealEntry(id: "marp-bg-full", category: L10n.t("Marp 语法", "Marp Syntax"),
+                    snippet: "\n![bg right:40%](assets/⟪cursor⟫bg.jpg)\n\n", legacy: true),
+        RevealEntry(id: "marp-bg-full", category: L10n.t("兼容语法（Marp）", "Compatibility (Marp)"),
                     title: L10n.t("整页背景图", "Full background image (![bg])"),
                     detail: L10n.t("Marp 语法 ![bg](图片)", "Marp ![bg](image)"),
-                    snippet: "\n![bg](assets/⟪cursor⟫bg.jpg)\n\n"),
-        RevealEntry(id: "marp-bg-multi", category: L10n.t("Marp 语法", "Marp Syntax"),
+                    snippet: "\n![bg](assets/⟪cursor⟫bg.jpg)\n\n", legacy: true),
+        RevealEntry(id: "marp-bg-multi", category: L10n.t("兼容语法（Marp）", "Compatibility (Marp)"),
                     title: L10n.t("多图背景（并排或上下）", "Multiple backgrounds (row / vertical)"),
                     detail: L10n.t("多张 ![bg](图片) 并排铺满；加 vertical 纵向排列", "Stack multiple ![bg](image) tiles; add vertical"),
-                    snippet: "\n![bg](assets/⟪cursor⟫a.jpg)\n![bg vertical](assets/b.jpg)\n\n"),
-        RevealEntry(id: "marp-fragment-ul", category: L10n.t("Marp 语法", "Marp Syntax"),
+                    snippet: "\n![bg](assets/⟪cursor⟫a.jpg)\n![bg vertical](assets/b.jpg)\n\n", legacy: true),
+        RevealEntry(id: "marp-fragment-ul", category: L10n.t("兼容语法（Marp）", "Compatibility (Marp)"),
                     title: L10n.t("分步列表（逐条出现）", "Fragment list (* items)"),
                     detail: L10n.t("Marp 语法用 * 开头的列表项逐条出现", "Marp * list items reveal one by one"),
-                    snippet: "\n* ⟪cursor⟫要点一\n* 要点二\n* 要点三\n"),
-        RevealEntry(id: "marp-fragment-ol", category: L10n.t("Marp 语法", "Marp Syntax"),
+                    snippet: "\n* ⟪cursor⟫要点一\n* 要点二\n* 要点三\n", legacy: true),
+        RevealEntry(id: "marp-fragment-ol", category: L10n.t("兼容语法（Marp）", "Compatibility (Marp)"),
                     title: L10n.t("编号分步列表（逐条出现）", "Ordered fragment list (1) items)"),
                     detail: L10n.t("Marp 语法用 1) 开头的列表项逐条出现", "Marp 1) list items reveal one by one"),
-                    snippet: "\n1) ⟪cursor⟫第一步\n1) 第二步\n1) 第三步\n"),
-        RevealEntry(id: "marp-fit-heading", category: L10n.t("Marp 语法", "Marp Syntax"),
+                    snippet: "\n1) ⟪cursor⟫第一步\n1) 第二步\n1) 第三步\n", legacy: true),
+        RevealEntry(id: "marp-fit-heading", category: L10n.t("兼容语法（Marp）", "Compatibility (Marp)"),
                     title: L10n.t("标题自动适配（一行内缩小）", "Fitting header (fit)"),
                     detail: L10n.t("标题太长时自动缩小到一行： # <!-- fit --> 标题", "Shrinks a long heading to one line: # <!-- fit --> Title"),
-                    snippet: "\n# <!-- fit --> ⟪cursor⟫这是一个很长的标题\n"),
-        RevealEntry(id: "marp-autoscale", category: L10n.t("Marp 语法", "Marp Syntax"),
+                    snippet: "\n# <!-- fit --> ⟪cursor⟫这是一个很长的标题\n", legacy: true),
+        RevealEntry(id: "marp-autoscale", category: L10n.t("兼容语法（Marp）", "Compatibility (Marp)"),
                     title: L10n.t("仅本页内容自动缩放", "Auto-scaling (autoScaling: true)"),
                     detail: L10n.t("内容溢出时自动缩小到安全区（本页指令）", "Shrinks overflowing content to fit (this slide)"),
-                    snippet: "\n<!-- autoScaling: true -->\n⟪cursor⟫"),
-        RevealEntry(id: "marp-scoped-style", category: L10n.t("Marp 语法", "Marp Syntax"),
+                    snippet: "\n<!-- autoScaling: true -->\n⟪cursor⟫", legacy: true),
+        RevealEntry(id: "marp-scoped-style", category: L10n.t("兼容语法（Marp）", "Compatibility (Marp)"),
                     title: L10n.t("仅本页专属样式", "Scoped style (<style scoped>)"),
                     detail: L10n.t("只影响当前页的 CSS，不污染其他页", "CSS limited to this slide"),
-                    snippet: "\n<style scoped>\nsection h1 { color: #0288d1; }\n</style>\n⟪cursor⟫"),
-        RevealEntry(id: "marp-class-lead", category: L10n.t("Marp 语法", "Marp Syntax"),
+                    snippet: "\n<style scoped>\nsection h1 { color: #0288d1; }\n</style>\n⟪cursor⟫", legacy: true),
+        RevealEntry(id: "marp-class-lead", category: L10n.t("兼容语法（Marp）", "Compatibility (Marp)"),
                     title: L10n.t("本页内容居中", "Slide class lead (_class: lead)"),
                     detail: L10n.t("Marp 指令：本页内容居中", "Marp directive: center this slide"),
-                    snippet: "\n<!-- _class: lead -->\n⟪cursor⟫"),
-        RevealEntry(id: "marp-bg-color", category: L10n.t("Marp 语法", "Marp Syntax"),
+                    snippet: "\n<!-- _class: lead -->\n⟪cursor⟫", legacy: true),
+        RevealEntry(id: "marp-bg-color", category: L10n.t("兼容语法（Marp）", "Compatibility (Marp)"),
                     title: L10n.t("仅本页背景色", "Slide background (_backgroundColor)"),
                     detail: L10n.t("Marp 指令：仅本页背景色；去掉下划线则延续后续页", "Marp directive for this slide; omit _ to carry forward"),
-                    snippet: "\n<!-- _backgroundColor: #0f172a -->\n⟪cursor⟫"),
-        RevealEntry(id: "marp-transition", category: L10n.t("Marp 语法", "Marp Syntax"),
+                    snippet: "\n<!-- _backgroundColor: #0f172a -->\n⟪cursor⟫", legacy: true),
+        RevealEntry(id: "marp-transition", category: L10n.t("兼容语法（Marp）", "Compatibility (Marp)"),
                     title: L10n.t("仅本页换页动画", "Slide transition (_transition)"),
                     detail: L10n.t("Marp 指令：fade / slide / zoom / convex / concave / none", "Marp directive: fade/slide/zoom/convex/concave/none"),
-                    snippet: "\n<!-- _transition: fade -->\n⟪cursor⟫"),
-        RevealEntry(id: "marp-header-footer", category: L10n.t("Marp 语法", "Marp Syntax"),
+                    snippet: "\n<!-- _transition: fade -->\n⟪cursor⟫", legacy: true),
+        RevealEntry(id: "marp-header-footer", category: L10n.t("兼容语法（Marp）", "Compatibility (Marp)"),
                     title: L10n.t("页眉与页脚（显示在页面上）", "Header/footer directives"),
                     detail: L10n.t("Marp 指令：header/footer 会显示在每页（加 _ 仅本页）", "Marp header/footer; prefix _ for this slide only"),
-                    snippet: "\n<!-- header: 页眉文字 -->\n<!-- footer: 页脚文字 -->\n⟪cursor⟫"),
+                    snippet: "\n<!-- header: 页眉文字 -->\n<!-- footer: 页脚文字 -->\n⟪cursor⟫", legacy: true),
 
     ] }
 

@@ -141,7 +141,9 @@ final class RevealHelpWindowController: NSWindowController, NSTableViewDataSourc
         let category = categoryIndex > 0 && categoryIndex < RevealCatalog.categories.count
             ? RevealCatalog.categories[categoryIndex] : nil
         rows = allEntries.filter { e in
-            if let c = category, e.category != c { return false }
+            if let c = category { if e.category != c { return false } }
+            else if e.legacy { return false } // "All" shows canonical entries; compatibility has its own category
+            if q.isEmpty { return true }
             if q.isEmpty { return true }
             return e.title.lowercased().contains(q) || e.detail.lowercased().contains(q)
                 || e.snippet.lowercased().contains(q) || e.category.lowercased().contains(q)
