@@ -1269,6 +1269,9 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         variantRoot.submenu = variantMenu
         anim.addItem(variantRoot)
         add(anim, L10n.t("自动动画（两页平滑变形）", "Auto-Animate (two slides)"), #selector(slashRevealById(_:)), "auto-animate")
+        add(anim, L10n.t("自动动画：自定义时长（0.8 秒）", "Auto-Animate: duration (0.8s)"), #selector(slashRevealById(_:)), "auto-animate-duration")
+        add(anim, L10n.t("自动动画：自定义缓动曲线", "Auto-Animate: easing"), #selector(slashRevealById(_:)), "auto-animate-easing")
+        add(anim, L10n.t("自动动画：关闭未匹配元素淡入淡出", "Auto-Animate: no unmatched fade"), #selector(slashRevealById(_:)), "auto-animate-unmatched")
         anim.addItem(.separator())
         for t in DeckTemplates.transitions {
             add(anim, L10n.t("本页换页：\(t.title)", "Slide transition: \(t.title)"), #selector(slashSetSlideTransition(_:)), t.id)

@@ -203,3 +203,4 @@
 - [x] 新增「垂直子页」插入命令：斜杠/右键/插入菜单/速查表（v0.37.0）
 - [x] P0 第一批：Fragment 全 19 种效果、修复 Markdown Shift+方向键、演讲快捷键弹窗、背景属性片段（v0.38.0）
 - [x] P0 可见性：uncounted 页不计入 HUD/顶栏页码（v0.39.0）；hidden 待播放索引映射后开放
+- [x] Auto-Animate 高级属性：duration / easing / unmatched（v0.40.0）

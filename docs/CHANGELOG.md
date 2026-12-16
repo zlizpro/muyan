@@ -4,6 +4,11 @@
 
 ## 2026-12-16
 
+### v0.40.0 · Auto-Animate 高级属性接入
+- 速查表 / 斜杠菜单「本页动画」新增 `data-auto-animate-duration`（时长）、`data-auto-animate-easing`（缓动曲线）、`data-auto-animate-unmatched="false"`（关闭未匹配元素淡入淡出）三个片段
+- RevealCatalog 对应 id：`auto-animate-duration`、`auto-animate-easing`、`auto-animate-unmatched`
+- 单测覆盖新增 3 个 id；未跑全量回归
+
 ### v0.39.0 · P0 可见性：支持 data-visibility="uncounted"
 - `Slide.visibility/isHidden/isUncounted` + `MarkdownDeck.countedPageInfo(for:)`：uncounted 页正常播放但不计入页码总数
 - 演讲者 HUD 页码与顶部演示栏页码改用 countedPageInfo；速查表/斜杠菜单新增「本页不计数（uncounted）」片段
