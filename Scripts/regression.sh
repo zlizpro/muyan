@@ -111,6 +111,7 @@ PROBES=(
   "FRAGPDF|20|FRAGPDF_OK: true"
   "HIDDEN|15|HIDDEN_OK: true"
   "INPUTSTABLE|15|INPUTSTABLE_OK: true"
+  "INPUTP2|16|INPUTP2_OK: true"
 )
 
 for entry in "${PROBES[@]}"; do

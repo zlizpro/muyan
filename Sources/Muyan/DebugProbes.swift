@@ -4373,6 +4373,39 @@ extension AppDelegate {
             }
         }
 
+        if ProcessInfo.processInfo.environment["SD_SMOKE_INPUTP2"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let path = "/tmp/muyan_inputp2.md"
+            try? "# A\n\nbody A\n\n---\n\n# B\n\nbody B".write(toFile: path, atomically: true, encoding: .utf8)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { MainActor.assumeIsolated { AppModel.shared.openPath(path) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    Task { @MainActor in
+                        ed.window?.makeFirstResponder(ed.textView)
+                        let end = (ed.textView.string as NSString).length
+                        ed.textView.setSelectedRange(NSRange(location: end, length: 0))
+                        let renderBefore = ed.debugRenderCount()
+                        for chunk in ["abc", "def", "ghi"] {
+                            ed.textView.insertText(chunk, replacementRange: ed.textView.selectedRange())
+                            try? await Task.sleep(nanoseconds: 700_000_000)
+                        }
+                        try? await Task.sleep(nanoseconds: 500_000_000)
+                        let text = ed.textView.string
+                        let ns = text as NSString
+                        let caretOK = ed.textView.selectedRange().location == ns.length
+                        let focused = ed.window?.firstResponder === ed.textView
+                        let marked = ed.textView.hasMarkedText()
+                        let renders = ed.debugRenderCount() - renderBefore
+                        let ok = text.contains("abcdefghi") && caretOK && focused && !marked && renders > 0
+                        print("INPUTP2_INFO: typed=\(text.hasSuffix("abcdefghi")) caretAtEnd=\(caretOK) focused=\(focused) marked=\(marked) renders=\(renders)")
+                        print("INPUTP2_OK: \(ok)")
+                        exit(0)
+                    }
+                }
+            }
+        }
+
         if ProcessInfo.processInfo.environment["SD_SMOKE_INPUTSTABLE"] == "1" {
             setvbuf(stdout, nil, _IONBF, 0)
             let path = "/tmp/muyan_inputstable.md"

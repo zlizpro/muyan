@@ -4,6 +4,11 @@
 
 ## 2026-12-16
 
+### 未发布 · 编辑稳定性 P2：分屏连续输入回归探针
+- 新增 `SD_SMOKE_INPUTP2`：分屏编辑器中分 3 段输入 abc/def/ghi（段间等待触发多次渲染），断言文本完整、光标在末尾、编辑器仍聚焦、无 marked text、期间确实发生 ≥1 次渲染
+- 回归脚本加入 INPUTP2（P2 测试补全；HUD 备注/演讲态光标已有 INPUTSTABLE 覆盖）
+- 未跑全量回归
+
 ### 未发布 · 编辑稳定性 P1 收尾：大纲/补全防抖
 - `refreshCompletionForCurrentText` 改为 80ms 防抖（已有补全会话时仍立即刷新过滤）；输入法组合中跳过
 - 编辑器聚焦时 `renderToPreview` 不再同步 `outlineTable.reloadData()`，改为 280ms 防抖 `scheduleOutlineRefresh()`；非输入焦点路径仍同步重建大纲

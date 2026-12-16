@@ -3671,6 +3671,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     func debugHUDNotesEditing() -> Bool { hud?.debugNotesIsFirstResponder ?? false }
     func debugHUDNotesEditingText() -> String { hud?.debugNotesEditingText ?? "" }
 
+    func debugRenderCount() -> Int { renderCount }
+
     func debugHUDNotes() -> String { hud?.debugNotesInfo() ?? "no-hud" }
 
     var presentationIndex: Int { hud?.index ?? currentCursorSlideIndex() }
