@@ -20,6 +20,7 @@ enum SettingsStore {
         static let typewriter = "muyan.typewriter"
         static let crossfade = "muyan.crossfade"
         static let sidebarVisible = "muyan.sidebarVisible"
+        static let presentationSidebarVisible = "muyan.presentationSidebarVisible"
     }
 
     /// "system" | "light" | "dark" — app-wide day/night mode.
@@ -50,6 +51,12 @@ enum SettingsStore {
     static var sidebarVisible: Bool {
         get { defaults.object(forKey: Key.sidebarVisible) as? Bool ?? true }
         set { defaults.set(newValue, forKey: Key.sidebarVisible) }
+    }
+
+    /// Presenter-mode sidebar (compact outline) visibility, remembered across talks.
+    static var presentationSidebarVisible: Bool {
+        get { defaults.object(forKey: Key.presentationSidebarVisible) as? Bool ?? true }
+        set { defaults.set(newValue, forKey: Key.presentationSidebarVisible) }
     }
 
     static var defaultTheme: String {

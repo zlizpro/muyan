@@ -794,6 +794,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         tb.onOpenThumbnails = { [weak self] in self?.showPDFThumbnails() }
         tb.onOpenPDFSearch = { [weak self] in self?.showPDFSearch() }
         tb.onToggleOverview = { [weak self] in self?.toggleOverviewPresentation() }
+        tb.onToggleSidebar = { [weak self] in self?.togglePresentationSidebar() }
         tb.onToggleFreeze = { AppModel.shared.toggleFreezeAudience() }
         tb.onBlackout = { AppModel.shared.toggleBlackout() }
         tb.onWhiteout = { AppModel.shared.toggleWhiteout() }
@@ -3413,7 +3414,9 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         // The outline's fixed width would floor the editor pane at 176pt;
         // collapse it so the preview can truly fill the window.
         savedOutlineVisible = outlineVisible
-        if outlineVisible || isPDFMode {
+        let showTalkSidebar = isPDFMode || SettingsStore.presentationSidebarVisible
+        outlineVisible = showTalkSidebar
+        if showTalkSidebar {
             // Keep a narrow outline as a live table of contents while talking.
             sideView?.isHidden = false
             outlineWidth?.constant = 168
@@ -3424,6 +3427,11 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             outlineTopCompact?.isActive = true
             outlineScroll?.isHidden = false
             deckScroll?.isHidden = true
+        } else {
+            sideView?.isHidden = true
+            outlineWidth?.constant = 0
+            outlineTopRegular?.isActive = true
+            outlineTopCompact?.isActive = false
         }
 
         let hudHost = window?.contentView ?? previewPane
@@ -3663,6 +3671,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         hud?.update(deck: doc.deck, index: index, forceNotes: forceNotes, embeddedNote: embedded)
         let pageInfo = doc.deck.countedPageInfo(for: index)
         presentTopBar?.update(page: pageInfo.current, total: pageInfo.total)
+        presentTopBar?.setSidebar(visible: outlineVisible, available: !isPDFMode)
         syncTopBarStates()
         refreshHUDRouteState()
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
@@ -3936,6 +3945,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
 
     private func restoreSidebarAfterPresentation() {
         updateSidebarHeaderButton()
+        presentTopBar?.setSidebar(visible: true, available: true)
         sidebarSegment?.isHidden = false
         sidebarPlus?.isHidden = false
         sidebarCollapse?.isHidden = false
@@ -3956,10 +3966,32 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
 
     @objc func toggleOutline() {
         outlineVisible.toggle()
-        SettingsStore.sidebarVisible = outlineVisible
+        if !presentationMode {
+            SettingsStore.sidebarVisible = outlineVisible
+        }
         sideView?.isHidden = !outlineVisible
-        outlineWidth?.constant = outlineVisible ? 236 : 0
+        outlineWidth?.constant = outlineVisible ? (presentationMode ? 168 : 236) : 0
         updateSidebarHeaderButton()
+        if presentationMode {
+            presentTopBar?.setSidebar(visible: outlineVisible, available: !isPDFMode)
+        }
+    }
+
+    @objc func togglePresentationSidebar() {
+        guard presentationMode, !isPDFMode else { return }
+        outlineVisible.toggle()
+        SettingsStore.presentationSidebarVisible = outlineVisible
+        sideView?.isHidden = !outlineVisible
+        outlineWidth?.constant = outlineVisible ? 168 : 0
+        sidebarSegment?.isHidden = true
+        sidebarPlus?.isHidden = true
+        sidebarCollapse?.isHidden = true
+        outlineTopRegular?.isActive = false
+        outlineTopCompact?.isActive = true
+        outlineScroll?.isHidden = false
+        deckScroll?.isHidden = true
+        updateSidebarHeaderButton()
+        presentTopBar?.setSidebar(visible: outlineVisible, available: true)
     }
 
     func toggleFocusMode() {

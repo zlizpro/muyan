@@ -4,6 +4,9 @@
 
 ## 快照
 
+> 未发布（v0.34.1 之后）：演讲者顶部栏侧栏开关（sidebar.left），演讲中自由收起/展开 + presentationSidebarVisible 持久化。
+
+
 > 未发布（v0.34.1 之后）：顶部栏 macOS 风格侧边栏开关（sidebar.left），状态持久化 + 菜单勾选。
 
 

@@ -96,6 +96,7 @@ final class PresentationTopBar: NSView {
     var onOpenThumbnails: (() -> Void)?
     var onOpenPDFSearch: (() -> Void)?
     var onToggleOverview: (() -> Void)?
+    var onToggleSidebar: (() -> Void)?
     var onToggleFreeze: (() -> Void)?
     var onBlackout: (() -> Void)?
     var onWhiteout: (() -> Void)?
@@ -107,6 +108,7 @@ final class PresentationTopBar: NSView {
     var onMoveAudienceToSpace: ((UInt64) -> Void)?
     var onMoveAudienceToDisplay: ((UInt32) -> Void)?
 
+    private let sidebarButton = FlatBigButton()
     private let pageButton = FlatBigButton()
     private let overviewButton = FlatBigButton()
     private let curtainButton = FlatBigButton()
@@ -120,6 +122,8 @@ final class PresentationTopBar: NSView {
     private var blackoutActive = false
     private var whiteoutActive = false
     private var breakRemaining: Int?
+    private var sidebarVisible = true
+    private var sidebarAvailable = true
 
     init() {
         super.init(frame: .zero)
@@ -137,11 +141,13 @@ final class PresentationTopBar: NSView {
         right.alignment = .centerY
         right.spacing = 10
 
+        styleFlat(sidebarButton, title: L10n.t("侧栏", "Sidebar"), symbol: "sidebar.left", action: #selector(sidebarTapped), tip: L10n.t("显示 / 隐藏侧边栏", "Show / hide sidebar"))
         styleFlat(pageButton, title: "第 1 / 1 页 ▾", symbol: "list.bullet", action: #selector(pageTapped), tip: L10n.t("跳转页码 / 书签", "Jump to page / bookmark"))
         styleFlat(overviewButton, title: L10n.t("总览", "Overview"), symbol: "rectangle.grid.2x2", action: #selector(overviewTapped), tip: L10n.t("幻灯片总览（O）", "Slide overview (O)"))
         styleFlat(curtainButton, title: L10n.t("幕布", "Curtain") + " ▾", symbol: "rectangle.on.rectangle", action: #selector(curtainTapped), tip: L10n.t("观众画面控制：冻结 / 黑屏 / 白屏 / 休息", "Audience screen: freeze / black / white / break"))
         styleFlat(audienceButton, title: L10n.t("观众窗", "Audience") + " ▾", symbol: "rectangle.on.rectangle", action: #selector(audienceWindowTapped(_:)), tip: L10n.t("观众窗：显示 / 隐藏、移动到桌面", "Audience window: show / hide, move to desktop"))
 
+        left.addArrangedSubview(sidebarButton)
         left.addArrangedSubview(pageButton)
         right.addArrangedSubview(overviewButton)
         let sep1 = makeSeparator()
@@ -208,6 +214,16 @@ final class PresentationTopBar: NSView {
         refreshCurtainStyle()
     }
 
+    func setSidebar(visible: Bool, available: Bool = true) {
+        sidebarVisible = visible
+        sidebarAvailable = available
+        sidebarButton.isHidden = !available
+        sidebarButton.setSelected(visible)
+        sidebarButton.toolTip = visible
+            ? L10n.t("隐藏侧边栏", "Hide sidebar")
+            : L10n.t("显示侧边栏", "Show sidebar")
+    }
+
     func setAudienceWindow(visible: Bool, movable: Bool) {
         audienceVisible = visible
         moveAvailable = movable
@@ -222,6 +238,7 @@ final class PresentationTopBar: NSView {
 
     func refreshLocalization() {
         pageButton.setFlatTitle(L10n.t("第 \(min(pageIndex + 1, total)) / \(total) 页", "Slide \(min(pageIndex + 1, total)) / \(total)") + " ▾")
+        sidebarButton.setFlatTitle(L10n.t("侧栏", "Sidebar"))
         overviewButton.setFlatTitle(L10n.t("总览", "Overview"))
         curtainButton.setFlatTitle(L10n.t("幕布", "Curtain") + " ▾")
         audienceButton.setFlatTitle(L10n.t("观众窗", "Audience") + " ▾")
@@ -238,6 +255,8 @@ final class PresentationTopBar: NSView {
     }
 
     // MARK: - actions
+
+    @objc private func sidebarTapped() { onToggleSidebar?() }
 
     @objc private func pageTapped(_ sender: NSButton) {
         let items = pageJumpProvider?() ?? []

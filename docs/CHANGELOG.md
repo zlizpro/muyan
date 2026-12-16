@@ -4,6 +4,14 @@
 
 ## 2026-12-16
 
+### 未发布 · 演讲者界面顶部栏新增侧边栏开关
+- PresentationTopBar 左侧新增「侧栏」按钮（SF Symbol sidebar.left），演讲中可自由收起/展开左侧大纲栏（168pt ↔ 0），无需退出演讲
+- 状态持久化 SettingsStore.presentationSidebarVisible（下次演讲记住）；退出演讲仍恢复普通编辑界面原有侧边栏偏好
+- 折叠/展开同步调整 outlineVisible/compact 约束；PDF 演示保持固定侧边栏，按钮隐藏
+- build / swift test 49/49+4/4 通过；未跑全量回归
+
+## 2026-12-16
+
 ### 未发布 · 顶部栏新增 macOS 风格侧边栏开关
 - 顶部栏最左侧（交通灯右侧）新增 SF Symbol `sidebar.left` 按钮，显示/隐藏侧边栏；折叠后按钮仍保留在顶部栏可重新展开
 - 侧边栏可见状态持久化到 SettingsStore（muyan.sidebarVisible，默认 true）；PDF 模式隐藏该按钮（PDF 侧栏固定）
