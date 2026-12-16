@@ -4,6 +4,11 @@
 
 ## 2026-12-16
 
+### 未发布 · PDF 导出支持「每个动画片段单独一页」
+- 新增导出菜单「导出 PDF（每个动画片段单独一页）…」/ "Export PDF (One Page per Fragment)…"，对应 `EditorWindowController.presentExportPDFWithFragments()` 与 `exportSlides(..., separateFragments: true)`
+- 导出时临时关闭 edit-preview 强制全显示，按每个 slide 的 fragment 数输出初始页 + 每显示一条片段一页；writeExport 支持 `pageSlideMap`，让含备注/书签的 PDF 注释与标题对应正确 slide
+- 探针 `SD_SMOKE_FRAGPDF`：2 页 deck（第 1 页 2 个 fragment + 第 2 页 0 个）导出 4 页 PDF，`FRAGPDF_OK: true`；未跑全量回归
+
 ### 未发布 · 演讲者 HUD 增加「?」快捷键帮助按钮
 - HUD 导航行右侧新增 `?` 按钮（与方向罗盘同高），点击直接打开「演讲快捷键」弹窗，不用进菜单找
 - 中英随系统语言；未跑全量回归

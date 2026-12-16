@@ -4055,6 +4055,19 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         }
     }
 
+    func presentExportPDFWithFragments() {
+        guard lastSlideCount > 0 else { return }
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = (AppModel.shared.document?.fileURL.deletingPathExtension().lastPathComponent ?? "deck") + "-fragments.pdf"
+        panel.allowedContentTypes = [.pdf]
+        panel.beginSheetModal(for: window!) { [weak self] resp in
+            guard resp == .OK, let url = panel.url else { return }
+            self?.exportSlides(asPDF: true, to: url, separateFragments: true) { result in
+                self?.reportExport(result, url: url)
+            }
+        }
+    }
+
     func presentExport(asPDF: Bool) {
         guard lastSlideCount > 0 else { return }
         if asPDF {
@@ -4092,7 +4105,11 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
 
     /// Render every slide off-screen and write PNGs (or one PDF) locally.
     /// Transitions are disabled during the run and restored afterwards.
-    func exportSlides(asPDF: Bool, to destination: URL, includeNotes: Bool = false, asPPTX: Bool = false, completion: @escaping (Result<Int, Error>) -> Void) {
+    func exportSlides(asPDF: Bool, to destination: URL, includeNotes: Bool = false, asPPTX: Bool = false, separateFragments: Bool = false, completion: @escaping (Result<Int, Error>) -> Void) {
+        if separateFragments && asPDF && !asPPTX {
+            exportSlidesSeparateFragments(to: destination, includeNotes: includeNotes, completion: completion)
+            return
+        }
         preview.evaluateJavaScript("[Reveal.getTotalSlides(), Reveal.getConfig().transition]") { info, _ in
             MainActor.assumeIsolated {
                 guard let arr = info as? [Any],
@@ -4106,6 +4123,109 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
                         self.exportStep(0, total: total, asPDF: asPDF, destination: destination,
                                         originalTransition: originalTransition, includeNotes: includeNotes,
                                         asPPTX: asPPTX, images: [], completion: completion)
+                    }
+                }
+            }
+        }
+    }
+
+    private func exportSlidesSeparateFragments(to destination: URL, includeNotes: Bool,
+                                               completion: @escaping (Result<Int, Error>) -> Void) {
+        preview.evaluateJavaScript("[Reveal.getTotalSlides(), Reveal.getConfig().transition]") { info, _ in
+            MainActor.assumeIsolated {
+                guard let arr = info as? [Any],
+                      let total = (arr.first as? NSNumber)?.intValue, total > 0 else {
+                    completion(.failure(ExportError.emptyDeck))
+                    return
+                }
+                let originalTransition = (arr.last as? String) ?? "slide"
+                let restoreEditing = !AppModel.shared.isPresenting
+                self.preview.setEditingPreview(false)
+                self.preview.evaluateJavaScript("Reveal.configure({transition:'none'})") { _, _ in
+                    MainActor.assumeIsolated {
+                        self.separateSlideStep(0, total: total, images: [], pageMap: [],
+                                               destination: destination, originalTransition: originalTransition,
+                                               includeNotes: includeNotes, restoreEditing: restoreEditing,
+                                               completion: completion)
+                    }
+                }
+            }
+        }
+    }
+
+    private func separateSlideStep(_ index: Int, total: Int, images: [NSImage], pageMap: [Int],
+                                   destination: URL, originalTransition: String, includeNotes: Bool,
+                                   restoreEditing: Bool, completion: @escaping (Result<Int, Error>) -> Void) {
+        if index >= total {
+            preview.evaluateJavaScript("Reveal.configure({transition:'\(originalTransition)'})", completionHandler: nil)
+            if restoreEditing { preview.setEditingPreview(true) }
+            do {
+                let n = try writeExport(images: images, asPDF: true, to: destination,
+                                        includeNotes: includeNotes, asPPTX: false, pageSlideMap: pageMap)
+                completion(.success(n))
+            } catch {
+                completion(.failure(error))
+            }
+            return
+        }
+        preview.evaluateJavaScript("Reveal.slide(\(index), 0)") { _, _ in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.30) {
+                MainActor.assumeIsolated {
+                    self.preview.evaluateJavaScript("(function(){var s=Reveal.getCurrentSlide();return s?Array.prototype.slice.call(s.querySelectorAll('.fragment:not(.disabled)')).length:0;})()") { result, _ in
+                        MainActor.assumeIsolated {
+                            let n = (result as? NSNumber)?.intValue ?? (result as? Int) ?? 0
+                            self.separateFragmentStep(slideIndex: index, fragmentStep: 0, fragmentTotal: n,
+                                                      total: total, images: images, pageMap: pageMap,
+                                                      destination: destination, originalTransition: originalTransition,
+                                                      includeNotes: includeNotes, restoreEditing: restoreEditing,
+                                                      completion: completion)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func separateFragmentStep(slideIndex: Int, fragmentStep: Int, fragmentTotal: Int, total: Int,
+                                      images: [NSImage], pageMap: [Int], destination: URL,
+                                      originalTransition: String, includeNotes: Bool, restoreEditing: Bool,
+                                      completion: @escaping (Result<Int, Error>) -> Void) {
+        if fragmentStep > fragmentTotal {
+            separateSlideStep(slideIndex + 1, total: total, images: images, pageMap: pageMap,
+                              destination: destination, originalTransition: originalTransition,
+                              includeNotes: includeNotes, restoreEditing: restoreEditing, completion: completion)
+            return
+        }
+        let js = """
+        (function(){
+          var s=Reveal.getCurrentSlide(); if(!s) return 0;
+          var fs=Array.prototype.slice.call(s.querySelectorAll('.fragment:not(.disabled)'));
+          var n=\(fragmentStep);
+          fs.forEach(function(el,i){ el.classList.toggle('visible', i < n); el.classList.remove('current-fragment'); });
+          return fs.length;
+        })()
+        """
+        preview.evaluateJavaScript(js) { _, _ in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.16) {
+                MainActor.assumeIsolated {
+                    let cfg = WKSnapshotConfiguration()
+                    let w = self.preview.bounds.width
+                    let h = w * 9.0 / 16.0
+                    let y = max(0, (self.preview.bounds.height - h) / 2)
+                    cfg.rect = NSRect(x: 0, y: y, width: w, height: h)
+                    cfg.snapshotWidth = NSNumber(value: 1280)
+                    self.preview.takeSnapshot(with: cfg) { image, _ in
+                        MainActor.assumeIsolated {
+                            var next = images
+                            if let image { next.append(image) }
+                            var map = pageMap
+                            map.append(slideIndex)
+                            self.separateFragmentStep(slideIndex: slideIndex, fragmentStep: fragmentStep + 1,
+                                                      fragmentTotal: fragmentTotal, total: total,
+                                                      images: next, pageMap: map, destination: destination,
+                                                      originalTransition: originalTransition, includeNotes: includeNotes,
+                                                      restoreEditing: restoreEditing, completion: completion)
+                        }
                     }
                 }
             }
@@ -4163,7 +4283,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         return "Slide \(index + 1)"
     }
 
-    private func writeExport(images: [NSImage], asPDF: Bool, to destination: URL, includeNotes: Bool = false, asPPTX: Bool = false) throws -> Int {
+    private func writeExport(images: [NSImage], asPDF: Bool, to destination: URL, includeNotes: Bool = false, asPPTX: Bool = false, pageSlideMap: [Int]? = nil) throws -> Int {
         guard !images.isEmpty else { throw ExportError.snapshotFailed }
         let fm = FileManager.default
         if asPPTX {
@@ -4174,10 +4294,12 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         if asPDF {
             let doc = PDFDocument()
             let slides = AppModel.shared.document?.deck.slides ?? []
+            let map = pageSlideMap ?? []
             for (i, image) in images.enumerated() {
                 guard let page = PDFPage(image: image) else { continue }
-                if includeNotes, i < slides.count {
-                    let noteText = slides[i].notes.joined(separator: "\n\n")
+                let slideIdx = i < map.count ? map[i] : i
+                if includeNotes, slideIdx < slides.count {
+                    let noteText = slides[slideIdx].notes.joined(separator: "\n\n")
                     if !noteText.isEmpty {
                         let bounds = page.bounds(for: .mediaBox)
                         let ann = PDFAnnotation(bounds: NSRect(x: max(4, bounds.width - 34), y: max(4, bounds.height - 34), width: 24, height: 24),
@@ -4193,7 +4315,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             for i in 0..<doc.pageCount {
                 guard let page = doc.page(at: i) else { continue }
                 let item = PDFOutline()
-                item.label = Self.pdfOutlineTitle(for: i, slides: slides)
+                let slideIdx = i < map.count ? map[i] : i
+                item.label = Self.pdfOutlineTitle(for: slideIdx, slides: slides)
                 let bounds = page.bounds(for: .mediaBox)
                 item.destination = PDFDestination(page: page, at: CGPoint(x: 0, y: bounds.height))
                 root.insertChild(item, at: i)

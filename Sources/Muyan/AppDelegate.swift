@@ -121,6 +121,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         exportImagesItem.target = self
         let exportHandoutItem = exportMenu.addItem(withTitle: L10n.t("导出 PDF（含演讲备注与书签）…", "Export PDF (Notes + Outlines)…"), action: #selector(exportPDFNotesAction), keyEquivalent: "")
         exportHandoutItem.target = self
+        let exportFragPDF = exportMenu.addItem(withTitle: L10n.t("导出 PDF（每个动画片段单独一页）…", "Export PDF (One Page per Fragment)…"), action: #selector(exportPDFFragmentsAction), keyEquivalent: "")
+        exportFragPDF.target = self
         let exportBatchItem = exportMenu.addItem(withTitle: L10n.t("批量导出到文件夹…（HTML / 备注 / PDF / PNG）", "Batch Export to Folder… (HTML / Notes / PDF / PNG)"), action: #selector(exportBatchAction), keyEquivalent: "")
         exportBatchItem.target = self
         let exportPPTXItem = exportMenu.addItem(withTitle: L10n.t("导出 PowerPoint（PPTX）…", "Export PowerPoint (PPTX)…"), action: #selector(exportPPTXAction), keyEquivalent: "")
@@ -575,6 +577,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
 
     @objc func exportPDFAction() { AppModel.shared.editorWindow?.presentExport(asPDF: true) }
     @objc func exportPDFNotesAction() { AppModel.shared.editorWindow?.presentExportPDFWithNotes() }
+    @objc func exportPDFFragmentsAction() { AppModel.shared.editorWindow?.presentExportPDFWithFragments() }
     @objc func exportBatchAction() { AppModel.shared.editorWindow?.presentBatchExport() }
     @objc func exportPPTXAction() { AppModel.shared.editorWindow?.presentExportPPTX() }
     @objc func exportEditablePPTXAction() { AppModel.shared.editorWindow?.presentExportEditablePPTX() }

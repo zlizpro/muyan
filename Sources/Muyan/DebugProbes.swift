@@ -4373,6 +4373,32 @@ extension AppDelegate {
             }
         }
 
+        if ProcessInfo.processInfo.environment["SD_SMOKE_FRAGPDF"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let path = "/tmp/muyan_fragpdf.md"
+            let fixture = "# A\n\n<span class=\"fragment fade-up\">f1</span>\n<span class=\"fragment fade-up\">f2</span>\n\n---\n\n# B\n\nbody B"
+            try? fixture.write(toFile: path, atomically: true, encoding: .utf8)
+            let out = URL(fileURLWithPath: "/tmp/muyan_fragpdf_out.pdf")
+            try? FileManager.default.removeItem(at: out)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { MainActor.assumeIsolated { AppModel.shared.openPath(path) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    ed.exportSlides(asPDF: true, to: out, separateFragments: true) { result in
+                        MainActor.assumeIsolated {
+                            var pages = -1
+                            if let doc = PDFDocument(url: out) { pages = doc.pageCount }
+                            var ok = false
+                            if case .success(let n) = result { ok = (n == 4 && pages == 4) }
+                            print("FRAGPDF_INFO: result=\(result) pages=\(pages) exists=\(FileManager.default.fileExists(atPath: out.path))")
+                            print("FRAGPDF_OK: \(ok)")
+                            exit(0)
+                        }
+                    }
+                }
+            }
+        }
+
         if ProcessInfo.processInfo.environment["SD_SMOKE_VSLIDE"] == "1" {
             setvbuf(stdout, nil, _IONBF, 0)
             let path = "/tmp/muyan_vslide.md"
