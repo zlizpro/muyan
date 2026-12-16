@@ -4,6 +4,10 @@
 
 ## 2026-12-16
 
+### v0.21.0 · 单文件 HTML 同步 fitting header 与自动缩放
+- `StandaloneHTMLExporter` 内嵌 `fitHeadings()` 与 `applyAutoScaling()`：导出后的单文件 HTML 与 App 内一致支持 `# <!-- fit -->` 标题自动缩小和 `autoScaling: true` 内容缩放，并在 resize 时重新适配
+- 探针 `SD_SMOKE_MARP10`：导出单文件 5.2MB，含 marp-fit/applyAutoScaling/fitHeadings；真实浏览器打开验证 `ready=true slides=2 fit=true fs=49 zoom=0.362628`
+
 ### v0.20.0 · P2 深化：Marp fitting header（`# <!-- fit -->` 自动缩放标题）
 - 标题行内 `<!-- fit -->`（`# <!-- fit --> 长标题`）转成 `<hN class="marp-fit">` 并由模板 JS 测量 `scrollWidth` 后按比例缩小字号（最小 18px），一行放得下
 - 模板新增 `window.Muyan.fitHeadings()`，加载后与窗口 resize 时调用；`.marp-fit { white-space: nowrap }`

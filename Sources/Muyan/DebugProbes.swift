@@ -4373,6 +4373,43 @@ extension AppDelegate {
             }
         }
 
+        if ProcessInfo.processInfo.environment["SD_SMOKE_MARP10"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let path = "/tmp/muyan_marp10.md"
+            let long = (1...25).map { "第\($0)行单文件自动缩放测试内容内容内容内容内容内容内容内容内容" }.joined(separator: "\n")
+            let fixture = """
+            ---
+            theme: gaia
+            autoScaling: true
+            ---
+            # <!-- fit --> 这是一个特别特别特别特别特别特别特别长的标题
+
+            ---
+            # 溢出
+
+            \(long)
+            """
+            try? fixture.write(toFile: path, atomically: true, encoding: .utf8)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { MainActor.assumeIsolated { AppModel.shared.openPath(path) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    let out = URL(fileURLWithPath: "/tmp/muyan_standalone_p2.html")
+                    do {
+                        let n = try ed.exportStandaloneHTML(to: out)
+                        let html = try String(contentsOf: out, encoding: .utf8)
+                        let ok = n == 2 && html.contains("marp-fit") && html.contains("applyAutoScaling") && html.contains("fitHeadings") && html.contains("单文件自动缩放")
+                        print("MARP10_INFO: n=\(n) size=\(html.utf8.count) fit=\(html.contains("marp-fit")) scale=\(html.contains("applyAutoScaling"))")
+                        print("MARP10_OK: \(ok)")
+                    } catch {
+                        print("MARP10_ERR: \(error)")
+                        print("MARP10_OK: false")
+                    }
+                    exit(0)
+                }
+            }
+        }
+
         if ProcessInfo.processInfo.environment["SD_SMOKE_MARP9"] == "1" {
             setvbuf(stdout, nil, _IONBF, 0)
             let path = "/tmp/muyan_marp9.md"

@@ -142,6 +142,53 @@ enum StandaloneHTMLExporter {
             if (window.mermaid) {
               try { mermaid.run({ nodes: deck.querySelectorAll('.mermaid') }); } catch (e) {}
             }
+            function applyAutoScaling() {
+              var on = config && (config.autoScaling === true || config.autoScaling === 'true');
+              var cfg2 = (window.Reveal && Reveal.getConfig) ? Reveal.getConfig() : { width: 1280, height: 720 };
+              var maxW = (cfg2.width || 1280) * 0.94;
+              var maxH = (cfg2.height || 720) * 0.88;
+              document.querySelectorAll('.reveal .slides section').forEach(function(sec) {
+                var attr = sec.getAttribute('data-auto-scaling');
+                var enabled = attr != null ? attr === 'true' : !!on;
+                if (!enabled) return;
+                var wrap = sec.querySelector(':scope > .marp-autoscale');
+                if (!wrap) {
+                  wrap = document.createElement('div');
+                  wrap.className = 'marp-autoscale';
+                  var skip = function(n) {
+                    if (n.nodeType !== 1) return true;
+                    return n.classList.contains('marp-bg-pane') || n.classList.contains('marp-header') ||
+                      n.classList.contains('marp-footer') || n.tagName === 'ASIDE' || n.tagName === 'STYLE';
+                  };
+                  var kids = Array.prototype.filter.call(sec.children, function(n) { return !skip(n); });
+                  if (!kids.length) return;
+                  sec.insertBefore(wrap, kids[0]);
+                  kids.forEach(function(k) { wrap.appendChild(k); });
+                }
+                wrap.style.zoom = '1';
+                var h = wrap.scrollHeight || 1;
+                var f = Math.min(1, maxH / h);
+                var sw = wrap.scrollWidth || 0;
+                var cw = wrap.clientWidth || 0;
+                if (cw > 0 && sw > cw + 2) f = Math.min(f, maxW / sw);
+                if (f < 0.999) wrap.style.zoom = String(Math.max(0.35, f));
+              });
+            }
+            function fitHeadings() {
+              var cfg2 = (window.Reveal && Reveal.getConfig) ? Reveal.getConfig() : { width: 1280, height: 720 };
+              var maxW = (cfg2.width || 1280) * 0.9;
+              var heads = document.querySelectorAll('.reveal .slides section .marp-fit');
+              for (var i = 0; i < heads.length; i++) {
+                var h = heads[i];
+                h.style.fontSize = '';
+                var base = parseFloat(window.getComputedStyle(h).fontSize) || 40;
+                var w = h.scrollWidth || 0;
+                if (w > maxW && base > 18) h.style.fontSize = Math.max(18, Math.floor(base * maxW / w)) + 'px';
+              }
+            }
+            applyAutoScaling();
+            fitHeadings();
+            window.addEventListener('resize', fitHeadings);
           });
         })();
         </script>
