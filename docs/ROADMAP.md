@@ -224,4 +224,5 @@
 - [x] 备注草稿边界：保存/结束演讲自动提交 + Esc 退出备注编辑（未发布）
 - [x] 备注框替换为独立 NSTextView（彻底告别 NSTextField field editor）（未发布）
 - [x] 修复内联 span 的 zoom-in / grow 等 transform 动画无效（未发布）
+- [x] 右键「设为逐条出现」补全 19 种效果 + 交替出现（未发布）
 - [x] 剩余三项：arrowMode split、Overview 文本筛选、PDF 原生逐帧片段导出（v0.32.0）

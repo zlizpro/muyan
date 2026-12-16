@@ -62,9 +62,20 @@ final class MarkdownTextView: NSTextView, NSTextViewDelegate {
             (L10n.t("从右滑入", "From right"), "fade-left"),
             (L10n.t("放大进入", "Zoom in"), "zoom-in"),
             (L10n.t("放大强调", "Grow"), "grow"),
+            (L10n.t("缩小强调", "Shrink"), "shrink"),
             (L10n.t("删除线", "Strike"), "strike"),
             (L10n.t("红色高亮", "Highlight red"), "highlight-red"),
+            (L10n.t("蓝色高亮", "Highlight blue"), "highlight-blue"),
+            (L10n.t("绿色高亮", "Highlight green"), "highlight-green"),
+            (L10n.t("当前项红色高亮", "Current red"), "highlight-current-red"),
+            (L10n.t("当前项蓝色高亮", "Current blue"), "highlight-current-blue"),
+            (L10n.t("当前项绿色高亮", "Current green"), "highlight-current-green"),
             (L10n.t("先显示、点击后消失", "Fade out"), "fade-out"),
+            (L10n.t("半透明淡出", "Semi fade out"), "semi-fade-out"),
+            (L10n.t("淡入后再次点击淡出", "Fade in then out"), "fade-in-then-out"),
+            (L10n.t("淡入后半透明", "Fade in then semi out"), "fade-in-then-semi-out"),
+            (L10n.t("交替出现（每次只显示当前行）", "Alternate (current visible)"), "fade-in-then-out"),
+            (L10n.t("仅当前步骤可见", "Current visible"), "current-visible"),
         ]
         for (title, effect) in effects {
             let it = NSMenuItem(title: title, action: #selector(contextFormat(_:)), keyEquivalent: "")

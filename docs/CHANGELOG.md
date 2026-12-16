@@ -4,6 +4,12 @@
 
 ## 2026-12-16
 
+### 未发布 · 右键「设为逐条出现」补全全部 19 种效果 + 交替出现
+- MarkdownTextView 右键菜单补齐 Reveal 全部 fragment 效果（新增 shrink、fade-in-then-out、fade-in-then-semi-out、semi-fade-out、highlight-blue/green、highlight-current-*、current-visible）
+- 新增「交替出现（每次只显示当前行）」映射到 `fade-in-then-out`；选中多行后逐行包成 fragment，播放时前一条隐藏、当前条显示
+- 斜杠菜单对应条目改名为「交替出现（淡入后前一条淡出）」提高可发现性
+- 未跑全量回归
+
 ### 未发布 · 修复右键「放大进入 / 放大强调」等 transform 类动画无效
 - 根因：Reveal 的 zoom-in/grow/shrink/fade-up/down/right/left 依赖 CSS transform，而默认插入的是内联 `<span>`，CSS transform 对 `display:inline` 元素不生效
 - 模板 CSS 为这些效果的内联 span 增加 `display: inline-block`（仅针对 transform 类，不影响其他 fragment/块元素）

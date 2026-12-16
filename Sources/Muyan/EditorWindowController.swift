@@ -1262,7 +1262,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             (L10n.t("红色高亮", "Highlight red"), "frag-highlight-red"),
             (L10n.t("先显示、点击后消失", "Fade out"), "frag-fade-out"),
             (L10n.t("缩小强调", "Shrink"), "frag-shrink"),
-            (L10n.t("淡入后再次点击淡出", "Fade in then out"), "frag-fade-in-then-out"),
+            (L10n.t("交替出现（淡入后前一条淡出）", "Alternate (fade in then out)"), "frag-fade-in-then-out"),
             (L10n.t("淡入后半透明", "Fade in then semi out"), "frag-fade-in-then-semi-out"),
             (L10n.t("半透明淡出", "Semi fade out"), "frag-semi-fade-out"),
             (L10n.t("蓝色高亮", "Highlight blue"), "frag-highlight-blue"),
