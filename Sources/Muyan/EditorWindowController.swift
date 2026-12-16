@@ -2085,6 +2085,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     }
     func debugCompletionInfo() -> String { debugCompletionSnapshot() }
     func debugCompletionAccept() { completionPopup.acceptSelected() }
+    func debugCompletionAppearance() -> String { completionPopup.debugAppearanceInfo() }
     func debugSetCaretForTest(_ offset: Int) {
         let len = (textView.string as NSString).length
         textView.setSelectedRange(NSRange(location: min(max(0, offset), len), length: 0))

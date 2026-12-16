@@ -1,5 +1,26 @@
 import AppKit
 
+/// Container view that re-resolves its layer colours whenever the effective
+/// appearance changes (day/night), instead of caching CGColors at init.
+@MainActor
+final class CompletionContainerView: NSView {
+    override var wantsUpdateLayer: Bool { true }
+
+    override func updateLayer() {
+        layer?.cornerRadius = 10
+        layer?.borderWidth = 1
+        layer?.borderColor = NSColor.separatorColor.cgColor
+        layer?.backgroundColor = NSColor.windowBackgroundColor.cgColor
+        layer?.masksToBounds = true
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        needsDisplay = true
+        layer?.setNeedsDisplay()
+    }
+}
+
 /// Lightweight, non-activating suggestion list anchored at the editor caret.
 /// Used by slash commands, frontmatter completion, code-fence languages and
 /// local image/link path completion.
@@ -12,6 +33,7 @@ final class CompletionPopup: NSObject, NSTableViewDataSource, NSTableViewDelegat
     }
 
     private let panel: NSPanel
+    private let container = CompletionContainerView()
     private let scrollView = NSScrollView()
     private let tableView = NSTableView()
     private let emptyLabel = NSTextField(labelWithString: "")
@@ -37,13 +59,7 @@ final class CompletionPopup: NSObject, NSTableViewDataSource, NSTableViewDelegat
         panel.hasShadow = true
         panel.collectionBehavior = [.canJoinAllSpaces, .transient, .ignoresCycle]
 
-        let container = NSView()
         container.wantsLayer = true
-        container.layer?.cornerRadius = 10
-        container.layer?.borderWidth = 1
-        container.layer?.borderColor = NSColor.separatorColor.cgColor
-        container.layer?.backgroundColor = NSColor.windowBackgroundColor.cgColor
-        container.layer?.masksToBounds = true
         panel.contentView = container
 
         let col = NSTableColumn(identifier: NSUserInterfaceItemIdentifier("completion"))
@@ -86,8 +102,32 @@ final class CompletionPopup: NSObject, NSTableViewDataSource, NSTableViewDelegat
         ])
     }
 
+    private func syncAppearance() {
+        panel.appearance = NSApp.appearance
+        container.needsDisplay = true
+        container.updateLayer()
+    }
+
+    /// Debug: background luminance and title text color for the current theme.
+    func debugAppearanceInfo() -> String {
+        let dark = panel.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        var bgLum = -1.0
+        if let cg = container.layer?.backgroundColor, let c = NSColor(cgColor: cg)?.usingColorSpace(.deviceRGB) {
+            bgLum = 0.2126 * Double(c.redComponent) + 0.7152 * Double(c.greenComponent) + 0.0722 * Double(c.blueComponent)
+        }
+        let cell = tableView.view(atColumn: 0, row: 0, makeIfNecessary: false) as? NSTableCellView
+        let tf = cell?.viewWithTag(101) as? NSTextField
+        var titleLight = false
+        if let c = tf?.textColor?.usingColorSpace(.deviceRGB) {
+            let lum = 0.2126 * Double(c.redComponent) + 0.7152 * Double(c.greenComponent) + 0.0722 * Double(c.blueComponent)
+            titleLight = lum > 0.5
+        }
+        return "dark=\(dark) bgLum=\(String(format: "%.2f", bgLum)) titleLight=\(titleLight) visible=\(panel.isVisible)"
+    }
+
     func show(items: [Item], near caretScreenRect: NSRect, selected: Int = 0) {
         self.items = items
+        syncAppearance()
         tableView.reloadData()
         guard !items.isEmpty else { hide(); return }
         selectedIndex = min(max(0, selected), items.count - 1)
@@ -111,6 +151,7 @@ final class CompletionPopup: NSObject, NSTableViewDataSource, NSTableViewDelegat
 
     func update(items: [Item], near caretScreenRect: NSRect) {
         self.items = items
+        syncAppearance()
         tableView.reloadData()
         guard !items.isEmpty else { hide(); return }
         if selectedIndex >= items.count { selectedIndex = items.count - 1 }
@@ -171,6 +212,7 @@ final class CompletionPopup: NSObject, NSTableViewDataSource, NSTableViewDelegat
             cell.identifier = id
             let title = NSTextField(labelWithString: "")
             title.tag = 101
+            title.textColor = .labelColor
             title.font = .systemFont(ofSize: 12.5, weight: .medium)
             title.lineBreakMode = .byTruncatingTail
             title.translatesAutoresizingMaskIntoConstraints = false

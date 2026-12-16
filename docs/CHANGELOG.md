@@ -4,6 +4,11 @@
 
 ## 2026-12-16
 
+### v0.31.0 · 修复斜杠命令面板不跟随主题（暗色下白底看不清）
+- `CompletionPopup` 改用 `CompletionContainerView`：`wantsUpdateLayer` + `updateLayer()` 每次按当前 effectiveAppearance 解析 `windowBackgroundColor/separatorColor`，外观变化时（`viewDidChangeEffectiveAppearance`）自动重绘；不再在 init 时缓存浅色 CGColor
+- `show`/`update` 时同步 `panel.appearance = NSApp.appearance` 并刷新容器与表格；候选标题明确使用 `.labelColor`、副标题 `.secondaryLabelColor`
+- 探针 `SD_SMOKE_MARP22`：暗色模式下打开斜杠面板，`dark=true bgLum=0.20 titleLight=true visible=true`
+
 ### v0.30.0 · 上下文感知斜杠命令
 - 新增 `MarkdownEditing.contextualSlash` + 编辑器 `.contextualSlash` 会话：输入 `/` 时按光标前内容智能给出可插入项
   - frontmatter 值位置：`theme: /ga` → 主题候选（gaia/default/uncover…）；`transition: /fa` → fade/slide…；`paginate`/`autoScaling` → true/false；`headingDivider` 1–6；`slideNumber` 页码格式；`math` katex；`class` lead

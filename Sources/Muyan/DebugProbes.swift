@@ -4373,6 +4373,38 @@ extension AppDelegate {
             }
         }
 
+        if ProcessInfo.processInfo.environment["SD_SMOKE_MARP22"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let path = "/tmp/muyan_dark_slash.md"
+            let fixture = "---\ntheme: \n---\n# Dark slash"
+            try? fixture.write(toFile: path, atomically: true, encoding: .utf8)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { MainActor.assumeIsolated { AppModel.shared.openPath(path) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
+                MainActor.assumeIsolated {
+                    AppModel.shared.applyAppearance("dark", save: false)
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    let ns = ed.debugTextForTest() as NSString
+                    let r = ns.range(of: "theme: ")
+                    ed.debugSetCaretForTest(r.location + r.length)
+                    ed.debugInsertAtCaret("/")
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.4) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    let info = ed.debugCompletionAppearance()
+                    let comp = ed.debugCompletionInfo()
+                    let bgStr = (info.components(separatedBy: "bgLum=").last ?? "").components(separatedBy: " ").first ?? "1"
+                    let bgLum = Double(bgStr) ?? 1.0
+                    let ok = info.contains("dark=true") && bgLum < 0.5 && info.contains("titleLight=true") && info.contains("visible=true") && comp.contains("visible=true")
+                    print("MARP22_INFO: \(info) | \(comp)")
+                    print("MARP22_OK: \(ok)")
+                    AppModel.shared.applyAppearance("system", save: false)
+                    exit(0)
+                }
+            }
+        }
+
         if ProcessInfo.processInfo.environment["SD_SMOKE_MARP21"] == "1" {
             setvbuf(stdout, nil, _IONBF, 0)
             let themes = ["black", "gaia", "uncover"]
