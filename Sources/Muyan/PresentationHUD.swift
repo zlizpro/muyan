@@ -506,14 +506,14 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         refreshToolStyles()
     }
 
-    private func finishNotesEditingIfNeeded() {
-        guard let win = window, let fr = win.firstResponder else { return }
+    private func finishNotesEditingIfNeeded(returnFocus: Bool = true) {
+        guard window?.firstResponder != nil else { return }
         let editor = notes.currentEditor() as? NSTextView
-        let editingField = fr === notes || (editor != nil && (fr as AnyObject) === editor)
+        let editingField = window?.firstResponder === notes || (editor != nil && (window?.firstResponder as AnyObject) === editor)
         guard editingField else { return }
         noteTask?.cancel()
         onNoteChanged?(currentNotesText)
-        onNotesEditingFinished?()
+        if returnFocus { onNotesEditingFinished?() }
     }
 
     /// Text in the field editor while editing, otherwise the stored value.
@@ -1451,8 +1451,8 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         onNoteChanged?(currentNotesText)
     }
 
-    func commitNotesIfEditing() {
-        finishNotesEditingIfNeeded()
+    func commitNotesIfEditing(returnFocus: Bool = true) {
+        finishNotesEditingIfNeeded(returnFocus: returnFocus)
     }
 }
 

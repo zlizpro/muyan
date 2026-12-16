@@ -4,6 +4,11 @@
 
 ## 2026-12-16
 
+### 未发布 · 备注草稿边界收尾：保存/结束演讲/关窗提交 + Esc 退出备注编辑
+- `commitNotesIfEditing(returnFocus:)` 统一草稿提交；`save()`、退出演讲（含 keepTalk）前调用 `commitPendingHUDNoteIfNeeded()`
+- 演讲中在 HUD 备注框按 Esc：提交备注并交还焦点给预览（不再透传给输入框）
+- `debugCommitHUDNotes` 保留；未跑全量回归
+
 ### 未发布 · 演讲者备注编辑稳定性 P0-P2：去除 mouseExited 失焦 + 草稿提交模型
 - 移除 `NotesTextField.mouseExited` 自动结束编辑，鼠标移出备注框不再抢焦点/打断输入；改由失焦、切换页、显式提交时提交备注
 - 统一使用 field editor 当前文本 `currentNotesText`（修复编辑中 `notes.stringValue` 为旧值导致的回写/提交丢内容）；`debugNotesString` 同步

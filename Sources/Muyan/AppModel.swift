@@ -509,7 +509,13 @@ final class AppModel {
                 if self.breakActive && !textInput {
                     self.endBreak(); return nil
                 }
-                if textInput && !self.breakActive { return event }
+                if textInput && !self.breakActive {
+                    if self.isPresenting, let ed = self.editorWindow, ed.isHUDNotesEditing {
+                        ed.commitHUDNotesAndReturnToPreview()
+                        return nil
+                    }
+                    return event
+                }
                 if self.audienceWindow?.exitFillIfNeeded() == true {
                     return nil
                 }

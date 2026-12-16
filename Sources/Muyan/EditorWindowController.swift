@@ -3243,6 +3243,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     func save() {
         guard let doc = AppModel.shared.document else { return }
         if doc.isPDF { return }
+        commitPendingHUDNoteIfNeeded()
         if SettingsStore.cleanOnSave {
             let cleaned = MarkdownEditing.cleanup(textView.string)
             if cleaned != textView.string {
@@ -3432,6 +3433,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     /// Leave the presenter view but KEEP the talk running (audience stays).
     func exitPresentationModeKeepingTalk() {
         guard presentationMode else { return }
+        commitPendingHUDNoteIfNeeded()
         autoFreezeReleaseTask?.cancel()
         autoFreezeReleaseTask = nil
         closeCompletion()
@@ -3465,6 +3467,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
 
     func exitPresentationMode(lastSlide: Int) {
         guard presentationMode else { return }
+        commitPendingHUDNoteIfNeeded()
         autoFreezeReleaseTask?.cancel()
         autoFreezeReleaseTask = nil
         closeCompletion()
@@ -3671,6 +3674,13 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     func debugHUDNotesEditing() -> Bool { hud?.debugNotesIsFirstResponder ?? false }
     func debugHUDNotesEditingText() -> String { hud?.debugNotesEditingText ?? "" }
     func debugCommitHUDNotes() { hud?.commitNotesIfEditing() }
+    var isHUDNotesEditing: Bool { hud?.debugNotesIsFirstResponder ?? false }
+    func commitHUDNotesAndReturnToPreview() {
+        hud?.commitNotesIfEditing(returnFocus: true)
+    }
+    func commitPendingHUDNoteIfNeeded() {
+        hud?.commitNotesIfEditing(returnFocus: false)
+    }
 
     func debugRenderCount() -> Int { renderCount }
 
