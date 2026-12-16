@@ -1351,7 +1351,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
                                  whiteout: AppModel.shared.isWhitedOut,
                                  breakRemaining: AppModel.shared.breakActive ? AppModel.shared.breakRemaining : nil)
         presentTopBar?.setAudienceWindow(visible: AppModel.shared.audienceWindow?.window?.isVisible ?? false,
-                                         movable: AppModel.shared.audienceWindow?.isWindowedDisplay ?? false)
+                                         movable: AppModel.shared.audienceWindow?.canMoveBetweenDesktops ?? false)
     }
 
     func debugTopBarInfo() -> String { presentTopBar?.debugInfo() ?? "none" }

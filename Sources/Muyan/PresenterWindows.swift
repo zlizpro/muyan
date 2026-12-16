@@ -19,6 +19,10 @@ final class AudienceWindowController: NSWindowController, NSWindowDelegate {
     private var externalPresentation = false
     var isFullScreenFilled: Bool { isFilled }
     var isExternalFullscreen: Bool { externalPresentation }
+    /// True when the window can be moved between Mission Control desktops:
+    /// either a normal titled window or a local borderless fill (not the
+    /// external-display fullscreen mode).
+    var canMoveBetweenDesktops: Bool { isWindowedDisplay || (isFilled && !externalPresentation) }
     func debugFillState() -> String {
         "filled=\(isFilled) level=\(window?.level.rawValue ?? -1) hoverButtonsHidden=\(hoverBar?.debugButtonsHidden ?? true) hoverBar=\(hoverBar != nil) external=\(externalPresentation)"
     }
@@ -178,7 +182,13 @@ final class AudienceWindowController: NSWindowController, NSWindowDelegate {
     }
 
     func fillScreen() {
-        guard let w = window, let screen = w.screen ?? NSScreen.main, !isFilled else { return }
+        fillScreen(on: nil, orderFront: true)
+    }
+
+    func fillScreen(on targetScreen: NSScreen?, orderFront: Bool) {
+        guard let w = window, !isFilled else { return }
+        let screen = targetScreen ?? w.screen ?? NSScreen.main
+        guard let screen else { return }
         savedWindowedFrame = w.frame
         isFilled = true
         externalPresentation = false
@@ -189,7 +199,7 @@ final class AudienceWindowController: NSWindowController, NSWindowDelegate {
         w.ignoresMouseEvents = false
         w.collectionBehavior = [.managed]
         w.setFrame(screen.frame, display: true)
-        w.orderFrontRegardless()
+        if orderFront { w.orderFrontRegardless() }
         installHoverBarIfNeeded()
         if w.styleMask.contains(.titled) == false {
             fillEscMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
@@ -201,6 +211,19 @@ final class AudienceWindowController: NSWindowController, NSWindowDelegate {
                 return consumed ? nil : event
             }
         }
+    }
+
+    /// Used when a window is sent to a non-current Mission Control desktop on
+    /// the editor's display: make it a borderless fill of that desktop without
+    /// ordering it onto the current desktop.
+    func enterDedicatedDesktopFullscreen(on screen: NSScreen) {
+        guard let w = window else { return }
+        if isFilled {
+            w.collectionBehavior = [.managed]
+            w.setFrame(screen.frame, display: true)
+            return
+        }
+        fillScreen(on: screen, orderFront: false)
     }
 
     /// Returns true if it was filled fullscreen and has now been restored.

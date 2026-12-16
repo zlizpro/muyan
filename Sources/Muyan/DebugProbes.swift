@@ -170,7 +170,7 @@ extension AppDelegate {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 4.2) {
                     MainActor.assumeIsolated {
                         if let w = AppModel.shared.audienceWindow?.window {
-                            print("SPACES_AFTER_MOVE: windowSpaces=\(DesktopSpaces.spaces(for: w)) visibleOnCurrent=\(w.isVisible)")
+                            print("SPACES_AFTER_MOVE: windowSpaces=\(DesktopSpaces.spaces(for: w)) visibleOnCurrent=\(w.isVisible) \(AppModel.shared.audienceWindow?.debugFillState() ?? "-") style=\(Int(w.styleMask.rawValue)) frame=\(w.frame)")
                             if let cur = DesktopSpaces.list().first(where: { $0.isCurrent }) {
                                 AppModel.shared.moveAudience(toSpaceID: cur.id)
                             }
@@ -180,7 +180,7 @@ extension AppDelegate {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 5.4) {
                     MainActor.assumeIsolated {
                         if let w = AppModel.shared.audienceWindow?.window {
-                            print("SPACES_BACK: windowSpaces=\(DesktopSpaces.spaces(for: w)) visible=\(w.isVisible) \(AppModel.shared.editorWindow?.debugMoveButton() ?? "-")")
+                            print("SPACES_BACK: windowSpaces=\(DesktopSpaces.spaces(for: w)) visible=\(w.isVisible) \(AppModel.shared.audienceWindow?.debugFillState() ?? "-") style=\(Int(w.styleMask.rawValue)) frame=\(w.frame) \(AppModel.shared.editorWindow?.debugMoveButton() ?? "-")")
                         }
                         fflush(stdout)
                         exit(0)

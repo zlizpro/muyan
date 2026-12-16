@@ -282,7 +282,7 @@ final class PresentationTopBar: NSView {
 
     @objc private func audienceWindowTapped(_ sender: NSButton) {
         let visible = AppModel.shared.audienceWindow?.window?.isVisible ?? audienceVisible
-        let movable = AppModel.shared.audienceWindow?.isWindowedDisplay ?? moveAvailable
+        let movable = AppModel.shared.audienceWindow?.canMoveBetweenDesktops ?? moveAvailable
         let menu = NSMenu(title: L10n.t("观众窗", "Audience Window"))
         let toggle = NSMenuItem(title: visible ? L10n.t("隐藏观众窗", "Hide Audience Window") : L10n.t("显示观众窗", "Show Audience Window"),
                                 action: #selector(toggleAudienceChosen), keyEquivalent: "")

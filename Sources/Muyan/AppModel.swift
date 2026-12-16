@@ -536,29 +536,41 @@ final class AppModel {
     }
 
     /// Move the audience window to a specific Mission Control desktop.
+    /// Moving to a NON-current desktop on the editor's display auto-fills
+    /// that desktop (borderless fullscreen, like a dedicated projector
+    /// desktop); moving to the current desktop keeps/restores the 16:9 window.
     func moveAudience(toSpaceID id: UInt64) {
         guard let space = DesktopSpaces.list().first(where: { $0.id == id }) else { return }
         let ac = ensureAudienceWindow()
         guard let w = ac.window else { return }
-        // Cross-display desktop: first put the window on that display in the
-        // right style (external → borderless fullscreen, editor display →
-        // local floating window), then send it to the chosen desktop.
-        if space.displayID != 0, let targetScreen = DesktopSpaces.screen(forDisplayID: space.displayID),
-           targetScreen !== w.screen {
-            let editorScreen = editorWindow?.window?.screen
+        let editorScreen = editorWindow?.window?.screen
+        let targetScreen = (space.displayID != 0 ? DesktopSpaces.screen(forDisplayID: space.displayID) : nil) ?? w.screen ?? NSScreen.main
+        guard let targetScreen else { return }
+        // Cross-display desktop: switch the window onto that display first.
+        if space.displayID != 0, targetScreen !== w.screen {
             if targetScreen !== editorScreen {
                 ac.present(on: targetScreen)
             } else {
                 ac.leavePresentationStyle()
                 ac.presentWindowed(on: targetScreen)
             }
-            editorWindow?.refreshHUDMoveButton()
         }
         DesktopSpaces.move(w, toSpaceID: id)
-        // If the target is the desktop we're on, make sure it is visible.
         if space.isCurrent {
+            // Back on the desktop the presenter is looking at: restore the
+            // normal 16:9 window if it was a dedicated-desktop fullscreen.
+            if targetScreen === editorScreen, ac.isFullScreenFilled || !ac.isWindowedDisplay {
+                ac.leavePresentationStyle()
+                ac.presentWindowed(on: targetScreen)
+            }
             w.orderFrontRegardless()
+        } else if targetScreen === editorScreen {
+            // Another desktop on the same display: fill it edge-to-edge.
+            ac.enterDedicatedDesktopFullscreen(on: targetScreen)
+        } else {
+            ac.present(on: targetScreen)
         }
+        editorWindow?.refreshHUDMoveButton()
     }
 
     func audienceWindowWillClose() {

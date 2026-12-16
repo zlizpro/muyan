@@ -6,7 +6,7 @@
 
 | 项 | 值 |
 |---|---|
-| 版本 | 0.11.1（按钮改为编辑器原生 NSButton 风格） |
+| 版本 | 0.11.2（移动到其他桌面自动全屏；回当前桌面恢复窗口） |
 | 更新于 | 2026-12-15 |
 | 单测 | 18/18 通过 |
 | 源码规模 | ~10.7k 行（Sources 10.3k + Tests 0.35k，27 个 Swift 文件） |
@@ -209,6 +209,7 @@
 | UI v0.10.0 | A4-D 大按钮 + 下拉：顶栏 64/44pt 按钮、计时时间下拉、笔刷/颜色下拉、备注 150 可展开 230、移动下拉 | ✅ | UIDEMO pause 65x44 reset 69x45 画笔/激光 166x44 notes H=150 next 340x191 nav 44；V3 顶栏状态；回归全通过 |
 | UI v0.11.0 | 按钮统一编辑器风格 + 间距放松；观众窗/移动合并为「观众窗 ▾」下拉（显隐/移动到桌面） | ✅ | V3：audience=[观众窗 ▾] audienceVisible=true moveAvailable=true；回归 13/13 + 22 单测 |
 | UI v0.11.1 | 修正：改为编辑器同款原生 rounded/large NSButton（去掉自绘 44pt 白卡片） | ✅ | 原生按钮 pause 71x40 reset 75x40 tools 176x40；V3/回归 13/13 + 22 单测 |
+| v0.11.2 | 观众窗移到非当前桌面自动全屏；回当前桌面恢复 16:9 窗口；全屏下仍可移动 | ✅ | SD_SMOKE_SPACES: 桌面2 windowSpaces=[3] filled=true style=0 frame=1512x982；回桌面1 filled=false style=32779 frame=635x357 windowedAud=true |
 | P2 | 跨页淡入 + 激光外观 + 手机遥控 + 大 PDF 自适应分辨率 | ✅ | P2R：slide→fade→slide，dot18px/ring30px 双窗；REMOTE curl：1→2→3→2，white true/false，HTML，end false |
 | P3 | 大 PDF 按需渲染缓存 + 手机遥控口令/二维码/备注计时同步 | ✅ | PDFVIEW scheme 1600px；remote 无口令 403、k=2468 state notes/elapsed、next/timer、页面 token |
 | P3 | P3-3 指针自定义编辑器（形状/颜色/大小/边框/阴影/实时预览） | ✅ | POINTER：40px 绿方形 6px 白边预览/观众一致；面板 visible=true |

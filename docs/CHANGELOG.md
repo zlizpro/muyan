@@ -4,6 +4,14 @@
 
 ## 2026-12-16
 
+### v0.11.2 · 移动到其他桌面自动全屏
+- `AppModel.moveAudience(toSpaceID:)`：移动到**非当前桌面**（同一主显示器，如 桌面 2）时，观众窗自动切换为无边框全屏（填满该桌面，`styleMask=0`, `level=25`, `filled=true`）；移动回**当前桌面**时恢复 16:9 可移动窗口（titled，16:9 尺寸）
+- `AudienceWindowController.enterDedicatedDesktopFullscreen(on:)` + `fillScreen(on:orderFront:)`：可在不抢当前桌面的情况下把窗口填满目标桌面
+- `canMoveBetweenDesktops`：本地全屏状态仍允许通过 `观众窗 ▾ → 移动到` 切回其他桌面；跨显示器保持原有 borderless 全屏逻辑
+- 验证 `SD_SMOKE_SPACES`：桌面 1(current) → 桌面 2：windowSpaces=[3], filled=true, style=0, frame=1512×982；回桌面 1：filled=false, style=32779, frame=635×357, windowedAud=true
+
+## 2026-12-16
+
 ### v0.11.1 · 真正统一为编辑器原生按钮风格
 - 上一版 v0.11.0 用的是自定义浅底卡片按钮（自绘圆角 44pt 白框），不是编辑器工具栏的 NSButton 原生 rounded 样式
 - 本次全部改用与编辑器相同的原生按钮：`NSButton` `.rounded` + `.large` + 13pt medium（主操作为 14pt semibold + 蓝底白字），保留原生描边/高光；去掉自绘 layer 背景与阴影
