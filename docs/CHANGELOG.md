@@ -4,6 +4,11 @@
 
 ## 2026-12-16
 
+### v0.19.0 · P2 深化：PPTX 嵌入演讲者备注
+- PPTX 现在为有备注的页生成标准 notes 部件：`ppt/notesMasters/notesMaster1.xml` + `theme2.xml` + `ppt/notesSlides/notesSlideN.xml` 及对应 rels；presentation 增加 `notesMasterIdLst`，slide rels 增加 notesSlide 关系，[Content_Types] 增加 override
+- 备注按段落写入 `<a:t>`（支持多行、XML 转义），编辑器导出的 PPTX 自动携带当前页备注
+- 探针 `SD_SMOKE_MARP8`：2 页带备注 PPTX，`unzip -p` 读取 notesSlide1 含“PPTX 备注一”；MARP8_OK=true；unzip -t 与全量 XML 解析通过
+
 ### v0.18.0 · Marp P2 完成（PPTX / 分段列表 / 自动缩放 / 模板分享）
 - **PPTX 导出**：纯 Swift 生成 16:9 `.pptx`（PNG 每页 + 最小 OOXML 主题/母版/版式/关系，无第三方依赖，可用 `unzip -t` 验证；PowerPoint/Keynote/LibreOffice 可打开）；文件 → 导出 → 导出 PowerPoint（PPTX）…
 - **分段列表**：`* item` / `1) item` 自动转为 Reveal `<ul>/<ol class="marp-fragment-list">` + `<li class="fragment">`，支持行内 Markdown、跳过代码围栏；支持全局/局部 `autoScaling` 指令

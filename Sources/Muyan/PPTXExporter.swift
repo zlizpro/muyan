@@ -10,7 +10,7 @@ enum PPTXExporter {
         var errorDescription: String? { "PPTX export failed" }
     }
 
-    static func write(images: [NSImage], to url: URL, title: String = "Muyan") throws -> Int {
+    static func write(images: [NSImage], to url: URL, title: String = "Muyan", notes: [String] = []) throws -> Int {
         guard !images.isEmpty else { throw ExportError.noImages }
         var pngs: [Data] = []
         for image in images {
@@ -22,6 +22,8 @@ enum PPTXExporter {
         guard !pngs.isEmpty else { throw ExportError.encodeFailed }
 
         let n = pngs.count
+        let normalizedNotes = (0..<n).map { i in i < notes.count ? notes[i] : "" }
+        let noteSlides = normalizedNotes.enumerated().filter { !$0.element.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
         var zip = ZipBuilder()
 
         // [Content_Types].xml
@@ -42,6 +44,12 @@ enum PPTXExporter {
         for i in 1...n {
             ct += "\n<Override PartName=\"/ppt/slides/slide\(i).xml\" ContentType=\"application/vnd.openxmlformats-officedocument.presentationml.slide+xml\"/>"
         }
+        if !noteSlides.isEmpty {
+            ct += "\n<Override PartName=\"/ppt/notesMasters/notesMaster1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.presentationml.notesMaster+xml\"/>"
+            for pair in noteSlides {
+                ct += "\n<Override PartName=\"/ppt/notesSlides/notesSlide\(pair.offset + 1).xml\" ContentType=\"application/vnd.openxmlformats-officedocument.presentationml.notesSlide+xml\"/>"
+            }
+        }
         ct += "\n</Types>"
         zip.add("[Content_Types].xml", ct)
 
@@ -61,6 +69,7 @@ enum PPTXExporter {
         <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
         <p:presentation xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" saveSubsetFonts="1">
         <p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst>
+        \(noteSlides.isEmpty ? "" : "<p:notesMasterIdLst><p:notesMasterId r:id=\"rId\(n + 3)\"/></p:notesMasterIdLst>")
         <p:sldIdLst>\(sldIds)
         </p:sldIdLst>
         <p:sldSz cx="12192000" cy="6858000"/>
@@ -76,6 +85,9 @@ enum PPTXExporter {
             presRels += "\n<Relationship Id=\"rId\(i + 1)\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide\" Target=\"slides/slide\(i).xml\"/>"
         }
         presRels += "\n<Relationship Id=\"rId\(n + 2)\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/presProps\" Target=\"presProps.xml\"/>"
+        if !noteSlides.isEmpty {
+            presRels += "\n<Relationship Id=\"rId\(n + 3)\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/notesMaster\" Target=\"notesMasters/notesMaster1.xml\"/>"
+        }
         presRels += "\n</Relationships>"
         zip.add("ppt/_rels/presentation.xml.rels", presRels)
         zip.add("ppt/presProps.xml", """
@@ -113,6 +125,16 @@ enum PPTXExporter {
         </Relationships>
         """)
         zip.add("ppt/theme/theme1.xml", themeXML)
+        if !noteSlides.isEmpty {
+            zip.add("ppt/theme/theme2.xml", themeXML)
+            zip.add("ppt/notesMasters/notesMaster1.xml", notesMasterXML)
+            zip.add("ppt/notesMasters/_rels/notesMaster1.xml.rels", """
+            <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+            <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+            <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme" Target="../theme/theme2.xml"/>
+            </Relationships>
+            """)
+        }
 
         // slides + rels + images
         for i in 1...n {
@@ -128,13 +150,26 @@ enum PPTXExporter {
             </p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>
             </p:sld>
             """)
+            let noteText = normalizedNotes[i - 1]
+            let hasNote = !noteText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            let noteRel = hasNote ? "\n<Relationship Id=\"rId3\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/notesSlide\" Target=\"../notesSlides/notesSlide\(i).xml\"/>" : ""
             zip.add("ppt/slides/_rels/slide\(i).xml.rels", """
             <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
             <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
             <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/slideLayout1.xml"/>
-            <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/\(imgName)"/>
+            <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/\(imgName)"/>\(noteRel)
             </Relationships>
             """)
+            if hasNote {
+                zip.add("ppt/notesSlides/notesSlide\(i).xml", notesSlideXML(noteText))
+                zip.add("ppt/notesSlides/_rels/notesSlide\(i).xml.rels", """
+                <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+                <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+                <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/notesMaster" Target="../notesMasters/notesMaster1.xml"/>
+                <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="../slides/slide\(i).xml"/>
+                </Relationships>
+                """)
+            }
         }
 
         // doc props
@@ -160,6 +195,32 @@ enum PPTXExporter {
         s.replacingOccurrences(of: "&", with: "&amp;")
             .replacingOccurrences(of: "<", with: "&lt;")
             .replacingOccurrences(of: ">", with: "&gt;")
+    }
+
+    private static let notesMasterXML = """
+    <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+    <p:notesMaster xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">
+    <p:cSld><p:bg><p:bgRef idx="1001"><a:schemeClr val="bg1"/></p:bgRef></p:bg><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr></p:spTree></p:cSld>
+    <p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/>
+    <p:notesStyle><a:lvl1pPr marL="0" algn="l" defTabSz="914400" rtl="0" eaLnBrk="1" latinLnBrk="0" hangingPunct="1"><a:defRPr sz="1200" kern="1200"><a:solidFill><a:schemeClr val="tx1"/></a:solidFill><a:latin typeface="+mn-lt"/><a:ea typeface="+mn-ea"/><a:cs typeface="+mn-cs"/></a:defRPr></a:lvl1pPr></p:notesStyle>
+    </p:notesMaster>
+    """
+
+    private static func notesSlideXML(_ note: String) -> String {
+        let lines = note.components(separatedBy: "\n")
+        let paras = lines.map { line -> String in
+            if line.isEmpty { return "<a:p><a:endParaRPr lang=\"zh-CN\"/></a:p>" }
+            return "<a:p><a:r><a:rPr lang=\"zh-CN\" dirty=\"0\"/><a:t>\(xmlEscape(line))</a:t></a:r></a:p>"
+        }.joined()
+        return """
+        <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+        <p:notes xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">
+        <p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>
+        <p:sp><p:nvSpPr><p:cNvPr id="2" name="Notes"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="body" idx="1"/></p:nvPr></p:nvSpPr><p:spPr/><p:txBody><a:bodyPr/><a:lstStyle/>\(paras)</p:txBody></p:sp>
+        </p:spTree></p:cSld>
+        <p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>
+        </p:notes>
+        """
     }
 
     private static let themeXML = """

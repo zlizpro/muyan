@@ -6,7 +6,7 @@
 
 | 项 | 值 |
 |---|---|
-| 版本 | 0.18.0（Marp P2 完成：PPTX / 分段列表 / 自动缩放 / 模板分享） |
+| 版本 | 0.19.0（PPTX 演讲备注嵌入） |
 | 更新于 | 2026-12-15 |
 | 单测 | 18/18 通过 |
 | 源码规模 | ~10.7k 行（Sources 10.3k + Tests 0.35k，27 个 Swift 文件） |
@@ -217,6 +217,7 @@
 | v0.11.7 | 自动补全 P0+P1+P2：CompletionPopup；斜杠输入过滤+键盘/鼠标选择；frontmatter 自动补全（修复行尾边界）；代码围栏语言；图片/md 路径补全 | ✅ | SD_SMOKE_AUTOCOMPLETE: FRONTMATTER count=1→theme: white；CODE count=1→```swift；PATH count=1→assets/cover.png；SLASH count=1(/表)→插入表格且 /表 移除 |
 | v0.11.8 | 安全加固：WKWebView 导航白名单；PDF scheme 仅当前 PDF+尺寸 clamp；遥控 header/HttpOnly cookie、去 query token、连接上限与 stop 取消、去 CORS*；指针颜色 hex 校验 | ✅ | SD_SMOKE_SECURITY: none=false pdf=true other=false clamp 2400/320；nav template/asset/iframe/pdf=allow outside/webMain/link=deny；remote header=200 cookie=200 query=401 old=401 new=200；regression PASS=14 FAIL=0 |
 | v0.11.9 | PDF 演讲保留左侧大纲/页面侧边栏（168 紧凑全高）；resize 保持；退出恢复 236 编辑侧栏 | ✅ | SD_SMOKE_PDFPRESENTSIDE: leftHidden=false sideHidden=false outlineHidden=false outlineW=168 rows=3 splitX=206 preview=675x685；after splitX=274 outlineW=236 |
+| v0.19.0 | PPTX 嵌入演讲者备注（notesMaster/theme2/notesSlides + rels + presentation notesMasterIdLst） | ✅ | SD_SMOKE_MARP8 noteOK=true；unzip -t 通过；全量 XML well-formed；notesSlide1 含“PPTX 备注一” |
 | v0.18.0 | Marp P2：PPTX（纯 Swift OOXML）、fragment 列表、autoScaling、导出当前主题 CSS | ✅ | swift test 30/30；SD_SMOKE_MARP6 frag=4 wraps=2 zooms=[1,0.35] themeOK=true；MARP7 PPTX 4.4MB magic=true + unzip/XML 校验通过；回归含 MARP6/MARP7 |
 | v0.17.0 | 批量导出（HTML/备注/PDF/PNG）+ 无窗口 CLI `Muyan export` | ✅ | SD_SMOKE_MARP5: html=true notes=true pdf=true pngs=2；CLI html+notes 回归通过 |
 | v0.16.0 | 主题 `@theme` 元数据标题、`@import` 继承解析注入预览与单文件导出 | ✅ | SD_SMOKE_MARP4: title=ProbeChild resolvedBase=true own=true importRemoved=true style bg=rgb(1,2,3) color=rgb(4,5,6)；回归含 MARP4 |

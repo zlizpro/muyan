@@ -4373,6 +4373,53 @@ extension AppDelegate {
             }
         }
 
+        if ProcessInfo.processInfo.environment["SD_SMOKE_MARP8"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let path = "/tmp/muyan_marp8.md"
+            let fixture = """
+            ---
+            theme: gaia
+            ---
+            # NOTES 第一页
+
+            <!-- 备注：PPTX 备注一 -->
+
+            ---
+            # NOTES 第二页
+
+            <!-- 备注：PPTX 备注二 -->
+            """
+            try? fixture.write(toFile: path, atomically: true, encoding: .utf8)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { MainActor.assumeIsolated { AppModel.shared.openPath(path) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    let out = URL(fileURLWithPath: "/tmp/muyan_p2_notes.pptx")
+                    ed.exportSlides(asPDF: false, to: out, asPPTX: true) { result in
+                        MainActor.assumeIsolated {
+                            var noteOK = false
+                            let p = Process()
+                            p.executableURL = URL(fileURLWithPath: "/usr/bin/unzip")
+                            p.arguments = ["-p", out.path, "ppt/notesSlides/notesSlide1.xml"]
+                            let pipe = Pipe()
+                            p.standardOutput = pipe
+                            p.standardError = Pipe()
+                            try? p.run()
+                            p.waitUntilExit()
+                            let data = pipe.fileHandleForReading.readDataToEndOfFile()
+                            let xml = String(decoding: data, as: UTF8.self)
+                            noteOK = xml.contains("PPTX 备注一")
+                            let ok: Bool
+                            if case .success(let n) = result { ok = n == 2 && noteOK } else { ok = false }
+                            print("MARP8_INFO: noteOK=\(noteOK)")
+                            print("MARP8_OK: \(ok)")
+                            exit(0)
+                        }
+                    }
+                }
+            }
+        }
+
         if ProcessInfo.processInfo.environment["SD_SMOKE_MARP7"] == "1" {
             setvbuf(stdout, nil, _IONBF, 0)
             let path = "/tmp/muyan_marp7.md"

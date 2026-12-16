@@ -3810,7 +3810,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         let fm = FileManager.default
         if asPPTX {
             let base = AppModel.shared.document?.fileURL.deletingPathExtension().lastPathComponent ?? "Muyan"
-            return try PPTXExporter.write(images: images, to: destination, title: base)
+            let notes = (AppModel.shared.document?.deck.slides ?? []).map { $0.notes.joined(separator: "\n") }
+            return try PPTXExporter.write(images: images, to: destination, title: base, notes: notes)
         }
         if asPDF {
             let doc = PDFDocument()
