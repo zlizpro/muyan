@@ -492,6 +492,16 @@ final class PipelineTests: XCTestCase {
         XCTAssertFalse(html.contains("<style scoped>"))
     }
 
+    func testStageStateMatrix() {
+        XCTAssertEqual(StageState.resolve(breakActive: false, blackedOut: false, whitedOut: false, frozen: false), .normal)
+        XCTAssertEqual(StageState.resolve(breakActive: false, blackedOut: true, whitedOut: false, frozen: false), .black)
+        XCTAssertEqual(StageState.resolve(breakActive: false, blackedOut: false, whitedOut: true, frozen: false), .white)
+        XCTAssertEqual(StageState.resolve(breakActive: false, blackedOut: false, whitedOut: false, frozen: true), .frozen)
+        XCTAssertEqual(StageState.resolve(breakActive: true, blackedOut: true, whitedOut: true, frozen: true), .break)
+        XCTAssertEqual(StageState.resolve(breakActive: false, blackedOut: true, whitedOut: true, frozen: true), .black)
+        XCTAssertEqual(StageState.resolve(breakActive: false, blackedOut: false, whitedOut: true, frozen: true), .white)
+    }
+
     func testUnifiedSearchEngine() {
         let text = "alpha\nbeta alpha\ngamma"
         let hits = UnifiedSearchEngine.lineHits(in: text, query: "ALPHA")

@@ -55,6 +55,19 @@ final class Document {
 
 }
 
+enum StageState: String, Equatable {
+    case normal, black, white, frozen, `break`
+
+    /// Precedence: break > black > white > frozen > normal.
+    static func resolve(breakActive: Bool, blackedOut: Bool, whitedOut: Bool, frozen: Bool) -> StageState {
+        if breakActive { return .break }
+        if blackedOut { return .black }
+        if whitedOut { return .white }
+        if frozen { return .frozen }
+        return .normal
+    }
+}
+
 /// App-wide state: current document + window controllers.
 @MainActor
 final class AppModel {
@@ -293,6 +306,17 @@ final class AppModel {
     private(set) var isBlackedOut = false
     private(set) var isWhitedOut = false
     private(set) var isWhiteCanvasOn = false
+    var stageState: StageState {
+        StageState.resolve(breakActive: breakActive, blackedOut: isBlackedOut, whitedOut: isWhitedOut, frozen: isAudienceFrozen)
+    }
+    /// White canvas is a tool layer and is only usable in the normal stage.
+    var isToolLayerAvailable: Bool { stageState == .normal }
+    private func clearWhiteCanvasIfNeeded() {
+        guard isWhiteCanvasOn else { return }
+        isWhiteCanvasOn = false
+        editorWindow?.setWhiteCanvas(false)
+        audienceWindow?.setWhiteCanvas(false)
+    }
     private(set) var laserStyle = "laser"
     private(set) var laserCustomConfig: [String: Any] = [
         "shape": "ring", "color": "#ff3b30", "size": 30,
@@ -900,6 +924,7 @@ final class AppModel {
         isAudienceFrozen = frozen
         isAudienceFrozenAuto = frozen && automatic
         if isAudienceFrozen {
+            clearWhiteCanvasIfNeeded()
             if isBlackedOut {
                 isBlackedOut = false
                 editorWindow?.setBlackout(false)
@@ -966,6 +991,7 @@ final class AppModel {
             editorWindow?.setWhiteout(false)
             audienceWindow?.setWhiteout(false)
         }
+        clearWhiteCanvasIfNeeded()
         breakActive = true
         breakEndDate = Date().addingTimeInterval(Double(m * 60))
         breakRemaining = m * 60
@@ -1061,6 +1087,7 @@ final class AppModel {
         }
         isBlackedOut.toggle()
         if isBlackedOut {
+            clearWhiteCanvasIfNeeded()
             if isWhitedOut {
                 isWhitedOut = false
                 editorWindow?.setWhiteout(false)
@@ -1097,6 +1124,7 @@ final class AppModel {
         }
         isWhitedOut.toggle()
         if isWhitedOut {
+            clearWhiteCanvasIfNeeded()
             if isBlackedOut {
                 isBlackedOut = false
                 editorWindow?.setBlackout(false)
@@ -1207,6 +1235,7 @@ final class AppModel {
             "white": isWhitedOut,
             "whiteCanvas": isWhiteCanvasOn,
             "frozen": isAudienceFrozen,
+            "stage": stageState.rawValue,
             "breakRemaining": breakRemainingSeconds,
             "zoom": Double(pdfZoomScale),
             "timerMode": editorWindow?.currentTimerMode ?? "stopwatch",
