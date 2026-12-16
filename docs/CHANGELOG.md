@@ -4,6 +4,11 @@
 
 ## 2026-12-16
 
+### 未发布 · 编辑稳定性 P1 收尾：大纲/补全防抖
+- `refreshCompletionForCurrentText` 改为 80ms 防抖（已有补全会话时仍立即刷新过滤）；输入法组合中跳过
+- 编辑器聚焦时 `renderToPreview` 不再同步 `outlineTable.reloadData()`，改为 280ms 防抖 `scheduleOutlineRefresh()`；非输入焦点路径仍同步重建大纲
+- 定向验证：swift test、INPUTSTABLE、MARP22（补全暗色面板）等；未跑全量回归
+
 ### 未发布 · 编辑稳定性 P1：高亮不碰 textStorage + 后台解析管线
 - `MarkdownHighlighter` 语法高亮改用 `NSLayoutManager` temporary attributes（颜色/标题字体），仅首次缺少基础属性时补写永久字体/颜色；不再每 340ms 全量改写 textStorage/typingAttributes
 - 打字触发的 render 改为后台 `Task.detached { MarkdownPipeline.render }` 解析，主线程只应用最新结果；`renderGeneration` 丢弃过期任务，PDF 保持同步渲染

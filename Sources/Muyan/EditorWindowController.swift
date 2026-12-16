@@ -121,6 +121,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     private var autosaveTask: Task<Void, Never>?
     private var suppressEditorSideEffects = false
     private var renderGeneration = 0
+    private var outlineRefreshTask: Task<Void, Never>?
+    private var completionRefreshTask: Task<Void, Never>?
     private var banner: ConflictBanner?
 
     init() {
@@ -2919,7 +2921,11 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         lastSlideNotes = deck.slides.map { !$0.notes.isEmpty }
         updatePreviewInfo(page: previewSlideIndex + 1)
         cachedWordCount = (AppModel.shared.document?.isPDF ?? false) ? 0 : MarkdownEditing.wordCount(textView.string)
-        rebuildOutline()
+        if window?.firstResponder === textView {
+            scheduleOutlineRefresh()
+        } else {
+            rebuildOutline()
+        }
         updateFrontBar()
         updateStatusBar()
         scheduleOverflowCheck()
@@ -3150,7 +3156,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             return
         }
         handlePresentationEditingAutoFreeze()
-        refreshCompletionForCurrentText()
+        scheduleCompletionRefresh()
         // Highlighting mutates the text storage (font/paragraph/color), so it
         // must never run synchronously inside textDidChange — that breaks IME
         // marked text and makes fast typing stutter. Debounce instead.
@@ -3165,6 +3171,34 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             }
         }
         updateWindowTitle()
+    }
+
+    private func scheduleCompletionRefresh() {
+        if completionSession != nil {
+            completionRefreshTask?.cancel()
+            refreshCompletionForCurrentText()
+            return
+        }
+        completionRefreshTask?.cancel()
+        completionRefreshTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 80_000_000)
+            guard !Task.isCancelled, let self else { return }
+            guard !self.textView.hasMarkedText() else { return }
+            self.refreshCompletionForCurrentText()
+        }
+    }
+
+    private func scheduleOutlineRefresh() {
+        outlineRefreshTask?.cancel()
+        outlineRefreshTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 280_000_000)
+            guard !Task.isCancelled, let self else { return }
+            guard !self.textView.hasMarkedText() else {
+                self.scheduleOutlineRefresh()
+                return
+            }
+            self.rebuildOutline()
+        }
     }
 
     private func scheduleRender(delay: UInt64 = 450_000_000) {
