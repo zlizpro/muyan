@@ -51,6 +51,7 @@ enum RevealJSBridge {
           .reveal section.marp-bg-left { padding-left: calc(var(--marp-split, 50%) + 28px) !important; }
           .reveal section.marp-bg-right { padding-right: calc(var(--marp-split, 50%) + 28px) !important; }
           .reveal .marp-autoscale { width: 100%; transform-origin: center center; }
+          html:not(.muyan-edit-preview) .reveal .slides section[data-visibility="hidden"] { display: none !important; }
           .reveal .marp-fragment-list { display: inline-block; text-align: left; }
           .reveal .marp-fit { white-space: nowrap; }
           .reveal .slides section:has(.pdf-slide) { padding: 0 !important; top: 0 !important; height: 100% !important; }
@@ -956,7 +957,8 @@ enum RevealJSBridge {
             const cfg = Object.assign({
               embedded: false,
               plugins: plugins
-            }, { controls: false, hash: false, progress: true }, Muyan.defaults(), config || {});
+            }, { controls: false, hash: false, progress: true, showHiddenSlides: true }, Muyan.defaults(), config || {});
+            cfg.showHiddenSlides = true;
             const hlTheme = (config && (config.codeTheme === 'zenburn' || config.codeTheme === 'monokai')) ? config.codeTheme : 'monokai';
             const hlLink = document.getElementById('hljs-theme');
             if (hlLink && hlLink.getAttribute('href') !== 'plugin/highlight/' + hlTheme + '.css') {
@@ -1013,6 +1015,42 @@ enum RevealJSBridge {
                 }
                 window.Muyan.onSlideChangedInk();
               });
+              // Hidden slides stay in the DOM (so editing preview keeps a
+              // stable deck index mapping); navigation skips them unless
+              // editing preview is active.
+              try {
+                if (!window.Muyan._hiddenWrapped) {
+                  window.Muyan._hiddenWrapped = true;
+                  const rawNext = Reveal.next.bind(Reveal);
+                  const rawPrev = Reveal.prev.bind(Reveal);
+                  const rawLeft = Reveal.left.bind(Reveal);
+                  const rawRight = Reveal.right.bind(Reveal);
+                  const rawUp = Reveal.up.bind(Reveal);
+                  const rawDown = Reveal.down.bind(Reveal);
+                  const rawSlide = Reveal.slide.bind(Reveal);
+                  const inEdit = () => document.documentElement.classList.contains('muyan-edit-preview');
+                  const curHidden = () => { const s = Reveal.getCurrentSlide(); return !!(s && s.getAttribute('data-visibility') === 'hidden'); };
+                  const skipHidden = (dir) => {
+                    const max = Math.max(2, (window.Muyan.total || 1) + 2);
+                    for (let k = 0; k < max && curHidden(); k++) {
+                      const before = Reveal.getIndices();
+                      if (dir > 0) rawNext({ skipFragments: true }); else rawPrev({ skipFragments: true });
+                      const after = Reveal.getIndices();
+                      if ((after.h || 0) === (before.h || 0) && (after.v || 0) === (before.v || 0)) break;
+                    }
+                  };
+                  Reveal.next = function(o){ rawNext(o); if (!inEdit() && curHidden()) skipHidden(1); };
+                  Reveal.prev = function(o){ rawPrev(o); if (!inEdit() && curHidden()) skipHidden(-1); };
+                  Reveal.left = function(o){ rawLeft(o); if (!inEdit() && curHidden()) skipHidden(-1); };
+                  Reveal.right = function(o){ rawRight(o); if (!inEdit() && curHidden()) skipHidden(1); };
+                  Reveal.up = function(o){ rawUp(o); if (!inEdit() && curHidden()) skipHidden(-1); };
+                  Reveal.down = function(o){ rawDown(o); if (!inEdit() && curHidden()) skipHidden(1); };
+                  Reveal.slide = function(h, v, f){
+                    rawSlide(h, v, f);
+                    if (!inEdit() && curHidden()) { skipHidden(1); if (curHidden()) skipHidden(-1); }
+                  };
+                }
+              } catch (e) {}
               const target = (this.jumpTo != null) ? this.jumpTo : this.current[0];
               this.jumpTo = null;
               if (target != null && target < slides.length) {
@@ -1133,8 +1171,18 @@ enum RevealJSBridge {
               vTot = Math.max(1, sib.length);
             }
             var flat = (window.Muyan && window.Muyan.currentFlat) ? window.Muyan.currentFlat() : (i.h || 0);
+            var topSections = Array.prototype.slice.call(document.querySelectorAll('#slides > section'));
+            var countedTop = topSections.filter(function(sec){
+              var vis = sec.getAttribute('data-visibility');
+              return vis !== 'hidden' && vis !== 'uncounted';
+            });
+            var curTop = cur;
+            if (cur && cur.parentElement && cur.parentElement.id !== 'slides') curTop = cur.parentElement;
+            var hDispIdx = countedTop.indexOf(curTop);
+            var hDispTotal = Math.max(1, countedTop.length);
             return JSON.stringify({
               flat: flat, h: i.h || 0, hTotal: hs.length,
+              hDisp: hDispIdx >= 0 ? hDispIdx : 0, hDispTotal: hDispTotal,
               v: vIdx, vTotal: vTot, hasVertical: hasV,
               left: !!r.left, right: !!r.right, up: !!r.up, down: !!r.down,
               prevFragment: !!f.prev, nextFragment: !!f.next,

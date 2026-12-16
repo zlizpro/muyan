@@ -4,6 +4,12 @@
 
 ## 2026-12-16
 
+### 未发布 · data-visibility="hidden" 支持（不破坏编辑索引）
+- 模板强制 `showHiddenSlides: true`，保留 hidden section 在 DOM 中，使 flatMap/编辑索引/大纲对齐不破坏；非编辑预览下用 CSS 隐藏，并包装 `Reveal.next/prev/left/right/up/down/slide` 在演示时跳过 hidden 页（编辑预览内仍可显示并编辑 hidden 页）
+- navStateJS 增加 `hDisp/hDispTotal`（排除 hidden/uncounted 的横向计数值），HUD 详情显示「横向 2/2」等正确计数
+- 速查表/斜杠菜单新增「本页隐藏（hidden）」片段；单测覆盖 catalog id 与模板标记
+- 探针 `SD_SMOKE_HIDDEN`：A/hidden B/C 三页，`sections:3 hiddenSections:1`，演讲中从 A 按下一步直接跳到 C，`HIDDEN_OK: true`；未跑全量回归
+
 ### 未发布 · PDF 导出支持「每个动画片段单独一页」
 - 新增导出菜单「导出 PDF（每个动画片段单独一页）…」/ "Export PDF (One Page per Fragment)…"，对应 `EditorWindowController.presentExportPDFWithFragments()` 与 `exportSlides(..., separateFragments: true)`
 - 导出时临时关闭 edit-preview 强制全显示，按每个 slide 的 fragment 数输出初始页 + 每显示一条片段一页；writeExport 支持 `pageSlideMap`，让含备注/书签的 PDF 注释与标题对应正确 slide

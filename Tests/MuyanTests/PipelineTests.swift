@@ -503,6 +503,9 @@ final class PipelineTests: XCTestCase {
         XCTAssertEqual(p1.current, 1); XCTAssertEqual(p1.total, 2)
         XCTAssertEqual(p2.current, 2); XCTAssertEqual(p2.total, 2)
         XCTAssertNotNil(RevealCatalog.entry(id: "visibility-uncounted"))
+        XCTAssertNotNil(RevealCatalog.entry(id: "visibility-hidden"))
+        XCTAssertTrue(RevealJSBridge.templateHTML().contains("data-visibility=\"hidden\""))
+        XCTAssertTrue(RevealJSBridge.templateHTML().contains("showHiddenSlides: true"))
         for id in ["auto-animate-duration", "auto-animate-easing", "auto-animate-unmatched",
                    "media-video", "media-video-autoplay", "media-audio", "media-iframe",
                    "config-advanced", "config-parallax"] {

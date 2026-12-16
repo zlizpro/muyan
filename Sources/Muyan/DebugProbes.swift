@@ -4373,6 +4373,38 @@ extension AppDelegate {
             }
         }
 
+        if ProcessInfo.processInfo.environment["SD_SMOKE_HIDDEN"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let path = "/tmp/muyan_hidden.md"
+            let fixture = "# A\n\nbody A\n\n---\n\n<!-- .slide: data-visibility=\"hidden\" -->\n\n# B\n\nhidden body\n\n---\n\n# C\n\nbody C"
+            try? fixture.write(toFile: path, atomically: true, encoding: .utf8)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { MainActor.assumeIsolated { AppModel.shared.openPath(path) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) { MainActor.assumeIsolated { AppModel.shared.startPresentation() } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.4) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    ed.debugEval("JSON.stringify({sections:document.querySelectorAll('#slides section').length, hiddenSections:document.querySelectorAll('section[data-visibility=\"hidden\"]').length, cur:(Reveal.getCurrentSlide()||{}).querySelector?Reveal.getCurrentSlide().querySelector('h1').textContent:'?'})") { r0 in
+                        print("HIDDEN_INIT: \(r0 ?? "nil")")
+                        MainActor.assumeIsolated {
+                            ed.advancePresentation()
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                                MainActor.assumeIsolated {
+                                    ed.debugEval("JSON.stringify({h:Reveal.getIndices().h, cur:Reveal.getCurrentSlide().querySelector('h1').textContent})") { r1 in
+                                        print("HIDDEN_AFTER: \(r1 ?? "nil")")
+                                        print("HIDDEN_ROUTE: \(ed.debugHUDRouteInfo())")
+                                        let hasHidden = (r0 ?? "").contains("hiddenSections\":1") || (r0 ?? "").contains("hiddenSections:1")
+                        let ok = hasHidden && (r1 ?? "").contains("\"cur\":\"C\"")
+                                        print("HIDDEN_OK: \(ok)")
+                                        exit(0)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         if ProcessInfo.processInfo.environment["SD_SMOKE_FRAGPDF"] == "1" {
             setvbuf(stdout, nil, _IONBF, 0)
             let path = "/tmp/muyan_fragpdf.md"

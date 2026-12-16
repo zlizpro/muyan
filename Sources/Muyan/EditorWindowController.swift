@@ -1232,6 +1232,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         add(menu, L10n.t("分页（新的一页）", "New Slide"), #selector(insertSlideBreak))
         add(menu, L10n.t("垂直子页（当前页下方）", "Vertical Sub-slide"), #selector(insertVerticalSlideBreak))
         add(menu, L10n.t("本页不计数（uncounted）", "Uncounted slide"), #selector(slashRevealById(_:)), "visibility-uncounted")
+        add(menu, L10n.t("本页隐藏（hidden）", "Hidden slide"), #selector(slashRevealById(_:)), "visibility-hidden")
         add(menu, L10n.t("演讲者备注", "Speaker Note"), #selector(insertSpeakerNote))
 
         // --- Reveal animations (natural language; apply directly to this slide) ---
@@ -3458,8 +3459,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             func bool(_ key: String) -> Bool { (obj[key] as? NSNumber)?.boolValue ?? false }
             var st = HUDRouteState()
             st.flatIndex = int("flat")
-            st.horizontalIndex = int("h")
-            st.horizontalTotal = max(1, int("hTotal"))
+            st.horizontalIndex = int("hDisp")
+            st.horizontalTotal = max(1, int("hDispTotal"))
             st.verticalIndex = int("v")
             st.verticalTotal = max(1, int("vTotal"))
             st.hasVertical = bool("hasVertical")
