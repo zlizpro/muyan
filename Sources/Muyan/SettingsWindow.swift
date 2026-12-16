@@ -526,13 +526,13 @@ final class SettingsWindowController: NSWindowController {
 
         let typewriter = NSButton(checkboxWithTitle: L10n.t("打字机模式（光标垂直居中）", "Typewriter mode (center caret)"), target: self, action: #selector(typewriterChanged(_:)))
         typewriter.state = SettingsStore.typewriter ? .on : .off
-        typewriter.frame = NSRect(x: 172, y: y, width: 360, height: 20)
+        typewriter.frame = NSRect(x: 172, y: y, width: 420, height: 20)
         v.addSubview(typewriter)
 
         let hint = NSTextField(labelWithString: L10n.t("编辑器是独立的写作面，永不跟随幻灯片主题；字体/字号/行高/外观实时生效。", "The editor is its own writing surface and never follows the deck theme; changes apply instantly."))
         hint.font = .systemFont(ofSize: 11)
         hint.textColor = .secondaryLabelColor
-        hint.frame = NSRect(x: 28, y: 120, width: 620, height: 16)
+        hint.frame = NSRect(x: 28, y: 76, width: 620, height: 16)
         v.addSubview(hint)
         return v
     }
