@@ -2184,6 +2184,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     var slideCountForExport: Int { max(1, lastSlideCount) }
     var currentDocumentIsPDF: Bool { AppModel.shared.document?.isPDF ?? false }
     func presentExportCenter() { ExportCenterController.shared.present(for: self) }
+    var isLANShareActive: Bool { lanShareServer != nil }
+    func presentShareCenter() { ShareCenterController.shared.present(for: self) }
     var currentHUDNotes: String { hud?.currentNotesText ?? "" }
     var currentHUDEmbeddedNotes: String { hud?.currentEmbeddedNotesText ?? "" }
     var currentTimerElapsed: Int { hud?.timerElapsedSeconds ?? 0 }

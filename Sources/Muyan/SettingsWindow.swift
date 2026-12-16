@@ -40,7 +40,7 @@ final class SettingsWindowController: NSWindowController {
         tabView.addTabViewItem(editor)
 
         let themesItem = NSTabViewItem(identifier: "themes")
-        themesItem.label = L10n.t("主题", "Theme")
+        themesItem.label = L10n.t("主题中心", "Theme Center")
         themesItem.view = makeThemesView()
         tabView.addTabViewItem(themesItem)
 
@@ -187,6 +187,13 @@ final class SettingsWindowController: NSWindowController {
             ]
         default:
             return []
+        }
+    }
+
+    func selectThemeTab() {
+        for item in tabView.tabViewItems where (item.identifier as? String) == "themes" {
+            tabView.selectTabViewItem(item)
+            break
         }
     }
 
@@ -531,7 +538,7 @@ final class SettingsWindowController: NSWindowController {
     private func makeThemesView() -> NSView {
         let v = NSView(frame: NSRect(x: 0, y: 0, width: 700, height: 500))
 
-        let title = NSTextField(labelWithString: L10n.t("主题管理", "Theme Management"))
+        let title = NSTextField(labelWithString: L10n.t("主题中心（内置 / Marp 兼容 / 自定义 CSS）", "Theme Center (Built-in / Marp / Custom CSS)"))
         title.font = .systemFont(ofSize: 15, weight: .semibold)
         title.frame = NSRect(x: 28, y: 448, width: 300, height: 20)
         v.addSubview(title)

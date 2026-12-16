@@ -291,6 +291,13 @@ final class AppModel {
         NSApplication.shared.activate(ignoringOtherApps: true)
     }
 
+    func showThemeCenter() {
+        if settingsWindow == nil { settingsWindow = SettingsWindowController() }
+        settingsWindow?.showWindow(nil)
+        settingsWindow?.selectThemeTab()
+        NSApplication.shared.activate(ignoringOtherApps: true)
+    }
+
     func showPresentationSettings() {
         if settingsWindow == nil {
             settingsWindow = SettingsWindowController()

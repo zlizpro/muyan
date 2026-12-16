@@ -141,6 +141,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         exportMenu.addItem(.separator())
         let preflightItem = exportMenu.addItem(withTitle: L10n.t("导出前体检…", "Preflight Check…"), action: #selector(preflightAction), keyEquivalent: "")
         preflightItem.target = self
+        let shareCenterItem = exportMenu.addItem(withTitle: L10n.t("分享中心…（遥控 / 局域网 / HTML / 数据包）", "Share Center… (remote / LAN / HTML / package)"), action: #selector(shareCenterAction), keyEquivalent: "")
+        shareCenterItem.target = self
+        exportMenu.addItem(.separator())
         let lanShareItem = exportMenu.addItem(withTitle: L10n.t("分享到局域网…（手机浏览）", "Share on LAN… (phone browser)"), action: #selector(lanShareAction), keyEquivalent: "")
         lanShareItem.target = self
         let smartNotesItem = exportMenu.addItem(withTitle: L10n.t("生成演讲备注草稿…", "Generate Speaker-Note Drafts…"), action: #selector(smartNotesAction), keyEquivalent: "")
@@ -192,7 +195,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         viewMenu.addItem(.separator())
         let slideSettingsItem = viewMenu.addItem(withTitle: L10n.t("本页设置…", "Slide Settings…"), action: #selector(showSlideSettingsAction), keyEquivalent: "")
         slideSettingsItem.target = self
-        let themeItem = viewMenu.addItem(withTitle: L10n.t("主题与动画…", "Theme & Transition…"), action: #selector(themeSheetAction), keyEquivalent: "T")
+        let themeCenterItem = viewMenu.addItem(withTitle: L10n.t("主题中心…", "Theme Center…"), action: #selector(themeCenterAction), keyEquivalent: "")
+        themeCenterItem.target = self
+        let themeItem = viewMenu.addItem(withTitle: L10n.t("主题与动画…（快速切换）", "Theme & Transition… (quick)"), action: #selector(themeSheetAction), keyEquivalent: "T")
         themeItem.target = self
         viewMenu.addItem(.separator())
         let reloadItem = viewMenu.addItem(withTitle: L10n.t("重新渲染", "Re-render"), action: #selector(reload), keyEquivalent: "r")
@@ -499,6 +504,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
 
     @objc func newDeck() { AppModel.shared.presentNewDeck() }
     @objc func themeSheetAction() { AppModel.shared.presentThemeSheet() }
+    @objc func themeCenterAction() { AppModel.shared.showThemeCenter() }
     /// Lightweight update check: no Sparkle yet (needs a Developer ID and a
     /// hosted appcast), so this points at the release page.
     @objc func checkUpdates() {
@@ -594,6 +600,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     }
 
     @objc func exportCenterAction() { AppModel.shared.editorWindow?.presentExportCenter() }
+    @objc func shareCenterAction() { AppModel.shared.editorWindow?.presentShareCenter() }
     @objc func exportPDFAction() { AppModel.shared.editorWindow?.presentExport(asPDF: true) }
     @objc func exportPDFRangeAction() { AppModel.shared.editorWindow?.presentExportPDFRange() }
     @objc func exportCurrentSlidePNGAction() { AppModel.shared.editorWindow?.presentExportCurrentSlidePNG() }
