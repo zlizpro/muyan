@@ -35,26 +35,51 @@ final class LANShareServer: @unchecked Sendable {
     private let token: String
     private var listener: NWListener?
     private var connections: [ObjectIdentifier: NWConnection] = [:]
+    private var viewers: [String: Date] = [:]
     private let maxConnections = 24
     /// Optional live slide state provider (JSON, e.g. `{"index":2}`).
     var stateProvider: (() -> String)?
 
-    /// Inject the follow-presenter poll loop into a standalone HTML page.
+    /// Inject the follow-presenter poll loop, pause/manual toggle and viewer
+    /// count badge into a standalone HTML page.
     static func injectFollowSync(html: String) -> String {
         let script = """
         <script>
         (function(){
+          var viewerId = 'v' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+          var following = true;
+          var latest = null;
           var last = -1;
+          var btn = document.createElement('button');
+          btn.id = 'muyan-follow-toggle';
+          btn.type = 'button';
+          btn.style.cssText = 'position:fixed;right:14px;bottom:14px;z-index:99999;padding:10px 14px;border-radius:10px;border:1px solid rgba(127,127,127,.45);background:rgba(20,20,20,.82);color:#fff;font:14px -apple-system,system-ui,sans-serif;cursor:pointer;box-shadow:0 2px 12px rgba(0,0,0,.25);';
+          function label() {
+            var t = following ? '跟随主讲：开' : '已暂停 · 点击跟随';
+            if (latest && typeof latest.viewers === 'number') t += ' · 观看 ' + latest.viewers + ' 人';
+            btn.textContent = t;
+          }
+          btn.addEventListener('click', function(){
+            following = !following;
+            if (following && latest) apply(latest);
+            label();
+          });
+          function addButton() { if (!document.body.contains(btn)) document.body.appendChild(btn); label(); }
+          if (document.readyState === 'complete') addButton(); else window.addEventListener('load', addButton);
+          function apply(d) {
+            if (!d || typeof d.index !== 'number') return;
+            if (!following) return;
+            if (window.Reveal && Reveal.isReady && Reveal.isReady()) {
+              var cur = Reveal.getIndices().h || 0;
+              if (cur !== d.index) Reveal.slide(d.index, 0);
+            }
+            last = d.index;
+          }
           function poll() {
-            fetch('state', { cache: 'no-store' }).then(function(r){ return r.ok ? r.json() : null; })
+            fetch('state?id=' + encodeURIComponent(viewerId) + '&_=' + Date.now(), { cache: 'no-store' })
+              .then(function(r){ return r.ok ? r.json() : null; })
               .then(function(d){
-                if (d && typeof d.index === 'number' && d.index !== last) {
-                  last = d.index;
-                  if (window.Reveal && Reveal.isReady && Reveal.isReady()) {
-                    var cur = Reveal.getIndices().h || 0;
-                    if (cur !== d.index) Reveal.slide(d.index, 0);
-                  }
-                }
+                if (d) { latest = d; apply(d); label(); }
               }).catch(function(){}).finally(function(){ setTimeout(poll, 1000); });
           }
           if (document.readyState === 'complete') poll(); else window.addEventListener('load', poll);
@@ -136,7 +161,23 @@ final class LANShareServer: @unchecked Sendable {
                 let ok = methodOK && (path == "/s/\(self.token)" || path == "/s/\(self.token)/")
                 let response: Data
                 if isState {
-                    let json = self.stateProvider?() ?? "{}"
+                    var queryID = ""
+                    if let q = rawPath.components(separatedBy: "?").dropFirst().first {
+                        for pair in q.components(separatedBy: "&") {
+                            let parts = pair.components(separatedBy: "=")
+                            if parts.count == 2, parts[0] == "id" {
+                                queryID = String(parts[1].prefix(64))
+                            }
+                        }
+                    }
+                    let now = Date()
+                    if !queryID.isEmpty { self.viewers[queryID] = now }
+                    self.viewers = self.viewers.filter { now.timeIntervalSince($0.value) < 12 }
+                    var json = self.stateProvider?() ?? "{}"
+                    if json.hasSuffix("}") {
+                        json.removeLast()
+                        json += ",\"viewers\":\(self.viewers.count)}"
+                    }
                     let body = Data(json.utf8)
                     let head = "HTTP/1.1 200 OK\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: \(body.count)\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n"
                     conn.send(content: Data(head.utf8) + body, completion: .contentProcessed { _ in conn.cancel() })

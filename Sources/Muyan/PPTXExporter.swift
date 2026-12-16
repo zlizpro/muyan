@@ -248,6 +248,224 @@ enum PPTXExporter {
     </a:themeElements>
     </a:theme>
     """
+    // MARK: - Editable text PPTX (native text boxes, no slide images)
+
+    static func writeEditable(deck: MarkdownDeck, theme: String, to url: URL, title: String = "Muyan") throws -> Int {
+        let n = deck.slides.count
+        guard n > 0 else { throw ExportError.noImages }
+        var zip = ZipBuilder()
+        let dark = ["black", "night", "moon", "league", "blood", "uncover"].contains(theme)
+        let bg = dark ? "151515" : "FFFFFF"
+
+        var ct = """
+        <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+        <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+        <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+        <Default Extension="xml" ContentType="application/xml"/>
+        <Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/>
+        <Override PartName="/ppt/slideMasters/slideMaster1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideMaster+xml"/>
+        <Override PartName="/ppt/slideLayouts/slideLayout1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideLayout+xml"/>
+        <Override PartName="/ppt/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/>
+        <Override PartName="/ppt/presProps.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presProps+xml"/>
+        <Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>
+        <Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/>
+        """
+        for i in 1...n {
+            ct += "\n<Override PartName=\"/ppt/slides/slide\(i).xml\" ContentType=\"application/vnd.openxmlformats-officedocument.presentationml.slide+xml\"/>"
+        }
+        ct += "\n</Types>"
+        zip.add("[Content_Types].xml", ct)
+
+        zip.add("_rels/.rels", """
+        <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+        <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+        <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="ppt/presentation.xml"/>
+        <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>
+        <Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/>
+        </Relationships>
+        """)
+
+        var sldIds = ""
+        for i in 1...n { sldIds += "\n<p:sldId id=\"\(255 + i)\" r:id=\"rId\(i + 1)\"/>" }
+        zip.add("ppt/presentation.xml", """
+        <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+        <p:presentation xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" saveSubsetFonts="1">
+        <p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst>
+        <p:sldIdLst>\(sldIds)
+        </p:sldIdLst>
+        <p:sldSz cx="12192000" cy="6858000"/>
+        <p:notesSz cx="6858000" cy="9144000"/>
+        </p:presentation>
+        """)
+        var presRels = """
+        <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+        <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+        <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideMaster" Target="slideMasters/slideMaster1.xml"/>
+        """
+        for i in 1...n {
+            presRels += "\n<Relationship Id=\"rId\(i + 1)\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide\" Target=\"slides/slide\(i).xml\"/>"
+        }
+        presRels += "\n<Relationship Id=\"rId\(n + 2)\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/presProps\" Target=\"presProps.xml\"/>"
+        presRels += "\n</Relationships>"
+        zip.add("ppt/_rels/presentation.xml.rels", presRels)
+        zip.add("ppt/presProps.xml", """
+        <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+        <p:presentationPr xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"/>
+        """)
+        zip.add("ppt/slideMasters/slideMaster1.xml", """
+        <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+        <p:sldMaster xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">
+        <p:cSld><p:bg><p:bgPr><a:solidFill><a:srgbClr val="\(bg)"/></a:solidFill><a:effectLst/></p:bgPr></p:bg><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr></p:spTree></p:cSld>
+        <p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/>
+        <p:sldLayoutIdLst><p:sldLayoutId id="2147483649" r:id="rId1"/></p:sldLayoutIdLst>
+        </p:sldMaster>
+        """)
+        zip.add("ppt/slideMasters/_rels/slideMaster1.xml.rels", """
+        <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+        <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+        <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/slideLayout1.xml"/>
+        <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme" Target="../theme/theme1.xml"/>
+        </Relationships>
+        """)
+        zip.add("ppt/slideLayouts/slideLayout1.xml", """
+        <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+        <p:sldLayout xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" type="blank" preserve="1">
+        <p:cSld name="Blank"><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr></p:spTree></p:cSld>
+        <p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>
+        </p:sldLayout>
+        """)
+        zip.add("ppt/slideLayouts/_rels/slideLayout1.xml.rels", """
+        <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+        <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+        <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideMaster" Target="../slideMasters/slideMaster1.xml"/>
+        </Relationships>
+        """)
+        zip.add("ppt/theme/theme1.xml", themeXML)
+
+        for (idx, slide) in deck.slides.enumerated() {
+            let i = idx + 1
+            zip.add("ppt/slides/slide\(i).xml", editableSlideXML(slide: slide, index: i, theme: theme))
+            zip.add("ppt/slides/_rels/slide\(i).xml.rels", """
+            <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+            <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+            <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/slideLayout1.xml"/>
+            </Relationships>
+            """)
+        }
+
+        zip.add("docProps/core.xml", """
+        <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+        <cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+        <dc:title>\(xmlEscape(title))</dc:title><dc:creator>Muyan</dc:creator><cp:lastModifiedBy>Muyan</cp:lastModifiedBy>
+        </cp:coreProperties>
+        """)
+        zip.add("docProps/app.xml", """
+        <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+        <Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties" xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes">
+        <Application>Muyan</Application><PresentationFormat>On-screen Show (16:9)</PresentationFormat><Slides>\(n)</Slides>
+        </Properties>
+        """)
+        try zip.build().write(to: url, options: .atomic)
+        return n
+    }
+
+    private static func extractEditableText(from slide: Slide) -> (title: String, lines: [String]) {
+        var body = slide.html
+            .replacingOccurrences(of: "<style[\\s\\S]*?</style>", with: "", options: .regularExpression)
+            .replacingOccurrences(of: "<aside[\\s\\S]*?</aside>", with: "", options: .regularExpression)
+            .replacingOccurrences(of: "<div class=\"marp-header\"[\\s\\S]*?</div>", with: "", options: .regularExpression)
+            .replacingOccurrences(of: "<div class=\"marp-footer\"[\\s\\S]*?</div>", with: "", options: .regularExpression)
+            .replacingOccurrences(of: "<div class=\"marp-bg-pane\"[\\s\\S]*?</div>", with: "", options: .regularExpression)
+        var title = "Slide"
+        var lines: [String] = []
+        func matches(_ pattern: String, in text: String) -> [String] {
+            guard let re = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive) else { return [] }
+            let ns = text as NSString
+            return re.matches(in: text, range: NSRange(location: 0, length: ns.length))
+                .map { ns.substring(with: $0.range(at: 1)) }
+        }
+        let headings = matches(#"<h[1-6][^>]*>([\s\S]*?)</h[1-6]>"#, in: body)
+            .map { decode(stripTags($0)) }.filter { !$0.isEmpty }
+        if let first = headings.first { title = first }
+        for extra in headings.dropFirst() { lines.append(extra) }
+        if let re = try? NSRegularExpression(pattern: #"<h[1-6][^>]*>[\s\S]*?</h[1-6]>"#, options: .caseInsensitive) {
+            let ns = body as NSString
+            body = re.stringByReplacingMatches(in: body, range: NSRange(location: 0, length: ns.length), withTemplate: "")
+        }
+        for item in matches(#"<li[^>]*>([\s\S]*?)</li>"#, in: body) {
+            let t = decode(stripTags(item)).replacingOccurrences(of: "\n", with: " ")
+            if !t.isEmpty { lines.append("• " + t) }
+        }
+        if let re = try? NSRegularExpression(pattern: #"<li[^>]*>[\s\S]*?</li>"#, options: .caseInsensitive) {
+            let ns = body as NSString
+            body = re.stringByReplacingMatches(in: body, range: NSRange(location: 0, length: ns.length), withTemplate: "")
+        }
+        for pre in matches(#"<pre[^>]*>([\s\S]*?)</pre>"#, in: body) {
+            let t = decode(stripTags(pre))
+            for line in t.components(separatedBy: "\n") {
+                let s = line.trimmingCharacters(in: .whitespaces)
+                if !s.isEmpty { lines.append("  " + s) }
+            }
+        }
+        if let re = try? NSRegularExpression(pattern: #"<pre[^>]*>[\s\S]*?</pre>"#, options: .caseInsensitive) {
+            let ns = body as NSString
+            body = re.stringByReplacingMatches(in: body, range: NSRange(location: 0, length: ns.length), withTemplate: "")
+        }
+        for para in matches(#"<p[^>]*>([\s\S]*?)</p>"#, in: body) {
+            let raw = para.replacingOccurrences(of: "<br\\s*/?>", with: "\n", options: .regularExpression)
+            for line in decode(stripTags(raw)).components(separatedBy: "\n") {
+                let s = line.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !s.isEmpty { lines.append(s) }
+            }
+        }
+        return (title, lines)
+    }
+
+    private static func stripTags(_ html: String) -> String {
+        html.replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression)
+    }
+
+    private static func decode(_ s: String) -> String {
+        s.replacingOccurrences(of: "&amp;", with: "&")
+            .replacingOccurrences(of: "&lt;", with: "<")
+            .replacingOccurrences(of: "&gt;", with: ">")
+            .replacingOccurrences(of: "&quot;", with: "\"")
+            .replacingOccurrences(of: "&#39;", with: "'")
+            .replacingOccurrences(of: "&nbsp;", with: " ")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private static func editableSlideXML(slide: Slide, index: Int, theme: String) -> String {
+        let dark = ["black", "night", "moon", "league", "blood", "uncover"].contains(theme)
+        let bg = dark ? "151515" : "FFFFFF"
+        let fg = dark ? "F5F5F5" : "1F2937"
+        let (title, lines) = extractEditableText(from: slide)
+        let bodySize = lines.count > 12 ? 1400 : 1800
+        let bodyParas: String
+        if lines.isEmpty {
+            bodyParas = "<a:p><a:r><a:rPr lang=\"zh-CN\" sz=\"\(bodySize)\"><a:solidFill><a:srgbClr val=\"\(fg)\"/></a:solidFill></a:rPr><a:t></a:t></a:r></a:p>"
+        } else {
+            bodyParas = lines.map { line in
+                "<a:p><a:pPr marL=\"0\"/><a:r><a:rPr lang=\"zh-CN\" sz=\"\(bodySize)\"><a:solidFill><a:srgbClr val=\"\(fg)\"/></a:solidFill></a:rPr><a:t>\(xmlEscape(line))</a:t></a:r></a:p>"
+            }.joined()
+        }
+        return """
+        <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+        <p:sld xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">
+        <p:cSld><p:bg><p:bgPr><a:solidFill><a:srgbClr val="\(bg)"/></a:solidFill><a:effectLst/></p:bgPr></p:bg><p:spTree>
+        <p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>
+        <p:sp><p:nvSpPr><p:cNvPr id="2" name="Title"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr/></p:nvSpPr>
+        <p:spPr><a:xfrm><a:off x="548640" y="365760"/><a:ext cx="11094720" cy="1097280"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr>
+        <p:txBody><a:bodyPr wrap="square" anchor="t"/><a:lstStyle/><a:p><a:r><a:rPr lang="zh-CN" sz="3200" b="1"><a:solidFill><a:srgbClr val="\(fg)"/></a:solidFill></a:rPr><a:t>\(xmlEscape(title))</a:t></a:r></a:p></p:txBody></p:sp>
+        <p:sp><p:nvSpPr><p:cNvPr id="3" name="Content"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr/></p:nvSpPr>
+        <p:spPr><a:xfrm><a:off x="731520" y="1645920"/><a:ext cx="10728960" cy="4937760"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr>
+        <p:txBody><a:bodyPr wrap="square" anchor="t"/><a:lstStyle/>\(bodyParas)</p:txBody></p:sp>
+        </p:spTree></p:cSld>
+        <p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>
+        </p:sld>
+        """
+    }
+
 }
 
 private struct ZipBuilder {

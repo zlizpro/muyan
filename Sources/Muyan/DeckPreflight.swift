@@ -28,6 +28,16 @@ enum DeckPreflight {
                 .replacingOccurrences(of: "&nbsp;", with: " ")
                 .trimmingCharacters(in: .whitespacesAndNewlines)
             if plain.isEmpty { issues.append(PreflightIssue(severity: .warning, slide: n, message: "第 \(n) 页没有可见内容")) }
+            if plain.count > 180 {
+                issues.append(PreflightIssue(severity: .info, slide: n, message: "第 \(n) 页文字较多（\(plain.count) 字），建议精简或拆分为两页"))
+            }
+            let bulletCount: Int = {
+                guard let re = try? NSRegularExpression(pattern: #"<li[^>]*>"#, options: .caseInsensitive) else { return 0 }
+                return re.numberOfMatches(in: html, range: NSRange(location: 0, length: (html as NSString).length))
+            }()
+            if bulletCount > 6 {
+                issues.append(PreflightIssue(severity: .info, slide: n, message: "第 \(n) 页要点较多（\(bulletCount) 条），建议分页或合并"))
+            }
 
             // 2. missing local images
             var imgSources: [String] = []
@@ -83,6 +93,9 @@ enum DeckPreflight {
                 let title = raw.replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression)
                     .trimmingCharacters(in: .whitespacesAndNewlines)
                 if !title.isEmpty {
+                    if title.count > 24 {
+                        issues.append(PreflightIssue(severity: .info, slide: n, message: "第 \(n) 页标题较长（\(title.count) 字），建议控制在 24 字以内"))
+                    }
                     if let first = seenTitles[title] {
                         issues.append(PreflightIssue(severity: .warning, slide: n, message: "第 \(n) 页标题与第 \(first) 页重复：\(title)"))
                     } else {

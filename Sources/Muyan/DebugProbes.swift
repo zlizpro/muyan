@@ -4373,6 +4373,107 @@ extension AppDelegate {
             }
         }
 
+        if ProcessInfo.processInfo.environment["SD_SMOKE_MARP18"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let longText = String(repeating: "这是一段很长的正文内容用于测试智能版式建议。", count: 12)
+            let bullets = (1...8).map { "- 要点\($0)" }.joined(separator: "\n")
+            let fixture = "# 这是一个特别特别特别特别特别特别特别特别特别特别长的标题\n\n\(bullets)\n\n\(longText)"
+            let deck = MarkdownPipeline.render(text: fixture)
+            let draft = SmartNotes.draft(for: deck, title: "测试")
+            let issues = DeckPreflight.check(text: fixture, fileURL: nil, deck: deck)
+            let joined = issues.map { $0.message }.joined(separator: " | ")
+            let ok = draft.contains("讲解提示") && draft.contains("标题：") && draft.contains("要点：")
+                && joined.contains("文字较多") && joined.contains("要点较多") && joined.contains("标题较长")
+            print("MARP18_INFO: draftLen=\(draft.count) issues=\(issues.count) \(joined)")
+            print("MARP18_OK: \(ok)")
+            exit(0)
+        }
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_MARP17"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let path = "/tmp/muyan_editable.md"
+            let fixture = """
+            # 可编辑标题
+
+            - 要点一
+            - 要点二
+
+            ---
+            # 第二页
+
+            段落内容测试
+            """
+            try? fixture.write(toFile: path, atomically: true, encoding: .utf8)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { MainActor.assumeIsolated { AppModel.shared.openPath(path) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    let out = URL(fileURLWithPath: "/tmp/muyan_editable.pptx")
+                    do {
+                        let n = try ed.exportEditablePPTX(to: out)
+                        func unzipP(_ member: String) -> String {
+                            let p = Process()
+                            p.executableURL = URL(fileURLWithPath: "/usr/bin/unzip")
+                            p.arguments = ["-p", out.path, member]
+                            let pipe = Pipe()
+                            p.standardOutput = pipe
+                            p.standardError = Pipe()
+                            try? p.run()
+                            p.waitUntilExit()
+                            return String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+                        }
+                        let s1 = unzipP("ppt/slides/slide1.xml")
+                        let cur = unzipP("ppt/slides/slide1.xml")
+                        let cur2 = unzipP("ppt/slides/slide2.xml")
+                        let ok = n == 2 && s1.contains("可编辑标题") && s1.contains("要点一") && !s1.contains("<p:pic")
+                            && cur2.contains("段落内容测试") && cur.contains("<a:t>")
+                        print("MARP17_INFO: n=\(n) title=\(s1.contains("可编辑标题")) bullet=\(s1.contains("要点一")) pic=\(s1.contains("<p:pic"))")
+                        print("MARP17_OK: \(ok)")
+                    } catch {
+                        print("MARP17_ERR: \(error)")
+                        print("MARP17_OK: false")
+                    }
+                    exit(0)
+                }
+            }
+        }
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_MARP16"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let state = LANShareState()
+            state.update(2)
+            let html = LANShareServer.injectFollowSync(html: "<html><body><h1>OK</h1></body></html>")
+            let server = LANShareServer(html: Data(html.utf8))
+            server.stateProvider = { state.json() }
+            do {
+                let info = try server.start()
+                func curl(_ url: String) -> String {
+                    let p = Process()
+                    p.executableURL = URL(fileURLWithPath: "/usr/bin/curl")
+                    p.arguments = ["-s", "--max-time", "3", url]
+                    let pipe = Pipe()
+                    p.standardOutput = pipe
+                    p.standardError = Pipe()
+                    try? p.run()
+                    p.waitUntilExit()
+                    return String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+                }
+                let s1 = curl("http://127.0.0.1:\(info.port)/s/\(info.token)/state?id=v1")
+                let s2 = curl("http://127.0.0.1:\(info.port)/s/\(info.token)/state?id=v2")
+                let page = curl("http://127.0.0.1:\(info.port)/s/\(info.token)/")
+                let ok = s1.contains("\"viewers\":1") && s2.contains("\"viewers\":2")
+                    && s2.contains("\"index\":2") && page.contains("muyan-follow-toggle")
+                    && page.contains("已暂停") && page.contains("观看")
+                print("MARP16_INFO: s1=\(s1) s2=\(s2) hasToggle=\(page.contains("muyan-follow-toggle"))")
+                print("MARP16_OK: \(ok)")
+                server.stop()
+            } catch {
+                print("MARP16_ERR: \(error)")
+                print("MARP16_OK: false")
+            }
+            exit(0)
+        }
+
         if ProcessInfo.processInfo.environment["SD_SMOKE_MARP15"] == "1" {
             setvbuf(stdout, nil, _IONBF, 0)
             let path = "/tmp/muyan_typo.md"
@@ -4424,8 +4525,8 @@ extension AppDelegate {
                 }
                 let st = curl("http://127.0.0.1:\(info.port)/s/\(info.token)/state")
                 let page = curl("http://127.0.0.1:\(info.port)/s/\(info.token)/")
-                let ok = st.contains("\"index\":1") && page.contains("fetch('state'") && html.contains("Reveal.slide")
-                print("MARP14_INFO: state=\(st) hasScript=\(page.contains("fetch('state'"))")
+                let ok = st.contains("\"index\":1") && page.contains("fetch('state?id=") && html.contains("Reveal.slide")
+                print("MARP14_INFO: state=\(st) hasScript=\(page.contains("fetch('state?id="))")
                 print("MARP14_OK: \(ok)")
                 server.stop()
             } catch {

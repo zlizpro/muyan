@@ -3658,6 +3658,18 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         }
     }
 
+    func presentSmartNotesDraft() {
+        guard let doc = AppModel.shared.document, !doc.isPDF else { return }
+        let base = doc.fileURL.deletingPathExtension().lastPathComponent
+        let draft = SmartNotes.draft(for: doc.deck, title: base)
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(draft, forType: .string)
+        let alert = NSAlert()
+        alert.messageText = L10n.t("备注草稿已生成并复制到剪贴板", "Speaker-note drafts copied to clipboard")
+        alert.informativeText = draft
+        if let window { alert.beginSheetModal(for: window) }
+    }
+
     func preflightIssues() -> [PreflightIssue] {
         guard let doc = AppModel.shared.document, !doc.isPDF else { return [] }
         return DeckPreflight.check(text: textView.string, fileURL: doc.fileURL,
@@ -3685,6 +3697,29 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         guard let doc = AppModel.shared.document, !doc.isPDF else { return }
         preflightIssuesWithTypography { [weak self] issues in
             self?.showPreflightAlert(issues)
+        }
+    }
+
+    func exportEditablePPTX(to url: URL) throws -> Int {
+        guard let doc = AppModel.shared.document, !doc.isPDF else { throw ExportError.emptyDeck }
+        let theme = (doc.deck.config["theme"]?.value as? String) ?? "black"
+        let base = doc.fileURL.deletingPathExtension().lastPathComponent
+        return try PPTXExporter.writeEditable(deck: doc.deck, theme: theme, to: url, title: base)
+    }
+
+    func presentExportEditablePPTX() {
+        guard lastSlideCount > 0 else { return }
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = (AppModel.shared.document?.fileURL.deletingPathExtension().lastPathComponent ?? "deck") + "-editable.pptx"
+        if let type = UTType(filenameExtension: "pptx") { panel.allowedContentTypes = [type] }
+        panel.beginSheetModal(for: window!) { [weak self] resp in
+            guard resp == .OK, let url = panel.url else { return }
+            do {
+                let n = try self?.exportEditablePPTX(to: url) ?? 0
+                self?.reportExport(.success(n), url: url)
+            } catch {
+                self?.reportExport(.failure(error), url: url)
+            }
         }
     }
 

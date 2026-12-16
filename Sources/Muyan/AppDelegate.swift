@@ -125,6 +125,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         exportBatchItem.target = self
         let exportPPTXItem = exportMenu.addItem(withTitle: L10n.t("导出 PowerPoint（PPTX）…", "Export PowerPoint (PPTX)…"), action: #selector(exportPPTXAction), keyEquivalent: "")
         exportPPTXItem.target = self
+        let exportEditableItem = exportMenu.addItem(withTitle: L10n.t("导出 PowerPoint（可编辑文字）…", "Export PowerPoint (Editable Text)…"), action: #selector(exportEditablePPTXAction), keyEquivalent: "")
+        exportEditableItem.target = self
         let exportThemeItem = exportMenu.addItem(withTitle: L10n.t("导出当前主题 CSS…", "Export Current Theme CSS…"), action: #selector(exportThemeCSSAction), keyEquivalent: "")
         exportThemeItem.target = self
         exportMenu.addItem(.separator())
@@ -132,6 +134,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         preflightItem.target = self
         let lanShareItem = exportMenu.addItem(withTitle: L10n.t("分享到局域网…（手机浏览）", "Share on LAN… (phone browser)"), action: #selector(lanShareAction), keyEquivalent: "")
         lanShareItem.target = self
+        let smartNotesItem = exportMenu.addItem(withTitle: L10n.t("生成演讲备注草稿…", "Generate Speaker-Note Drafts…"), action: #selector(smartNotesAction), keyEquivalent: "")
+        smartNotesItem.target = self
         let exportNotesItem = exportMenu.addItem(withTitle: L10n.t("导出演讲备注（TXT）…", "Export Speaker Notes (TXT)…"), action: #selector(exportNotesTXTAction), keyEquivalent: "")
         exportNotesItem.target = self
         let exportHTMLItem = exportMenu.addItem(withTitle: L10n.t("导出单文件 HTML…", "Export Standalone HTML…"), action: #selector(exportStandaloneHTMLAction), keyEquivalent: "")
@@ -570,9 +574,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     @objc func exportPDFNotesAction() { AppModel.shared.editorWindow?.presentExportPDFWithNotes() }
     @objc func exportBatchAction() { AppModel.shared.editorWindow?.presentBatchExport() }
     @objc func exportPPTXAction() { AppModel.shared.editorWindow?.presentExportPPTX() }
+    @objc func exportEditablePPTXAction() { AppModel.shared.editorWindow?.presentExportEditablePPTX() }
     @objc func exportThemeCSSAction() { AppModel.shared.editorWindow?.presentExportThemeCSS() }
     @objc func preflightAction() { AppModel.shared.editorWindow?.presentPreflight() }
     @objc func lanShareAction() { AppModel.shared.editorWindow?.presentLANShare() }
+    @objc func smartNotesAction() { AppModel.shared.editorWindow?.presentSmartNotesDraft() }
     @objc func exportImagesAction() { AppModel.shared.editorWindow?.presentExport(asPDF: false) }
     @objc func exportNotesTXTAction() { AppModel.shared.editorWindow?.presentExportNotesTXT() }
     @objc func exportStandaloneHTMLAction() { AppModel.shared.editorWindow?.presentExportStandaloneHTML() }
