@@ -1123,9 +1123,12 @@ final class PresentationHUD: NSView, NSTextViewDelegate {
             (function(){
               var s=Reveal.getCurrentSlide();
               if(!s) return 0;
-              var fs=Array.prototype.slice.call(s.querySelectorAll('.fragment'));
+              var fs=Array.prototype.slice.call(s.querySelectorAll('.fragment:not(.disabled)'));
               var n=\(visible ?? -1);
-              fs.forEach(function(el,i){ el.classList.toggle('visible', n<0 ? true : i<n); el.classList.remove('current-fragment'); });
+              var groups=fs.map(function(el,i){var raw=el.getAttribute('data-fragment-index');return {key:raw!==null?('x'+parseFloat(raw)):('a'+i),num:raw!==null?parseFloat(raw):null,i:i};});
+              groups.sort(function(a,b){ if(a.num!==null&&b.num!==null&&a.num!==b.num)return a.num-b.num; if(a.num!==null&&b.num===null)return -1; if(a.num===null&&b.num!==null)return 1; return a.i-b.i; });
+              var stepMap={},step=0; groups.forEach(function(g){ if(stepMap[g.key]===undefined){step+=1;stepMap[g.key]=step;} });
+              fs.forEach(function(el,i){ var raw=el.getAttribute('data-fragment-index'); var key=raw!==null?('x'+parseFloat(raw)):('a'+i); var st=stepMap[key]||0; el.classList.toggle('visible', n<0 ? true : st<=n); el.classList.remove('current-fragment'); });
               return fs.length;
             })()
             """

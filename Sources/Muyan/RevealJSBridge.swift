@@ -1217,8 +1217,34 @@ enum RevealJSBridge {
             var f = Reveal.availableFragments();
             var i = Reveal.getIndices();
             var cur = Reveal.getCurrentSlide();
-            var frags = cur ? cur.querySelectorAll('.fragment:not(.disabled)') : [];
-            var shown = cur ? cur.querySelectorAll('.fragment:not(.disabled).visible') : [];
+            var frags = cur ? Array.prototype.slice.call(cur.querySelectorAll('.fragment:not(.disabled)')) : [];
+            var shown = cur ? Array.prototype.slice.call(cur.querySelectorAll('.fragment:not(.disabled).visible')) : [];
+            function fragKey(el, i) {
+              var raw = el.getAttribute('data-fragment-index');
+              return raw !== null ? ('x' + parseFloat(raw)) : ('a' + i);
+            }
+            function fragSteps(list) {
+              var groups = list.map(function(el, i){
+                var raw = el.getAttribute('data-fragment-index');
+                return { key: fragKey(el, i), num: raw !== null ? parseFloat(raw) : null, i: i };
+              });
+              groups.sort(function(a, b){
+                if (a.num !== null && b.num !== null && a.num !== b.num) return a.num - b.num;
+                if (a.num !== null && b.num === null) return -1;
+                if (a.num === null && b.num !== null) return 1;
+                return a.i - b.i;
+              });
+              var map = {}, step = 0;
+              groups.forEach(function(g){ if (map[g.key] === undefined) { step += 1; map[g.key] = step; } });
+              return { map: map, total: step };
+            }
+            var stepInfo = fragSteps(frags);
+            var visibleSteps = 0;
+            shown.forEach(function(el){
+              var raw = el.getAttribute('data-fragment-index');
+              var key = raw !== null ? ('x' + parseFloat(raw)) : ('a' + frags.indexOf(el));
+              if (stepInfo.map[key] && stepInfo.map[key] > visibleSteps) visibleSteps = stepInfo.map[key];
+            });
             var hs = Reveal.getHorizontalSlides();
             var hasV = false;
             hs.forEach(function(x){ if (x.querySelectorAll(':scope > section').length > 0) hasV = true; });
@@ -1247,7 +1273,7 @@ enum RevealJSBridge {
               v: vIdx, vTotal: vTot, hasVertical: hasV,
               left: !!r.left, right: !!r.right, up: !!r.up, down: !!r.down,
               prevFragment: !!f.prev, nextFragment: !!f.next,
-              fragmentVisible: shown.length, fragmentTotal: frags.length
+              fragmentVisible: visibleSteps, fragmentTotal: stepInfo.total
             });
           } catch (e) { return '{}'; }
         })()

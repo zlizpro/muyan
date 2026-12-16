@@ -4,6 +4,11 @@
 
 ## 2026-12-16
 
+### 未发布 · Slidev 借鉴 M1：HUD 步骤计数与下一步预览按 data-fragment-index 分组
+- `navStateJS` fragmentVisible/fragmentTotal 从“DOM 元素个数”改成“步骤组数”：相同 data-fragment-index 算同一步；隐式 fragment 各自一步
+- HUD 下一页预览 JS 同步按步骤组显示（同组片段在同一步一起出现），不再按元素 index 截断
+- 备注 [click] 高亮/手机备注使用统一步骤计数；验证 ANIM2_OK/HIDDEN_OK；未全测
+
 ### 未发布 · Slidev 借鉴 M1：手机备注 [click] 同步 + 右键同一步出现
 - 手机遥控页 `renderNotes` 解析 `[click]` / `[click:n]` 分段；服务端状态新增 `fragment`（当前 HUD fragmentVisible），按当前步高亮对应备注段并去掉标记显示
 - 右键「设为逐条出现」新增「同一步出现（步骤 1）」→ `fragmentStep:1`，选中多行/文字包裹时带 `data-fragment-index="1"`；`fragmentSelection` 支持可选 fragmentIndex
