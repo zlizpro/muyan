@@ -4373,6 +4373,19 @@ extension AppDelegate {
             }
         }
 
+        if ProcessInfo.processInfo.environment["SD_SMOKE_MARP19"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let t1 = "<!-- autoScaling: tr"
+            let v = MarkdownEditing.marpDirectiveCompletions(in: t1, caretOffset: (t1 as NSString).length, transitionIDs: ["fade"])?.candidates ?? []
+            let fm = MarkdownEditing.frontmatterCompletions(in: "---\nauto\n---\n", caretOffset: 8, themeIDs: ["black"], transitionIDs: ["fade"]) ?? []
+            let ids = ["marp-bg-split", "marp-fragment-ul", "marp-fit-heading", "marp-autoscale", "marp-scoped-style", "marp-bg-color"]
+            let catalogOK = ids.allSatisfy { RevealCatalog.entry(id: $0) != nil }
+            let ok = v == ["true"] && fm.contains("autoScaling: ") && catalogOK
+            print("MARP19_INFO: vals=\(v) fm=\(fm.contains("autoScaling: ")) catalog=\(catalogOK)")
+            print("MARP19_OK: \(ok)")
+            exit(0)
+        }
+
         if ProcessInfo.processInfo.environment["SD_SMOKE_MARP18"] == "1" {
             setvbuf(stdout, nil, _IONBF, 0)
             let longText = String(repeating: "这是一段很长的正文内容用于测试智能版式建议。", count: 12)

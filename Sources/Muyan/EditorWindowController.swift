@@ -1311,6 +1311,27 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         layoutRoot.submenu = layout
         menu.addItem(layoutRoot)
 
+        // --- Marp syntax (directives / bg / fragments / fit / scoped) ---
+        let marpRoot = NSMenuItem(title: L10n.t("Marp 语法 ▸", "Marp Syntax ▸"), action: nil, keyEquivalent: "")
+        let marp = NSMenu(title: L10n.t("Marp 语法", "Marp Syntax"))
+        add(marp, L10n.t("分屏背景：左侧 40%", "Split background: left 40%"), #selector(slashRevealById(_:)), "marp-bg-split")
+        add(marp, L10n.t("分屏背景：右侧 40%", "Split background: right 40%"), #selector(slashRevealById(_:)), "marp-bg-right")
+        add(marp, L10n.t("整页背景图（![bg]）", "Full background image (![bg])"), #selector(slashRevealById(_:)), "marp-bg-full")
+        add(marp, L10n.t("多图背景（并排 / vertical）", "Multiple backgrounds (row / vertical)"), #selector(slashRevealById(_:)), "marp-bg-multi")
+        marp.addItem(.separator())
+        add(marp, L10n.t("分步列表（* 逐条出现）", "Fragment list (* items)"), #selector(slashRevealById(_:)), "marp-fragment-ul")
+        add(marp, L10n.t("编号分步列表（1) 逐条出现）", "Ordered fragment list (1) items)"), #selector(slashRevealById(_:)), "marp-fragment-ol")
+        add(marp, L10n.t("标题自动适配（fit）", "Fitting header (fit)"), #selector(slashRevealById(_:)), "marp-fit-heading")
+        add(marp, L10n.t("本页自动缩放（autoScaling）", "Auto-scaling (autoScaling)"), #selector(slashRevealById(_:)), "marp-autoscale")
+        add(marp, L10n.t("本页作用域样式（style scoped）", "Scoped style (<style scoped>)"), #selector(slashRevealById(_:)), "marp-scoped-style")
+        marp.addItem(.separator())
+        add(marp, L10n.t("本页标题居中（_class: lead）", "Slide class lead (_class)"), #selector(slashRevealById(_:)), "marp-class-lead")
+        add(marp, L10n.t("本页背景色（_backgroundColor）", "Slide background (_backgroundColor)"), #selector(slashRevealById(_:)), "marp-bg-color")
+        add(marp, L10n.t("本页换页动画（_transition）", "Slide transition (_transition)"), #selector(slashRevealById(_:)), "marp-transition")
+        add(marp, L10n.t("页眉页脚指令（header/footer）", "Header/footer directives"), #selector(slashRevealById(_:)), "marp-header-footer")
+        marpRoot.submenu = marp
+        menu.addItem(marpRoot)
+
         // --- open the full slide settings dialog ---
         add(menu, L10n.t("本页设置…（自己选颜色 / 动画）", "Slide Settings… (pick color / transition)"), #selector(showCurrentSlideSettings))
 
@@ -1535,6 +1556,9 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             ("链接", ["link", "url"]), ("网格", ["grid"]), ("图注", ["caption"]),
             ("两栏", ["two columns"]), ("三栏", ["three columns"]), ("提示框", ["callout"]),
             ("逐条", ["fragment", "step"]), ("自动轮播", ["auto", "advance"]),
+            ("Marp", ["marp", "directive", "bg", "fit", "autoscale", "scoped"]),
+            ("分屏", ["split", "bg left", "bg right", "marp"]), ("自动缩放", ["autoscale", "autoscaling", "fit"]),
+            ("作用域", ["scoped", "style"]), ("指令", ["directive", "marp"]),
         ]
         let lower = title.lowercased()
         var out: [String] = []

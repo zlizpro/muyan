@@ -198,6 +198,7 @@ enum MarkdownEditing {
             case "marp": pool = ["true"]
             case "math": pool = ["katex", "mathjax"]
             case "headingdivider": pool = ["1", "2", "3", "4", "5", "6"]
+            case "autoscaling": pool = ["true", "false"]
             default: pool = []
             }
             let filtered = pool.filter { $0.lowercased().hasPrefix(valuePrefix) }
@@ -205,7 +206,7 @@ enum MarkdownEditing {
         } else {
             let keys = ["theme: ", "transition: ", "slideNumber: ", "paginate: ",
                         "marp: ", "header: ", "footer: ", "headingDivider: ",
-                        "math: ", "style: "]
+                        "math: ", "style: ", "autoScaling: "]
             let filtered = keys.filter { $0.lowercased().hasPrefix(line.lowercased()) }
             return filtered.isEmpty ? nil : filtered
         }
@@ -260,6 +261,7 @@ enum MarkdownEditing {
             switch baseKey {
             case "transition": pool = transitionIDs + ["none"]
             case "paginate": pool = ["true", "false"]
+            case "autoScaling": pool = ["true", "false"]
             case "class": pool = ["lead"]
             default: pool = []
             }
@@ -274,10 +276,10 @@ enum MarkdownEditing {
         let keys = [
             "class", "backgroundColor", "backgroundImage", "backgroundSize",
             "backgroundPosition", "backgroundRepeat", "transition", "header",
-            "footer", "paginate", "style", "color",
+            "footer", "paginate", "style", "color", "autoScaling",
             "_class", "_backgroundColor", "_backgroundImage", "_backgroundSize",
             "_backgroundPosition", "_backgroundRepeat", "_transition",
-            "_header", "_footer", "_paginate", "_style", "_color",
+            "_header", "_footer", "_paginate", "_style", "_color", "_autoScaling",
         ]
         let cands = keys.filter { $0.lowercased().hasPrefix(prefix) }.map { $0 + ": " }
         guard !cands.isEmpty else { return nil }

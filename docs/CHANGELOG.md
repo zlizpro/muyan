@@ -4,6 +4,13 @@
 
 ## 2026-12-16
 
+### v0.28.0 · 斜杠命令与自动补全同步 Marp 新特性
+- **斜杠菜单**新增「Marp 语法」子菜单：分屏背景（left/right 40%）、整页 ![bg]、多图/vertical 背景、分步列表（* 与 1)）、fit 标题、本页 autoScaling、style scoped、_class/_backgroundColor/_transition、header/footer 指令
+- **速查表/插入目录**同步新增 14 条 Marp 语法条目（RevealCatalog 新分类「Marp 语法」）
+- **补全**：frontmatter 新增 `autoScaling: true/false`；Marp 指令补全新增 `autoScaling` / `_autoScaling`（键与 true/false 值）；主题补全已含 default/gaia/uncover；`![bg ...](...)` 复用图片路径补全
+- 斜杠别名补充 marp / 分屏 / 自动缩放 / 作用域 / 指令
+- 单测 `testMarpCompletionCatalogUpdated`；探针 `SD_SMOKE_MARP19`
+
 ### v0.27.0 · 推荐项一次性收尾：分享页开关/观看人数 + 可编辑 PPTX + 智能备注/版式建议
 - **分享页交互**：注入悬浮按钮「跟随主讲：开 / 已暂停 · 点击跟随」，暂停后可手动翻页，恢复时立即同步；显示「观看 N 人」（服务端按 12 秒内活跃的 viewerId 统计）
 - **PPTX 可编辑文字**：新增 文件 → 导出 → **导出 PowerPoint（可编辑文字）…**；纯 Swift 生成原生文本框（标题 + 内容/要点/代码行），不再只放图片；深色主题自动用深底浅字

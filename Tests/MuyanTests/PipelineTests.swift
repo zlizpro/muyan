@@ -510,4 +510,23 @@ final class PipelineTests: XCTestCase {
         XCTAssertFalse(html.contains("<!-- fit -->"))
         XCTAssertTrue(html.contains("<h2") && html.contains("Normal</h2>"))
     }
+
+    func testMarpCompletionCatalogUpdated() {
+        let t1 = "<!-- autoScaling: tr"
+        let v = MarkdownEditing.marpDirectiveCompletions(in: t1, caretOffset: (t1 as NSString).length, transitionIDs: ["fade"])
+        XCTAssertEqual(v?.candidates, ["true"])
+        let t2 = "# x\n<!-- auto"
+        let k = MarkdownEditing.marpDirectiveCompletions(in: t2, caretOffset: (t2 as NSString).length, transitionIDs: ["fade"])
+        XCTAssertTrue(k?.candidates.contains("autoScaling: ") == true)
+        let t3 = "# x\n<!-- _auto"
+        let k3 = MarkdownEditing.marpDirectiveCompletions(in: t3, caretOffset: (t3 as NSString).length, transitionIDs: ["fade"])
+        XCTAssertTrue(k3?.candidates.contains("_autoScaling: ") == true)
+        let fm = MarkdownEditing.frontmatterCompletions(in: "---\nauto\n---\n", caretOffset: 8, themeIDs: ["black"], transitionIDs: ["fade"])
+        XCTAssertTrue(fm?.contains("autoScaling: ") == true)
+        XCTAssertNotNil(RevealCatalog.entry(id: "marp-bg-split"))
+        XCTAssertNotNil(RevealCatalog.entry(id: "marp-fragment-ul"))
+        XCTAssertNotNil(RevealCatalog.entry(id: "marp-fit-heading"))
+        XCTAssertNotNil(RevealCatalog.entry(id: "marp-autoscale"))
+        XCTAssertNotNil(RevealCatalog.entry(id: "marp-scoped-style"))
+    }
 }
