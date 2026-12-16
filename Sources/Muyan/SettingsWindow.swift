@@ -9,6 +9,8 @@ import UniformTypeIdentifiers
 final class SettingsWindowController: NSWindowController {
     private let tabView = NSTabView()
     private var themeTable: NSTableView!
+    private var themePreviewSwatch: ThemeSwatchView?
+    private var themePreviewLabel: NSTextField?
     private var libraryPathLabel: NSTextField?
     private var themes: [(id: String, title: String, builtin: Bool)] = []
 
@@ -566,11 +568,23 @@ final class SettingsWindowController: NSWindowController {
         table.doubleAction = #selector(applySelectedTheme)
         themeTable = table
 
-        let scroll = NSScrollView(frame: NSRect(x: 28, y: 108, width: 644, height: 300))
+        let scroll = NSScrollView(frame: NSRect(x: 28, y: 108, width: 420, height: 300))
         scroll.documentView = table
         scroll.hasVerticalScroller = true
         scroll.borderType = .bezelBorder
         v.addSubview(scroll)
+
+        let prevTitle = NSTextField(labelWithString: L10n.t("预览", "Preview"))
+        prevTitle.font = .systemFont(ofSize: 11, weight: .semibold)
+        prevTitle.textColor = .secondaryLabelColor
+        prevTitle.frame = NSRect(x: 468, y: 386, width: 180, height: 16)
+        v.addSubview(prevTitle)
+        let desc = NSTextField(wrappingLabelWithString: "")
+        desc.font = .systemFont(ofSize: 11)
+        desc.textColor = .secondaryLabelColor
+        desc.frame = NSRect(x: 468, y: 112, width: 196, height: 90)
+        themePreviewLabel = desc
+        v.addSubview(desc)
 
         let y1: CGFloat = 66
         let importBtn = NSButton(title: L10n.t("导入 CSS…", "Import CSS…"), target: self, action: #selector(importTheme))
@@ -724,6 +738,32 @@ final class SettingsWindowController: NSWindowController {
             (id: t.id, title: t.title, builtin: builtinIDs.contains(t.id))
         }
         themeTable?.reloadData()
+        let currentTheme = (AppModel.shared.editorWindow?.deckConfigString("theme", default: SettingsStore.defaultTheme) ?? SettingsStore.defaultTheme).lowercased()
+        var targetRow = themes.firstIndex(where: { $0.id == currentTheme }) ?? 0
+        if targetRow < 0 { targetRow = 0 }
+        if !themes.isEmpty {
+            themeTable?.selectRowIndexes(IndexSet(integer: targetRow), byExtendingSelection: false)
+            updateThemePreview(themeID: themes[targetRow].id)
+        }
+    }
+
+    private func updateThemePreview(themeID: String) {
+        themePreviewSwatch?.removeFromSuperview()
+        themePreviewSwatch = nil
+        guard let theme = DeckTemplates.themes().first(where: { $0.id == themeID }) else {
+            themePreviewLabel?.stringValue = L10n.t("自定义 CSS 主题（无可视色板预览）", "Custom CSS theme (no color swatch preview)")
+            return
+        }
+        let sw = ThemeSwatchView(theme: theme, frame: NSRect(x: 468, y: 240, width: 196, height: 134))
+        sw.isSelected = true
+        themePreviewSwatch = sw
+        if let themesTab = tabView.tabViewItems.first(where: { ($0.identifier as? String) == "themes" })?.view {
+            themesTab.addSubview(sw)
+        }
+        themePreviewSwatch?.frame = NSRect(x: 468, y: 240, width: 196, height: 134)
+        let label = DeckTemplates.label(for: theme)
+        let desc = DeckTemplates.description(for: theme.id)
+        themePreviewLabel?.stringValue = desc.isEmpty ? label : "\(label)\n\(desc)"
     }
 
     @objc private func importTheme() {
@@ -830,6 +870,12 @@ final class SettingsWindowController: NSWindowController {
 
 extension SettingsWindowController: NSTableViewDataSource, NSTableViewDelegate {
     func numberOfRows(in tableView: NSTableView) -> Int { themes.count }
+
+    func tableViewSelectionDidChange(_ notification: Notification) {
+        guard (notification.object as? NSTableView) === themeTable else { return }
+        let row = themeTable.selectedRow
+        if themes.indices.contains(row) { updateThemePreview(themeID: themes[row].id) }
+    }
 
     func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
         let t = themes[row]
