@@ -4373,6 +4373,146 @@ extension AppDelegate {
             }
         }
 
+        if ProcessInfo.processInfo.environment["SD_SMOKE_ANIM2"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let path = "/tmp/muyan_anim2.md"
+            let fixture = """
+            ---
+            autoScaling: true
+            ---
+            # 动画全量验证
+
+            <span class="fragment fade-up">fadeup</span>
+            <span class="fragment fade-down">fadedown</span>
+            <span class="fragment fade-right">faderight</span>
+            <span class="fragment fade-left">fadeleft</span>
+            <span class="fragment zoom-in">zoomin</span>
+            <span class="fragment grow">grow</span>
+            <span class="fragment strike">strike</span>
+            <span class="fragment highlight-red">red</span>
+            <span class="fragment fade-out">fadeout</span>
+
+            * MarpA
+            * MarpB
+
+            selectword
+
+            - item1
+            - item2
+            """
+            try? fixture.write(toFile: path, atomically: true, encoding: .utf8)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { MainActor.assumeIsolated { AppModel.shared.openPath(path) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    ed.debugEval("(Muyan.setEditingPreview(false), (function(){ var f=Array.from(Reveal.getCurrentSlide().querySelectorAll('.fragment')); var hidden0=f.filter(function(e){return !e.classList.contains('visible') && getComputedStyle(e).visibility==='hidden';}).length; var okSteps=0; for(var i=0;i<f.length;i++){ Reveal.nextFragment(); if(f[i].classList.contains('visible')) okSteps++; } return JSON.stringify({n:f.length, steps:okSteps, allShown:f.every(function(e){return e.classList.contains('visible');}), marpLi:f.filter(function(e){return e.tagName==='LI';}).length, spans:f.filter(function(e){return e.tagName==='SPAN';}).length, hidden0:hidden0}); })())") { r in
+                        print("ANIM2_SEQ: \(r ?? "nil")")
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                            MainActor.assumeIsolated {
+                                let ns = ed.textView.string as NSString
+                                let rlist = ns.range(of: "- item1\n- item2")
+                                if rlist.location != NSNotFound {
+                                    ed.textView.setSelectedRange(rlist)
+                                    ed.applyFormat("fragment:fade-up")
+                                }
+                                let rw = ns.range(of: "selectword")
+                                if rw.location != NSNotFound {
+                                    ed.textView.setSelectedRange(rw)
+                                    ed.applyFormat("fragment:fade-up")
+                                }
+                                let buf = ed.currentText()
+                                let listOK = buf.contains("- <span class=\"fragment fade-up\">item1</span>\n- <span class=\"fragment fade-up\">item2</span>")
+                                let wordOK = buf.contains("<span class=\"fragment fade-up\">selectword</span>")
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                                    MainActor.assumeIsolated {
+                                        ed.debugEval("JSON.stringify({ul:Array.from(Reveal.getCurrentSlide().querySelectorAll('ul.marp-fragment-list, ul')).map(function(u){return Array.from(u.querySelectorAll('li')).map(function(li){return li.textContent+':'+(li.classList.contains('fragment') ? 1 : li.querySelectorAll('.fragment').length);}).join('|');}), select:Reveal.getCurrentSlide().querySelectorAll('.fragment').length})") { r2 in
+                                            let info = r2 ?? "{}"
+                                            let ok = listOK && wordOK && info.contains("item1:1") && info.contains("item2:1") && info.contains("MarpA:1") && info.contains("MarpB:1")
+                                            print("ANIM2_FORMAT: listOK=\(listOK) wordOK=\(wordOK) li=\(info)")
+                                            print("ANIM2_OK: \(ok)")
+                                            exit(0)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_ANIM"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let path = "/tmp/muyan_anim.md"
+            let fixture = """
+            # 动画验证
+
+            <span class="fragment fade-up">fadeup</span>
+            <span class="fragment fade-down">fadedown</span>
+            <span class="fragment fade-right">faderight</span>
+            <span class="fragment fade-left">fadeleft</span>
+            <span class="fragment zoom-in">zoomin</span>
+            <span class="fragment grow">grow</span>
+            <span class="fragment strike">strike</span>
+            <span class="fragment highlight-red">red</span>
+            <span class="fragment fade-out">fadeout</span>
+
+            * MarpA
+            * MarpB
+
+            selectword
+
+            - item1
+            - item2
+            """
+            try? fixture.write(toFile: path, atomically: true, encoding: .utf8)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { MainActor.assumeIsolated { AppModel.shared.openPath(path) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    ed.debugEval("(Muyan.setEditingPreview(false), JSON.stringify({frags:Reveal.getCurrentSlide().querySelectorAll('.fragment').length, classes:Array.from(Reveal.getCurrentSlide().querySelectorAll('.fragment')).map(e=>e.className), editPreview:document.documentElement.classList.contains('muyan-edit-preview')}))") { r in
+                        print("ANIM_INITIAL: \(r ?? "nil")")
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                            MainActor.assumeIsolated {
+                                ed.debugEval("Reveal.nextFragment()") { _ in
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
+                                        MainActor.assumeIsolated {
+                                            ed.debugEval("JSON.stringify(Array.from(Reveal.getCurrentSlide().querySelectorAll('.fragment')).map(e=>e.className.split(' ')[1]+':'+e.classList.contains('visible')+':'+getComputedStyle(e).visibility+':'+parseFloat(getComputedStyle(e).opacity).toFixed(2)))") { r2 in
+                                                print("ANIM_AFTER_NEXT: \(r2 ?? "nil")")
+                                                // context format test
+                                                let ns = ed.textView.string as NSString
+                                                let rw = ns.range(of: "selectword")
+                                                if rw.location != NSNotFound {
+                                                    ed.textView.setSelectedRange(rw)
+                                                    ed.applyFormat("fragment:fade-up")
+                                                }
+                                                let rlist = ns.range(of: "- item1\n- item2")
+                                                if rlist.location != NSNotFound {
+                                                    let textNS = ed.textView.string as NSString
+                                                    let rr = textNS.range(of: "- item1\n- item2")
+                                                    ed.textView.setSelectedRange(rr)
+                                                    ed.applyFormat("fragment:fade-up")
+                                                }
+                                                print("ANIM_BUFFER: \(ed.currentText().contains("fragment fade-up\">selectword")) listSpan=\(ed.currentText().contains("<span class=\"fragment fade-up\">- item1"))")
+                                                DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                                                    MainActor.assumeIsolated {
+                                                        ed.debugEval("JSON.stringify({li:Array.from(Reveal.getCurrentSlide().querySelectorAll('li')).map(e=>e.textContent+':'+e.className), sel:Array.from(Reveal.getCurrentSlide().querySelectorAll('.fragment')).filter(e=>e.textContent.indexOf('selectword')>=0).length})") { r3 in
+                                                            print("ANIM_AFTER_FORMAT: \(r3 ?? "nil")")
+                                                            exit(0)
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         if ProcessInfo.processInfo.environment["SD_SMOKE_MARP25"] == "1" {
             setvbuf(stdout, nil, _IONBF, 0)
             let path = "/tmp/muyan_typing.md"

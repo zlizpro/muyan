@@ -4,6 +4,12 @@
 
 ## 2026-12-16
 
+### v0.35.0 · 修复右键「设为逐条出现」多行/列表选择动画错误 + 动画全量核对
+- 根因：`fragmentSelection` 把整段选中文本（含多行/列表）整体塞进单个 `<span class="fragment ...">`，列表标记被吞进 span，Markdown 结构被破坏，动画只作用于一个坏掉的块
+- 修复：多行或整行块选择改为逐行包裹并保留列表标记/引用/标题前缀（`- <span class="fragment fade-up">item</span>`）；单行行内选择保持原内联包裹；替换后选中范围同步调整
+- 动画核对：9 种效果类（fade-up/down/right/left、zoom-in、grow、strike、highlight-red、fade-out）与 Marp 的 `*` 分步列表（li.fragment）共存于 autoScaling 包装下仍能逐条推进：`n=11 steps=11 allShown=true marpLi=2 spans=9`
+- 探针 `SD_SMOKE_ANIM2`：右键多行列表选择后 buffer 为 `- <span class="fragment fade-up">item1</span>` / `item2`，预览 li 分别为 item1:1/item2:1，MarpA/MarpB:1，selectword 1；未跑全量回归
+
 ### v0.34.0 · 修复输入被打断（语法高亮/渲染在 IME 组合期间干扰）
 - 根因：`onTextChanged` 每次按键同步调用 `MarkdownHighlighter.apply`，对整篇文本执行 `addAttribute(.font/.paragraphStyle/.foregroundColor)`；既在中文输入法 marked text 组合期间改字体/属性导致候选被提交/打断，又让大文档每次按键卡顿
 - 修复：高亮改为 180ms 防抖异步执行，`MarkdownHighlighter.apply` 遇到 `hasMarkedText()` 直接跳过（组合结束后再高亮）；渲染也改为跳过 marked text 组合期，每 220ms 重试直到组合结束再渲染

@@ -1952,6 +1952,22 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     }
 
     /// Wrap the current selection in a fragment span with the chosen effect.
+    /// Wrap one source line's content (keeping list markers, blockquotes and
+    /// heading hashes outside the fragment span so markdown stays valid).
+    private static func wrapFragmentLine(_ line: String, open: String, close: String) -> String {
+        let trimmed = line.trimmingCharacters(in: .whitespaces)
+        if trimmed.isEmpty || trimmed == "---" { return line }
+        let ns = line as NSString
+        let pattern = #"^(\s*(?:>\s*)*(?:(?:[-*+]|\d+[.)])\s+|#{1,6}\s+)?)(.*)$"#
+        guard let re = try? NSRegularExpression(pattern: pattern),
+              let m = re.firstMatch(in: line, range: NSRange(location: 0, length: ns.length)),
+              m.numberOfRanges > 2 else { return line }
+        let lead = ns.substring(with: m.range(at: 1))
+        let content = ns.substring(with: m.range(at: 2))
+        if content.trimmingCharacters(in: .whitespaces).isEmpty { return line }
+        return lead + open + content + close
+    }
+
     func fragmentSelection(effect: String) {
         let ns = textView.string as NSString
         let range = textView.selectedRange()
@@ -1960,11 +1976,32 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         let cls = effect.isEmpty ? "fragment" : "fragment \(effect)"
         let prefix = "<span class=\"\(cls)\">"
         let suffix = "</span>"
-        let newText = ns.replacingCharacters(in: range, with: prefix + selected + suffix)
+        let lines = selected.components(separatedBy: "\n")
+        let blockLike = selected.contains("\n") || lines.first.map(Self.lineStartsWithBlockMarker) == true
+        let replacement: String
+        if blockLike {
+            // Multi-line or whole-line selections: wrap each line separately
+            // and keep Markdown markers/list syntax outside the span.
+            replacement = lines.map { Self.wrapFragmentLine($0, open: prefix, close: suffix) }
+                .joined(separator: "\n")
+        } else {
+            replacement = prefix + selected + suffix
+        }
+        let newText = ns.replacingCharacters(in: range, with: replacement)
         applyTextReplacement(newText)
-        textView.setSelectedRange(NSRange(location: range.location + (prefix as NSString).length,
-                                          length: (selected as NSString).length))
+        if blockLike {
+            textView.setSelectedRange(NSRange(location: range.location, length: (replacement as NSString).length))
+        } else {
+            textView.setSelectedRange(NSRange(location: range.location + (prefix as NSString).length,
+                                              length: (selected as NSString).length))
+        }
         updateSelectionBar()
+    }
+
+    private static func lineStartsWithBlockMarker(_ line: String) -> Bool {
+        let ns = line as NSString
+        guard let re = try? NSRegularExpression(pattern: #"^(\s*(?:>\s*)*(?:[-*+]|\d+[.)])\s+|\s*#{1,6}\s+)"#) else { return false }
+        return re.firstMatch(in: line, range: NSRange(location: 0, length: ns.length)) != nil
     }
 
     func isEditorFocused() -> Bool { window?.firstResponder === textView }
