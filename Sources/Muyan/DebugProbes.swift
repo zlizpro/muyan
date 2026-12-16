@@ -4373,6 +4373,121 @@ extension AppDelegate {
             }
         }
 
+        if ProcessInfo.processInfo.environment["SD_SMOKE_HUDNAV"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let path = "/tmp/muyan_hudnav.md"
+            let fixture = """
+            # 第一页
+
+            * one
+            * two
+
+            ---
+
+            # 第二页
+
+            <span class="fragment fade-up">f1</span>
+            <span class="fragment fade-up">f2</span>
+
+            --
+
+            # 垂直第二页
+
+            vertical content
+
+            ---
+
+            # 第三页
+
+            end content
+            """
+            try? fixture.write(toFile: path, atomically: true, encoding: .utf8)
+            var seen = [String: String]()
+            func step(_ ed: EditorWindowController, _ label: String, _ then: @escaping () -> Void) {
+                let info = ed.debugHUDRouteInfo()
+                seen[label] = info
+                print("HUDNAV_\(label): \(info)")
+                ed.hudDebugNextView { nv in
+                    print("HUDNAV_\(label)_NEXTVIEW: \(nv)")
+                    then()
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { MainActor.assumeIsolated { AppModel.shared.openPath(path) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) { MainActor.assumeIsolated { AppModel.shared.startPresentation() } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.4) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    step(ed, "INIT") {
+                        MainActor.assumeIsolated {
+                            ed.navigatePresentation(direction: "right")
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                                MainActor.assumeIsolated {
+                                    step(ed, "FRAG1") {
+                                        MainActor.assumeIsolated {
+                                            ed.advancePresentation()
+                                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                                                MainActor.assumeIsolated {
+                                                    step(ed, "FRAG2") {
+                                                        MainActor.assumeIsolated {
+                                                            ed.advancePresentation()
+                                                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) {
+                                                                MainActor.assumeIsolated {
+                                                                    step(ed, "NEXT_SLIDE") {
+                                                                        MainActor.assumeIsolated {
+                                                                            ed.advancePresentation()
+                                                                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                                                                                MainActor.assumeIsolated {
+                                                                                    step(ed, "SLIDE2_FRAG1") {
+                                                                                        MainActor.assumeIsolated {
+                                                                                            ed.advancePresentation()
+                                                                                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                                                                                                MainActor.assumeIsolated {
+                                                                                                    step(ed, "SLIDE2_FRAG2") {
+                                                                                                        MainActor.assumeIsolated {
+                                                                                                            ed.advancePresentation()
+                                                                                                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) {
+                                                                                                                MainActor.assumeIsolated {
+                                                                                                                    step(ed, "VERT") {
+                                                                                                                        let ok = (seen["INIT"] ?? "").contains("nextF=true frag=0/2")
+                                                                                                                        && (seen["INIT"] ?? "").contains("下一步：片段 1/2")
+                                                                                                                        && (seen["FRAG1"] ?? "").contains("nextF=true frag=1/2")
+                                                                                                                        && (seen["FRAG2"] ?? "").contains("nextF=false frag=2/2")
+                                                                                                                        && (seen["NEXT_SLIDE"] ?? "").contains("nextF=true frag=0/2")
+                                                                                                                        && (seen["SLIDE2_FRAG2"] ?? "").contains("D=true")
+                                                                                                                        && (seen["SLIDE2_FRAG2"] ?? "").contains("下一垂直子页")
+                                                                                                                        && (seen["VERT"] ?? "").contains("U=true")
+                                                                                                                        && (seen["VERT"] ?? "").contains("垂直 2/2")
+                                                                                                                        print("HUDNAV_OK: \(ok)")
+                                                                                                                        exit(0)
+                                                                                                                    }
+                                                                                                                }
+                                                                                                            }
+                                                                                                        }
+                                                                                                    }
+                                                                                                }
+                                                                                            }
+                                                                                        }
+                                                                                    }
+                                                                                }
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         if ProcessInfo.processInfo.environment["SD_SMOKE_ANIM2"] == "1" {
             setvbuf(stdout, nil, _IONBF, 0)
             let path = "/tmp/muyan_anim2.md"

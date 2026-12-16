@@ -4,6 +4,13 @@
 
 ## 2026-12-16
 
+### v0.36.0 · 演讲者 HUD 导航提示（方向罗盘 + fragment 进度 + 下一步预览）
+- 演讲者 HUD 在下一页预览标题行加入 ← ↑ ↓ → 方向按钮（按 `Reveal.availableRoutes()` 点亮/禁用，可点击走 `Reveal.left/right/up/down()`），下方显示当前位置（横向/垂直层）+ `●●○ 2/3` fragment 进度 + `Alt+方向键跳过片段` 提示
+- 上一页/下一页按钮文案随动作动态变化：「下一条片段 1/2」「撤回上一条片段」「↓ 下一垂直子页」「↑ 上一垂直子页」「演示结束」等；碎片未显示完时下一预览标题显示「下一步：片段 1/2」
+- 下一页预览（方案 B）：`nextView` 关闭编辑全显示，按真实下一步渲染 —— 有未显示片段时显示当前页并只亮起 `visible+1` 条片段；否则显示下一张/下一垂直子页；片段显示完/垂直子页只读 DOM 切换 `.visible`
+- 新增 `HUDRouteState` + `RevealJSBridge.navStateJS()`；`onSlideChanged/onFragmentChanged/updateHUD` 后刷新状态；`hud.onDirection` 接到 `navigatePresentation(direction:)`
+- 探针 `SD_SMOKE_HUDNAV`：`HUDNAV_OK: true` —— INIT flat0 frag0/2 下一步片段1/2 + nextView fv=1/2；点 → 后 frag1/2；frag2/2 后 nextView h=1 fv=2/2；进入垂直栈 1/2 D=true 显示「↓ 下一垂直子页」；垂直子页 2/2 U=true；无 Auto Layout 冲突；未跑全量回归
+
 ### v0.35.0 · 修复右键「设为逐条出现」多行/列表选择动画错误 + 动画全量核对
 - 根因：`fragmentSelection` 把整段选中文本（含多行/列表）整体塞进单个 `<span class="fragment ...">`，列表标记被吞进 span，Markdown 结构被破坏，动画只作用于一个坏掉的块
 - 修复：多行或整行块选择改为逐行包裹并保留列表标记/引用/标题前缀（`- <span class="fragment fade-up">item</span>`）；单行行内选择保持原内联包裹；替换后选中范围同步调整

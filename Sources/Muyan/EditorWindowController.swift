@@ -496,6 +496,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         preview.onFragmentChanged = { [weak self] h, f in
             guard let self, self.presentationMode else { return }
             AppModel.shared.presenterFragmentMoved(slide: h, fragment: f)
+            self.refreshHUDRouteState()
         }
         preview.onLaserMoved = { x, y, on in
             AppModel.shared.presenterLaserMoved(x: x, y: y, on: on)
@@ -3178,6 +3179,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             host.addSubview(panel, positioned: .above, relativeTo: nil)
             panel.onPrev = { [weak self] in self?.retreatPresentation() }
             panel.onNext = { [weak self] in self?.advancePresentation() }
+            panel.onDirection = { [weak self] dir in self?.navigatePresentation(direction: dir) }
             panel.onEnd = { AppModel.shared.endPresentation() }
             panel.onToggleAudience = { AppModel.shared.toggleAudienceWindow() }
             panel.onToggleFreeze = { AppModel.shared.toggleFreezeAudience() }
@@ -3395,9 +3397,62 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         guard let doc = AppModel.shared.document else { return }
         hud?.setMoveAvailable(AppModel.shared.audienceWindow?.isWindowedDisplay ?? false)
         let embedded = doc.isPDF ? (doc.pdfDeck?.auxiliaryNotes(at: index) ?? "") : ""
+        hud?.setPDFMode(doc.isPDF)
         hud?.update(deck: doc.deck, index: index, forceNotes: forceNotes, embeddedNote: embedded)
         presentTopBar?.update(page: index + 1, total: doc.deck.slides.count)
         syncTopBarStates()
+        refreshHUDRouteState()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
+            guard let self, self.presentationMode else { return }
+            self.refreshHUDRouteState()
+        }
+    }
+
+    private var hudRouteFetchBusy = false
+    func refreshHUDRouteState() {
+        guard presentationMode, !hudRouteFetchBusy else { return }
+        hudRouteFetchBusy = true
+        let js = RevealJSBridge.navStateJS()
+        preview.evaluateJavaScript(js) { [weak self] result, _ in
+            guard let self else { return }
+            self.hudRouteFetchBusy = false
+            guard self.presentationMode,
+                  let json = result as? String,
+                  let data = json.data(using: .utf8),
+                  let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return }
+            func int(_ key: String) -> Int { (obj[key] as? NSNumber)?.intValue ?? 0 }
+            func bool(_ key: String) -> Bool { (obj[key] as? NSNumber)?.boolValue ?? false }
+            var st = HUDRouteState()
+            st.flatIndex = int("flat")
+            st.horizontalIndex = int("h")
+            st.horizontalTotal = max(1, int("hTotal"))
+            st.verticalIndex = int("v")
+            st.verticalTotal = max(1, int("vTotal"))
+            st.hasVertical = bool("hasVertical")
+            st.left = bool("left")
+            st.right = bool("right")
+            st.up = bool("up")
+            st.down = bool("down")
+            st.prevFragment = bool("prevFragment")
+            st.nextFragment = bool("nextFragment")
+            st.fragmentVisible = int("fragmentVisible")
+            st.fragmentTotal = int("fragmentTotal")
+            st.isPDF = AppModel.shared.document?.isPDF ?? false
+            self.hud?.updateNavigation(st)
+        }
+    }
+
+    func navigatePresentation(direction: String) {
+        guard presentationMode, !AppModel.shared.isBlackedOut else { return }
+        let js: String
+        switch direction {
+        case "left": js = "Reveal.left()"
+        case "right": js = "Reveal.right()"
+        case "up": js = "Reveal.up()"
+        case "down": js = "Reveal.down()"
+        default: return
+        }
+        preview.evaluateJavaScript(js, completionHandler: nil)
     }
 
     func debugResponsiveInfo() -> String {
@@ -3405,6 +3460,14 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     }
 
     func debugMoveButton() -> String { "moveHidden=\(hud?.debugMoveHidden ?? true) moveFrame=\(hud?.debugMoveFrame ?? .zero) windowedAud=\(AppModel.shared.audienceWindow?.isWindowedDisplay ?? false) audMask=\(AppModel.shared.audienceWindow?.window.map { Int($0.styleMask.rawValue) } ?? -1)" }
+
+    func debugHUDRouteInfo() -> String {
+        guard let hud else { return "no-hud" }
+        let st = hud.lastNavigation
+        return "flat=\(st?.flatIndex ?? -1) h=\(st?.horizontalIndex ?? -1)/\(st?.horizontalTotal ?? 0) v=\(st?.verticalIndex ?? -1)/\(st?.verticalTotal ?? 0) hasV=\(st?.hasVertical ?? false) L=\(st?.left ?? false) R=\(st?.right ?? false) U=\(st?.up ?? false) D=\(st?.down ?? false) prevF=\(st?.prevFragment ?? false) nextF=\(st?.nextFragment ?? false) frag=\(st?.fragmentVisible ?? 0)/\(st?.fragmentTotal ?? 0) detail=[\(hud.debugNavDetailText)] nextTitle=[\(hud.debugNextTitleText)] nextBtn=[\(hud.debugNextButtonTitle)]"
+    }
+
+    func hudDebugNextView(_ completion: @escaping (String) -> Void) { hud?.debugNextView(completion) ?? completion("no-hud") }
 
     func debugHUDInfo() -> String {
         "hud=\(hud != nil && hud?.isHidden == false) splitX=\(Int(splitView.subviews.first?.frame.width ?? -1)) page=\(hud.map { "\($0.index + 1)" } ?? "-") mode=\(presentationMode) previewW=\(Int(preview.frame.width)) hudW=\(Int(hud?.frame.width ?? -1)) paneW=\(Int(previewPane?.frame.width ?? -1))"

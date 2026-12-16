@@ -1104,4 +1104,39 @@ enum RevealJSBridge {
         json.replacingOccurrences(of: "\\", with: "\\\\")
             .replacingOccurrences(of: "'", with: "\\'")
     }
+
+    static func navStateJS() -> String {
+        """
+        (function(){
+          try {
+            var r = Reveal.availableRoutes();
+            var f = Reveal.availableFragments();
+            var i = Reveal.getIndices();
+            var cur = Reveal.getCurrentSlide();
+            var frags = cur ? cur.querySelectorAll('.fragment:not(.disabled)') : [];
+            var shown = cur ? cur.querySelectorAll('.fragment:not(.disabled).visible') : [];
+            var hs = Reveal.getHorizontalSlides();
+            var hasV = false;
+            hs.forEach(function(x){ if (x.querySelectorAll(':scope > section').length > 0) hasV = true; });
+            var vIdx = i.v || 0;
+            var vTot = 1;
+            if (cur && cur.parentElement && cur.parentElement.classList && cur.parentElement.classList.contains('slides')) {
+              vIdx = 0; vTot = 1;
+            } else if (cur && cur.parentElement) {
+              var sib = Array.prototype.filter.call(cur.parentElement.children, function(e){ return e.tagName === 'SECTION'; });
+              vIdx = Math.max(0, sib.indexOf(cur));
+              vTot = Math.max(1, sib.length);
+            }
+            var flat = (window.Muyan && window.Muyan.currentFlat) ? window.Muyan.currentFlat() : (i.h || 0);
+            return JSON.stringify({
+              flat: flat, h: i.h || 0, hTotal: hs.length,
+              v: vIdx, vTotal: vTot, hasVertical: hasV,
+              left: !!r.left, right: !!r.right, up: !!r.up, down: !!r.down,
+              prevFragment: !!f.prev, nextFragment: !!f.next,
+              fragmentVisible: shown.length, fragmentTotal: frags.length
+            });
+          } catch (e) { return '{}'; }
+        })()
+        """
+    }
 }

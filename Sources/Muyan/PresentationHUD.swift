@@ -8,9 +8,28 @@ import WebKit
 /// the presenter sees is exactly the slide. Contains a large status line,
 /// flexible notes editor, clean next-slide thumbnail and slide controls.
 @MainActor
+struct HUDRouteState {
+    var flatIndex = 0
+    var horizontalIndex = 0
+    var horizontalTotal = 1
+    var verticalIndex = 0
+    var verticalTotal = 1
+    var hasVertical = false
+    var left = false
+    var right = false
+    var up = false
+    var down = false
+    var prevFragment = false
+    var nextFragment = false
+    var fragmentVisible = 0
+    var fragmentTotal = 0
+    var isPDF = false
+}
+
 final class PresentationHUD: NSView, NSTextFieldDelegate {
     var onPrev: (() -> Void)?
     var onNext: (() -> Void)?
+    var onDirection: ((String) -> Void)?
     var onEnd: (() -> Void)?
     var onNoteChanged: ((_ note: String) -> Void)?
     var onNotesEditingFinished: (() -> Void)?
@@ -105,6 +124,18 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
     private var timer: Timer?
     private var noteTask: Task<Void, Never>?
     private var deckLoaded = false
+    private var currentDeck: MarkdownDeck?
+    private var isPDFDeck = false
+    private(set) var lastNavigation: HUDRouteState?
+    private var lastPreviewSignature = ""
+    private var lastPreviewPushAt = Date.distantPast
+    private var previewResyncWork: DispatchWorkItem?
+    private var previewApplyWork: DispatchWorkItem?
+    private var routeLeftButton: NSButton?
+    private var routeUpButton: NSButton?
+    private var routeDownButton: NSButton?
+    private var routeRightButton: NSButton?
+    private var navDetailLabel: NSTextField?
     private(set) var index = 0
     private var total = 1
 
@@ -354,9 +385,41 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         nextTitleLabel = nextTitle
         nextTitle.font = .systemFont(ofSize: 11, weight: .semibold)
         nextTitle.textColor = .secondaryLabelColor
+        nextTitle.lineBreakMode = .byTruncatingTail
+
+        func makeRouteButton(_ title: String, _ action: Selector, _ tip: String) -> NSButton {
+            let b = NSButton(title: title, target: self, action: action)
+            b.bezelStyle = .rounded
+            b.controlSize = .regular
+            b.font = .systemFont(ofSize: 13, weight: .semibold)
+            b.toolTip = tip
+            b.translatesAutoresizingMaskIntoConstraints = false
+            b.widthAnchor.constraint(equalToConstant: 30).isActive = true
+            b.heightAnchor.constraint(equalToConstant: 26).isActive = true
+            return b
+        }
+        let routeLeft = makeRouteButton("←", #selector(routeLeftTapped), L10n.t("上一张 / 上一条片段（←）", "Previous slide / fragment (←)"))
+        let routeUp = makeRouteButton("↑", #selector(routeUpTapped), L10n.t("上一垂直子页（↑）", "Previous vertical sub-slide (↑)"))
+        let routeDown = makeRouteButton("↓", #selector(routeDownTapped), L10n.t("下一垂直子页（↓）", "Next vertical sub-slide (↓)"))
+        let routeRight = makeRouteButton("→", #selector(routeRightTapped), L10n.t("下一张 / 下一条片段（→）", "Next slide / fragment (→)"))
+        routeLeftButton = routeLeft
+        routeUpButton = routeUp
+        routeDownButton = routeDown
+        routeRightButton = routeRight
+        let navHeader = NSStackView(views: [nextTitle, NSView(), routeLeft, routeUp, routeDown, routeRight])
+        navHeader.orientation = .horizontal
+        navHeader.alignment = .centerY
+        navHeader.spacing = 4
+        navHeader.setCustomSpacing(8, after: nextTitle)
+        let navDetail = NSTextField(labelWithString: "")
+        navDetailLabel = navDetail
+        navDetail.font = .systemFont(ofSize: 10.5)
+        navDetail.textColor = .secondaryLabelColor
+        navDetail.lineBreakMode = .byTruncatingTail
+        navDetail.maximumNumberOfLines = 1
 
         nextView.configure()
-        nextView.setEditingPreview(true)
+        nextView.setEditingPreview(false)
         nextView.translatesAutoresizingMaskIntoConstraints = false
         let nextBox = NSView()
         nextBoxView = nextBox
@@ -402,7 +465,7 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
 
         let flexSpacer = NSView()
         flexSpacer.setContentHuggingPriority(.init(1), for: .vertical)
-        let stack = NSStackView(views: [timerRow, toolsRow, inkStack, notesCapRow, notes, embeddedNotesLabel, nextTitle, nextBox, flexSpacer, buttons])
+        let stack = NSStackView(views: [timerRow, toolsRow, inkStack, notesCapRow, notes, embeddedNotesLabel, navHeader, navDetail, nextBox, flexSpacer, buttons])
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = 10
@@ -426,7 +489,8 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
             notes.heightAnchor.constraint(greaterThanOrEqualToConstant: 110),
             nh,
             embeddedNotesLabel.widthAnchor.constraint(equalTo: stack.widthAnchor),
-            nextTitle.widthAnchor.constraint(equalTo: stack.widthAnchor),
+            navHeader.widthAnchor.constraint(equalTo: stack.widthAnchor),
+            navDetail.widthAnchor.constraint(equalTo: stack.widthAnchor),
             nextBox.widthAnchor.constraint(equalTo: stack.widthAnchor),
             nextBox.heightAnchor.constraint(equalTo: nextBox.widthAnchor, multiplier: 9.0 / 16.0),
             nextView.leadingAnchor.constraint(equalTo: nextBox.leadingAnchor),
@@ -494,6 +558,9 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         (prevButton as? FlatBigButton)?.setFlatTitle(L10n.t("← 上一页", "← Prev"))
         (nextButton as? FlatBigButton)?.setFlatTitle(L10n.t("下一页 →", "Next →"))
         (endButton as? FlatBigButton)?.setFlatTitle(L10n.t("结束演讲", "End Talk"))
+        if let nav = lastNavigation {
+            applyNavigation(nav, deck: currentDeck)
+        }
         overviewButton?.title = L10n.t("总览", "Overview")
         overviewButton?.image = NSImage(systemSymbolName: "rectangle.grid.2x2", accessibilityDescription: nil)
         overviewButton?.toolTip = L10n.t("总览（O）", "Overview (O)")
@@ -822,10 +889,20 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
     }
 
     /// Force the next-slide thumbnail to reload the deck (new document / re-render).
-    func invalidateDeck() { deckLoaded = false }
+    func invalidateDeck() {
+        deckLoaded = false
+        lastPreviewSignature = ""
+        lastPreviewPushAt = Date.distantPast
+        previewResyncWork?.cancel()
+        previewApplyWork?.cancel()
+    }
+
+    var debugNavDetailText: String { navDetailLabel?.stringValue ?? "" }
+    var debugNextTitleText: String { nextTitleLabel?.stringValue ?? "" }
+    var debugNextButtonTitle: String { (nextButton as? FlatBigButton)?.title ?? "" }
 
     func debugNextView(_ completion: @escaping (String) -> Void) {
-        nextView.evaluateJavaScript("(function(){var ind=Reveal.getIndices();var img=document.querySelector('.slide.present img, section.present img');var col='';if(img){var c=document.createElement('canvas');c.width=1;c.height=1;var x=c.getContext('2d');x.drawImage(img,0,0,1,1);var d=x.getImageData(0,0,1,1).data;col=d[0]+','+d[1]+','+d[2];}return JSON.stringify({h:ind.h,total:Reveal.getTotalSlides(),img:img?img.src.length:0,col:col});})()") { result, _ in
+        nextView.evaluateJavaScript("(function(){var ind=Reveal.getIndices();var img=document.querySelector('.slide.present img, section.present img');var col='';if(img){var c=document.createElement('canvas');c.width=1;c.height=1;var x=c.getContext('2d');x.drawImage(img,0,0,1,1);var d=x.getImageData(0,0,1,1).data;col=d[0]+','+d[1]+','+d[2];}var cs=Reveal.getCurrentSlide();var fv=cs?cs.querySelectorAll('.fragment.visible').length:-1;var ft=cs?cs.querySelectorAll('.fragment').length:-1;return JSON.stringify({h:ind.h,total:Reveal.getTotalSlides(),img:img?img.src.length:0,col:col,fv:fv,ft:ft});})()") { result, _ in
             completion((result as? String) ?? "err")
         }
     }
@@ -846,19 +923,180 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
             embeddedNotesLabel.isHidden = trimmedEmbedded.isEmpty
             embeddedNotesHeight?.constant = trimmedEmbedded.isEmpty ? 0 : 64
         }
-        let isLast = index >= total - 1
-        nextEndOverlay.isHidden = !isLast
+        currentDeck = deck
+        var state: HUDRouteState
+        if let nav = lastNavigation, nav.flatIndex == index {
+            state = nav
+        } else {
+            state = HUDRouteState()
+            state.flatIndex = index
+            state.horizontalIndex = index
+            state.horizontalTotal = total
+            state.left = index > 0
+            state.right = index < total - 1
+            state.isPDF = isPDFDeck
+        }
+        applyNavigation(state, deck: deck)
+    }
+
+    func setPDFMode(_ on: Bool) {
+        isPDFDeck = on
+        if let nav = lastNavigation {
+            var st = nav
+            st.isPDF = on
+            lastNavigation = st
+            applyNavigation(st, deck: currentDeck)
+        }
+    }
+
+    func updateNavigation(_ state: HUDRouteState) {
+        lastNavigation = state
+        applyNavigation(state, deck: currentDeck)
+    }
+
+    private func routeTitle(_ next: Bool, state: HUDRouteState, isLast: Bool) -> String {
+        if next {
+            if state.nextFragment {
+                return L10n.t("下一条片段 \(min(state.fragmentTotal, state.fragmentVisible + 1))/\(state.fragmentTotal)",
+                              "Next fragment \(min(state.fragmentTotal, state.fragmentVisible + 1))/\(state.fragmentTotal)")
+            }
+            if state.hasVertical && state.down && !isLast {
+                return L10n.t("↓ 下一垂直子页", "↓ Next vertical")
+            }
+            return isLast ? L10n.t("演示结束", "End of presentation") : L10n.t("下一页 →", "Next →")
+        } else {
+            if state.prevFragment {
+                return L10n.t("撤回上一条片段", "Undo fragment")
+            }
+            if state.hasVertical && state.up {
+                return L10n.t("↑ 上一垂直子页", "↑ Previous vertical")
+            }
+            return L10n.t("← 上一页", "← Prev")
+        }
+    }
+
+    private func applyNavigation(_ state: HUDRouteState, deck: MarkdownDeck?) {
+        let totalSlides = max(1, total)
+        let isLast = state.flatIndex >= totalSlides - 1
+        let endShown = isLast && !state.nextFragment
+        nextEndOverlay.isHidden = !endShown
         nextEndLabel.stringValue = L10n.t("演示结束", "End of presentation")
-        nextTitleLabel?.stringValue = isLast ? L10n.t("演示结束", "End of presentation") : L10n.t("下一页", "Next slide")
-        let target = min(index + 1, total - 1)
-        if !isLast {
-            if deckLoaded {
-                nextView.goToSlide(target)
-            } else {
-                nextView.push(deck: deck, jumpTo: target, clean: true)
-                deckLoaded = true
+
+        routeLeftButton?.isEnabled = state.left
+        routeRightButton?.isEnabled = state.right
+        routeUpButton?.isEnabled = state.up
+        routeDownButton?.isEnabled = state.down
+        routeLeftButton?.toolTip = state.left ? L10n.t("上一张 / 上一条片段（←）", "Previous slide / fragment (←)") : L10n.t("没有上一张", "No previous slide")
+        routeRightButton?.toolTip = state.right ? L10n.t("下一张 / 下一条片段（→）", "Next slide / fragment (→)") : L10n.t("没有下一张", "No next slide")
+        routeUpButton?.toolTip = state.up ? L10n.t("上一垂直子页（↑）", "Previous vertical sub-slide (↑)") : L10n.t("没有上一垂直子页", "No previous vertical sub-slide")
+        routeDownButton?.toolTip = state.down ? L10n.t("下一垂直子页（↓）", "Next vertical sub-slide (↓)") : L10n.t("没有下一垂直子页", "No next vertical sub-slide")
+
+        if state.nextFragment {
+            let n = min(state.fragmentTotal, state.fragmentVisible + 1)
+            nextTitleLabel?.stringValue = L10n.t("下一步：片段 \(n)/\(state.fragmentTotal)", "Next: fragment \(n)/\(state.fragmentTotal)")
+        } else if endShown {
+            nextTitleLabel?.stringValue = L10n.t("演示结束", "End of presentation")
+        } else if state.hasVertical && state.down {
+            nextTitleLabel?.stringValue = L10n.t("下一步：下一垂直子页 ↓", "Next: vertical sub-slide ↓")
+        } else {
+            nextTitleLabel?.stringValue = L10n.t("下一页", "Next slide")
+        }
+
+        if let b = prevButton as? FlatBigButton {
+            b.setFlatTitle(routeTitle(false, state: state, isLast: isLast))
+        }
+        if let b = nextButton as? FlatBigButton {
+            b.setFlatTitle(routeTitle(true, state: state, isLast: isLast))
+        }
+
+        var parts: [String] = []
+        if state.isPDF {
+            parts.append(L10n.t("横向 \(state.flatIndex + 1)/\(totalSlides)", "Horizontal \(state.flatIndex + 1)/\(totalSlides)"))
+        } else if state.hasVertical && state.verticalTotal > 1 {
+            parts.append(L10n.t("横向 \(state.horizontalIndex + 1)/\(max(1, state.horizontalTotal)) · 垂直 \(state.verticalIndex + 1)/\(max(1, state.verticalTotal))",
+                                "H \(state.horizontalIndex + 1)/\(max(1, state.horizontalTotal)) · V \(state.verticalIndex + 1)/\(max(1, state.verticalTotal))"))
+        } else {
+            let hTotal = max(1, state.horizontalTotal)
+            let hPos = min(state.horizontalIndex + 1, hTotal)
+            parts.append(L10n.t("横向 \(hPos)/\(hTotal)", "Horizontal \(hPos)/\(hTotal)"))
+        }
+        if !state.isPDF && state.fragmentTotal > 0 {
+            let shown = min(state.fragmentVisible, state.fragmentTotal)
+            let dots = String(repeating: "●", count: shown) + String(repeating: "○", count: state.fragmentTotal - shown)
+            parts.append(L10n.t("片段 \(dots) \(shown)/\(state.fragmentTotal)", "Fragments \(dots) \(shown)/\(state.fragmentTotal)"))
+        } else if !state.isPDF && state.left || !state.isPDF && state.right {
+            parts.append(L10n.t("本页无片段", "No fragments"))
+        }
+        if !state.isPDF {
+            parts.append(L10n.t("Alt+方向键跳过片段", "Alt+arrows skip fragments"))
+            if !state.hasVertical {
+                parts.append(L10n.t("无垂直子页", "No vertical slides"))
             }
         }
+        let detail = parts.joined(separator: " · ")
+        navDetailLabel?.stringValue = detail
+        navDetailLabel?.toolTip = detail
+
+        guard let deck else { return }
+        let target: Int
+        var visibleOverride: Int?
+        if state.nextFragment && !state.isPDF {
+            target = state.flatIndex
+            visibleOverride = min(state.fragmentTotal, state.fragmentVisible + 1)
+        } else if !isLast {
+            target = min(state.flatIndex + 1, totalSlides - 1)
+        } else {
+            target = state.flatIndex
+        }
+        let signature = "\(target)|\(visibleOverride ?? -1)|\(deck.slides.count)|\(state.isPDF)"
+        if !deckLoaded {
+            nextView.push(deck: deck, jumpTo: target, clean: true)
+            deckLoaded = true
+            lastPreviewSignature = signature
+            lastPreviewPushAt = Date()
+            scheduleFragmentApply(visibleOverride, delay: 0.55)
+        } else if signature != lastPreviewSignature {
+            // The first route state can arrive right after the initial HUD
+            // push. Let the push settle before issuing goToSlide, otherwise the
+            // delayed load jump overwrites the correct target.
+            let elapsed = Date().timeIntervalSince(lastPreviewPushAt)
+            if elapsed < 0.65 {
+                previewResyncWork?.cancel()
+                let remaining = 0.65 - elapsed + 0.02
+                let work = DispatchWorkItem { [weak self] in
+                    guard let self else { return }
+                    if let nav = self.lastNavigation {
+                        self.applyNavigation(nav, deck: self.currentDeck)
+                    }
+                }
+                previewResyncWork = work
+                DispatchQueue.main.asyncAfter(deadline: .now() + remaining, execute: work)
+                return
+            }
+            lastPreviewSignature = signature
+            nextView.goToSlide(target)
+            scheduleFragmentApply(visibleOverride, delay: 0.22)
+        }
+    }
+
+    private func scheduleFragmentApply(_ visible: Int?, delay: TimeInterval) {
+        previewApplyWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            let js = """
+            (function(){
+              var s=Reveal.getCurrentSlide();
+              if(!s) return 0;
+              var fs=Array.prototype.slice.call(s.querySelectorAll('.fragment'));
+              var n=\(visible ?? -1);
+              fs.forEach(function(el,i){ el.classList.toggle('visible', n<0 ? true : i<n); el.classList.remove('current-fragment'); });
+              return fs.length;
+            })()
+            """
+            self.nextView.evaluateJavaScript(js, completionHandler: nil)
+        }
+        previewApplyWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
     }
 
     private func updatePauseButtonTitle() {
@@ -1159,6 +1397,10 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
 
     // MARK: - actions
 
+    @objc private func routeLeftTapped() { onDirection?("left") }
+    @objc private func routeUpTapped() { onDirection?("up") }
+    @objc private func routeDownTapped() { onDirection?("down") }
+    @objc private func routeRightTapped() { onDirection?("right") }
     @objc private func prevTapped() { onPrev?() }
     @objc private func nextTapped() { onNext?() }
     @objc private func endTapped() { onEnd?() }
