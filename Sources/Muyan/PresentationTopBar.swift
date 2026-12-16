@@ -141,7 +141,9 @@ final class PresentationTopBar: NSView {
         right.alignment = .centerY
         right.spacing = 10
 
-        styleFlat(sidebarButton, title: L10n.t("侧栏", "Sidebar"), symbol: "sidebar.left", action: #selector(sidebarTapped), tip: L10n.t("显示 / 隐藏侧边栏", "Show / hide sidebar"))
+        styleFlat(sidebarButton, title: "", symbol: "sidebar.left", action: #selector(sidebarTapped), tip: L10n.t("显示 / 隐藏侧边栏", "Show / hide sidebar"))
+        sidebarButton.imagePosition = .imageOnly
+        sidebarButton.widthAnchor.constraint(equalToConstant: 44).isActive = true
         styleFlat(pageButton, title: "第 1 / 1 页 ▾", symbol: "list.bullet", action: #selector(pageTapped), tip: L10n.t("跳转页码 / 书签", "Jump to page / bookmark"))
         styleFlat(overviewButton, title: L10n.t("总览", "Overview"), symbol: "rectangle.grid.2x2", action: #selector(overviewTapped), tip: L10n.t("幻灯片总览（O）", "Slide overview (O)"))
         styleFlat(curtainButton, title: L10n.t("幕布", "Curtain") + " ▾", symbol: "rectangle.on.rectangle", action: #selector(curtainTapped), tip: L10n.t("观众画面控制：冻结 / 黑屏 / 白屏 / 休息", "Audience screen: freeze / black / white / break"))
@@ -238,7 +240,6 @@ final class PresentationTopBar: NSView {
 
     func refreshLocalization() {
         pageButton.setFlatTitle(L10n.t("第 \(min(pageIndex + 1, total)) / \(total) 页", "Slide \(min(pageIndex + 1, total)) / \(total)") + " ▾")
-        sidebarButton.setFlatTitle(L10n.t("侧栏", "Sidebar"))
         overviewButton.setFlatTitle(L10n.t("总览", "Overview"))
         curtainButton.setFlatTitle(L10n.t("幕布", "Curtain") + " ▾")
         audienceButton.setFlatTitle(L10n.t("观众窗", "Audience") + " ▾")

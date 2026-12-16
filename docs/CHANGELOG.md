@@ -4,6 +4,12 @@
 
 ## 2026-12-16
 
+### 未发布 · 演讲者顶部栏侧栏按钮改为纯图标
+- 移除「侧栏 / Sidebar」文字，仅保留 sidebar.left 图标（44×44，与编辑器顶部栏按钮一致），tooltip 仍提示显示/隐藏侧边栏
+- build 通过；已重装本地 App
+
+## 2026-12-16
+
 ### 未发布 · 演讲者界面顶部栏新增侧边栏开关
 - PresentationTopBar 左侧新增「侧栏」按钮（SF Symbol sidebar.left），演讲中可自由收起/展开左侧大纲栏（168pt ↔ 0），无需退出演讲
 - 状态持久化 SettingsStore.presentationSidebarVisible（下次演讲记住）；退出演讲仍恢复普通编辑界面原有侧边栏偏好
