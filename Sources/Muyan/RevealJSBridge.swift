@@ -116,6 +116,12 @@ enum RevealJSBridge {
           .reveal .slides section.layout-full { padding: 0 !important; }
           .reveal .slides section.layout-intro > h1 { font-size: 2.6em; }
           .reveal .slides section.layout-end { text-align: center; }
+          .muyan-code-tabs { width: 100%; margin: 8px 0; }
+          .muyan-code-tab-bar { display: flex; gap: 6px; margin-bottom: 6px; flex-wrap: wrap; }
+          .reveal .slides .muyan-code-tab-btn { font: inherit; font-size: .55em; padding: 4px 12px; border-radius: 6px; border: 1px solid rgba(128,128,128,.45); background: transparent; color: inherit; cursor: pointer; opacity: .65; }
+          .reveal .slides .muyan-code-tab-btn.active { opacity: 1; border-color: currentColor; font-weight: 600; }
+          .muyan-code-tab-panel { display: none; }
+          .muyan-code-tab-panel.active { display: block; }
         </style>
         </head>
         <body>
@@ -141,6 +147,20 @@ enum RevealJSBridge {
           if (window.Muyan && window.Muyan.layoutPDFOverlays) window.Muyan.layoutPDFOverlays();
           if (window.Muyan && window.Muyan.fitHeadings) window.Muyan.fitHeadings();
         });
+        window.MuyanCodeTabs = {
+          select: function(btn, idx) {
+            var wrap = btn.closest('.muyan-code-tabs');
+            if (!wrap) return;
+            wrap.querySelectorAll('.muyan-code-tab-btn').forEach(function(b, i){ b.classList.toggle('active', i === idx); });
+            wrap.querySelectorAll('.muyan-code-tab-panel').forEach(function(p, i){ p.classList.toggle('active', i === idx); });
+            if (window.Reveal && Reveal.layout) { try { Reveal.layout(); } catch(e){} }
+          }
+        };
+        document.addEventListener('click', function (ev) {
+          if (ev.target && ev.target.closest && ev.target.closest('.muyan-code-tab-btn')) {
+            ev.preventDefault(); ev.stopPropagation(); return;
+          }
+        }, true);
         document.addEventListener('click', function (ev) {
           // Ink / annotation mode: clicks draw instead of navigating.
           if (window.Muyan && window.Muyan.inkMode) return;

@@ -215,7 +215,10 @@ public enum MarkdownPipeline {
             let bgPaneHTML = Self.applyBackgroundImages(bgSpecs, to: &meta)
 
             var html = Self.cmarkToHTML(markdown)
-            if !codeBlockAttrs.isEmpty { html = Self.applyCodeBlockAttrs(codeBlockAttrs, to: html) }
+            if !codeBlockAttrs.isEmpty {
+                html = Self.applyCodeBlockAttrs(codeBlockAttrs, to: html)
+                html = Self.applyCodeGroups(to: html)
+            }
             if !scopedStyles.isEmpty {
                 let css = scopedStyles.map { Self.scopeCSS($0, scope: scopeClass) }.joined(separator: "\n")
                 html = "<style>\(css)</style>" + html
@@ -498,6 +501,7 @@ public enum MarkdownPipeline {
                     case "lineNumbers": attrs["lineNumbers"] = v
                     case "src": attrs["src"] = v
                     case "group": attrs["group"] = v
+                    case "title": attrs["title"] = v
                     default: break
                     }
                 }
@@ -569,6 +573,61 @@ public enum MarkdownPipeline {
         return lines
     }
 
+    /// Group `<pre><code data-code-group="name">` blocks into a tabbed UI.
+    private static func applyCodeGroups(to html: String) -> String {
+        guard let re = try? NSRegularExpression(pattern: "(?s)<pre[^>]*><code[^>]*data-code-group=\"([^\"]+)\"[^>]*>.*?</code></pre>", options: []) else { return html }
+        let ns = html as NSString
+        let matches = re.matches(in: html, range: NSRange(location: 0, length: ns.length))
+        guard !matches.isEmpty else { return html }
+        func groupOf(_ tag: String) -> String {
+            guard let r = tag.range(of: "data-code-group=\"") else { return "" }
+            let rest = tag[r.upperBound...]
+            guard let end = rest.firstIndex(of: "\"") else { return "" }
+            return String(rest[..<end])
+        }
+        var byGroup: [String: [NSTextCheckingResult]] = [:]
+        for m in matches { byGroup[groupOf(ns.substring(with: m.range)), default: []].append(m) }
+        var firstMatchIndex: [String: Int] = [:]
+        for (group, list) in byGroup { if let f = list.first { firstMatchIndex[group] = f.range.location } }
+        var out = ""
+        var cursor = 0
+        for m in matches {
+            let tag = ns.substring(with: m.range)
+            let group = groupOf(tag)
+            out += ns.substring(with: NSRange(location: cursor, length: m.range.location - cursor))
+            if firstMatchIndex[group] == m.range.location, let list = byGroup[group], list.count > 1 {
+                var tabs = "<div class=\"muyan-code-tabs\" data-group=\"\(escapeHTML(group))\"><div class=\"muyan-code-tab-bar\">"
+                var panels = ""
+                for (idx, block) in list.enumerated() {
+                    let blockTag = ns.substring(with: block.range)
+                    var label = "代码"
+                    if let r = blockTag.range(of: "data-code-title=\"") {
+                        let rest = blockTag[r.upperBound...]
+                        if let e = rest.firstIndex(of: "\"") { label = String(rest[..<e]) }
+                    } else if let r = blockTag.range(of: "class=\"language-") {
+                        let rest = blockTag[r.upperBound...]
+                        if let e = rest.firstIndex(of: "\"") { label = String(rest[..<e]) }
+                    }
+                    let active = idx == 0 ? " active" : ""
+                    tabs += "<button type=\"button\" class=\"muyan-code-tab-btn\(active)\" onclick=\"MuyanCodeTabs.select(this,\(idx))\">\(escapeHTML(label))</button>"
+                    panels += "<div class=\"muyan-code-tab-panel\(active)\">\(blockTag)</div>"
+                }
+                tabs += "</div>" + panels + "</div>"
+                out += tabs
+            }
+            cursor = m.range.location + m.range.length
+        }
+        out += ns.substring(with: NSRange(location: cursor, length: ns.length - cursor))
+        return out
+    }
+
+    private static func escapeHTML(_ s: String) -> String {
+        s.replacingOccurrences(of: "&", with: "&amp;")
+         .replacingOccurrences(of: "<", with: "&lt;")
+         .replacingOccurrences(of: ">", with: "&gt;")
+         .replacingOccurrences(of: "\"", with: "&quot;")
+    }
+
     private static func applyCodeBlockAttrs(_ queue: [[String: String]], to html: String) -> String {
         guard let re = try? NSRegularExpression(pattern: "<pre(?: [^>]*)?><code(?: [^>]*)?>") else { return html }
         let ns = html as NSString
@@ -586,6 +645,9 @@ public enum MarkdownPipeline {
             }
             if let g = attrs["group"], !g.isEmpty {
                 additions += " data-code-group=\"\(g.replacingOccurrences(of: "\"", with: ""))\""
+            }
+            if let t = attrs["title"], !t.isEmpty {
+                additions += " data-code-title=\"\(t.replacingOccurrences(of: "\"", with: ""))\""
             }
             guard !additions.isEmpty else { continue }
             var tag = ns.substring(with: m.range)

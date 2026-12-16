@@ -4,6 +4,12 @@
 
 ## 2026-12-16
 
+### 未发布 · Slidev 借鉴 M2：代码分组标签页 + 手机 Clicker 模式
+- 代码 fence `group=名` + `title=标签` 合并同组代码块为标签页（`.muyan-code-tabs`，点击切换 active panel，阻止事件冒泡不翻页）；模板 CSS/JS 注入 MuyanCodeTabs
+- 速查表/斜杠新增「代码分组（标签页切换）」双语条目
+- 手机遥控页新增「🎛 Clicker 模式」开关：隐藏激光/缩放/辅助按钮，只保留超大上一页/下一页 + 放大备注 + 计时状态（随 `[click]` 高亮）
+- 单测 testCodeGroups；swift test 39/39+4/4；未跑全量回归
+
 ### 未发布 · Slidev 借鉴 M2：代码 block fence 属性（maxHeight / lineNumbers / src）
 - 代码 fence 信息串支持 `maxHeight=320`（限制高度并滚动）、`lineNumbers` 或 `lineNumbers=1-2|3`、`src=./file#L2-L3`（从文档目录内本地文件读取片段，禁止绝对路径/越出文档目录）
 - 排除非法路径返回双语注释提示；`src` 内容经 cmark 正常转义，源码行数与代码内容分离

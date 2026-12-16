@@ -1240,6 +1240,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         add(menu, L10n.t("代码块…", "Code Block…"), #selector(insertCodeBlock))
         add(menu, L10n.t("代码块：限制高度并滚动", "Code block: max height + scroll"), #selector(slashRevealById(_:)), "code-max-height")
         add(menu, L10n.t("代码块：从本地文件导入", "Code block: import from local file"), #selector(slashRevealById(_:)), "code-src")
+        add(menu, L10n.t("代码分组（标签页切换）", "Code group (tabbed)"), #selector(slashRevealById(_:)), "code-group")
         let layoutPresetRoot = NSMenuItem(title: L10n.t("本页布局 ▸", "Slide Layout ▸"), action: nil, keyEquivalent: "")
         let layoutPresetMenu = NSMenu(title: L10n.t("本页布局", "Slide Layout"))
         let layouts: [(String, String)] = [

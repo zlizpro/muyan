@@ -11,8 +11,8 @@
 
 ## 节点 M2：语义语法与代码演示（P1）
 - [x] Layouts：`layout:` frontmatter / `<!-- _layout: ... -->` 映射 layout-* 样式（12 种），斜杠/速查同步
-- [~] 代码块 fence 属性：`maxHeight=` / `lineNumbers` / `src=./file#Lx-Ly` 已完成（本地离线、路径安全）；`group=` 分组标签页交互待做
-- [ ] 手机遥控 Clicker 模式（大按钮 + 备注高亮 + 计时）
+- [x] 代码块 fence 属性：`maxHeight=` / `lineNumbers` / `src=./file#Lx-Ly` / `group=`+`title=` 分组标签页交互
+- [x] 手机遥控 Clicker 模式（大按钮 + 备注 [click] 高亮 + 计时状态）
 - [ ] 本地离线图标子集 + `:icon-name:` 短写（斜杠/速查双语）
 - 验收：单测 + 探针；斜杠/速查/右键菜单同步
 

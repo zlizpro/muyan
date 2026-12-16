@@ -260,6 +260,12 @@ final class RemoteControlServer: @unchecked Sendable {
     #pad.active{background:#0a84ff33;border-color:#0a84ff;color:#fff}
     .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px}
     .row3 button{font-size:14px;min-height:50px;padding:8px 4px}
+    body.clicker #pad, body.clicker .row3, body.clicker .grid button:not(.primary), body.clicker .grid button.danger { display:none !important; }
+    body.clicker .grid { grid-template-columns:1fr 1fr; gap:16px; margin-top:16px; }
+    body.clicker .grid button.primary { font-size:22px; min-height:130px; border-radius:18px; }
+    body.clicker #notes { font-size:20px; line-height:1.55; min-height:120px; }
+    body.clicker #toggleClicker { position:sticky; top:0; z-index:5; margin-bottom:10px; width:100%; }
+
     </style></head><body>
     <div id="pairView">
       <h1>配对幕演遥控</h1>
@@ -269,7 +275,7 @@ final class RemoteControlServer: @unchecked Sendable {
       <div id="pairErr"></div>
     </div>
     <div id="ctrl" style="display:none">
-      <h1>幕演 · 手机遥控</h1><div id="state">连接中…</div>
+      <h1>幕演 · 手机遥控</h1><button id="toggleClicker" onclick="toggleClicker()">🎛 Clicker 模式</button><div id="state">连接中…</div>
       <div id="notes">本页无备注</div>
       <div id="pad">☝ 按住拖动：远程激光指针</div>
       <div class="row3">
@@ -299,6 +305,10 @@ final class RemoteControlServer: @unchecked Sendable {
     function apiUrl(a){ return '/api/'+a; }
     function showPair(){ document.getElementById('ctrl').style.display='none'; document.getElementById('pairView').style.display='block'; if(es){es.close(); es=null;} }
     function showControl(){ document.getElementById('pairView').style.display='none'; document.getElementById('ctrl').style.display='block'; connect(); }
+    function toggleClicker(){
+      var on = document.body.classList.toggle('clicker');
+      document.getElementById('toggleClicker').textContent = on ? '↩ 退出 Clicker' : '🎛 Clicker 模式';
+    }
     function pairWith(code){
       return fetch('/api/pair?code='+encodeURIComponent(code)).then(function(r){
         if(!r.ok) return r.json().catch(function(){return {};}).then(function(j){ throw new Error(j.error||'bad'); });

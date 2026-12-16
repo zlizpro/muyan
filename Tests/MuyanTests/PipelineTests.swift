@@ -492,6 +492,14 @@ final class PipelineTests: XCTestCase {
         XCTAssertFalse(html.contains("<style scoped>"))
     }
 
+    func testCodeGroups() {
+        let md = "```ts group=api title=main.ts\nlet a = 1\n```\n\n```json group=api title=data.json\n{}\n```"
+        let html = MarkdownPipeline.render(text: md).slides[0].html
+        XCTAssertTrue(html.contains("muyan-code-tabs"))
+        XCTAssertTrue(html.contains("MuyanCodeTabs.select"))
+        XCTAssertTrue(html.contains("main.ts") && html.contains("data.json"))
+    }
+
     func testCodeFenceAttributes() throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("muyan-code-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
