@@ -1235,6 +1235,8 @@ final class AppModel {
             .filter { !$0.isEmpty }.joined(separator: "\n")
         let payload: [String: Any] = [
             "presenting": isPresenting,
+            "hasDocument": document != nil,
+            "docTitle": document?.fileURL.deletingPathExtension().lastPathComponent ?? "",
             "slide": min(lastPresentedIndex + 1, total),
             "total": total,
             "fragment": editorWindow?.currentHUDFragmentVisible ?? 0,
@@ -1407,7 +1409,8 @@ final class AppModel {
         let pairedCount = RemotePairingStore.loadTokens().count
         let a = NSAlert()
         a.messageText = L10n.t("手机遥控已开启", "Phone Remote On")
-        a.informativeText = L10n.t("在同一 Wi-Fi 下的手机浏览器打开（或扫描二维码）：\n\(url)\n\n6 位配对码：\(code)（10 分钟内有效；首次打开链接自动配对，或打开 http://\(ip):\(port) 手动输入）\n已配对设备：\(pairedCount) 台 · 仅用于可信局域网。", "Open on a phone browser on the same Wi-Fi (or scan the QR code):\n\(url)\n\n6-digit pairing code: \(code) (valid for 10 minutes; first open auto-pairs, or open http://\(ip):\(port) and enter it)\nPaired devices: \(pairedCount) · Trusted local network only.")
+        let waitingHint = isPresenting ? "" : L10n.t("\n（可提前连接好手机，演讲开始时自动进入控制界面）", "\n(You can connect your phone before starting; controls unlock automatically when the talk starts)")
+        a.informativeText = L10n.t("在同一 Wi-Fi 下的手机浏览器打开（或扫描二维码）：\n\(url)\n\n6 位配对码：\(code)（10 分钟内有效；首次打开链接自动配对，或打开 http://\(ip):\(port) 手动输入）\n已配对设备：\(pairedCount) 台 · 仅用于可信局域网。", "Open on a phone browser on the same Wi-Fi (or scan the QR code):\n\(url)\n\n6-digit pairing code: \(code) (valid for 10 minutes; first open auto-pairs, or open http://\(ip):\(port) and enter it)\nPaired devices: \(pairedCount) · Trusted local network only.") + waitingHint
         if let qr = makeQRImage(from: url) {
             let iv = NSImageView(image: qr)
             iv.frame = NSRect(x: 0, y: 0, width: 150, height: 150)

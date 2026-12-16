@@ -277,6 +277,7 @@ final class RemoteControlServer: @unchecked Sendable {
     <div id="ctrl" style="display:none">
       <h1>幕演 · 手机遥控</h1><button id="toggleClicker" onclick="toggleClicker()">🎛 Clicker 模式</button><div id="state">连接中…</div>
       <div id="notes">本页无备注</div>
+      <button id="startTalk" class="primary wide" onclick="act('start')" style="display:none;margin-bottom:12px;min-height:60px;font-size:18px">▶ 开始演讲</button>
       <div id="pad">☝ 按住拖动：远程激光指针</div>
       <div class="row3">
         <button onclick="act('zoomin')">🔍 放大</button>
@@ -331,7 +332,19 @@ final class RemoteControlServer: @unchecked Sendable {
     function fmt(sec){sec=Math.max(0,sec|0);var m=Math.floor(sec/60);var s=sec%60;return (m<10?'0':'')+m+':'+(s<10?'0':'')+s;}
     function show(s){
       var el=document.getElementById('state'); var nt=document.getElementById('notes');
-      if(!s.presenting){el.textContent='当前未在演讲';nt.textContent='';return;}
+      var sb=document.getElementById('startTalk');
+      if(!s.presenting){
+        if(sb){ sb.style.display=(s.hasDocument!==false)?'block':'none'; }
+        if(s.hasDocument===false){
+          el.textContent='已连接 · 请先在 Mac 打开文档';
+          nt.textContent='打开文档后即可开始演讲或用手机遥控。';
+        } else {
+          el.textContent='已连接 · 等待演讲开始';
+          nt.textContent='当前文档：'+(s.docTitle||'未命名')+'\n点击「开始演讲」或 Mac 上的开始演讲后自动进入控制界面。';
+        }
+        return;
+      }
+      if(sb){ sb.style.display='none'; }
       var br=(s.breakRemaining>0)?(' · 休息中 '+fmt(s.breakRemaining)):'';
       var zm=(s.zoom&&s.zoom>1)?(' · 缩放 '+Math.round(s.zoom*100)+'%'):'';
       var tm=(s.timerMode==='countdown'&&s.timerTarget>0)?(' · 倒计时 '+fmt(s.timerTarget)):'';

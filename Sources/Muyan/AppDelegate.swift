@@ -899,8 +899,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
             #selector(showPointerSettingsAction), #selector(exportPointerConfigAction),
             #selector(importPointerConfigAction), #selector(toggleCrossfadeAction(_:)),
             #selector(toggleAudienceAction), #selector(toggleAudienceFullscreen),
-            #selector(toggleRemoteAction(_:)), #selector(refreshRemoteCodeAction),
-            #selector(showPairedDevicesAction),
         ]
         let pdfOnly: [Selector] = [
             #selector(nextFrameAction), #selector(previousFrameAction),
@@ -911,6 +909,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         ]
         if action == #selector(startPresentationAction) {
             return AppModel.shared.document != nil && !AppModel.shared.isPresenting
+        }
+        if action == #selector(toggleRemoteAction(_:)) || action == #selector(refreshRemoteCodeAction) {
+            return AppModel.shared.document != nil || AppModel.shared.isRemoteControlOn
         }
         if action == #selector(endPresentationAction) {
             return AppModel.shared.isPresenting
