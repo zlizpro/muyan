@@ -60,6 +60,18 @@ enum DeckPreflight {
                 }
             }
 
+            // 2a-pre. tiny inline font sizes (readability reminder)
+            if let fsRe = try? NSRegularExpression(pattern: #"font-size\s*:\s*([0-9.]+)\s*px"#, options: .caseInsensitive) {
+                let fns = html as NSString
+                var smallest = Double.greatestFiniteMagnitude
+                for m in fsRe.matches(in: html, range: NSRange(location: 0, length: fns.length)) {
+                    if let v = Double(fns.substring(with: m.range(at: 1))) { smallest = min(smallest, v) }
+                }
+                if smallest < 16 {
+                    issues.append(PreflightIssue(severity: .warning, slide: n, message: "第 \(n) 页存在较小字号（\(Int(smallest))px < 16px），可能影响投影可读性"))
+                }
+            }
+
             // 2a. images without alt text (accessibility reminder)
             if let imgRe = try? NSRegularExpression(pattern: #"<img\b[^>]*>"#, options: .caseInsensitive) {
                 let ins = html as NSString

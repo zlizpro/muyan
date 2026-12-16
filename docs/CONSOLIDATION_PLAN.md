@@ -67,7 +67,7 @@
 - 验收：主题切换探针；分享入口探针；数据包往返单测
 
 ## 节点 N7：质量、文档与发布准备
-- [~] 预检增强：图片 alt / 缺备注提示已完成；对比度/字号下限待做
+- [~] 预检增强：图片 alt / 缺备注 / font-size<16px 提示已完成；对比度检查留作可选（需结合主题渲染）
 - [x] README/README.en、CHANGELOG、PROGRESS、ROADMAP、DIRECTIVES 全面同步（README 更新区块 + DIRECTIVES + 变更记录）
 - [ ] 全量回归（仅在哥明确要求时）→ 升版本 → 推送/Release（待哥指令）
 

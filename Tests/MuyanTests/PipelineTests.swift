@@ -507,6 +507,8 @@ final class PipelineTests: XCTestCase {
         XCTAssertTrue(issues.contains { $0.message.contains("演讲者备注") })
         let good = DeckPreflight.check(text: "# T\n\n![pic](https://example.com/a.png)\n\n<!-- note -->", fileURL: nil)
         XCTAssertFalse(good.contains { $0.message.contains("演讲者备注") })
+        let tiny = DeckPreflight.check(text: "# T\n\n<span style=\"font-size: 10px\">tiny</span>\n\n<!-- note -->", fileURL: nil)
+        XCTAssertTrue(tiny.contains { $0.message.contains("较小字号") })
     }
 
     func testSettingsStoreCentral() {
