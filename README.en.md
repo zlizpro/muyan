@@ -38,13 +38,13 @@ A **local-first macOS presentation app** with a built-in Markdown editor, live R
 - **Preview mode keeps the outline sidebar** (Markdown source pane hidden); clicking outline items jumps the preview
 - Outline sidebar, library search (⌘⇧F), new-deck sheet with live template/theme/transition preview
 - Slash commands `/`, table Tab navigation/formatting, code-fence auto-close, typewriter mode
-- Right-click selected text → **Reveal as Fragment** with 10 effects
+- Right-click selected text → **Reveal as Fragment** with 19 effects
 - Header bar: New / Open / file name & path / Edit·Split·Preview / ☾ / ✦ / ▶ Present (PDF mode hides Markdown-only controls and shows a "Thumbnails" button instead)
 
 ### Reveal.js 4.3.1 presentation features (all bundled offline)
 - 11 Reveal themes, 6 slide transitions, importable custom CSS themes
 - **Crossfade**: Presentation menu "Crossfade Slides (0.4s)" applies `fade` to Markdown and PDF decks
-- Fragments + 10 effects (fade up/down, slide from left/right, zoom in, grow, strike, highlight red, fade out, etc.)
+- Fragments + 19 effects (fade up/down, slide from left/right, zoom in, grow, strike, highlight red, fade out, etc.)
 - **Auto-Animate** (`data-auto-animate`, valueless boolean attributes supported)
 - **Vertical sub-slides** with `--`, kept in sync with outline/HUD/audience/export
 - Step-by-step code line highlighting via `data-line-numbers="1-2|3|4"`

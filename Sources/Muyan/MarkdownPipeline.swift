@@ -220,10 +220,12 @@ public enum MarkdownPipeline {
             var scopedStyles: [String] = []
             Self.extractScopedStyles(&markdown, into: &scopedStyles)
             let effective = carriedLocal.merging(spot) { _, spotValue in spotValue }
-            var meta: [String: String] = [:]
-            Self.applyMarpDirectives(effective, to: &meta)
-            for (k, v) in explicitMeta { meta[k] = v }
-            Self.applyBlockFrontmatter(blockFM, to: &meta)
+            var meta: [String: String] = explicitMeta
+            var directives = SlideDirectives()
+            directives.mergeMarp(effective)
+            directives.mergeReveal(explicitMeta)
+            directives.mergeBlock(blockFM)
+            directives.apply(to: &meta)
             let layerTopHTML = Self.inlineMarkdownHTML(blockFM["slideTop"] ?? globalTopLayer)
             let layerBottomHTML = Self.inlineMarkdownHTML(blockFM["slideBottom"] ?? globalBottomLayer)
             Self.transformIconShortcodes(&markdown)

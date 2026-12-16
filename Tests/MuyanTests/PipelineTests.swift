@@ -492,6 +492,32 @@ final class PipelineTests: XCTestCase {
         XCTAssertFalse(html.contains("<style scoped>"))
     }
 
+    func testCatalogIDsUnique() {
+        let ids = RevealCatalog.entries.map(\.id)
+        XCTAssertEqual(ids.count, Set(ids).count)
+        XCTAssertNotNil(RevealCatalog.entry(id: "auto-animate"))
+    }
+
+    func testSlideDirectivesEquivalence() {
+        let block = MarkdownPipeline.render(text: "```yaml\nlayout: two-cols\nbackground: \"#123456\"\ntransition: zoom\nvisibility: uncounted\nautoAnimate: true\nautoAnimateDuration: 0.8\nautoAnimateId: group-a\n```\n\n# T").slides[0]
+        XCTAssertTrue(block.meta["class"]?.contains("layout-two-cols") == true)
+        XCTAssertEqual(block.meta["data-background-color"], "#123456")
+        XCTAssertEqual(block.meta["data-transition"], "zoom")
+        XCTAssertEqual(block.meta["data-visibility"], "uncounted")
+        XCTAssertNotNil(block.meta["data-auto-animate"])
+        XCTAssertEqual(block.meta["data-auto-animate-duration"], "0.8")
+        XCTAssertEqual(block.meta["data-auto-animate-id"], "group-a")
+        let marp = MarkdownPipeline.render(text: "# T\n\n<!-- _layout: two-cols -->\n<!-- _backgroundColor: \"#123456\" -->\n<!-- _transition: zoom -->").slides[0]
+        XCTAssertTrue(marp.meta["class"]?.contains("layout-two-cols") == true)
+        XCTAssertEqual(marp.meta["data-background-color"], "#123456")
+        XCTAssertEqual(marp.meta["data-transition"], "zoom")
+        let reveal = MarkdownPipeline.render(text: "<!-- .slide: class=\"layout-two-cols\", data-background-color=\"#123456\", data-transition=\"zoom\", data-auto-animate, data-auto-animate-duration=\"0.8\" -->\n\n# T").slides[0]
+        XCTAssertTrue(reveal.meta["class"]?.contains("layout-two-cols") == true)
+        XCTAssertEqual(reveal.meta["data-background-color"], "#123456")
+        XCTAssertEqual(reveal.meta["data-transition"], "zoom")
+        XCTAssertEqual(reveal.meta["data-auto-animate-duration"], "0.8")
+    }
+
     func testBlockFrontmatterAndGlobalLayers() {
         let md = "---\nglobalTop: \"**ACME**\"\nglobalBottom: \"{{page}} / {{total}}\"\n---\n\n```yaml\nlayout: quote\nclass: lead\nbackground: \"#111827\"\n```\n\n# Title\n\n---\n\n# Second"
         let deck = MarkdownPipeline.render(text: md)
