@@ -281,6 +281,9 @@ final class AppModel {
     private(set) var isRemoteControlOn = false
     // P9: audience freeze / break countdown / display awake
     private(set) var isAudienceFrozen = false
+    /// When the audience window is parked fullscreen on another Mission
+    /// Control desktop, remember that Space so hide/show keeps it there.
+    private var audienceDedicatedSpaceID: UInt64?
     private(set) var breakActive = false
     private(set) var breakRemaining: Int?
     private var breakEndDate: Date?
@@ -557,6 +560,7 @@ final class AppModel {
         }
         DesktopSpaces.move(w, toSpaceID: id)
         if space.isCurrent {
+            audienceDedicatedSpaceID = nil
             // Back on the desktop the presenter is looking at: restore the
             // normal 16:9 window if it was a dedicated-desktop fullscreen.
             if targetScreen === editorScreen, ac.isFullScreenFilled || !ac.isWindowedDisplay {
@@ -565,9 +569,11 @@ final class AppModel {
             }
             w.orderFrontRegardless()
         } else if targetScreen === editorScreen {
+            audienceDedicatedSpaceID = id
             // Another desktop on the same display: fill it edge-to-edge.
             ac.enterDedicatedDesktopFullscreen(on: targetScreen)
         } else {
+            audienceDedicatedSpaceID = nil
             ac.present(on: targetScreen)
         }
         editorWindow?.refreshHUDMoveButton()
@@ -580,6 +586,7 @@ final class AppModel {
 
     /// Nothing left on screen: quietly restore the editor (no extra closes).
     private func finishPresentation() {
+        audienceDedicatedSpaceID = nil
         NotificationCenter.default.removeObserver(self, name: NSApplication.didChangeScreenParametersNotification, object: nil)
         screenObserverInstalled = false
         isPresenting = false
@@ -635,21 +642,37 @@ final class AppModel {
     /// external display -> borderless fullscreen).
     func toggleAudienceWindow() {
         if audienceWindow?.window?.isVisible == true {
-            audienceWindow?.close()
+            // Hide without destroying the window: orderOut keeps its Space
+            // assignment and fullscreen style for the next show.
+            audienceWindow?.window?.orderOut(nil)
+            updateDisplayAwake()
             return
         }
         let ac = ensureAudienceWindow()
         let editorScreen = editorWindow?.window?.screen ?? NSScreen.main
         if isPresenting {
-            var screens = NSScreen.screens
-            if ProcessInfo.processInfo.environment["SD_FORCE_SINGLE"] == "1", let first = screens.first {
-                screens = [first]
-            }
-            if screens.count >= 2, let audienceScreen = screens.first(where: { $0 !== editorScreen }) {
-                ac.present(on: audienceScreen)
-            } else if let sameScreen = editorScreen ?? NSScreen.main {
-                ac.leavePresentationStyle()
-                ac.presentWindowed(on: sameScreen)
+            if let dedicatedSpace = audienceDedicatedSpaceID, let screen = editorScreen ?? NSScreen.main {
+                // Restore the dedicated-desktop fullscreen window on the
+                // desktop it was moved to (e.g. 桌面 2), not on desktop 1.
+                if !ac.isFullScreenFilled {
+                    ac.leavePresentationStyle()
+                    ac.enterDedicatedDesktopFullscreen(on: screen)
+                }
+                if let w = ac.window {
+                    DesktopSpaces.move(w, toSpaceID: dedicatedSpace)
+                    w.orderFrontRegardless()
+                }
+            } else {
+                var screens = NSScreen.screens
+                if ProcessInfo.processInfo.environment["SD_FORCE_SINGLE"] == "1", let first = screens.first {
+                    screens = [first]
+                }
+                if screens.count >= 2, let audienceScreen = screens.first(where: { $0 !== editorScreen }) {
+                    ac.present(on: audienceScreen)
+                } else if let sameScreen = editorScreen ?? NSScreen.main {
+                    ac.leavePresentationStyle()
+                    ac.presentWindowed(on: sameScreen)
+                }
             }
             let page = max(lastPresentedIndex, editorWindow?.presentationIndex ?? ac.currentPageIndex)
             ac.goTo(max(0, page))

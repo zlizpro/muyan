@@ -9,6 +9,7 @@
 - `AudienceWindowController.enterDedicatedDesktopFullscreen(on:)` + `fillScreen(on:orderFront:)`：可在不抢当前桌面的情况下把窗口填满目标桌面
 - `canMoveBetweenDesktops`：本地全屏状态仍允许通过 `观众窗 ▾ → 移动到` 切回其他桌面；跨显示器保持原有 borderless 全屏逻辑
 - 验证 `SD_SMOKE_SPACES`：桌面 1(current) → 桌面 2：windowSpaces=[3], filled=true, style=0, frame=1512×982；回桌面 1：filled=false, style=32779, frame=635×357, windowedAud=true
+- 修复隐藏/显示丢失桌面与全屏：`观众窗 ▾ → 隐藏观众窗` 改为 `orderOut` 而非 `close`，并记录 `audienceDedicatedSpaceID`；再次显示时恢复桌面 2 的无边框全屏（验证 `SD_SMOKE_SPACEHIDE`：隐藏后 spaces=[3] visible=false；显示后 visible=true spaces=[3] filled=true style=0 frame=1512×982）
 
 ## 2026-12-16
 

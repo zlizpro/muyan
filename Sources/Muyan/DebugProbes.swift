@@ -3987,5 +3987,45 @@ extension AppDelegate {
             }
         }
 
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_SPACEHIDE"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            UserDefaults.standard.set(true, forKey: "muyan.presentationIntegrated")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { MainActor.assumeIsolated { AppModel.shared.openPath("sample/slides.md") } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { MainActor.assumeIsolated { AppModel.shared.startPresentation() } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.8) {
+                MainActor.assumeIsolated {
+                    let spaces = DesktopSpaces.list()
+                    if let other = spaces.first(where: { !$0.isCurrent }) {
+                        AppModel.shared.moveAudience(toSpaceID: other.id)
+                    }
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.8) {
+                MainActor.assumeIsolated {
+                    if let w = AppModel.shared.audienceWindow?.window {
+                        print("SPACEHIDE_MOVED: spaces=\(DesktopSpaces.spaces(for: w)) \(AppModel.shared.audienceWindow?.debugFillState() ?? "-") style=\(Int(w.styleMask.rawValue)) frame=\(w.frame)")
+                    }
+                    AppModel.shared.toggleAudienceWindow()
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4.5) {
+                MainActor.assumeIsolated {
+                    if let w = AppModel.shared.audienceWindow?.window {
+                        print("SPACEHIDE_HIDDEN: visible=\(w.isVisible) spaces=\(DesktopSpaces.spaces(for: w)) \(AppModel.shared.audienceWindow?.debugFillState() ?? "-") style=\(Int(w.styleMask.rawValue))")
+                    }
+                    AppModel.shared.toggleAudienceWindow()
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5.4) {
+                MainActor.assumeIsolated {
+                    if let w = AppModel.shared.audienceWindow?.window {
+                        print("SPACEHIDE_SHOWN: visible=\(w.isVisible) spaces=\(DesktopSpaces.spaces(for: w)) \(AppModel.shared.audienceWindow?.debugFillState() ?? "-") style=\(Int(w.styleMask.rawValue)) frame=\(w.frame) key=\(w.isKeyWindow)")
+                    }
+                    exit(0)
+                }
+            }
+        }
+
     }
 }
