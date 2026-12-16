@@ -80,30 +80,47 @@ final class SettingsWindowController: NSWindowController {
             y -= 38
         }
         let ed = AppModel.shared.editorWindow
-        func popup(_ key: String, _ values: [String], _ fallback: String) -> NSPopUpButton {
+        func popup(_ key: String, _ options: [(title: String, value: String)], _ fallback: String, width: CGFloat = 280) -> NSPopUpButton {
             let p = NSPopUpButton()
-            p.addItems(withTitles: values)
+            for opt in options {
+                p.addItem(withTitle: opt.title)
+                p.lastItem?.representedObject = opt.value
+            }
             let cur = ed?.deckConfigString(key, default: fallback) ?? fallback
-            if values.contains(cur) { p.selectItem(withTitle: cur) }
+            if let idx = p.itemArray.firstIndex(where: { ($0.representedObject as? String) == cur }) {
+                p.selectItem(at: idx)
+            }
             p.target = self
             p.action = #selector(deckPopupChanged(_:))
             p.identifier = NSUserInterfaceItemIdentifier(key)
             return p
         }
-        row(L10n.t("导航模式", "Navigation mode"), popup("navigationMode", ["default", "linear", "grid"], "default"))
-        row(L10n.t("换页速度", "Transition speed"), popup("transitionSpeed", ["default", "fast", "slow"], "default"))
-        row(L10n.t("页码显示位置", "Slide numbers"), popup("slideNumber", ["false", "c/t", "c", "h/v"], "false"))
-        row(L10n.t("代码高亮主题", "Code highlight theme"), popup("codeTheme", ["monokai", "zenburn"], "monokai"))
+        func opts(_ key: String) -> [(title: String, value: String)] {
+            Self.presentationPopupOptions(for: key)
+        }
+        row(L10n.t("导航模式", "Navigation mode"), popup("navigationMode", opts("navigationMode"), "default"))
+        row(L10n.t("换页速度", "Transition speed"), popup("transitionSpeed", opts("transitionSpeed"), "default"))
+        row(L10n.t("页码显示位置", "Slide numbers"), popup("slideNumber", opts("slideNumber"), "false"))
+        row(L10n.t("代码高亮主题", "Code highlight theme"), popup("codeTheme", opts("codeTheme"), "monokai"))
         let aspect = NSPopUpButton()
-        aspect.addItems(withTitles: ["16:9", "4:3", "9:16"])
+        let aspectOptions = opts("aspectRatio")
+        for opt in aspectOptions {
+            aspect.addItem(withTitle: opt.title)
+            aspect.lastItem?.representedObject = opt.value
+        }
         let curW = ed?.deckConfigString("width", default: "1280") ?? "1280"
         let curH = ed?.deckConfigString("height", default: "720") ?? "720"
-        if curW == "1024" && curH == "768" { aspect.selectItem(withTitle: "4:3") }
-        else if curW == "720" && curH == "1280" { aspect.selectItem(withTitle: "9:16") }
+        let curAspect: String
+        if curW == "1024" && curH == "768" { curAspect = "4:3" }
+        else if curW == "720" && curH == "1280" { curAspect = "9:16" }
+        else { curAspect = "16:9" }
+        if let idx = aspect.itemArray.firstIndex(where: { ($0.representedObject as? String) == curAspect }) {
+            aspect.selectItem(at: idx)
+        }
         aspect.target = self
         aspect.action = #selector(deckAspectChanged(_:))
         row(L10n.t("画幅比例", "Aspect ratio"), aspect)
-        row(L10n.t("方向键模式", "Arrow key mode"), popup("arrowMode", ["standard", "split"], "standard"), width: 180)
+        row(L10n.t("方向键模式", "Arrow key mode"), popup("arrowMode", opts("arrowMode"), "standard"), width: 180)
 
         func check(_ title: String, _ key: String, _ fallback: Bool) -> NSButton {
             let b = NSButton(checkboxWithTitle: title, target: self, action: #selector(deckCheckChanged(_:)))
@@ -129,17 +146,62 @@ final class SettingsWindowController: NSWindowController {
         return v
     }
 
+    /// Localized display labels for the Presentation settings popups.
+    /// The `value` stays the raw frontmatter/Reveal key value.
+    static func presentationPopupOptions(for key: String) -> [(title: String, value: String)] {
+        switch key {
+        case "navigationMode":
+            return [
+                (L10n.t("默认（按页面布局自动）", "Default (auto layout)"), "default"),
+                (L10n.t("线性（所有方向键翻页）", "Linear (all arrows navigate)"), "linear"),
+                (L10n.t("网格（横向翻页保留纵向位置）", "Grid (keep vertical position)"), "grid"),
+            ]
+        case "transitionSpeed":
+            return [
+                (L10n.t("默认", "Default"), "default"),
+                (L10n.t("快速", "Fast"), "fast"),
+                (L10n.t("慢速", "Slow"), "slow"),
+            ]
+        case "slideNumber":
+            return [
+                (L10n.t("关闭", "Off"), "false"),
+                (L10n.t("当前页 / 总页数（c/t）", "Current / total (c/t)"), "c/t"),
+                (L10n.t("仅当前页（c）", "Current only (c)"), "c"),
+                (L10n.t("横纵索引（h/v）", "Horizontal / vertical (h/v)"), "h/v"),
+            ]
+        case "codeTheme":
+            return [
+                (L10n.t("Monokai（深色）", "Monokai (dark)"), "monokai"),
+                (L10n.t("Zenburn（暖灰）", "Zenburn (warm gray)"), "zenburn"),
+            ]
+        case "aspectRatio":
+            return [
+                (L10n.t("16:9 宽屏", "16:9 Widescreen"), "16:9"),
+                (L10n.t("4:3 标准", "4:3 Standard"), "4:3"),
+                (L10n.t("9:16 竖屏", "9:16 Portrait"), "9:16"),
+            ]
+        case "arrowMode":
+            return [
+                (L10n.t("标准（Reveal 默认行为）", "Standard (Reveal default)"), "standard"),
+                (L10n.t("分离：←/→ 只控片段，↑/↓ 翻页", "Split: ←/→ fragments, ↑/↓ slides"), "split"),
+            ]
+        default:
+            return []
+        }
+    }
+
     @objc private func deckPopupChanged(_ sender: NSPopUpButton) {
-        guard let key = sender.identifier?.rawValue, let title = sender.titleOfSelectedItem else { return }
+        guard let key = sender.identifier?.rawValue,
+              let value = sender.selectedItem?.representedObject as? String else { return }
         if key == "slideNumber" {
-            AppModel.shared.editorWindow?.applyDeckConfig(["slideNumber": title == "false" ? "" : title])
+            AppModel.shared.editorWindow?.applyDeckConfig(["slideNumber": value == "false" ? "" : value])
         } else {
-            AppModel.shared.editorWindow?.applyDeckConfig([key: title])
+            AppModel.shared.editorWindow?.applyDeckConfig([key: value])
         }
     }
 
     @objc private func deckAspectChanged(_ sender: NSPopUpButton) {
-        let preset = sender.titleOfSelectedItem ?? "16:9"
+        let preset = (sender.selectedItem?.representedObject as? String) ?? "16:9"
         switch preset {
         case "4:3": AppModel.shared.editorWindow?.applyDeckConfig(["width": "1024", "height": "768"])
         case "9:16": AppModel.shared.editorWindow?.applyDeckConfig(["width": "720", "height": "1280"])

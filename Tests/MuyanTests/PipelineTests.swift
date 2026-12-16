@@ -492,7 +492,23 @@ final class PipelineTests: XCTestCase {
         XCTAssertFalse(html.contains("<style scoped>"))
     }
 
-    func testUncountedSlidePageInfo() {
+    func testSettingsPopupLabelsLocalized() {
+        let old = L10n.override
+        L10n.override = .zh
+        let zhNav = SettingsWindowController.presentationPopupOptions(for: "navigationMode")
+        XCTAssertTrue(zhNav.contains(where: { $0.value == "linear" && $0.title.contains("线性") }))
+        L10n.override = .en
+        let enNav = SettingsWindowController.presentationPopupOptions(for: "navigationMode")
+        XCTAssertTrue(enNav.contains(where: { $0.value == "linear" && $0.title.contains("Linear") }))
+        XCTAssertFalse(enNav.contains(where: { $0.title.contains("线性") }))
+        let enArrow = SettingsWindowController.presentationPopupOptions(for: "arrowMode")
+        XCTAssertEqual(enArrow.first(where: { $0.value == "split" })?.title.contains("Split"), true)
+        let enSlideNum = SettingsWindowController.presentationPopupOptions(for: "slideNumber")
+        XCTAssertEqual(enSlideNum.first(where: { $0.value == "false" })?.title, "Off")
+        L10n.override = old
+    }
+
+        func testUncountedSlidePageInfo() {
         let deck = MarkdownPipeline.render(text: "# A\n\n---\n\n<!-- .slide: data-visibility=\"uncounted\" -->\n\n## U\n\n---\n\n# C")
         XCTAssertEqual(deck.slides.count, 3)
         XCTAssertTrue(deck.slides[1].isUncounted)

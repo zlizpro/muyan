@@ -4,6 +4,11 @@
 
 ## 2026-12-16
 
+### 未发布 · 设置「演示」页下拉选项本地化
+- SettingsWindow 演示页所有下拉框（导航模式/换页速度/页码显示位置/代码高亮主题/画幅比例/方向键模式）显示本地化中文/英文标签；`representedObject` 保留原始配置值，写入 frontmatter 不受影响
+- 单测 `testSettingsPopupLabelsLocalized` 验证中英切换与原始值映射
+- 未跑全量回归
+
 ### v0.32.0 · 剩余三项：方向键 split 模式、Overview 文本筛选、PDF 原生逐帧片段导出
 - `arrowMode: split`（frontmatter/设置中心/补全/速查片段）：←/→ 仅控制当前页 fragment，↑/↓ 忽略 fragment 直接翻页
 - Overview 模式输入任意文字即可按标题/正文过滤幻灯片，Backspace 删字、Esc 清空筛选（再按 Esc 关闭总览），顶部显示筛选提示
