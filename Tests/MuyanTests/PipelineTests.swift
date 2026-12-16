@@ -529,4 +529,19 @@ final class PipelineTests: XCTestCase {
         XCTAssertNotNil(RevealCatalog.entry(id: "marp-autoscale"))
         XCTAssertNotNil(RevealCatalog.entry(id: "marp-scoped-style"))
     }
+
+    func testMarpFriendlyLabels() {
+        XCTAssertTrue(MarkdownEditing.friendlyCompletionTitle("_autoScaling: ").contains("仅本页自动缩放"))
+        XCTAssertTrue(MarkdownEditing.friendlyCompletionTitle("autoScaling: ").contains("自动缩放"))
+        XCTAssertTrue(MarkdownEditing.friendlyCompletionTitle("true").contains("开启"))
+        XCTAssertTrue(MarkdownEditing.friendlyCompletionTitle("false").contains("关闭"))
+        let marpTitles = RevealCatalog.entries.filter { $0.category.contains("Marp") }.map { $0.title }
+        XCTAssertFalse(marpTitles.isEmpty)
+        for t in marpTitles {
+            XCTAssertFalse(t.contains("![bg]"), t)
+            XCTAssertFalse(t.contains("_class"), t)
+            XCTAssertFalse(t.contains("autoScaling"), t)
+            XCTAssertFalse(t.contains("style scoped"), t)
+        }
+    }
 }

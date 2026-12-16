@@ -4,6 +4,12 @@
 
 ## 2026-12-16
 
+### v0.29.0 · 斜杠/补全文案改成用户看得懂的话
+- 斜杠菜单「Marp 语法」与速查表标题去掉原始语法符号，改为可读名称（如「左侧分屏背景（左图右文）」「标题自动适配（一行内缩小）」「仅本页专属样式」「页眉与页脚（显示在页面上）」），具体语法写在副标题说明里
+- 自动补全候选新增友好显示标题：`_autoScaling` →「仅本页自动缩放 · _autoScaling」、`backgroundColor` →「背景色（后续页生效）· backgroundColor」、true/false →「开启（true）/ 关闭（false）」，插入内容仍是原语法
+- Marp 指令补全副标题提示「下划线开头仅当前页」/「true=开启 false=关闭」
+- 单测 `testMarpFriendlyLabels`；探针 `SD_SMOKE_MARP20`
+
 ### v0.28.0 · 斜杠命令与自动补全同步 Marp 新特性
 - **斜杠菜单**新增「Marp 语法」子菜单：分屏背景（left/right 40%）、整页 ![bg]、多图/vertical 背景、分步列表（* 与 1)）、fit 标题、本页 autoScaling、style scoped、_class/_backgroundColor/_transition、header/footer 指令
 - **速查表/插入目录**同步新增 14 条 Marp 语法条目（RevealCatalog 新分类「Marp 语法」）

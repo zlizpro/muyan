@@ -212,6 +212,41 @@ enum MarkdownEditing {
         }
     }
 
+    /// Friendly display label for completion candidates, keeping the literal
+    /// syntax visible in parentheses for discoverability.
+    static func friendlyCompletionTitle(_ candidate: String) -> String {
+        let t = candidate.trimmingCharacters(in: .whitespaces)
+        let map: [String: String] = [
+            "autoScaling:": "自动缩放 · autoScaling",
+            "_autoScaling:": "仅本页自动缩放 · _autoScaling",
+            "class:": "样式类（后续页生效）· class",
+            "_class:": "仅本页样式类 · _class",
+            "backgroundColor:": "背景色（后续页生效）· backgroundColor",
+            "_backgroundColor:": "仅本页背景色 · _backgroundColor",
+            "backgroundImage:": "背景图（后续页生效）· backgroundImage",
+            "_backgroundImage:": "仅本页背景图 · _backgroundImage",
+            "backgroundSize:": "背景尺寸 · backgroundSize",
+            "_backgroundSize:": "仅本页背景尺寸 · _backgroundSize",
+            "backgroundPosition:": "背景位置 · backgroundPosition",
+            "backgroundRepeat:": "背景重复 · backgroundRepeat",
+            "transition:": "换页动画（后续页生效）· transition",
+            "_transition:": "仅本页换页动画 · _transition",
+            "header:": "页眉（后续页生效）· header",
+            "_header:": "仅本页页眉 · _header",
+            "footer:": "页脚（后续页生效）· footer",
+            "_footer:": "仅本页页脚 · _footer",
+            "paginate:": "页码显示 · paginate",
+            "_paginate:": "仅本页页码 · _paginate",
+            "style:": "全局 CSS 样式 · style",
+            "_style:": "仅本页 CSS · _style",
+            "color:": "文字颜色（后续页生效）· color",
+            "_color:": "仅本页文字颜色 · _color",
+            "true": "开启（true）",
+            "false": "关闭（false）",
+        ]
+        return map[t] ?? t
+    }
+
     struct DirectiveCompletion {
         let range: NSRange
         let candidates: [String]
@@ -269,7 +304,7 @@ enum MarkdownEditing {
             guard !filtered.isEmpty else { return nil }
             let range = NSRange(location: base + lineStart + valueStart, length: lineNs.length - valueStart)
             return DirectiveCompletion(range: range, candidates: filtered,
-                                       detail: L10n.t("Marp 指令值", "Marp directive value"))
+                                       detail: L10n.t("Marp 指令值（true=开启 false=关闭）", "Marp value (true = on, false = off)"))
         }
         let prefix = trimmed.trimmingCharacters(in: .whitespaces).lowercased()
         guard !prefix.isEmpty else { return nil }
@@ -285,7 +320,7 @@ enum MarkdownEditing {
         guard !cands.isEmpty else { return nil }
         let range = NSRange(location: base + lineStart + lead, length: lineNs.length - lead)
         return DirectiveCompletion(range: range, candidates: cands,
-                                   detail: L10n.t("Marp 指令", "Marp directive"))
+                                   detail: L10n.t("Marp 指令（下划线开头仅当前页）", "Marp directive (_ = this slide only)"))
     }
 
     // MARK: - smart paste / line formatting

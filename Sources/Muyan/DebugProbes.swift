@@ -4373,6 +4373,18 @@ extension AppDelegate {
             }
         }
 
+        if ProcessInfo.processInfo.environment["SD_SMOKE_MARP20"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let labels = ["_autoScaling: ", "autoScaling: ", "true", "false", "_backgroundColor: "].map { MarkdownEditing.friendlyCompletionTitle($0) }
+            let marpTitles = RevealCatalog.entries.filter { $0.category.contains("Marp") }.map { $0.title }
+            let clean = marpTitles.allSatisfy { !$0.contains("![bg]") && !$0.contains("_class") && !$0.contains("autoScaling") && !$0.contains("style scoped") }
+            let ok = labels[0].contains("仅本页自动缩放") && labels[1].contains("自动缩放")
+                && labels[2].contains("开启") && labels[3].contains("关闭") && clean && !marpTitles.isEmpty
+            print("MARP20_INFO: labels=\(labels) marpTitles=\(marpTitles.count) clean=\(clean)")
+            print("MARP20_OK: \(ok)")
+            exit(0)
+        }
+
         if ProcessInfo.processInfo.environment["SD_SMOKE_MARP19"] == "1" {
             setvbuf(stdout, nil, _IONBF, 0)
             let t1 = "<!-- autoScaling: tr"

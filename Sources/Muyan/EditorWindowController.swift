@@ -1314,21 +1314,21 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         // --- Marp syntax (directives / bg / fragments / fit / scoped) ---
         let marpRoot = NSMenuItem(title: L10n.t("Marp 语法 ▸", "Marp Syntax ▸"), action: nil, keyEquivalent: "")
         let marp = NSMenu(title: L10n.t("Marp 语法", "Marp Syntax"))
-        add(marp, L10n.t("分屏背景：左侧 40%", "Split background: left 40%"), #selector(slashRevealById(_:)), "marp-bg-split")
-        add(marp, L10n.t("分屏背景：右侧 40%", "Split background: right 40%"), #selector(slashRevealById(_:)), "marp-bg-right")
-        add(marp, L10n.t("整页背景图（![bg]）", "Full background image (![bg])"), #selector(slashRevealById(_:)), "marp-bg-full")
-        add(marp, L10n.t("多图背景（并排 / vertical）", "Multiple backgrounds (row / vertical)"), #selector(slashRevealById(_:)), "marp-bg-multi")
+        add(marp, L10n.t("左侧分屏背景（左图右文）", "Split background: left 40%"), #selector(slashRevealById(_:)), "marp-bg-split")
+        add(marp, L10n.t("右侧分屏背景（左文右图）", "Split background: right 40%"), #selector(slashRevealById(_:)), "marp-bg-right")
+        add(marp, L10n.t("整页背景图", "Full background image (![bg])"), #selector(slashRevealById(_:)), "marp-bg-full")
+        add(marp, L10n.t("多图背景（并排或上下）", "Multiple backgrounds (row / vertical)"), #selector(slashRevealById(_:)), "marp-bg-multi")
         marp.addItem(.separator())
-        add(marp, L10n.t("分步列表（* 逐条出现）", "Fragment list (* items)"), #selector(slashRevealById(_:)), "marp-fragment-ul")
-        add(marp, L10n.t("编号分步列表（1) 逐条出现）", "Ordered fragment list (1) items)"), #selector(slashRevealById(_:)), "marp-fragment-ol")
-        add(marp, L10n.t("标题自动适配（fit）", "Fitting header (fit)"), #selector(slashRevealById(_:)), "marp-fit-heading")
-        add(marp, L10n.t("本页自动缩放（autoScaling）", "Auto-scaling (autoScaling)"), #selector(slashRevealById(_:)), "marp-autoscale")
-        add(marp, L10n.t("本页作用域样式（style scoped）", "Scoped style (<style scoped>)"), #selector(slashRevealById(_:)), "marp-scoped-style")
+        add(marp, L10n.t("分步列表（逐条出现）", "Fragment list (* items)"), #selector(slashRevealById(_:)), "marp-fragment-ul")
+        add(marp, L10n.t("编号分步列表（逐条出现）", "Ordered fragment list (1) items)"), #selector(slashRevealById(_:)), "marp-fragment-ol")
+        add(marp, L10n.t("标题自动适配（一行内缩小）", "Fitting header (fit)"), #selector(slashRevealById(_:)), "marp-fit-heading")
+        add(marp, L10n.t("仅本页内容自动缩放", "Auto-scaling (autoScaling)"), #selector(slashRevealById(_:)), "marp-autoscale")
+        add(marp, L10n.t("仅本页专属样式", "Scoped style (<style scoped>)"), #selector(slashRevealById(_:)), "marp-scoped-style")
         marp.addItem(.separator())
-        add(marp, L10n.t("本页标题居中（_class: lead）", "Slide class lead (_class)"), #selector(slashRevealById(_:)), "marp-class-lead")
-        add(marp, L10n.t("本页背景色（_backgroundColor）", "Slide background (_backgroundColor)"), #selector(slashRevealById(_:)), "marp-bg-color")
-        add(marp, L10n.t("本页换页动画（_transition）", "Slide transition (_transition)"), #selector(slashRevealById(_:)), "marp-transition")
-        add(marp, L10n.t("页眉页脚指令（header/footer）", "Header/footer directives"), #selector(slashRevealById(_:)), "marp-header-footer")
+        add(marp, L10n.t("本页内容居中", "Slide class lead (_class)"), #selector(slashRevealById(_:)), "marp-class-lead")
+        add(marp, L10n.t("仅本页背景色", "Slide background (_backgroundColor)"), #selector(slashRevealById(_:)), "marp-bg-color")
+        add(marp, L10n.t("仅本页换页动画", "Slide transition (_transition)"), #selector(slashRevealById(_:)), "marp-transition")
+        add(marp, L10n.t("页眉与页脚（显示在页面上）", "Header/footer directives"), #selector(slashRevealById(_:)), "marp-header-footer")
         marpRoot.submenu = marp
         menu.addItem(marpRoot)
 
@@ -1467,7 +1467,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         guard !candidates.isEmpty else { completionPopup.hide(); return }
         let prev = completionPopup.selectedIndex
         let items = candidates.map { cand in
-            let display = cand.trimmingCharacters(in: .whitespaces)
+            let display = MarkdownEditing.friendlyCompletionTitle(cand)
             return CompletionPopup.Item(title: display, detail: detail, action: { [weak self] in
                 self?.applyCompletionInsertion(range: range, text: cand)
             })
