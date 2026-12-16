@@ -35,7 +35,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     private var deckRoot: DeckNode?
     private var outlineItems: [(title: String, offset: Int)] = []
     private var syncingOutline = false
-    private var outlineVisible = true
+    private var outlineVisible = SettingsStore.sidebarVisible
     private var focusMode = false
     private var savedSplitPosition: CGFloat = 576
     var presentToolbarItem: NSToolbarItem?
@@ -52,6 +52,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     private var outlineTopCompact: NSLayoutConstraint?
     private var sidebarPlus: NSButton?
     private var sidebarCollapse: NSButton?
+    private var sidebarToggleButton: NSButton?
     private var previewPane: NSView?
     private var leftPane: NSView?
     private var headerBar: NSView?
@@ -584,6 +585,18 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         let bar = ZoomHeaderView()
         bar.wantsLayer = true
 
+        let sideToggle = NSButton(title: "", target: self, action: #selector(toggleOutlineFromHeader))
+        sideToggle.image = NSImage(systemSymbolName: "sidebar.left", accessibilityDescription: L10n.t("侧边栏", "Sidebar"))
+            ?? NSImage(systemSymbolName: "rectangle.split.3x1", accessibilityDescription: L10n.t("侧边栏", "Sidebar"))
+        sideToggle.imagePosition = .imageOnly
+        sideToggle.imageScaling = .scaleProportionallyDown
+        sideToggle.bezelStyle = .rounded
+        sideToggle.controlSize = .large
+        sideToggle.toolTip = L10n.t("显示 / 隐藏侧边栏", "Show / hide sidebar")
+        sideToggle.translatesAutoresizingMaskIntoConstraints = false
+        sidebarToggleButton = sideToggle
+        bar.addSubview(sideToggle)
+
         let newBtn = NSButton(title: L10n.t("新建", "New"), target: self, action: #selector(toolbarNewDeck))
         newBtn.image = NSImage(systemSymbolName: "doc.badge.plus", accessibilityDescription: L10n.t("新建", "New"))
         newBtn.imagePosition = .imageLeading
@@ -691,7 +704,11 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         bar.addSubview(line)
 
         NSLayoutConstraint.activate([
-            newBtn.leadingAnchor.constraint(equalTo: bar.leadingAnchor, constant: 86),
+            sideToggle.leadingAnchor.constraint(equalTo: bar.leadingAnchor, constant: 82),
+            sideToggle.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
+            sideToggle.widthAnchor.constraint(equalToConstant: 32),
+            sideToggle.heightAnchor.constraint(equalToConstant: 32),
+            newBtn.leadingAnchor.constraint(equalTo: sideToggle.trailingAnchor, constant: 8),
             newBtn.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
             newBtn.heightAnchor.constraint(equalToConstant: 32),
             newBtn.widthAnchor.constraint(greaterThanOrEqualToConstant: 82),
@@ -730,6 +747,18 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     }
 
     @objc private func sidebarNewDeck() { AppModel.shared.presentNewDeck() }
+    @objc private func toggleOutlineFromHeader() { toggleOutline() }
+
+    var isOutlineVisible: Bool { outlineVisible }
+
+    private func updateSidebarHeaderButton() {
+        guard let btn = sidebarToggleButton else { return }
+        btn.contentTintColor = outlineVisible ? .labelColor : .secondaryLabelColor
+        btn.toolTip = outlineVisible
+            ? L10n.t("隐藏侧边栏", "Hide sidebar")
+            : L10n.t("显示侧边栏", "Show sidebar")
+        btn.setAccessibilityLabel(L10n.t("显示 / 隐藏侧边栏", "Show / hide sidebar"))
+    }
     @objc private func headerPDFThumbnails() { AppModel.shared.togglePDFThumbnails() }
 
     @objc private func toggleAppearanceMode() { AppModel.shared.toggleAppearance() }
@@ -967,6 +996,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         modeControl?.isHidden = pdf
         quickButton?.isHidden = pdf
         appearanceButton?.isHidden = pdf
+        sidebarToggleButton?.isHidden = pdf
         pdfThumbButton?.isHidden = !pdf
         pdfThumbButton?.title = L10n.t("缩略图", "Thumbnails")
         zoomControls?.isHidden = !pdf
@@ -995,6 +1025,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         presentButton?.title = L10n.t("▶ 开始演讲", "▶ Present")
         appearanceButton?.toolTip = L10n.t("切换白天 / 黑夜模式", "Toggle light / dark mode")
         quickButton?.toolTip = L10n.t("主题与换页动画", "Theme & transition")
+        updateSidebarHeaderButton()
         applyPDFChromeVisibility()
         updateFrontBar()
         updatePreviewInfo(page: currentCursorSlideIndex() + 1)
@@ -3904,6 +3935,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     @objc private func libraryChanged() { reloadDeckTree() }
 
     private func restoreSidebarAfterPresentation() {
+        updateSidebarHeaderButton()
         sidebarSegment?.isHidden = false
         sidebarPlus?.isHidden = false
         sidebarCollapse?.isHidden = false
@@ -3924,8 +3956,10 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
 
     @objc func toggleOutline() {
         outlineVisible.toggle()
+        SettingsStore.sidebarVisible = outlineVisible
         sideView?.isHidden = !outlineVisible
         outlineWidth?.constant = outlineVisible ? 236 : 0
+        updateSidebarHeaderButton()
     }
 
     func toggleFocusMode() {

@@ -19,6 +19,7 @@ enum SettingsStore {
         static let presentationSplitVertical = "muyan.presentSplitVertical"
         static let typewriter = "muyan.typewriter"
         static let crossfade = "muyan.crossfade"
+        static let sidebarVisible = "muyan.sidebarVisible"
     }
 
     /// "system" | "light" | "dark" — app-wide day/night mode.
@@ -43,6 +44,12 @@ enum SettingsStore {
     static var crossfade: Bool {
         get { defaults.bool(forKey: Key.crossfade) }
         set { defaults.set(newValue, forKey: Key.crossfade) }
+    }
+
+    /// Left sidebar (outline / library) visibility.
+    static var sidebarVisible: Bool {
+        get { defaults.object(forKey: Key.sidebarVisible) as? Bool ?? true }
+        set { defaults.set(newValue, forKey: Key.sidebarVisible) }
     }
 
     static var defaultTheme: String {

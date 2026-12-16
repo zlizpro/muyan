@@ -4,6 +4,14 @@
 
 ## 2026-12-16
 
+### 未发布 · 顶部栏新增 macOS 风格侧边栏开关
+- 顶部栏最左侧（交通灯右侧）新增 SF Symbol `sidebar.left` 按钮，显示/隐藏侧边栏；折叠后按钮仍保留在顶部栏可重新展开
+- 侧边栏可见状态持久化到 SettingsStore（muyan.sidebarVisible，默认 true）；PDF 模式隐藏该按钮（PDF 侧栏固定）
+- 视图 → 页面大纲 菜单项增加勾选状态；原有侧栏内 ‹ 按钮仍同步工作
+- build / swift test 49/49+4/4 通过；未跑全量回归
+
+## 2026-12-16
+
 ### v0.34.1 · 修复 HUD 底部按钮与下一页预览空白过大
 - 移除 HUD 垂直 stack 中会无限拉伸的 flexSpacer，并取消 stack 底边强制拉伸约束；底部按钮组紧跟下一页预览（固定 10pt 间距），HUD 剩余空间留在按钮下方
 - HUDPRESET_OK 验证通过；已重装本地 App

@@ -907,6 +907,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
             #selector(zoomInPDFAction), #selector(zoomOutPDFAction),
             #selector(zoomResetPDFAction),
         ]
+        if action == #selector(toggleOutlineAction) {
+            menuItem.state = (AppModel.shared.editorWindow?.isOutlineVisible ?? true) ? .on : .off
+            return true
+        }
         if action == #selector(startPresentationAction) {
             return AppModel.shared.document != nil && !AppModel.shared.isPresenting
         }
