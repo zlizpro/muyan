@@ -4088,5 +4088,48 @@ extension AppDelegate {
             }
         }
 
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_SPLIT2"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            UserDefaults.standard.set(true, forKey: "muyan.presentationIntegrated")
+            UserDefaults.standard.set(true, forKey: "muyan.presentSplitVertical")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { MainActor.assumeIsolated { AppModel.shared.openPath("sample/slides.md") } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { MainActor.assumeIsolated { AppModel.shared.startPresentation() } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.2) {
+                MainActor.assumeIsolated {
+                    print("SPLIT2_VERTICAL: \(AppModel.shared.editorWindow?.debugPresentationSplitInfo() ?? "-")")
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.8) {
+                MainActor.assumeIsolated {
+                    SettingsStore.presentationSplitVertical = false
+                    NotificationCenter.default.post(name: .muyanPresentationSplitChanged, object: nil)
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4.8) {
+                MainActor.assumeIsolated {
+                    print("SPLIT2_SIDE: \(AppModel.shared.editorWindow?.debugPresentationSplitInfo() ?? "-")")
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5.4) {
+                MainActor.assumeIsolated {
+                    SettingsStore.presentationSplitVertical = true
+                    NotificationCenter.default.post(name: .muyanPresentationSplitChanged, object: nil)
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 6.6) {
+                MainActor.assumeIsolated {
+                    print("SPLIT2_VERTICAL2: \(AppModel.shared.editorWindow?.debugPresentationSplitInfo() ?? "-")")
+                    AppModel.shared.endPresentation()
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 7.4) {
+                MainActor.assumeIsolated {
+                    print("SPLIT2_AFTER_END: \(AppModel.shared.editorWindow?.debugPresentationSplitInfo() ?? "-")")
+                    exit(0)
+                }
+            }
+        }
+
     }
 }

@@ -6,7 +6,7 @@
 
 | 项 | 值 |
 |---|---|
-| 版本 | 0.11.3（菜单栏整理：显示精简/演示菜单/文件导出导入） |
+| 版本 | 0.11.4（演讲分栏可选：左右并排 / 上方预览下方编辑） |
 | 更新于 | 2026-12-15 |
 | 单测 | 18/18 通过 |
 | 源码规模 | ~10.7k 行（Sources 10.3k + Tests 0.35k，27 个 Swift 文件） |
@@ -211,6 +211,7 @@
 | UI v0.11.1 | 修正：改为编辑器同款原生 rounded/large NSButton（去掉自绘 44pt 白卡片） | ✅ | 原生按钮 pause 71x40 reset 75x40 tools 176x40；V3/回归 13/13 + 22 单测 |
 | v0.11.2 | 观众窗移到非当前桌面自动全屏；回当前桌面恢复 16:9 窗口；全屏下仍可移动 | ✅ | SD_SMOKE_SPACES: 桌面2 windowSpaces=[3] filled=true style=0 frame=1512x982；回桌面1 filled=false style=32779 frame=635x357 windowedAud=true |
 | v0.11.3 | 菜单整理：显示 9 项、新增演示菜单及 4 子菜单、文件导出[9]/导入[2]、编辑当前页移入编辑菜单 | ✅ | SD_SMOKE_MENU2 输出结构核对通过 |
+| v0.11.4 | 演讲分栏可由用户选择：设置中心 + 演示菜单；上下分栏保留左侧幻灯片列表全高、HUD 右侧全高 | ✅ | SD_SMOKE_SPLIT2: vertical split=724x720 side=168x720 preview=609x342 hud=360x688；side 切回 side width 回 leftPane；结束恢复 preview 627x353 |
 | P2 | 跨页淡入 + 激光外观 + 手机遥控 + 大 PDF 自适应分辨率 | ✅ | P2R：slide→fade→slide，dot18px/ring30px 双窗；REMOTE curl：1→2→3→2，white true/false，HTML，end false |
 | P3 | 大 PDF 按需渲染缓存 + 手机遥控口令/二维码/备注计时同步 | ✅ | PDFVIEW scheme 1600px；remote 无口令 403、k=2468 state notes/elapsed、next/timer、页面 token |
 | P3 | P3-3 指针自定义编辑器（形状/颜色/大小/边框/阴影/实时预览） | ✅ | POINTER：40px 绿方形 6px 白边预览/观众一致；面板 visible=true |

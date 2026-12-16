@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--foreground); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif; font-size: 13px; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  .sub { color: var(--muted-foreground); font-size: 12px; margin-bottom: 14px; line-height: 1.55; }
+  .window { border: 1px solid var(--border); border-radius: 14px; overflow: hidden; background: color-mix(in srgb, var(--foreground) 3%, transparent); box-shadow: 0 12px 34px rgba(0,0,0,.12); }
+  .topbar { height: 56px; display: flex; align-items: center; gap: 10px; padding: 8px 14px; background: var(--card); border-bottom: 1px solid var(--border); }
+  .lights { display: flex; gap: 6px; margin-right: 6px; }
+  .light { width: 11px; height: 11px; border-radius: 50%; }
+  .btn { height: 36px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--border); background: var(--card); color: var(--foreground); font-size: 12.5px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .btn.primary { background: color-mix(in srgb, var(--accent) 10%, var(--card)); color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+  .spacer { flex: 1; }
+  .svg { width: 16px; height: 16px; }
+  .body { display: grid; grid-template-columns: 96px 1fr 330px; min-height: 600px; }
+  .rail { border-right: 1px solid var(--border); padding: 10px 8px; display: flex; flex-direction: column; gap: 7px; background: color-mix(in srgb, var(--foreground) 2%, transparent); }
+  .thumb { height: 42px; border-radius: 5px; border: 1px solid var(--border); background: var(--card); display: flex; align-items: center; padding: 0 7px; font-size: 10px; color: var(--muted-foreground); }
+  .thumb.active { border-color: color-mix(in srgb, var(--accent) 60%, var(--border)); color: var(--foreground); }
+  .center { display: flex; flex-direction: column; min-width: 0; background: color-mix(in srgb, var(--foreground) 5%, transparent); }
+  .preview-pane { flex: 0 0 58%; min-height: 260px; display: flex; align-items: center; justify-content: center; padding: 14px 18px 10px; position: relative; }
+  .slide { width: 100%; max-height: 100%; aspect-ratio: 16 / 9; background: var(--card); border-radius: 8px; box-shadow: 0 4px 18px rgba(0,0,0,.08); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+  .slide h2 { margin: 0; font-size: 34px; }
+  .slide p { margin: 0; font-size: 12px; color: var(--muted-foreground); }
+  .divider { height: 7px; flex: 0 0 7px; background: color-mix(in srgb, var(--foreground) 8%, transparent); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); cursor: row-resize; display: flex; align-items: center; justify-content: center; }
+  .divider span { width: 28px; height: 3px; border-radius: 99px; background: var(--muted-foreground); opacity: .5; }
+  .editor-pane { flex: 1 1 42%; min-height: 150px; background: var(--card); display: flex; flex-direction: column; min-height: 0; }
+  .editor-head { height: 30px; padding: 0 10px; display: flex; align-items: center; gap: 6px; font-size: 10.5px; color: var(--muted-foreground); border-bottom: 1px solid var(--border); }
+  .pill { background: color-mix(in srgb, var(--foreground) 7%, transparent); padding: 2px 7px; border-radius: 99px; font-size: 9.5px; }
+  .code { padding: 8px 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; line-height: 1.6; color: var(--foreground); white-space: pre; overflow: hidden; }
+  .code .dim { color: var(--muted-foreground); }
+  .hud { border-left: 1px solid var(--border); padding: 12px; display: flex; flex-direction: column; gap: 8px; background: var(--card); }
+  .hud .timerrow { display: flex; align-items: center; gap: 8px; }
+  .timerbig { font-size: 27px; font-weight: 680; color: #20a56f; font-variant-numeric: tabular-nums; }
+  .modetag { font-size: 11px; color: var(--muted-foreground); }
+  .hud .tools { display: flex; gap: 10px; }
+  .hud .tools .btn { flex: 1; justify-content: center; height: 38px; }
+  .notes-cap { font-size: 11px; font-weight: 600; color: var(--muted-foreground); display: flex; justify-content: space-between; margin-top: 2px; }
+  .notes { height: 140px; border: 1px solid var(--border); border-radius: 9px; padding: 9px 10px; font-size: 12px; line-height: 1.5; background: color-mix(in srgb, var(--foreground) 2%, transparent); overflow: auto; }
+  .next-cap { font-size: 11px; font-weight: 600; color: var(--muted-foreground); }
+  .next { width: 100%; aspect-ratio: 16 / 9; border-radius: 8px; border: 1px solid var(--border); background: color-mix(in srgb, var(--foreground) 4%, transparent); display: grid; place-items: center; font-size: 11px; color: var(--muted-foreground); }
+  .flex { flex: 1; }
+  .nav { display: flex; gap: 8px; }
+  .nav .btn { flex: 1; justify-content: center; height: 40px; padding: 0 4px; }
+  .nav .end { color: #ff453a; }
+  .badge { position: absolute; top: 8px; left: 10px; font-size: 10px; font-weight: 700; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--card)); border-radius: 99px; padding: 3px 8px; }
+  .note-box { margin-top: 14px; border-left: 3px solid var(--accent); padding: 7px 12px; color: var(--muted-foreground); font-size: 12px; line-height: 1.6; background: color-mix(in srgb, var(--accent) 6%, transparent); border-radius: 0 9px 9px 0; }
+  h2 { font-size: 14px; margin: 18px 0 6px; }
+  ul { margin: 6px 0 0; padding: 0; list-style: none; font-size: 12px; line-height: 1.7; color: var(--muted-foreground); }
+  ul li::before { content: "· "; color: var(--accent); font-weight: 700; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .card { border: 1px solid var(--border); border-radius: 11px; padding: 10px 12px; background: var(--card); font-size: 12px; line-height: 1.65; }
+  .card b { display: block; margin-bottom: 3px; }
+  .card.rec { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); background: color-mix(in srgb, var(--accent) 6%, var(--card)); }
+</style>
+</head>
+<body>
+  <h1>演讲者窗口 · 上下分栏提案（上方预览 / 下方编辑）</h1>
+  <div class="sub">只在演示模式下把「源文件 + 预览」从左右分栏切换为上下分栏；左侧幻灯片导航、右侧 HUD 保持不变。中间分隔线可拖动。</div>
+
+  <div class="window">
+    <div class="topbar">
+      <div class="lights"><span class="light" style="background:#ff5f57"></span><span class="light" style="background:#febc2e"></span><span class="light" style="background:#28c840"></span></div>
+      <button class="btn">第 1 / 6 页 ▾</button>
+      <div class="spacer"></div>
+      <button class="btn">总览</button>
+      <button class="btn">幕布 ▾</button>
+      <button class="btn">观众窗 ▾</button>
+    </div>
+    <div class="body">
+      <div class="rail">
+        <div class="thumb active">1 幕演</div>
+        <div class="thumb">2 热更新</div>
+        <div class="thumb">3 代码高亮</div>
+        <div class="thumb">4 公式</div>
+        <div class="thumb">5 表格</div>
+        <div class="thumb">6 演示模式</div>
+      </div>
+
+      <div class="center">
+        <div class="preview-pane">
+          <span class="badge">预览 · 上方</span>
+          <div class="slide">
+            <h2>幕演</h2>
+            <p>纯 Swift + Reveal.js，边写边播。</p>
+            <p>第二段</p>
+          </div>
+        </div>
+        <div class="divider"><span></span></div>
+        <div class="editor-pane">
+          <div class="editor-head">
+            <span>示例演示.md / Markdown</span>
+            <span class="pill">已保存</span>
+            <span class="pill">可拖动分隔线</span>
+          </div>
+          <div class="code"><span class="dim">---</span>
+theme: white
+transition: slide
+slideNumber: c/t
+<span class="dim">---</span>
+
+# 幕演
+
+&lt;span class="fragment"&gt;纯 Swift + Reveal.js，边写边播。&lt;/span&gt;
+&lt;span class="fragment" data-fragment-index="1"&gt;第二段&lt;/span&gt;
+&lt;!-- 备注：开场别念字，直接放下页 --&gt;
+
+## 热更新
+左边改 md，右边 300ms 后自动刷新。</div>
+        </div>
+      </div>
+
+      <div class="hud">
+        <div class="timerrow"><span class="timerbig">01:03</span><span class="modetag">秒表 ▾</span><div class="flex"></div><button class="btn">暂停</button><button class="btn">重置</button></div>
+        <div class="tools"><button class="btn">画笔</button><button class="btn">激光</button></div>
+        <div class="notes-cap"><span>备注</span><span style="color:var(--accent)">展开 ↑</span></div>
+        <div class="notes">备注：开场别念字，直接放下一页。</div>
+        <div class="next-cap">下一页</div>
+        <div class="next">热更新 · 2 / 6</div>
+        <div class="flex"></div>
+        <div class="nav"><button class="btn">← 上一页</button><button class="btn primary">下一页 →</button><button class="btn end">结束演讲</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="note-box"><b>推荐：</b>演示模式默认采用上下分栏（预览约 55–60% 高，编辑约 40–45%）；分隔线可拖动并记住比例（默认 58%）；退出演示恢复原来的左右分栏。仅 Markdown 演示使用此布局，PDF 模式没有源编辑器，保持不变。</div>
+
+  <h2>这样改的好处 / 代价</h2>
+  <div class="cols">
+    <div class="card rec"><b>好处</b>
+      <ul>
+        <li>预览更宽、更接近观众看到的 16:9 画面</li>
+        <li>源码编辑器占满红框宽度，长行不再被挤到换行（现在约 280px 宽很窄）</li>
+        <li>符合“上看效果、下改代码”的自然顺序</li>
+        <li>右侧 HUD 与顶部工具栏不变；上下分隔线可拖动</li>
+      </ul>
+    </div>
+    <div class="card"><b>代价 / 需要适配</b>
+      <ul>
+        <li>上下共享高度：窗口较矮时编辑区会变矮（需设最小高度并限制比例）</li>
+        <li>预览宽度受可用高度限制，16:9 居中，左右会留空</li>
+        <li>演示结束要恢复用户原来的左右分栏状态；拖拽比例要持久化</li>
+        <li>编辑/预览模式切换、PDF 模式、侧边栏收起时需各自正确处理</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>可选方案</h2>
+  <ul>
+    <li>① <b>演示时自动上下分栏</b>（推荐）：一进演讲模式就变上下；拖拽分隔线记住比例；退出恢复</li>
+    <li>② <b>加设置项</b>：显示菜单或设置里提供「演讲时上下分栏 / 左右分栏」，默认上下</li>
+    <li>③ <b>只做上下、不再左右</b>：最简单，但失去原来的并排模式</li>
+  </ul>
+</body>
+</html>

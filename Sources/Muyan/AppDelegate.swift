@@ -329,6 +329,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         zoomResetItem.target = self
 
         presentationMenu.addItem(.separator())
+        let splitLayoutRoot = presentationMenu.addItem(withTitle: L10n.t("演讲分栏", "Presenter Split"), action: nil, keyEquivalent: "")
+        let splitLayoutMenu = NSMenu(title: L10n.t("演讲分栏", "Presenter Split"))
+        let splitSide = splitLayoutMenu.addItem(withTitle: L10n.t("左右并排（编辑 | 预览）", "Side by side (Editor | Preview)"), action: #selector(setPresentationSplitSideAction), keyEquivalent: "")
+        splitSide.target = self
+        let splitVertical = splitLayoutMenu.addItem(withTitle: L10n.t("上方预览 · 下方编辑", "Preview on top, editor below"), action: #selector(setPresentationSplitVerticalAction), keyEquivalent: "")
+        splitVertical.target = self
+        splitLayoutRoot.submenu = splitLayoutMenu
         let crossfadeItem = presentationMenu.addItem(withTitle: L10n.t("跨页淡入（0.4s）", "Crossfade Slides (0.4s)"), action: #selector(toggleCrossfadeAction(_:)), keyEquivalent: "")
         crossfadeItem.target = self
         crossfadeItem.state = UserDefaults.standard.bool(forKey: "muyan.crossfade") ? .on : .off
@@ -799,7 +806,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         if pdfOnly.contains(action) {
             return AppModel.shared.document?.isPDF == true
         }
+        if action == #selector(setPresentationSplitSideAction) || action == #selector(setPresentationSplitVerticalAction) {
+            let vertical = action == #selector(setPresentationSplitVerticalAction)
+            menuItem.state = (SettingsStore.presentationSplitVertical == vertical) ? .on : .off
+            return true
+        }
         return true
+    }
+
+    @objc func setPresentationSplitSideAction() {
+        SettingsStore.presentationSplitVertical = false
+        NotificationCenter.default.post(name: .muyanPresentationSplitChanged, object: nil)
+    }
+    @objc func setPresentationSplitVerticalAction() {
+        SettingsStore.presentationSplitVertical = true
+        NotificationCenter.default.post(name: .muyanPresentationSplitChanged, object: nil)
     }
 
     @objc func startPresentationAction() { AppModel.shared.startPresentation() }

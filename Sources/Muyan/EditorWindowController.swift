@@ -6,7 +6,7 @@ import PDFKit
 /// Split editor window: left = markdown source (NSTextView), right = live
 /// Reveal.js preview (WKWebView). `⌘\` toggles the split.
 @MainActor
-final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutlineViewDataSource, NSOutlineViewDelegate {
+final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutlineViewDataSource, NSOutlineViewDelegate, NSSplitViewDelegate {
     let textView = MarkdownTextView()
     private let scrollView = NSScrollView()
     private let preview = PreviewWebView()
@@ -82,6 +82,15 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     enum EditorMode: Int { case edit = 0, split = 1, preview = 2 }
     private var editorMode: EditorMode = .split
     private var previewTrailing: NSLayoutConstraint?
+    private var splitRootTrailing: NSLayoutConstraint?
+    private var splitRootLeading: NSLayoutConstraint?
+    private var splitHUDTrailing: NSLayoutConstraint?
+    private var splitSideLeading: NSLayoutConstraint?
+    private var verticalSideConstraints: [NSLayoutConstraint] = []
+    private var verticalEditorLeadingConstraints: [NSLayoutConstraint] = []
+    private var savedLeftConstraintsForVertical: [NSLayoutConstraint] = []
+    private var verticalSideMovedToRoot = false
+    private var presentationVerticalActive = false
     private var hudPaneConstraints: [NSLayoutConstraint] = []
     private var hudWidthConstraint: NSLayoutConstraint?
     private var diagButton: NSButton?
@@ -493,6 +502,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         }
 
         splitView = NSSplitView()
+        splitView.delegate = self
         splitView.isVertical = true
         splitView.dividerStyle = .thin
         splitView.addSubview(left)
@@ -501,6 +511,10 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         let root = NSView(frame: window?.contentRect(forFrameRect: window?.frame ?? .zero) ?? .zero)
         root.autoresizingMask = [.width, .height]
         window?.contentView = root
+        let rootTrail = splitView.trailingAnchor.constraint(equalTo: root.trailingAnchor)
+        splitRootTrailing = rootTrail
+        let rootLead = splitView.leadingAnchor.constraint(equalTo: root.leadingAnchor)
+        splitRootLeading = rootLead
         let header = makeHeaderBar()
         header.translatesAutoresizingMaskIntoConstraints = false
         headerBar = header
@@ -513,8 +527,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             header.trailingAnchor.constraint(equalTo: root.trailingAnchor),
             header.heightAnchor.constraint(equalToConstant: 60),
             splitView.topAnchor.constraint(equalTo: header.bottomAnchor),
-            splitView.leadingAnchor.constraint(equalTo: root.leadingAnchor),
-            splitView.trailingAnchor.constraint(equalTo: root.trailingAnchor),
+            rootLead,
+            rootTrail,
             splitView.bottomAnchor.constraint(equalTo: root.bottomAnchor),
         ])
         // Autolayout content views let AppKit pick a fitting height; pin a real
@@ -531,6 +545,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
                                                name: Notification.Name("MuyanAppearanceChanged"), object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(refreshLocalizedChrome),
                                                name: L10n.changedNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(presentationSplitPreferenceChanged),
+                                                   name: .muyanPresentationSplitChanged, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(pdfOCRUpdated),
                                                name: PDFOCRService.updatedNotification, object: nil)
         refreshAppearanceIcon()
@@ -746,17 +762,159 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
 
     /// Keep the presenter layout usable in narrow windows: shrink the HUD
     /// column and drop the outline when there isn't room for both.
+    @objc private func presentationSplitPreferenceChanged() { applyPresentationSplitLayout() }
+
+    func splitViewDidResizeSubviews(_ notification: Notification) {
+        guard presentationMode, presentationVerticalActive, let sv = splitView,
+              sv.bounds.height > 0, let first = sv.subviews.first else { return }
+        let ratio = first.frame.height / sv.bounds.height
+        if ratio > 0.25 && ratio < 0.8 {
+            UserDefaults.standard.set(Double(ratio), forKey: "muyan.presentVerticalRatio")
+        }
+    }
+
+    /// Apply the user's presenter split preference (side / top-bottom) live.
+    func applyPresentationSplitLayout() {
+        guard presentationMode else { return }
+        let vertical = SettingsStore.presentationSplitVertical && !isPDFMode
+        if vertical && !presentationVerticalActive {
+            enterVerticalPresentationLayout()
+        } else if !vertical && presentationVerticalActive {
+            exitVerticalPresentationLayout()
+        }
+    }
+
+    private func enterVerticalPresentationLayout() {
+        guard !presentationVerticalActive, let sv = splitView, let left = leftPane, let right = previewPane,
+              let root = window?.contentView else { return }
+        presentationVerticalActive = true
+        // Keep the HUD full height on the right, outside the vertical split,
+        // and reserve its width so preview/editor share the centre column.
+        if let panel = hud {
+            splitRootTrailing?.isActive = false
+            if splitHUDTrailing == nil {
+                splitHUDTrailing = sv.trailingAnchor.constraint(equalTo: panel.leadingAnchor, constant: -12)
+            }
+            splitHUDTrailing?.isActive = true
+            previewToHUDRight?.isActive = false
+        }
+        // Keep the slide outline as a dedicated left column spanning the
+        // full height, outside the vertical preview/editor stack.
+        if let side = sideView, side.superview === left {
+            savedLeftConstraintsForVertical = left.constraints
+            side.removeFromSuperview()
+            root.addSubview(side)
+            side.translatesAutoresizingMaskIntoConstraints = false
+            verticalSideConstraints = [
+                side.leadingAnchor.constraint(equalTo: root.leadingAnchor),
+                side.topAnchor.constraint(equalTo: sv.topAnchor),
+                side.bottomAnchor.constraint(equalTo: root.bottomAnchor),
+                side.widthAnchor.constraint(equalToConstant: 168),
+            ]
+            NSLayoutConstraint.activate(verticalSideConstraints)
+            side.isHidden = false
+            splitRootLeading?.isActive = false
+            splitSideLeading = sv.leadingAnchor.constraint(equalTo: side.trailingAnchor)
+            splitSideLeading?.isActive = true
+            var temp: [NSLayoutConstraint] = []
+            if let front = frontBar {
+                temp.append(front.leadingAnchor.constraint(equalTo: left.leadingAnchor, constant: 8))
+            }
+            temp.append(scrollView.leadingAnchor.constraint(equalTo: left.leadingAnchor, constant: 8))
+            NSLayoutConstraint.activate(temp)
+            verticalEditorLeadingConstraints = temp
+            verticalSideMovedToRoot = true
+        }
+        // The vertical preview pane uses the centered 16:9 canvas layout.
+        useCanvasLayout(true)
+        // Stack: preview on top, editor below.
+        if sv.isVertical {
+            sv.isVertical = false
+        }
+        if sv.subviews.first === left {
+            left.removeFromSuperview()
+            sv.addSubview(left)
+        }
+        window?.contentView?.layoutSubtreeIfNeeded()
+        sv.adjustSubviews()
+        let ratio = UserDefaults.standard.double(forKey: "muyan.presentVerticalRatio")
+        let r = (ratio > 0.25 && ratio < 0.8) ? CGFloat(ratio) : 0.58
+        sv.setPosition(max(180, sv.bounds.height * r), ofDividerAt: 0)
+    }
+
+    private func exitVerticalPresentationLayout(restoringSidebar: Bool = true) {
+        guard presentationVerticalActive, let sv = splitView, let right = previewPane else { return }
+        presentationVerticalActive = false
+        splitHUDTrailing?.isActive = false
+        splitRootTrailing?.isActive = true
+        if sv.isVertical == false {
+            // Back to editor | preview side by side.
+            if sv.subviews.first === right, let left = leftPane {
+                right.removeFromSuperview()
+                sv.addSubview(right)
+                _ = left
+            }
+            sv.isVertical = true
+        }
+        // Put the outline back inside the left pane before restoring the
+        // editor/preview side-by-side layout.
+        if verticalSideMovedToRoot, let left = leftPane, let side = sideView, let root = window?.contentView {
+            NSLayoutConstraint.deactivate(verticalEditorLeadingConstraints)
+            verticalEditorLeadingConstraints = []
+            NSLayoutConstraint.deactivate(verticalSideConstraints)
+            verticalSideConstraints = []
+            splitSideLeading?.isActive = false
+            splitSideLeading = nil
+            splitRootLeading?.isActive = true
+            side.removeFromSuperview()
+            left.addSubview(side, positioned: .below, relativeTo: scrollView)
+            NSLayoutConstraint.activate(savedLeftConstraintsForVertical)
+            savedLeftConstraintsForVertical = []
+            verticalSideMovedToRoot = false
+            _ = root
+        }
+        sv.adjustSubviews()
+        if restoringSidebar {
+            useCanvasLayout(false)
+            previewTrailing?.isActive = false
+            if let panel = hud {
+                previewToHUDRight?.isActive = false
+                previewToHUDRight = preview.trailingAnchor.constraint(equalTo: panel.leadingAnchor, constant: -12)
+                previewToHUDRight?.isActive = true
+            }
+            applyPresentationResponsiveLayout()
+            let target = min(max(savedSplitX, 180), max(200, sv.bounds.width - 260))
+            sv.setPosition(target, ofDividerAt: 0)
+            window?.contentView?.layoutSubtreeIfNeeded()
+        }
+    }
+
+    private func resetPresentationSplitLayoutForExit() {
+        if presentationVerticalActive {
+            exitVerticalPresentationLayout(restoringSidebar: false)
+        }
+        splitHUDTrailing?.isActive = false
+        splitHUDTrailing = nil
+        splitRootTrailing?.isActive = true
+    }
+
     private func applyPresentationResponsiveLayout() {
         guard presentationMode, let w = window else { return }
         let width = w.frame.width
         let hudW: CGFloat = width >= 1180 ? 360 : (width >= 1060 ? 320 : 296)
         hudWidthConstraint?.constant = hudW
         if savedOutlineVisible {
-            let showOutline = width >= 1150
-            sideView?.isHidden = !showOutline
-            outlineWidth?.constant = showOutline ? 168 : 0
-            outlineScroll?.isHidden = !showOutline
-            deckScroll?.isHidden = true
+            if presentationVerticalActive {
+                sideView?.isHidden = false
+                outlineScroll?.isHidden = false
+                deckScroll?.isHidden = true
+            } else {
+                let showOutline = width >= 1150
+                sideView?.isHidden = !showOutline
+                outlineWidth?.constant = showOutline ? 168 : 0
+                outlineScroll?.isHidden = !showOutline
+                deckScroll?.isHidden = true
+            }
         }
     }
 
@@ -1417,6 +1575,9 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
 
     func debugPDFThumbsInfo() -> String { pdfNavigator?.debugInfo ?? "none" }
     func debugHUDInkInfo() -> String { hud?.debugInkBarInfo() ?? "none" }
+    func debugPresentationSplitInfo() -> String {
+        "vertical=\(presentationVerticalActive) isVertical=\(splitView.isVertical) sub0=\(splitView.subviews.first === previewPane ? "preview" : (splitView.subviews.first === leftPane ? "editor" : "?")) split=\(Int(splitView.bounds.width))x\(Int(splitView.bounds.height)) pos0=\(Int(splitView.subviews.first?.frame.height ?? 0))/w=\(Int(splitView.subviews.first?.frame.width ?? 0)) hudHostRoot=\(hud?.superview === window?.contentView) sideHidden=\(sideView?.isHidden ?? true) sideSupRoot=\(sideView?.superview === window?.contentView) sideFrame=\(Int(sideView?.frame.width ?? 0))x\(Int(sideView?.frame.height ?? 0)) preview=\(Int(preview.frame.width))x\(Int(preview.frame.height)) hud=\(Int(hud?.frame.width ?? 0))x\(Int(hud?.frame.height ?? 0))"
+    }
     func debugSimulateNotesMouseExit() { hud?.debugSimulateNotesMouseExit() }
     func debugFocusInfo() -> String {
         let fr = window?.firstResponder
@@ -2357,7 +2518,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             deckScroll?.isHidden = true
         }
 
-        if hud == nil, let host = previewPane {
+        let hudHost = window?.contentView ?? previewPane
+        if hud == nil, let host = hudHost {
             let panel = PresentationHUD()
             panel.translatesAutoresizingMaskIntoConstraints = false
             host.addSubview(panel, positioned: .above, relativeTo: nil)
@@ -2402,13 +2564,13 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         }
         // (Re)establish the split on EVERY entry: exit tears these down, so a
         // second presentation would otherwise show a zero-sized HUD.
-        if let host = previewPane, let panel = hud {
+        if let host = hudHost, let panel = hud {
             if hudPaneConstraints.isEmpty {
                 let widthC = panel.widthAnchor.constraint(equalToConstant: 360)
                 hudWidthConstraint = widthC
                 hudPaneConstraints = [
                     panel.trailingAnchor.constraint(equalTo: host.trailingAnchor, constant: -16),
-                    panel.topAnchor.constraint(equalTo: host.topAnchor, constant: 16),
+                    panel.topAnchor.constraint(equalTo: host.topAnchor, constant: 76),
                     panel.bottomAnchor.constraint(equalTo: host.bottomAnchor, constant: -16),
                     widthC,
                 ]
@@ -2435,6 +2597,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         }
         hud?.startTimer()
         applyPresentationResponsiveLayout()
+        applyPresentationSplitLayout()
         updatePresentItem(presenting: AppModel.shared.isPresenting)
         window?.makeFirstResponder(preview)
     }
@@ -2449,6 +2612,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         preview.setClickAdvance(false)
         headerBar?.isHidden = false
         presentZoomStrip?.isHidden = true
+        resetPresentationSplitLayoutForExit()
         hud?.isHidden = true
         hud?.stopTimer()
         NSLayoutConstraint.deactivate(hudPaneConstraints)
@@ -2478,6 +2642,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         preview.setClickAdvance(false)
         headerBar?.isHidden = false
         presentZoomStrip?.isHidden = true
+        resetPresentationSplitLayoutForExit()
         hud?.isHidden = true
         hud?.stopTimer()
         NSLayoutConstraint.deactivate(hudPaneConstraints)

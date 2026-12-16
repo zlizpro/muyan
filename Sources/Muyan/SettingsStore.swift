@@ -16,12 +16,19 @@ enum SettingsStore {
         static let cleanOnSave = "muyan.cleanOnSave"
         static let spellCheck = "muyan.spellCheck"
         static let appearance = "muyan.appearance"
+        static let presentationSplitVertical = "muyan.presentSplitVertical"
     }
 
     /// "system" | "light" | "dark" — app-wide day/night mode.
     static var appearance: String {
         get { defaults.string(forKey: Key.appearance) ?? "dark" }
         set { defaults.set(newValue, forKey: Key.appearance) }
+    }
+
+    /// Presenter layout: true = preview on top / editor below; false = side by side.
+    static var presentationSplitVertical: Bool {
+        get { defaults.bool(forKey: Key.presentationSplitVertical) }
+        set { defaults.set(newValue, forKey: Key.presentationSplitVertical) }
     }
 
     static var defaultTheme: String {
@@ -88,4 +95,5 @@ enum SettingsStore {
 extension Notification.Name {
     /// Posted when editor font/size/line-height/appearance changes.
     static let muyanEditorStyleChanged = Notification.Name("muyan.editorStyleChanged")
+    static let muyanPresentationSplitChanged = Notification.Name("muyan.presentationSplitChanged")
 }

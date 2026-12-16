@@ -158,6 +158,15 @@ final class SettingsWindowController: NSWindowController {
         langPopup.action = #selector(languageChanged(_:))
         row(L10n.t("语言", "Language"), langPopup)
 
+        let splitPopup = NSPopUpButton()
+        splitPopup.addItem(withTitle: L10n.t("左右并排（编辑 | 预览）", "Side by side (Editor | Preview)"))
+        splitPopup.addItem(withTitle: L10n.t("上方预览 · 下方编辑", "Preview on top, editor below"))
+        splitPopup.selectItem(at: SettingsStore.presentationSplitVertical ? 1 : 0)
+        splitPopup.target = self
+        splitPopup.action = #selector(presentationSplitChanged(_:))
+        row(L10n.t("演讲分栏", "Presenter split"), splitPopup)
+        splitPopup.toolTip = L10n.t("演讲者窗口中源编辑器与预览的排列方式；PDF 演示不受影响。", "How the source editor and preview are arranged in the presenter window; PDF decks are unaffected.")
+
         let hint = NSTextField(labelWithString: L10n.t("新建幻灯片时生效；已有文件仍以各自的 frontmatter 为准。", "Applies to new decks; existing files keep their own frontmatter."))
         hint.font = .systemFont(ofSize: 11)
         hint.textColor = .secondaryLabelColor
@@ -459,6 +468,11 @@ final class SettingsWindowController: NSWindowController {
         if old != L10n.override {
             AppModel.shared.languageDidChange()
         }
+    }
+
+    @objc private func presentationSplitChanged(_ sender: NSPopUpButton) {
+        SettingsStore.presentationSplitVertical = sender.indexOfSelectedItem == 1
+        NotificationCenter.default.post(name: .muyanPresentationSplitChanged, object: nil)
     }
 
     @objc private func defaultSlideNumberChanged(_ sender: NSPopUpButton) {
