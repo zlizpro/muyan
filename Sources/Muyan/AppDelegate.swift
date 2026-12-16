@@ -243,6 +243,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let annImport = annMenu.addItem(withTitle: L10n.t("导入批注数据…", "Import Annotations…"), action: #selector(importAnnotationsJSONAction), keyEquivalent: "")
         annImport.target = self
         annRoot.submenu = annMenu
+        let dataRoot = viewMenu.addItem(withTitle: L10n.t("文档数据", "Document Data"), action: nil, keyEquivalent: "")
+        let dataMenu = NSMenu(title: L10n.t("文档数据", "Document Data"))
+        let exportData = dataMenu.addItem(withTitle: L10n.t("导出数据包（.muyan）…", "Export Data Package (.muyan)…"), action: #selector(exportDataPackageAction), keyEquivalent: "")
+        exportData.target = self
+        let importData = dataMenu.addItem(withTitle: L10n.t("导入数据包（.muyan）…", "Import Data Package (.muyan)…"), action: #selector(importDataPackageAction), keyEquivalent: "")
+        importData.target = self
+        dataMenu.addItem(.separator())
+        let storedData = dataMenu.addItem(withTitle: L10n.t("已存文档数据…", "Stored Document Data…"), action: #selector(showStoredDataAction), keyEquivalent: "")
+        storedData.target = self
+        dataRoot.submenu = dataMenu
         let autoSlideRoot = viewMenu.addItem(withTitle: L10n.t("整份自动轮播", "Auto-Advance Deck"), action: nil, keyEquivalent: "")
         let autoSlideMenu = NSMenu(title: L10n.t("整份自动轮播", "Auto-Advance Deck"))
         for sec in [0, 3, 5, 10, 30] {
@@ -708,6 +718,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func pdfSearchAction() { AppModel.shared.showPDFSearch() }
 
     @objc func showPairedDevicesAction() { AppModel.shared.showPairedRemoteDevices() }
+    @objc func exportDataPackageAction() { AppModel.shared.showExportDataPackagePanel() }
+    @objc func importDataPackageAction() { AppModel.shared.showImportDataPackagePanel() }
+    @objc func showStoredDataAction() { AppModel.shared.showStoredDataManager() }
 
     @objc func rerunPDFOCRAction() { AppModel.shared.rerunPDFOCR() }
     @objc func openAudienceWindow() { AppModel.shared.ensureAudienceWindow().showWindow(nil) }

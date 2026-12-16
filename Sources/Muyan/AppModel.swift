@@ -2,6 +2,7 @@ import AppKit
 import CoreImage
 import Foundation
 import IOKit.pwr_mgt
+import UniformTypeIdentifiers
 import WebKit
 
 /// Current project: folder + slide file.
@@ -262,6 +263,7 @@ final class AppModel {
     private(set) var pdfZoomPanY: CGFloat = 0
     private var remoteServer: RemoteControlServer?
     private var pointerSettingsWindow: PointerSettingsWindowController?
+    private var storedDataWindow: StoredDataWindowController?
     private var remotePort: UInt16 = 8765
     private(set) var remoteAccessCode = ""
     private(set) var remoteTrustedTokens: [String] = []
@@ -1297,6 +1299,119 @@ final class AppModel {
         inkBrush = brush
         UserDefaults.standard.set(brush, forKey: "muyan.inkBrush")
         editorWindow?.setInkStyle(color: nil, width: nil, brush: brush)
+    }
+
+    // MARK: - P10 data package (.muyan) & stored document data
+
+    func exportDataPackage(to url: URL) -> Bool {
+        guard let doc = document, doc.isPDF, let pdf = doc.pdfDeck else { return false }
+        let ink = loadSavedInkJSON() ?? editorWindow?.inkMapJSONSync()
+        guard let data = try? MuyanDataPackageStore.encode(pdfURL: doc.fileURL, pageCount: pdf.pageCount,
+                                                           notes: pdf.notesByPage, inkJSON: ink,
+                                                           ocr: pdf.ocrTextsByPage) else { return false }
+        do {
+            try data.write(to: url, options: .atomic)
+            return true
+        } catch { return false }
+    }
+
+    @discardableResult
+    func importDataPackage(from url: URL, interactive: Bool = true) -> MuyanDataPackageImportSummary? {
+        guard let doc = document, doc.isPDF, let pdf = doc.pdfDeck,
+              let data = try? Data(contentsOf: url) else { return nil }
+        let pkg: MuyanDataPackage
+        do { pkg = try MuyanDataPackageStore.decode(data: data) }
+        catch {
+            if interactive {
+                let a = NSAlert(); a.messageText = L10n.t("无法导入数据包", "Cannot Import Data Package")
+                a.informativeText = error.localizedDescription; a.runModal()
+            }
+            return nil
+        }
+        if interactive && (pkg.sourceFileName != doc.fileURL.lastPathComponent || pkg.pageCount != pdf.pageCount) {
+            let a = NSAlert()
+            a.messageText = L10n.t("数据包与当前文档不一致", "Package Does Not Match This Document")
+            a.informativeText = L10n.t("数据包来自 \(pkg.sourceFileName)（\(pkg.pageCount) 页），当前文档是 \(doc.fileURL.lastPathComponent)（\(pdf.pageCount) 页）。仍要导入并替换现有备注/笔迹/OCR 吗？",
+                                       "Package is from \(pkg.sourceFileName) (\(pkg.pageCount) pages), current document is \(doc.fileURL.lastPathComponent) (\(pdf.pageCount) pages). Import and replace notes/ink/OCR anyway?")
+            a.addButton(withTitle: L10n.t("仍要导入", "Import Anyway"))
+            a.addButton(withTitle: L10n.t("取消", "Cancel"))
+            if a.runModal() != .alertFirstButtonReturn { return nil }
+        }
+        var warnings: [String] = []
+        let page = editorWindow?.currentPreviewSlideIndex ?? 0
+        pdf.notesByPage = pkg.notes
+        savePDFNotes()
+        if let ink = pkg.inkJSON, !ink.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            if let d = ink.data(using: .utf8), let obj = try? JSONSerialization.jsonObject(with: d), obj is [String: Any] {
+                editorWindow?.applyInkMap(ink)
+                audienceWindow?.applyInkMap(ink)
+                if let side = inkSidecarURL { try? ink.write(to: side, atomically: true, encoding: .utf8) }
+            } else {
+                warnings.append(L10n.t("笔迹数据无效，已跳过", "Invalid ink data skipped"))
+            }
+        } else {
+            editorWindow?.applyInkMap("{}")
+            audienceWindow?.applyInkMap("{}")
+            if let side = inkSidecarURL { try? FileManager.default.removeItem(at: side) }
+        }
+        pdf.ocrTextsByPage = pkg.ocr
+        if pkg.ocr.isEmpty {
+            try? FileManager.default.removeItem(at: PDFOCRService.sidecarURL(for: doc.fileURL))
+        } else {
+            PDFOCRService.save(pages: pkg.ocr, for: doc.fileURL)
+        }
+        if let cf = pkg.settings["crossfade"] {
+            let want = (cf == "1"), cur = UserDefaults.standard.bool(forKey: "muyan.crossfade")
+            if want != cur { editorWindow?.toggleCrossfadeSetting() }
+        }
+        if let tm = pkg.settings["timerMode"] { UserDefaults.standard.set(tm, forKey: "muyan.timerMode") }
+        if let tt = pkg.settings["timerTarget"], let v = Int(tt) { UserDefaults.standard.set(v, forKey: "muyan.timerTarget") }
+        editorWindow?.reloadPDFDeck(keeping: page)
+        NotificationCenter.default.post(name: PDFOCRService.updatedNotification, object: nil)
+        editorWindow?.refreshPDFOCRStatus()
+        return MuyanDataPackageImportSummary(notes: pkg.notes.count, ink: pkg.inkJSON?.isEmpty == false, ocr: pkg.ocr.count, warnings: warnings)
+    }
+
+    func showExportDataPackagePanel() {
+        guard let doc = document, doc.isPDF else {
+            NSAlert(error: L10n.t("只有 PDF 文档支持导出数据包。", "Data packages are only available for PDF decks.")).runModal()
+            return
+        }
+        let panel = NSSavePanel()
+        panel.title = L10n.t("导出文档数据包", "Export Data Package")
+        panel.nameFieldStringValue = doc.fileURL.deletingPathExtension().lastPathComponent + ".muyan"
+        panel.allowedContentTypes = [UTType(filenameExtension: "muyan") ?? .json]
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        if exportDataPackage(to: url) {
+            let a = NSAlert(); a.messageText = L10n.t("数据包已导出", "Data Package Exported")
+            a.informativeText = url.path; a.runModal()
+        }
+    }
+
+    func showImportDataPackagePanel() {
+        guard let doc = document, doc.isPDF else {
+            NSAlert(error: L10n.t("只有 PDF 文档支持导入数据包。", "Data packages are only available for PDF decks.")).runModal()
+            return
+        }
+        let panel = NSOpenPanel()
+        panel.title = L10n.t("导入文档数据包", "Import Data Package")
+        panel.allowedContentTypes = [UTType(filenameExtension: "muyan") ?? .json, .json]
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        if let s = importDataPackage(from: url, interactive: true) {
+            let a = NSAlert(); a.messageText = L10n.t("数据包已导入", "Data Package Imported")
+            var msg = L10n.t("备注 \(s.notes) 页 · OCR \(s.ocr) 页 · 笔迹：\(s.ink ? "已导入" : "无")",
+                             "Notes \(s.notes) pages · OCR \(s.ocr) pages · Ink: \(s.ink ? "imported" : "none")")
+            if !s.warnings.isEmpty { msg += "\n" + s.warnings.joined(separator: "\n") }
+            a.informativeText = msg; a.runModal()
+        }
+    }
+
+    func debugStoredDataWindowVisible() -> Bool { storedDataWindow?.window?.isVisible ?? false }
+
+    func showStoredDataManager() {
+        if storedDataWindow == nil { storedDataWindow = StoredDataWindowController() }
+        storedDataWindow?.show(folder: document?.fileURL.deletingLastPathComponent()
+            ?? FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first)
     }
 
     // MARK: - PDF notes sidecar (JSON beside the PDF)

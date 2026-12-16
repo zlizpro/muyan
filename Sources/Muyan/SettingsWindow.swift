@@ -44,6 +44,11 @@ final class SettingsWindowController: NSWindowController {
         themesItem.view = makeThemesView()
         tabView.addTabViewItem(themesItem)
 
+        let dataItem = NSTabViewItem(identifier: "data")
+        dataItem.label = L10n.t("数据", "Data")
+        dataItem.view = makeDataView()
+        tabView.addTabViewItem(dataItem)
+
         window.contentView = tabView
         reloadThemes()
     }
@@ -52,6 +57,40 @@ final class SettingsWindowController: NSWindowController {
     required init?(coder: NSCoder) { fatalError() }
 
     // MARK: - tabs
+
+    private func makeDataView() -> NSView {
+        let v = NSView(frame: NSRect(x: 0, y: 0, width: 700, height: 500))
+        let title = NSTextField(labelWithString: L10n.t("文档数据与数据包", "Document Data & Packages"))
+        title.font = .systemFont(ofSize: 15, weight: .semibold)
+        title.frame = NSRect(x: 28, y: 448, width: 360, height: 20)
+        v.addSubview(title)
+        let desc = NSTextField(wrappingLabelWithString: L10n.t("当前 PDF 的备注、笔迹和 OCR 缓存存在同目录旁车文件；可打包为一个 .muyan 数据文件用于备份或迁移（不包含 PDF 本身）。已存文档数据可查看并清理孤立数据。",
+                                                                "Notes, ink and OCR cache for the current PDF live in sidecar files next to it. Bundle them into one .muyan data package for backup or migration (the PDF itself is not included). Stored Document Data lists and cleans up orphaned data."))
+        desc.font = .systemFont(ofSize: 12)
+        desc.textColor = .secondaryLabelColor
+        desc.frame = NSRect(x: 28, y: 360, width: 640, height: 70)
+        v.addSubview(desc)
+        func addButton(_ title: String, _ action: Selector, y: CGFloat, tip: String) {
+            let b = NSButton(title: title, target: self, action: action)
+            b.bezelStyle = .rounded
+            b.controlSize = .large
+            b.font = .systemFont(ofSize: 13, weight: .medium)
+            b.frame = NSRect(x: 28, y: y, width: 340, height: 36)
+            b.toolTip = tip
+            v.addSubview(b)
+        }
+        addButton(L10n.t("导出当前 PDF 数据包（.muyan）…", "Export Current PDF Data Package (.muyan)…"), #selector(exportDataFromSettings), y: 292,
+                  tip: L10n.t("把备注、笔迹、OCR 与演示设置打包为一个文件", "Bundle notes, ink, OCR and presentation settings into one file"))
+        addButton(L10n.t("导入数据包（.muyan）…", "Import Data Package (.muyan)…"), #selector(importDataFromSettings), y: 244,
+                  tip: L10n.t("用数据包替换当前 PDF 的数据", "Replace the current PDF's data from a package"))
+        addButton(L10n.t("已存文档数据（查看 / 清理）…", "Stored Document Data (view / clean up)…"), #selector(showStoredDataFromSettings), y: 196,
+                  tip: L10n.t("查看当前文件夹中所有 PDF 的旁车数据，移除孤立数据", "List sidecar data for PDFs in the current folder and remove orphans"))
+        return v
+    }
+
+    @objc private func exportDataFromSettings() { AppModel.shared.showExportDataPackagePanel() }
+    @objc private func importDataFromSettings() { AppModel.shared.showImportDataPackagePanel() }
+    @objc private func showStoredDataFromSettings() { AppModel.shared.showStoredDataManager() }
 
     private func makeGeneralView() -> NSView {
         let v = NSView(frame: NSRect(x: 0, y: 0, width: 700, height: 500))

@@ -4,6 +4,15 @@
 
 ## 2026-12-16
 
+### v0.6.2 · P10-1 `.muyan` 数据包 + 已存文档数据管理
+- 新增 `MuyanDataPackage.swift`（format=muyan-data · version=1）：导出 PDF 的备注、笔迹 JSON、OCR 缓存、演示设置（crossfade/timerMode/timerTarget）为单个 `.muyan`；导入校验格式/版本，来源文件/页数不一致时交互确认；替换旁车并同步编辑器/观众窗与 OCR 通知
+- 显示菜单新增「文档数据」子菜单：导出数据包 / 导入数据包 / 已存文档数据…
+- 设置中心新增「数据」页签（导出/导入/打开数据管理）
+- 新增 `StoredDataWindowController`：扫描当前 PDF 文件夹的 `*.muyan-{notes,ink,ocr}.json`，按文档分组显示类型/大小/修改时间，标记「PDF 缺失」，移入废纸篓删除
+- 验证 SD_SMOKE_P10：导出 491 bytes 含 format/notes/ocr/segs；变异后导入恢复 notes=2 ink=true ocr=2 crossfade=true timerMode=countdown；scan n=2 含 lost.pdf（PDF 缺失）与 fake.pdf（备注+笔迹）；管理窗口 visible=true；单测 18/18
+
+## 2026-12-16
+
 ### v0.6.1 · P9b 计时器升级 / 高清缩放 / 结束页
 - 计时器：新增墙钟（HH:mm）+ 秒表/倒计时模式切换大按钮（⏱ 秒表 / ⏳ 倒计时）；倒计时分级颜色（>5 分钟绿、≤5 分钟橙、≤1 分钟紫、超时红并显示 -mm:ss）；目标菜单修复分钟→秒换算；模式存 UserDefaults
 - PDF 高清缩放：PDF 页增加 data-muyan-hd（分辨率翻倍，最高 3200px）；缩放 >125% 停止 220ms 后切换高清图，回到 100% 恢复原图；实测 1600→3200→1600

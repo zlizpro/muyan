@@ -4,7 +4,7 @@
 
 **本地优先的 macOS 演示 App**：内置 Markdown 编辑器 + Reveal.js 实时预览 + 集成演讲者界面 + 观众窗，同时支持把 **PDF 直接作为演示文稿** 播放。纯 Swift 实现，零 Node、零浏览器依赖，资源全部内嵌，首次启动即可完全离线使用。
 
-> 当前版本：**v0.6.1**（macOS 14+ · Apple Silicon arm64）；main 分支持续增加功能，最新能力见下方功能说明。
+> 当前版本：**v0.6.2**（macOS 14+ · Apple Silicon arm64）；main 分支持续增加功能，最新能力见下方功能说明。
 
 > **本项目使用 Hermes + deepseek-flash 编程工具开发（Hermes Agent + DeepSeek Flash）。** 欢迎感兴趣的朋友一起来增加新的功能、完善程序——欢迎提交 Issue 和 Pull Request！
 
@@ -20,6 +20,7 @@
 - **按需渲染与缓存**：页面通过 `muyan-pdf://` 自定义 scheme 按需由 PDFKit 渲染为 PNG，全局 NSCache（128MB / 80 张）淘汰旧页；长文档按页数自适应分辨率（≤60 页 1600px / 61–150 页 1200px / >150 页 1000px）；导航缩略图与文本提取均按需生成
 - **复用全部演示能力**：幻灯片/观众窗同步、HUD 计时与下一页缩略图、黑屏 B / 白屏 W、激光 L、画笔批注 P、白画布 ⌃⇧K、跨页淡入、手机遥控
 - **缩放与平移**：⌘+ / ⌘- / ⌥⌘0 或预览左上角 `− 100% + 1:1` 控件；⌥/⌘+滚轮、触控板捏合缩放（100%–400%），放大后拖拽平移；笔迹/链接/高亮坐标随缩放对齐，观众窗同步，翻页自动重置
+- **数据包与数据管理**：显示 →「文档数据」或 设置 →「数据」可导出/导入 `.muyan`（备注 + 笔迹 + OCR + 演示设置，不含 PDF）；「已存文档数据…」列出当前文件夹的旁车数据（标记 PDF 缺失），支持移入废纸篓清理
 - **导出**：批注按页保存到 `<pdf>.muyan-ink.json`（不修改 PDF）；「批注文件 → 导出带批注 PDF…」用 CoreGraphics 保留原 PDF 矢量页并叠加幻灯片笔迹；「导出带批注 PDF（含白画布）…」会在有白画布笔迹的页后追加纯白页并叠加 `sNw` 笔迹；「导出当前页（含批注）PNG…」同样可用
 
 ### Markdown 写作与实时预览
@@ -101,7 +102,7 @@
 
 ## 安装（DMG）
 
-1. 从 [Releases](https://github.com/zlizpro/muyan/releases) 下载最新 `Muyan-0.6.1-arm64.dmg`
+1. 从 [Releases](https://github.com/zlizpro/muyan/releases) 下载最新 `Muyan-0.6.2-arm64.dmg`
 2. 打开 DMG，把 **Muyan.app** 拖入 **Applications**
 3. 首次启动若被 Gatekeeper 拦截（本应用为 ad-hoc 签名、未做 Apple 公证），在「应用程序」里**右键 → 打开**，或执行：
 
@@ -119,7 +120,7 @@ xattr -dr com.apple.quarantine /Applications/Muyan.app
 swift run                        # 开发运行
 swift test                       # 单元测试（18 项）
 bash Scripts/build_app.sh        # release 编译 + 打包 + ad-hoc 签名 + 安装到 /Applications
-bash Scripts/make_dmg.sh         # 上一步 + 生成并校验 build/Muyan-0.6.1-arm64.dmg
+bash Scripts/make_dmg.sh         # 上一步 + 生成并校验 build/Muyan-0.6.2-arm64.dmg
 ```
 
 - `Scripts/build_app.sh` 生成 `build/Muyan.app` 并复制到 `/Applications/Muyan.app`

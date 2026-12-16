@@ -3595,5 +3595,61 @@ extension AppDelegate {
             }
         }
 
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_P10"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let pdfPath = "/tmp/muyan_pdf_test.pdf"
+            let pdfURL = URL(fileURLWithPath: pdfPath)
+            let fm = FileManager.default
+            for ext in ["muyan-notes.json", "muyan-ink.json", "muyan-ocr.json"] {
+                try? fm.removeItem(at: pdfURL.deletingPathExtension().appendingPathExtension(ext))
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath(pdfPath) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.8) {
+                MainActor.assumeIsolated {
+                    guard let doc = AppModel.shared.document, let pdf = doc.pdfDeck else { return }
+                    pdf.notesByPage = ["0": "数据包备注测试", "1": "第二页备注"]
+                    pdf.ocrTextsByPage = ["0": "OCR 包测试文本", "2": "第三页 OCR"]
+                    AppModel.shared.savePDFNotes()
+                    PDFOCRService.save(pages: pdf.ocrTextsByPage, for: doc.fileURL)
+                    let inkJSON = "{\"s0\":[{\"color\":\"#ff3b30\",\"width\":8,\"brush\":\"pen\",\"segs\":[[0.1,0.2,0.4,0.5],[0.4,0.5,0.7,0.3]]}]}"
+                    try? inkJSON.write(to: pdfURL.deletingPathExtension().appendingPathExtension("muyan-ink.json"), atomically: true, encoding: .utf8)
+                    UserDefaults.standard.set(true, forKey: "muyan.crossfade")
+                    UserDefaults.standard.set("countdown", forKey: "muyan.timerMode")
+                    let pkgURL = URL(fileURLWithPath: "/tmp/p10_package.muyan")
+                    try? fm.removeItem(at: pkgURL)
+                    let ok = AppModel.shared.exportDataPackage(to: pkgURL)
+                    let raw = (try? String(contentsOf: pkgURL, encoding: .utf8)) ?? ""
+                    print("P10_EXPORT: ok=\(ok) bytes=\(raw.count) hasFormat=\(raw.contains("muyan-data")) hasNotes=\(raw.contains("数据包备注测试")) hasOCR=\(raw.contains("OCR 包测试文本")) hasInk=\(raw.contains("segs"))")
+                    // mutate then import
+                    pdf.notesByPage = [:]; pdf.ocrTextsByPage = [:]
+                    try? fm.removeItem(at: pdfURL.deletingPathExtension().appendingPathExtension("muyan-ink.json"))
+                    AppModel.shared.editorWindow?.applyInkMap("{}")
+                    UserDefaults.standard.set(false, forKey: "muyan.crossfade")
+                    UserDefaults.standard.set("stopwatch", forKey: "muyan.timerMode")
+                    let summary = AppModel.shared.importDataPackage(from: pkgURL, interactive: false)
+                    let inkBack = (try? String(contentsOf: pdfURL.deletingPathExtension().appendingPathExtension("muyan-ink.json"), encoding: .utf8)) ?? ""
+                    let ocrLoaded = PDFOCRService.load(for: pdfURL)
+                    print("P10_IMPORT: notes=\(summary?.notes ?? -1) ink=\(summary?.ink ?? false) ocr=\(summary?.ocr ?? -1) warnings=\(summary?.warnings.count ?? -1) docNotes=\(pdf.notesByPage.count) inkBack=\(inkBack.contains("segs")) ocrSide=\(ocrLoaded.count) crossfade=\(UserDefaults.standard.bool(forKey: "muyan.crossfade")) timerMode=\(UserDefaults.standard.string(forKey: "muyan.timerMode") ?? "nil")")
+                    // stored data scan test folder
+                    let dir = URL(fileURLWithPath: "/tmp/muyan_p10_bundle")
+                    try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
+                    try? Data("x".utf8).write(to: dir.appendingPathComponent("fake.pdf"))
+                    try? "{}".write(to: dir.appendingPathComponent("fake.muyan-notes.json"), atomically: true, encoding: .utf8)
+                    try? "{}".write(to: dir.appendingPathComponent("fake.muyan-ink.json"), atomically: true, encoding: .utf8)
+                    try? "{}".write(to: dir.appendingPathComponent("lost.muyan-ocr.json"), atomically: true, encoding: .utf8)
+                    let rows = StoredDataWindowController.scan(folder: dir)
+                    print("P10_STORED: n=\(rows.count) " + rows.map { "\($0.baseName)|\($0.kinds.joined(separator: "+"))|pdf=\($0.pdfURL != nil)" }.joined(separator: " ; "))
+                    AppModel.shared.showStoredDataManager()
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                        MainActor.assumeIsolated {
+                            print("P10_MANAGER: visible=\(AppModel.shared.debugStoredDataWindowVisible())")
+                            exit(0)
+                        }
+                    }
+                }
+            }
+        }
+
     }
 }
