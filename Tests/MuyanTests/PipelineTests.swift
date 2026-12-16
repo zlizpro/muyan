@@ -492,6 +492,15 @@ final class PipelineTests: XCTestCase {
         XCTAssertFalse(html.contains("<style scoped>"))
     }
 
+    func testLayoutAliases() {
+        let deck = MarkdownPipeline.render(text: "---\nlayout: cover\n---\n\n# Title\n\n<!-- _layout: two-cols -->\n\n## Two\n\nA\n")
+        XCTAssertTrue(deck.slides[0].html.contains("layout-cover") || deck.slides[0].meta.keys.contains("class"))
+        let local = MarkdownPipeline.render(text: "# A\n\n<!-- _layout: two-cols -->\n\nBody").slides[0]
+        XCTAssertTrue(local.meta["class"]?.contains("layout-two-cols") == true)
+        XCTAssertNotNil(RevealCatalog.entry(id: "layout-cover"))
+        XCTAssertNotNil(RevealCatalog.entry(id: "layout-two-cols"))
+    }
+
     func testClickNoteMarkersAndStepSnippets() {
         let notes = "intro\n[click] one\n[click:3] three"
         XCTAssertEqual(ClickNoteMarkers.segments(in: notes).map(\.step), [0, 1, 3])

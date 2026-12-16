@@ -90,6 +90,32 @@ enum RevealJSBridge {
           #muyan-laser.pointer-ring { width: 30px; height: 30px; margin: -15px 0 0 -15px; background: transparent;
             border: 4px solid #ff3b30; box-shadow: 0 0 10px rgba(255,59,48,.5); }
           #muyan-laser-trail { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 99999; pointer-events: none; }
+          /* Slidev-style semantic layouts (via layout: / <!-- _layout: ... -->) */
+          .reveal .slides section.layout-cover { text-align: center; }
+          .reveal .slides section.layout-cover > h1,
+          .reveal .slides section.layout-cover > h2 { font-size: 2.4em; margin-bottom: .3em; }
+          .reveal .slides section.layout-center { text-align: center; }
+          .reveal .slides section.layout-center > * { margin-left: auto; margin-right: auto; }
+          .reveal .slides section.layout-two-cols { column-count: 2; column-gap: 48px; }
+          .reveal .slides section.layout-two-cols > h1,
+          .reveal .slides section.layout-two-cols > h2 { column-span: all; }
+          .reveal .slides section.layout-image-right > img:first-of-type,
+          .reveal .slides section.layout-image-right img { float: right; max-width: 45%; max-height: 75%; margin: 0 0 18px 32px; border-radius: 10px; }
+          .reveal .slides section.layout-image-left > img:first-of-type,
+          .reveal .slides section.layout-image-left img { float: left; max-width: 45%; max-height: 75%; margin: 0 32px 18px 0; border-radius: 10px; }
+          .reveal .slides section.layout-quote { text-align: center; }
+          .reveal .slides section.layout-quote blockquote { font-size: 1.4em; border-left: none; width: 100%; margin: .4em auto; font-style: italic; }
+          .reveal .slides section.layout-section { text-align: left; }
+          .reveal .slides section.layout-section > h1,
+          .reveal .slides section.layout-section > h2 { font-size: 2.2em; }
+          .reveal .slides section.layout-fact { text-align: center; }
+          .reveal .slides section.layout-fact > h1,
+          .reveal .slides section.layout-fact > h2 { font-size: 3.2em; }
+          .reveal .slides section.layout-statement { text-align: center; }
+          .reveal .slides section.layout-statement > p { font-size: 1.5em; font-weight: 600; }
+          .reveal .slides section.layout-full { padding: 0 !important; }
+          .reveal .slides section.layout-intro > h1 { font-size: 2.6em; }
+          .reveal .slides section.layout-end { text-align: center; }
         </style>
         </head>
         <body>

@@ -83,12 +83,12 @@ public enum MarkdownPipeline {
     private static let gfmExtensionNames = ["strikethrough", "table", "tagfilter", "autolink"]
 
     static let marpLocalDirectiveKeys: Set<String> = [
-        "class", "backgroundColor", "backgroundImage", "backgroundSize",
+        "class", "layout", "backgroundColor", "backgroundImage", "backgroundSize",
         "backgroundPosition", "backgroundRepeat", "color", "transition",
         "header", "footer", "paginate", "style", "autoScaling",
     ]
     static let marpGlobalDirectiveKeys: Set<String> = [
-        "marp", "paginate", "header", "footer", "headingDivider", "style", "math",
+        "marp", "layout", "paginate", "header", "footer", "headingDivider", "style", "math",
     ]
     private static let marpThemeMap = ["default": "default", "gaia": "gaia", "uncover": "uncover"]
     static let marpTransitionSet: Set<String> = ["none", "fade", "slide", "convex", "concave", "zoom"]
@@ -161,6 +161,7 @@ public enum MarkdownPipeline {
 
         var slidesOut: [Slide] = []
         var carriedLocal: [String: String] = [:]
+        if let gl = marpGlobal["layout"], !gl.isEmpty { carriedLocal["layout"] = gl }
         let globalHeader = marpGlobal["header"] ?? ""
         let globalFooter = marpGlobal["footer"] ?? ""
         let globalStyle = marpGlobal["style"] ?? ""
@@ -657,6 +658,11 @@ public enum MarkdownPipeline {
             switch key {
             case "class":
                 if !value.isEmpty { meta["class"] = value }
+            case "layout":
+                let slug = value.lowercased()
+                    .replacingOccurrences(of: "_", with: "-")
+                    .replacingOccurrences(of: " ", with: "-")
+                if !slug.isEmpty { addClass("layout-\(slug)", to: &meta) }
             case "backgroundColor":
                 meta["data-background-color"] = value
             case "backgroundImage":

@@ -1238,6 +1238,19 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         add(menu, L10n.t("图片…", "Image…"), #selector(insertImage))
         add(menu, L10n.t("公式块", "Math Block"), #selector(insertMathBlock))
         add(menu, L10n.t("代码块…", "Code Block…"), #selector(insertCodeBlock))
+        let layoutPresetRoot = NSMenuItem(title: L10n.t("本页布局 ▸", "Slide Layout ▸"), action: nil, keyEquivalent: "")
+        let layoutPresetMenu = NSMenu(title: L10n.t("本页布局", "Slide Layout"))
+        let layouts: [(String, String)] = [
+            ("封面 Cover", "layout-cover"), ("居中 Center", "layout-center"), ("双栏 Two columns", "layout-two-cols"),
+            ("左文右图 Image right", "layout-image-right"), ("左图右文 Image left", "layout-image-left"),
+            ("引用 Quote", "layout-quote"), ("章节 Section", "layout-section"), ("数据 Fact", "layout-fact"),
+            ("声明 Statement", "layout-statement"), ("全屏 Full", "layout-full"), ("介绍 Intro", "layout-intro"), ("结束 End", "layout-end"),
+        ]
+        for (title, id) in layouts {
+            add(layoutPresetMenu, L10n.t(title, title), #selector(slashRevealById(_:)), id)
+        }
+        layoutPresetRoot.submenu = layoutPresetMenu
+        menu.addItem(layoutPresetRoot)
         add(menu, L10n.t("代码逐行高亮（分步）", "Code line highlight (steps)"), #selector(slashRevealById(_:)), "code-lines")
         add(menu, L10n.t("Mermaid 图", "Mermaid Diagram"), #selector(insertMermaid))
         add(menu, L10n.t("分页（新的一页）", "New Slide"), #selector(insertSlideBreak))

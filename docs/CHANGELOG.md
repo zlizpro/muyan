@@ -4,6 +4,12 @@
 
 ## 2026-12-16
 
+### 未发布 · Slidev 借鉴 M2：layout 语义布局指令
+- 新增 `layout:`（frontmatter 全局默认）与 `<!-- _layout: ... -->`（单页）别名，映射为 `layout-*` class（与 `class:` 共存）
+- 12 种布局：cover / center / two-cols / image-right / image-left / quote / section / fact / statement / full / intro / end，模板 CSS 提供对应排版
+- 速查表新增 12 条「布局」条目；斜杠菜单新增「本页布局 ▸」子菜单（中英双语）
+- 单测 `testLayoutAliases`；swift test 37/37+4/4；未跑全量回归
+
 ### 未发布 · Slidev 借鉴 M1 收尾：页码范围 PDF 导出 + 当前页 PNG 导出
 - 新增 `parseSlideRange` 解析 1,3-5,8（兼容中文逗号，去重排序，越界/倒序报错）
 - 导出菜单新增「导出 PDF（指定页码范围）…」与「导出当前页 PNG…」（中英双语），范围导出逐页快照并保留书签映射

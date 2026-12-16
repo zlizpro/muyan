@@ -10,7 +10,7 @@
 - 验收：定向探针 + 单测；中英双语
 
 ## 节点 M2：语义语法与代码演示（P1）
-- [ ] Layouts：`layout:` frontmatter / `<!-- _layout: ... -->` 映射 layout-* 样式（cover/center/two-cols/image-right/quote/section/fact/statement/full/intro/end）
+- [x] Layouts：`layout:` frontmatter / `<!-- _layout: ... -->` 映射 layout-* 样式（12 种），斜杠/速查同步
 - [ ] 代码块 fence 属性：`maxHeight=` / `lineNumbers` / `src=./file#Lx-Ly` / `group=`（本地离线、路径安全）
 - [ ] 手机遥控 Clicker 模式（大按钮 + 备注高亮 + 计时）
 - [ ] 本地离线图标子集 + `:icon-name:` 短写（斜杠/速查双语）
