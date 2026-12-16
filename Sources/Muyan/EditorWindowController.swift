@@ -2175,6 +2175,9 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     /// Advance one step during a talk: next fragment first, then next slide.
     var currentPreviewSlideIndex: Int { previewSlideIndex }
     var presentationTotal: Int { max(1, lastSlideCount) }
+    var slideCountForExport: Int { max(1, lastSlideCount) }
+    var currentDocumentIsPDF: Bool { AppModel.shared.document?.isPDF ?? false }
+    func presentExportCenter() { ExportCenterController.shared.present(for: self) }
     var currentHUDNotes: String { hud?.currentNotesText ?? "" }
     var currentHUDEmbeddedNotes: String { hud?.currentEmbeddedNotesText ?? "" }
     var currentTimerElapsed: Int { hud?.timerElapsedSeconds ?? 0 }

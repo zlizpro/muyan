@@ -115,6 +115,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         let exportRoot = fileMenu.addItem(withTitle: L10n.t("导出", "Export"), action: nil, keyEquivalent: "")
         let exportMenu = NSMenu(title: L10n.t("导出", "Export"))
         exportRoot.submenu = exportMenu
+        let exportCenterItem = exportMenu.addItem(withTitle: L10n.t("导出中心…", "Export Center…"), action: #selector(exportCenterAction), keyEquivalent: "")
+        exportCenterItem.target = self
+        exportMenu.addItem(.separator())
         let exportPDFItem = exportMenu.addItem(withTitle: L10n.t("导出 PDF…", "Export PDF…"), action: #selector(exportPDFAction), keyEquivalent: "")
         exportPDFItem.target = self
         let exportRangeItem = exportMenu.addItem(withTitle: L10n.t("导出 PDF（指定页码范围）…", "Export PDF (Slide Range)…"), action: #selector(exportPDFRangeAction), keyEquivalent: "")
@@ -587,6 +590,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         NSWorkspace.shared.open(dir)
     }
 
+    @objc func exportCenterAction() { AppModel.shared.editorWindow?.presentExportCenter() }
     @objc func exportPDFAction() { AppModel.shared.editorWindow?.presentExport(asPDF: true) }
     @objc func exportPDFRangeAction() { AppModel.shared.editorWindow?.presentExportPDFRange() }
     @objc func exportCurrentSlidePNGAction() { AppModel.shared.editorWindow?.presentExportCurrentSlidePNG() }
