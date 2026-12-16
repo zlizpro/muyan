@@ -36,7 +36,7 @@ final class Document {
 
     var deck: MarkdownDeck {
         if let pdfDeck { return pdfDeck.deck }
-        return MarkdownPipeline.render(text: text)
+        return MarkdownPipeline.render(text: text, baseURL: fileURL)
     }
 
     /// Persist the editor buffer. Returns false when nothing to write.

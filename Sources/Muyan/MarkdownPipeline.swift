@@ -97,7 +97,7 @@ public enum MarkdownPipeline {
     /// (3+ dashes on their own line) + HTML comments (`<!-- ... -->` →
     /// presenter notes; `<!-- .slide: ... -->` → per-slide meta;
     /// Marp-style directives → Reveal attributes/header/footer/style).
-    public static func render(text: String) -> MarkdownDeck {
+    public static func render(text: String, baseURL: URL? = nil) -> MarkdownDeck {
         let lines = text.replacingOccurrences(of: "\r\n", with: "\n").components(separatedBy: "\n")
 
         var cursor = 0
@@ -208,12 +208,14 @@ public enum MarkdownPipeline {
             Self.applyMarpDirectives(effective, to: &meta)
             for (k, v) in explicitMeta { meta[k] = v }
             Self.transformFitHeadings(&markdown)
+            let codeBlockAttrs = Self.transformCodeFences(&markdown, baseURL: baseURL)
             Self.transformFragmentLists(&markdown)
             let scopeClass = "marp-scope-\(slidesOut.count)"
             if !scopedStyles.isEmpty { Self.addClass(scopeClass, to: &meta) }
             let bgPaneHTML = Self.applyBackgroundImages(bgSpecs, to: &meta)
 
             var html = Self.cmarkToHTML(markdown)
+            if !codeBlockAttrs.isEmpty { html = Self.applyCodeBlockAttrs(codeBlockAttrs, to: html) }
             if !scopedStyles.isEmpty {
                 let css = scopedStyles.map { Self.scopeCSS($0, scope: scopeClass) }.joined(separator: "\n")
                 html = "<style>\(css)</style>" + html
@@ -460,6 +462,137 @@ public enum MarkdownPipeline {
             i += 1
         }
         markdown = out.joined(separator: "\n")
+    }
+
+    /// Parse fence info like `ts maxHeight=320 lineNumbers src=./a.ts#L1-L10 group=api`
+    /// and apply src inclusion; custom attrs are removed from the info string
+    /// and later applied to cmark's `<code>` tag.
+    private static func transformCodeFences(_ markdown: inout String, baseURL: URL?) -> [[String: String]] {
+        let lines = markdown.components(separatedBy: "\n")
+        var out: [String] = []
+        var attrsQueue: [[String: String]] = []
+        var i = 0
+        while i < lines.count {
+            let line = lines[i]
+            let t = line.trimmingCharacters(in: .whitespaces)
+            guard let fenceChar = t.first, (fenceChar == "`" || fenceChar == "~"), t.count >= 3 else {
+                out.append(line); i += 1; continue
+            }
+            let fenceLen = t.prefix(while: { $0 == fenceChar }).count
+            guard fenceLen >= 3 else { out.append(line); i += 1; continue }
+            let info = String(t.dropFirst(fenceLen)).trimmingCharacters(in: .whitespaces)
+            let parts = info.split(whereSeparator: { $0 == " " || $0 == "\t" }).map(String.init)
+            let lang = parts.first ?? ""
+            var attrs: [String: String] = [:]
+            for token in parts.dropFirst() {
+                if token == "lineNumbers" || token == "linenumbers" {
+                    attrs["lineNumbers"] = ""
+                } else if let eq = token.firstIndex(of: "=") {
+                    let k = String(token[..<eq])
+                    var v = String(token[token.index(after: eq)...])
+                    if v.count >= 2, (v.hasPrefix("\"") || v.hasPrefix("'")), v.hasSuffix(String(v.first!)) {
+                        v = String(v.dropFirst().dropLast())
+                    }
+                    switch k {
+                    case "maxHeight": attrs["maxHeight"] = v
+                    case "lineNumbers": attrs["lineNumbers"] = v
+                    case "src": attrs["src"] = v
+                    case "group": attrs["group"] = v
+                    default: break
+                    }
+                }
+            }
+            // Find closing fence.
+            var j = i + 1
+            var body: [String] = []
+            var closed = false
+            while j < lines.count {
+                let candidate = lines[j].trimmingCharacters(in: .whitespaces)
+                if candidate.count >= fenceLen, candidate.allSatisfy({ $0 == fenceChar }) {
+                    closed = true; break
+                }
+                body.append(lines[j]); j += 1
+            }
+            if attrs.isEmpty {
+                out.append(contentsOf: lines[i...(closed ? j : lines.count - 1)])
+                i = closed ? j + 1 : lines.count
+                continue
+            }
+            if let src = attrs["src"], !src.isEmpty {
+                body = Self.loadLocalCodeSnippet(src, baseURL: baseURL)
+            }
+            let openFence = String(repeating: String(fenceChar), count: fenceLen) + (lang.isEmpty ? "" : lang)
+            out.append(openFence)
+            out.append(contentsOf: body)
+            if closed { out.append(lines[j]) }
+            attrsQueue.append(attrs)
+            i = closed ? j + 1 : lines.count
+        }
+        markdown = out.joined(separator: "\n")
+        return attrsQueue
+    }
+
+    private static func loadLocalCodeSnippet(_ spec: String, baseURL: URL?) -> [String] {
+        var pathPart = spec
+        var rangeSpec: String?
+        if let hash = spec.firstIndex(of: "#") {
+            pathPart = String(spec[..<hash])
+            rangeSpec = String(spec[spec.index(after: hash)...])
+        }
+        guard let baseURL, !pathPart.hasPrefix("/") else {
+            return ["// 找不到本地代码文件（需要相对路径，基于文档目录）: \(spec)", "// Local code file not found (use a relative path): \(spec)"]
+        }
+        let baseDir = baseURL.deletingLastPathComponent().standardizedFileURL
+        let target = baseDir.appendingPathComponent(pathPart).standardizedFileURL
+        guard target.path.hasPrefix(baseDir.path + "/"), target.path != baseDir.path else {
+            return ["// 不允许访问文档目录之外的文件: \(spec)", "// Refusing to read outside the document folder: \(spec)"]
+        }
+        guard let content = try? String(contentsOf: target, encoding: .utf8) else {
+            return ["// 找不到本地代码文件: \(spec)", "// Local code file not found: \(spec)"]
+        }
+        var lines = content.replacingOccurrences(of: "\r\n", with: "\n").components(separatedBy: "\n")
+        if lines.last == "" { lines.removeLast() }
+        if let rangeSpec {
+            func bound(_ sub: Substring) -> Int? {
+                let cleaned = sub.trimmingCharacters(in: .whitespaces)
+                    .replacingOccurrences(of: "L", with: "")
+                    .replacingOccurrences(of: "l", with: "")
+                return Int(cleaned)
+            }
+            let bounds = rangeSpec.split(separator: "-")
+            if let a = bounds.first.flatMap({ bound($0) }) {
+                let b = bounds.count > 1 ? (bound(bounds[1]) ?? a) : a
+                let lo = max(0, a - 1), hi = min(lines.count - 1, max(lo, b - 1))
+                if lo <= hi { lines = Array(lines[lo...hi]) } else { lines = [] }
+            }
+        }
+        return lines
+    }
+
+    private static func applyCodeBlockAttrs(_ queue: [[String: String]], to html: String) -> String {
+        guard let re = try? NSRegularExpression(pattern: "<pre(?: [^>]*)?><code(?: [^>]*)?>") else { return html }
+        let ns = html as NSString
+        let matches = re.matches(in: html, range: NSRange(location: 0, length: ns.length))
+        var result = html
+        for (idx, m) in matches.enumerated().reversed() where idx < queue.count {
+            let attrs = queue[idx]
+            var additions = ""
+            if let lv = attrs["lineNumbers"] {
+                if lv.isEmpty { additions += " data-line-numbers" }
+                else { additions += " data-line-numbers=\"\(lv.replacingOccurrences(of: "\"", with: ""))\"" }
+            }
+            if let mh = attrs["maxHeight"], let n = Int(mh), n > 0 {
+                additions += " style=\"display:block;max-height:\(n)px;overflow:auto;\""
+            }
+            if let g = attrs["group"], !g.isEmpty {
+                additions += " data-code-group=\"\(g.replacingOccurrences(of: "\"", with: ""))\""
+            }
+            guard !additions.isEmpty else { continue }
+            var tag = ns.substring(with: m.range)
+            tag = String(tag.dropLast()) + additions + ">"
+            result = (result as NSString).replacingCharacters(in: m.range, with: tag)
+        }
+        return result
     }
 
     private static func addClass(_ cls: String, to meta: inout [String: String]) {

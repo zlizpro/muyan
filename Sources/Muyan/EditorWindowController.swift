@@ -1238,6 +1238,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         add(menu, L10n.t("图片…", "Image…"), #selector(insertImage))
         add(menu, L10n.t("公式块", "Math Block"), #selector(insertMathBlock))
         add(menu, L10n.t("代码块…", "Code Block…"), #selector(insertCodeBlock))
+        add(menu, L10n.t("代码块：限制高度并滚动", "Code block: max height + scroll"), #selector(slashRevealById(_:)), "code-max-height")
+        add(menu, L10n.t("代码块：从本地文件导入", "Code block: import from local file"), #selector(slashRevealById(_:)), "code-src")
         let layoutPresetRoot = NSMenuItem(title: L10n.t("本页布局 ▸", "Slide Layout ▸"), action: nil, keyEquivalent: "")
         let layoutPresetMenu = NSMenu(title: L10n.t("本页布局", "Slide Layout"))
         let layouts: [(String, String)] = [
@@ -2917,7 +2919,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         if doc.isPDF {
             deck = doc.deck
         } else {
-            deck = MarkdownPipeline.render(text: textView.string)
+            deck = MarkdownPipeline.render(text: textView.string, baseURL: doc.fileURL)
             doc.text = textView.string
         }
         applyRenderedDeck(deck)

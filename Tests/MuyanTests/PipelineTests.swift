@@ -492,6 +492,22 @@ final class PipelineTests: XCTestCase {
         XCTAssertFalse(html.contains("<style scoped>"))
     }
 
+    func testCodeFenceAttributes() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("muyan-code-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let file = dir.appendingPathComponent("demo.ts")
+        try "line1\nline2\nline3\n".write(to: file, atomically: true, encoding: .utf8)
+        let base = dir.appendingPathComponent("deck.md")
+        let md = "```ts maxHeight=320 lineNumbers src=./demo.ts#L2-L3\n```"
+        let html = MarkdownPipeline.render(text: md, baseURL: base).slides[0].html
+        XCTAssertTrue(html.contains("data-line-numbers"))
+        XCTAssertTrue(html.contains("max-height:320px"))
+        XCTAssertTrue(html.contains("line2") && html.contains("line3"))
+        XCTAssertFalse(html.contains("line1"))
+        let bad = MarkdownPipeline.render(text: "```ts src=../evil.ts\n```", baseURL: base).slides[0].html
+        XCTAssertTrue(bad.contains("Refusing") || bad.contains("不允许"))
+    }
+
     func testLayoutAliases() {
         let deck = MarkdownPipeline.render(text: "---\nlayout: cover\n---\n\n# Title\n\n<!-- _layout: two-cols -->\n\n## Two\n\nA\n")
         XCTAssertTrue(deck.slides[0].html.contains("layout-cover") || deck.slides[0].meta.keys.contains("class"))

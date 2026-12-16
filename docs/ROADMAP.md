@@ -225,6 +225,7 @@
 - [x] 备注框替换为独立 NSTextView（彻底告别 NSTextField field editor）（未发布）
 - [x] 修复内联 span 的 zoom-in / grow 等 transform 动画无效（未发布）
 - [x] 右键「设为逐条出现」补全 19 种效果 + 交替出现（未发布）
+- [x] Slidev 借鉴 M2：代码 fence 属性 maxHeight/lineNumbers/src（未发布）
 - [x] Slidev 借鉴 M2：layout 语义布局指令（12 种）+ 斜杠/速查本地化（未发布）
 - [x] Slidev 借鉴 M1：Click Markers 同步、同一步片段、HUD 步骤分组/布局预设、页码范围 PDF/当前页 PNG（未发布）
 - [x] Slidev 借鉴 M1 起步：备注点击标记高亮 + 同一步片段条目（未发布）

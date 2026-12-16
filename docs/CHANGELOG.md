@@ -4,6 +4,14 @@
 
 ## 2026-12-16
 
+### 未发布 · Slidev 借鉴 M2：代码 block fence 属性（maxHeight / lineNumbers / src）
+- 代码 fence 信息串支持 `maxHeight=320`（限制高度并滚动）、`lineNumbers` 或 `lineNumbers=1-2|3`、`src=./file#L2-L3`（从文档目录内本地文件读取片段，禁止绝对路径/越出文档目录）
+- 排除非法路径返回双语注释提示；`src` 内容经 cmark 正常转义，源码行数与代码内容分离
+- 速查表/斜杠新增「代码块：限制高度并滚动」「代码块：从本地文件导入」双语条目
+- `MarkdownPipeline.render(text:baseURL:)` 支持相对路径基准；AppModel/Editor 传入当前文档 URL
+- 单测 `testCodeFenceAttributes`；`swift test` 38/38+4/4；未跑全量回归
+- 注：`group=` 仅解析为 data-code-group 属性，分组标签页交互留待后续
+
 ### 未发布 · Slidev 借鉴 M2：layout 语义布局指令
 - 新增 `layout:`（frontmatter 全局默认）与 `<!-- _layout: ... -->`（单页）别名，映射为 `layout-*` class（与 `class:` 共存）
 - 12 种布局：cover / center / two-cols / image-right / image-left / quote / section / fact / statement / full / intro / end，模板 CSS 提供对应排版
