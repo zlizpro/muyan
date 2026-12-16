@@ -4331,6 +4331,48 @@ extension AppDelegate {
         }
 
 
+        if ProcessInfo.processInfo.environment["SD_SMOKE_MARP3"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let path = "/tmp/muyan_marp3.md"
+            let fixture = """
+            # 第一页标题
+
+            <!-- 备注：第一页的演讲备注 -->
+
+            ---
+            # 第二页标题
+
+            <!-- 备注：第二页的演讲备注 -->
+            """
+            try? fixture.write(toFile: path, atomically: true, encoding: .utf8)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { MainActor.assumeIsolated { AppModel.shared.openPath(path) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    let out = URL(fileURLWithPath: "/tmp/muyan_marp3_handout.pdf")
+                    ed.exportSlides(asPDF: true, to: out, includeNotes: true) { result in
+                        MainActor.assumeIsolated {
+                            switch result {
+                            case .success(let n):
+                                let pdf = PDFDocument(url: out)
+                                let pages = pdf?.pageCount ?? 0
+                                let outlines = pdf?.outlineRoot?.numberOfChildren ?? 0
+                                let ann0 = pdf?.page(at: 0)?.annotations.first?.contents ?? ""
+                                let label0 = pdf?.outlineRoot?.child(at: 0)?.label ?? ""
+                                let ok = n == 2 && pages == 2 && outlines == 2 && ann0.contains("第一页的演讲备注") && label0.contains("第一页标题")
+                                print("MARP3_PDF: pages=\(pages) outlines=\(outlines) ann0=\(ann0) label0=\(label0)")
+                                print("MARP3_OK: \(ok)")
+                            case .failure(let err):
+                                print("MARP3_ERR: \(err)")
+                                print("MARP3_OK: false")
+                            }
+                            exit(0)
+                        }
+                    }
+                }
+            }
+        }
+
         if ProcessInfo.processInfo.environment["SD_SMOKE_MARP2"] == "1" {
             setvbuf(stdout, nil, _IONBF, 0)
             let path = "/tmp/muyan_marp2.md"

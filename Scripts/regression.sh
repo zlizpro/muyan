@@ -82,6 +82,7 @@ PROBES=(
   "MARP0|12|MARP0_OK: deck=true overflow=true diag=true"
   "MARP1|10|MARP1_OK: true"
   "MARP2|12|MARP2_OK: true"
+  "MARP3|14|MARP3_OK: true"
 )
 
 for entry in "${PROBES[@]}"; do

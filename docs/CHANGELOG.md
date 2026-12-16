@@ -4,6 +4,11 @@
 
 ## 2026-12-16
 
+### v0.15.0 · Marp 借鉴 P1（第三批：PDF 演讲备注 + 书签大纲）
+- PDF 导出新增 **导出 PDF（含演讲备注与书签）…**：每页有备注时添加 PDF 文本注释（Speaker Notes），并生成以页标题（首个 h1–h6）为标签的 PDF 书签大纲
+- `exportSlides(asPDF:includeNotes:)` 可选参数；原有导出不带备注的入口保持行为不变
+- 探针 `SD_SMOKE_MARP3`：2 页 PDF，outline=2，首页注释含“第一页的演讲备注”，书签标题=第一页标题
+
 ### v0.14.0 · Marp 借鉴 P1（第二批：单文件 HTML 导出）
 - 新增 `StandaloneHTMLExporter`：把 Reveal.js、当前主题 CSS、highlight CSS、KaTeX（含字体 base64 内嵌）、Mermaid、notes/zoom/search 插件全部内联为一个自包含 HTML 文件；附带 Marp 模板样式（header/footer/分屏背景/lead/缩进等）
 - 支持单文件 HTML 里渲染幻灯片 HTML、notes、meta、vertical 堆叠；自动初始化 Reveal 并渲染 KaTeX 公式与 Mermaid

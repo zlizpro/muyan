@@ -3591,6 +3591,19 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         }
     }
 
+    func presentExportPDFWithNotes() {
+        guard lastSlideCount > 0 else { return }
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = (AppModel.shared.document?.fileURL.deletingPathExtension().lastPathComponent ?? "deck") + "-handout.pdf"
+        panel.allowedContentTypes = [.pdf]
+        panel.beginSheetModal(for: window!) { [weak self] resp in
+            guard resp == .OK, let url = panel.url else { return }
+            self?.exportSlides(asPDF: true, to: url, includeNotes: true) { result in
+                self?.reportExport(result, url: url)
+            }
+        }
+    }
+
     func presentExport(asPDF: Bool) {
         guard lastSlideCount > 0 else { return }
         if asPDF {
@@ -3628,7 +3641,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
 
     /// Render every slide off-screen and write PNGs (or one PDF) locally.
     /// Transitions are disabled during the run and restored afterwards.
-    func exportSlides(asPDF: Bool, to destination: URL, completion: @escaping (Result<Int, Error>) -> Void) {
+    func exportSlides(asPDF: Bool, to destination: URL, includeNotes: Bool = false, completion: @escaping (Result<Int, Error>) -> Void) {
         preview.evaluateJavaScript("[Reveal.getTotalSlides(), Reveal.getConfig().transition]") { info, _ in
             MainActor.assumeIsolated {
                 guard let arr = info as? [Any],
@@ -3640,8 +3653,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
                 self.preview.evaluateJavaScript("Reveal.configure({transition:'none'})") { _, _ in
                     MainActor.assumeIsolated {
                         self.exportStep(0, total: total, asPDF: asPDF, destination: destination,
-                                        originalTransition: originalTransition, images: [],
-                                        completion: completion)
+                                        originalTransition: originalTransition, includeNotes: includeNotes,
+                                        images: [], completion: completion)
                     }
                 }
             }
@@ -3649,12 +3662,12 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     }
 
     private func exportStep(_ index: Int, total: Int, asPDF: Bool, destination: URL,
-                            originalTransition: String, images: [NSImage],
+                            originalTransition: String, includeNotes: Bool, images: [NSImage],
                             completion: @escaping (Result<Int, Error>) -> Void) {
         if index >= total {
             preview.evaluateJavaScript("Reveal.configure({transition:'\(originalTransition)'})", completionHandler: nil)
             do {
-                let n = try writeExport(images: images, asPDF: asPDF, to: destination)
+                let n = try writeExport(images: images, asPDF: asPDF, to: destination, includeNotes: includeNotes)
                 completion(.success(n))
             } catch {
                 completion(.failure(error))
@@ -3677,8 +3690,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
                             var next = images
                             if let image { next.append(image) }
                             self.exportStep(index + 1, total: total, asPDF: asPDF, destination: destination,
-                                            originalTransition: originalTransition, images: next,
-                                            completion: completion)
+                                            originalTransition: originalTransition, includeNotes: includeNotes,
+                                            images: next, completion: completion)
                         }
                     }
                 }
@@ -3686,14 +3699,50 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         }
     }
 
-    private func writeExport(images: [NSImage], asPDF: Bool, to destination: URL) throws -> Int {
+    private static func pdfOutlineTitle(for index: Int, slides: [Slide]) -> String {
+        guard index < slides.count else { return "Slide \(index + 1)" }
+        let html = slides[index].html
+        if let re = try? NSRegularExpression(pattern: "<h[1-6][^>]*>([\\s\\S]*?)</h[1-6]>", options: .caseInsensitive),
+           let m = re.firstMatch(in: html, range: NSRange(location: 0, length: (html as NSString).length)) {
+            let raw = (html as NSString).substring(with: m.range(at: 1))
+            let text = raw.replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            if !text.isEmpty { return text }
+        }
+        return "Slide \(index + 1)"
+    }
+
+    private func writeExport(images: [NSImage], asPDF: Bool, to destination: URL, includeNotes: Bool = false) throws -> Int {
         guard !images.isEmpty else { throw ExportError.snapshotFailed }
         let fm = FileManager.default
         if asPDF {
             let doc = PDFDocument()
-            for image in images {
-                if let page = PDFPage(image: image) { doc.insert(page, at: doc.pageCount) }
+            let slides = AppModel.shared.document?.deck.slides ?? []
+            for (i, image) in images.enumerated() {
+                guard let page = PDFPage(image: image) else { continue }
+                if includeNotes, i < slides.count {
+                    let noteText = slides[i].notes.joined(separator: "\n\n")
+                    if !noteText.isEmpty {
+                        let bounds = page.bounds(for: .mediaBox)
+                        let ann = PDFAnnotation(bounds: NSRect(x: max(4, bounds.width - 34), y: max(4, bounds.height - 34), width: 24, height: 24),
+                                                forType: .text, withProperties: nil)
+                        ann.contents = noteText
+                        ann.userName = "Speaker Notes"
+                        page.addAnnotation(ann)
+                    }
+                }
+                doc.insert(page, at: doc.pageCount)
             }
+            let root = PDFOutline()
+            for i in 0..<doc.pageCount {
+                guard let page = doc.page(at: i) else { continue }
+                let item = PDFOutline()
+                item.label = Self.pdfOutlineTitle(for: i, slides: slides)
+                let bounds = page.bounds(for: .mediaBox)
+                item.destination = PDFDestination(page: page, at: CGPoint(x: 0, y: bounds.height))
+                root.insertChild(item, at: i)
+            }
+            doc.outlineRoot = root
             guard doc.write(to: destination) else { throw ExportError.snapshotFailed }
             return doc.pageCount
         }
