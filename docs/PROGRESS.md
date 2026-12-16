@@ -4,10 +4,10 @@
 
 ## 快照
 
-> 未发布（v0.34.1 之后）：演讲者顶部栏侧栏开关（sidebar.left），演讲中自由收起/展开 + presentationSidebarVisible 持久化。
+> v0.34.2：演讲者顶部栏侧栏开关（sidebar.left），演讲中自由收起/展开 + presentationSidebarVisible 持久化。
 
 
-> 未发布（v0.34.1 之后）：顶部栏 macOS 风格侧边栏开关（sidebar.left），状态持久化 + 菜单勾选。
+> v0.34.2：顶部栏 macOS 风格侧边栏开关（sidebar.left），状态持久化 + 菜单勾选。
 
 
 > v0.34.1：HUD 右侧工具区视觉优化（画笔/激光等宽 40pt 分段、备注卡片、布局 ▾ 下拉菜单）— HUDPRESET/HUDNOTETYPE 通过。
