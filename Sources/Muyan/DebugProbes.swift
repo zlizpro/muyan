@@ -4373,6 +4373,41 @@ extension AppDelegate {
             }
         }
 
+        if ProcessInfo.processInfo.environment["SD_SMOKE_INPUTSTABLE"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let path = "/tmp/muyan_inputstable.md"
+            let fixture = "# A\n\nbody A\n\n<!-- 备注：orig -->\n\n---\n\n# B\n\nbody B"
+            try? fixture.write(toFile: path, atomically: true, encoding: .utf8)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { MainActor.assumeIsolated { AppModel.shared.openPath(path) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) { MainActor.assumeIsolated { AppModel.shared.startPresentation() } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.4) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    ed.debugFocusHUDNotes()
+                    ed.debugInsertHUDNote("XYZ")
+                    let before = ed.debugHUDNotesEditingText()
+                    let editing = ed.debugHUDNotesEditing()
+                    ed.debugForceHUDUpdate()
+                    let after = ed.debugHUDNotesEditingText()
+                    let stillEditing = ed.debugHUDNotesEditing()
+                    ed.window?.makeFirstResponder(ed.textView)
+                    let ns = ed.textView.string as NSString
+                    ed.textView.setSelectedRange(NSRange(location: ns.length, length: 0))
+                    let caretBefore = ed.textView.selectedRange().location
+                    ed.renderToPreview()
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) {
+                        MainActor.assumeIsolated {
+                            let caretAfter = ed.textView.selectedRange().location
+                            let ok = before.contains("XYZ") && after.contains("XYZ") && editing && stillEditing && caretAfter == caretBefore
+                            print("INPUTSTABLE_INFO: before=\(before.contains("XYZ")) after=\(after.contains("XYZ")) editing=\(editing) still=\(stillEditing) caret=\(caretBefore)->\(caretAfter)")
+                            print("INPUTSTABLE_OK: \(ok)")
+                            exit(0)
+                        }
+                    }
+                }
+            }
+        }
+
         if ProcessInfo.processInfo.environment["SD_SMOKE_HIDDEN"] == "1" {
             setvbuf(stdout, nil, _IONBF, 0)
             let path = "/tmp/muyan_hidden.md"

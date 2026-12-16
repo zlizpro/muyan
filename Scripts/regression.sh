@@ -110,6 +110,7 @@ PROBES=(
   "VSLIDE|12|VSLIDE_OK: true"
   "FRAGPDF|20|FRAGPDF_OK: true"
   "HIDDEN|15|HIDDEN_OK: true"
+  "INPUTSTABLE|15|INPUTSTABLE_OK: true"
 )
 
 for entry in "${PROBES[@]}"; do

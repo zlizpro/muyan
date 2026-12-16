@@ -4,6 +4,13 @@
 
 ## 2026-12-16
 
+### 未发布 · 修复分屏/演讲者窗口编辑被打断（P0）
+- HUD 备注框更新改用 `notes.currentEditor() != nil || firstResponder === notes` 判断编辑态，编辑期间不再重写 `notes.stringValue`（之前误把 field editor 当成失焦）
+- `previewSlideChanged` 在编辑器为 firstResponder 时直接返回，渲染/预览重载触发的 slidechanged 不再移动编辑器光标和大纲选中行
+- 备注回写 `AppModel.applyNote` 改走 `applyTextReplacementPreservingCaret(..., quiet: true)`：整篇替换期间 `suppressEditorSideEffects` 跳过 completion/highlight/render/HUD 刷新，只保留自动保存调度；不再形成「备注输入 → 整篇重写 → render → updateHUD → 覆盖备注」回环
+- 输入防抖进一步放宽：render 300ms→450ms、highlight 180ms→340ms，降低分屏输入时主线程抢占
+- 新探针 `SD_SMOKE_INPUTSTABLE`：HUD 备注编辑中输入 XYZ 后强制 updateHUD，内容仍在且仍是 firstResponder；编辑器演讲态强制 renderToPreview 后光标位置不变；`INPUTSTABLE_OK: true`；未跑全量回归
+
 ### 未发布 · 精简「插入」菜单：Reveal 组件按分类折叠为子菜单
 - 原「Reveal 功能」把 80+ 条目平铺成一长列；现改为二级分类子菜单（动画/背景/布局/图片排版/媒体嵌入/公式图表代码/全局配置/Marp 语法等）
 - 去掉与「插入」顶层重复的基础项（分页符、垂直子页、演讲者备注、Mermaid、代码块、公式块）；保留 visibility hidden/uncounted 等独有项

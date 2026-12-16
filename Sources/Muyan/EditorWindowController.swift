@@ -119,6 +119,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     /// Guards the toolbar popups while we programmatically sync them.
     var isSyncingToolbar = false
     private var autosaveTask: Task<Void, Never>?
+    private var suppressEditorSideEffects = false
     private var banner: ConflictBanner?
 
     init() {
@@ -3123,6 +3124,17 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
 
     private func onTextChanged() {
         isDirty = true
+        if suppressEditorSideEffects {
+            autosaveTask?.cancel()
+            if SettingsStore.autosave {
+                autosaveTask = Task { [weak self] in
+                    try? await Task.sleep(nanoseconds: 2_000_000_000)
+                    guard !Task.isCancelled else { return }
+                    self?.save()
+                }
+            }
+            return
+        }
         handlePresentationEditingAutoFreeze()
         refreshCompletionForCurrentText()
         // Highlighting mutates the text storage (font/paragraph/color), so it
@@ -3141,7 +3153,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         updateWindowTitle()
     }
 
-    private func scheduleRender(delay: UInt64 = 300_000_000) {
+    private func scheduleRender(delay: UInt64 = 450_000_000) {
         renderTask?.cancel()
         renderTask = Task { [weak self] in
             try? await Task.sleep(nanoseconds: delay)
@@ -3155,7 +3167,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         }
     }
 
-    private func scheduleHighlight(delay: UInt64 = 180_000_000) {
+    private func scheduleHighlight(delay: UInt64 = 340_000_000) {
         highlightTask?.cancel()
         highlightTask = Task { [weak self] in
             try? await Task.sleep(nanoseconds: delay)
@@ -3459,6 +3471,9 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         // Frozen while the page editor is open: the deck waits on the edited
         // slide instead of following stray reload events.
         guard presentationMode, !suppressPreviewSync, Date() >= ignoreSlideEventsUntil else { return }
+        // Rendering caused by typing reloads Reveal and emits slidechanged;
+        // never pull the caret/outline away while the user is writing.
+        if window?.firstResponder === textView { return }
         previewSlideIndex = index
         if isPDFMode { AppModel.shared.resetPDFZoomIfNeeded() }
         pdfNavigator?.updateSelection(index)
@@ -3568,14 +3583,17 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
 
     /// Replace the buffer without losing the caret or the running slide —
     /// used for note write-backs while presenting.
-    func applyTextReplacementPreservingCaret(_ newText: String) {
+    func applyTextReplacementPreservingCaret(_ newText: String, quiet: Bool = false) {
         let selection = textView.selectedRange()
         let slide = presentationMode ? (hud?.index ?? currentCursorSlideIndex()) : currentCursorSlideIndex()
         suppressPreviewSync = true
+        if quiet { suppressEditorSideEffects = true }
         applyTextReplacement(newText)
         let length = (newText as NSString).length
         textView.setSelectedRange(NSRange(location: min(selection.location, length), length: 0))
+        if quiet { suppressEditorSideEffects = false }
         suppressPreviewSync = false
+        if quiet { return }
         if presentationMode {
             // The rebuild fires slidechanged for slide 0 while it reloads;
             // ignore stragglers briefly so the presented page cannot regress.
@@ -3588,6 +3606,10 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     }
 
     func debugSetHUDNote(_ text: String) { hud?.debugSetNote(text) }
+    func debugInsertHUDNote(_ text: String) { hud?.debugInsertNoteText(text) }
+    func debugForceHUDUpdate() { updateHUD(index: hud?.index ?? 0, forceNotes: false) }
+    func debugHUDNotesEditing() -> Bool { hud?.debugNotesIsFirstResponder ?? false }
+    func debugHUDNotesEditingText() -> String { hud?.debugNotesEditingText ?? "" }
 
     func debugHUDNotes() -> String { hud?.debugNotesInfo() ?? "no-hud" }
 

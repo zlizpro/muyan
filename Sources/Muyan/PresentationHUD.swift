@@ -518,6 +518,17 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
     }
 
     func debugSimulateNotesMouseExit() { finishNotesEditingIfNeeded() }
+    func debugInsertNoteText(_ text: String) {
+        if let ed = notes.currentEditor() as? NSTextView {
+            ed.insertText(text, replacementRange: ed.selectedRange())
+        } else {
+            notes.stringValue += text
+        }
+    }
+    var debugNotesEditingText: String {
+        if let ed = notes.currentEditor() as? NSTextView { return ed.string }
+        return notes.stringValue
+    }
     var debugNotesIsFirstResponder: Bool {
         guard let fr = window?.firstResponder else { return false }
         let editor = notes.currentEditor() as? NSTextView
@@ -775,7 +786,12 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         refreshTileStyles()
     }
 
-    func debugFocusNotes() { window?.makeFirstResponder(notes) }
+    func debugFocusNotes() {
+        window?.makeFirstResponder(notes)
+        if let ed = notes.currentEditor() as? NSTextView {
+            ed.setSelectedRange(NSRange(location: (ed.string as NSString).length, length: 0))
+        }
+    }
 
     func debugControlInfo() -> String {
         "freeze=[\(freezeButton?.title ?? "")] state=\(freezeButton?.state == .on) break=[\(breakButton?.title ?? "")]"
@@ -915,17 +931,16 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         let pageInfo = deck.countedPageInfo(for: index)
         pageLabel.stringValue = "\(pageInfo.current)/\(pageInfo.total)"
         pageJumpButton?.isHidden = (pageJumpProvider?().isEmpty ?? true)
-        if forceNotes || window?.firstResponder !== notes {
+        let notesEditing = notes.currentEditor() != nil || window?.firstResponder === notes
+        if !notesEditing {
             let text = deck.slides.indices.contains(index)
                 ? deck.slides[index].notes.joined(separator: "\n") : ""
-            let attributes: [NSAttributedString.Key: Any] = [:]
-            _ = attributes
-            notes.stringValue = text
-            let trimmedEmbedded = embeddedNote.trimmingCharacters(in: .whitespacesAndNewlines)
-            embeddedNotesLabel.stringValue = trimmedEmbedded.isEmpty ? "" : L10n.t("PDF 注释：", "PDF note: ") + trimmedEmbedded
-            embeddedNotesLabel.isHidden = trimmedEmbedded.isEmpty
-            embeddedNotesHeight?.constant = trimmedEmbedded.isEmpty ? 0 : 64
+            if notes.stringValue != text { notes.stringValue = text }
         }
+        let trimmedEmbedded = embeddedNote.trimmingCharacters(in: .whitespacesAndNewlines)
+        embeddedNotesLabel.stringValue = trimmedEmbedded.isEmpty ? "" : L10n.t("PDF 注释：", "PDF note: ") + trimmedEmbedded
+        embeddedNotesLabel.isHidden = trimmedEmbedded.isEmpty
+        embeddedNotesHeight?.constant = trimmedEmbedded.isEmpty ? 0 : 64
         currentDeck = deck
         var state: HUDRouteState
         if let nav = lastNavigation, nav.flatIndex == index {

@@ -1896,7 +1896,7 @@ final class AppModel {
         let current = ed.currentText()
         let updated = MarkdownPipeline.updateNote(in: current, slideIndex: slideIndex, note: note)
         guard updated != current else { return }
-        ed.applyTextReplacementPreservingCaret(updated)
+        ed.applyTextReplacementPreservingCaret(updated, quiet: true)
     }
 
     /// Quick-edit panel (presenter window) committed new text: push it into
