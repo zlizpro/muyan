@@ -491,4 +491,15 @@ final class PipelineTests: XCTestCase {
         XCTAssertTrue(html.contains(".reveal section.marp-scope-0.lead h2"))
         XCTAssertFalse(html.contains("<style scoped>"))
     }
+
+    func testMarpFragmentLists() {
+        let md = "* First **bold**\n* Second\n\n1) One\n1) Two\n\n```md\n* Not fragment\n```"
+        let deck = MarkdownPipeline.render(text: md)
+        let html = deck.slides[0].html
+        XCTAssertTrue(html.contains("ul class=\"marp-fragment-list\""))
+        XCTAssertTrue(html.contains("ol class=\"marp-fragment-list\""))
+        XCTAssertEqual(html.components(separatedBy: "<li class=\"fragment\">").count - 1, 4)
+        XCTAssertTrue(html.contains("<strong>bold</strong>"))
+        XCTAssertTrue(html.contains("* Not fragment"))
+    }
 }

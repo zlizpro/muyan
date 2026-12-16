@@ -50,6 +50,8 @@ enum RevealJSBridge {
           .reveal section.marp-bg-vertical .marp-bg-pane { flex-direction: column; }
           .reveal section.marp-bg-left { padding-left: calc(var(--marp-split, 50%) + 28px) !important; }
           .reveal section.marp-bg-right { padding-right: calc(var(--marp-split, 50%) + 28px) !important; }
+          .reveal .marp-autoscale { width: 100%; transform-origin: center center; }
+          .reveal .marp-fragment-list { display: inline-block; text-align: left; }
           .reveal .slides section:has(.pdf-slide) { padding: 0 !important; top: 0 !important; height: 100% !important; }
           .pdf-slide { position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: #000; overflow: hidden; }
           .pdf-zoom-layer { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; transform-origin: 50% 50%; will-change: transform; }
@@ -158,6 +160,38 @@ enum RevealJSBridge {
           clickAdvance: false,
           setClickAdvance: function(on) {
             window.Muyan.clickAdvance = !!on;
+          },
+          applyAutoScaling: function(defaultOn) {
+            var slides = document.querySelectorAll('.reveal .slides section');
+            var cfg = (window.Reveal && Reveal.getConfig) ? Reveal.getConfig() : { width: 1280, height: 720 };
+            var maxW = (cfg.width || 1280) * 0.94;
+            var maxH = (cfg.height || 720) * 0.88;
+            slides.forEach(function(sec) {
+              var attr = sec.getAttribute('data-auto-scaling');
+              var enabled = attr != null ? attr === 'true' : !!defaultOn;
+              var wrap = sec.querySelector(':scope > .marp-autoscale');
+              if (!enabled) return;
+              if (!wrap) {
+                wrap = document.createElement('div');
+                wrap.className = 'marp-autoscale';
+                var skip = function(n) {
+                  if (n.nodeType !== 1) return true;
+                  return n.classList.contains('marp-bg-pane') || n.classList.contains('marp-header') ||
+                    n.classList.contains('marp-footer') || n.tagName === 'ASIDE' || n.tagName === 'STYLE';
+                };
+                var kids = Array.prototype.filter.call(sec.children, function(n) { return !skip(n); });
+                if (!kids.length) return;
+                sec.insertBefore(wrap, kids[0]);
+                kids.forEach(function(k) { wrap.appendChild(k); });
+              }
+              wrap.style.zoom = '1';
+              var h = wrap.scrollHeight || 1;
+              var f = Math.min(1, maxH / h);
+              var sw = wrap.scrollWidth || 0;
+              var cw = wrap.clientWidth || 0;
+              if (cw > 0 && sw > cw + 2) f = Math.min(f, maxW / sw);
+              if (f < 0.999) wrap.style.zoom = String(Math.max(0.35, f));
+            });
           },
           blackout: false,
           setBlackout: function(on) {
@@ -967,6 +1001,7 @@ enum RevealJSBridge {
               this.current = [ind.h || 0, ind.v || 0];
               try { Reveal.configure({ transition: this._restoreTransition || 'slide' }); } catch (e) {}
               requestAnimationFrame(() => {
+                try { window.Muyan.applyAutoScaling(config && (config.autoScaling === true || config.autoScaling === 'true')); } catch (e) {}
                 deck.style.visibility = 'visible';
                 window.Muyan.layoutPDFOverlays();
                 if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.probe) {

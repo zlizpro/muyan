@@ -46,7 +46,7 @@ public enum MarkdownPipeline {
     static let marpLocalDirectiveKeys: Set<String> = [
         "class", "backgroundColor", "backgroundImage", "backgroundSize",
         "backgroundPosition", "backgroundRepeat", "color", "transition",
-        "header", "footer", "paginate", "style",
+        "header", "footer", "paginate", "style", "autoScaling",
     ]
     static let marpGlobalDirectiveKeys: Set<String> = [
         "marp", "paginate", "header", "footer", "headingDivider", "style", "math",
@@ -167,6 +167,7 @@ public enum MarkdownPipeline {
             var meta: [String: String] = [:]
             Self.applyMarpDirectives(effective, to: &meta)
             for (k, v) in explicitMeta { meta[k] = v }
+            Self.transformFragmentLists(&markdown)
             let scopeClass = "marp-scope-\(slidesOut.count)"
             if !scopedStyles.isEmpty { Self.addClass(scopeClass, to: &meta) }
             let bgPaneHTML = Self.applyBackgroundImages(bgSpecs, to: &meta)
@@ -288,6 +289,57 @@ public enum MarkdownPipeline {
         let percent: Int?
         let size: String?
         let vertical: Bool
+    }
+
+    /// Convert Marp fragmented lists (`* item` / `1) item`) into Reveal
+    /// fragment lists. Skips fenced code blocks and preserves inline markdown.
+    private static func transformFragmentLists(_ markdown: inout String) {
+        let lines = markdown.components(separatedBy: "\n")
+        guard let re = try? NSRegularExpression(pattern: #"^(\s*)(\*|1\))\s+(.+)$"#) else { return }
+        var out: [String] = []
+        var i = 0
+        var inFence = false
+        var fenceMarker = ""
+        func match(_ line: String) -> (indent: String, marker: String, content: String)? {
+            let ns = line as NSString
+            guard let m = re.firstMatch(in: line, range: NSRange(location: 0, length: ns.length)) else { return nil }
+            return (ns.substring(with: m.range(at: 1)), ns.substring(with: m.range(at: 2)), ns.substring(with: m.range(at: 3)))
+        }
+        while i < lines.count {
+            let line = lines[i]
+            let t = line.trimmingCharacters(in: .whitespaces)
+            if t.hasPrefix("```") || t.hasPrefix("~~~") {
+                let marker = String(t.prefix(3))
+                if !inFence { inFence = true; fenceMarker = marker }
+                else if marker == fenceMarker { inFence = false }
+                out.append(line)
+                i += 1
+                continue
+            }
+            if !inFence, let first = match(line) {
+                var items: [String] = [first.content]
+                let ordered = first.marker == "1)"
+                let indent = first.indent
+                var j = i + 1
+                while j < lines.count {
+                    let nextTrim = lines[j].trimmingCharacters(in: .whitespaces)
+                    if nextTrim.hasPrefix("```") || nextTrim.hasPrefix("~~~") { break }
+                    guard let m = match(lines[j]), m.indent == indent, (m.marker == "1)") == ordered else { break }
+                    items.append(m.content)
+                    j += 1
+                }
+                let tag = ordered ? "ol" : "ul"
+                let html = "<\(tag) class=\"marp-fragment-list\">"
+                    + items.map { "<li class=\"fragment\">\(inlineMarkdownHTML($0))</li>" }.joined()
+                    + "</\(tag)>"
+                out.append(html)
+                i = j
+                continue
+            }
+            out.append(line)
+            i += 1
+        }
+        markdown = out.joined(separator: "\n")
     }
 
     private static func addClass(_ cls: String, to meta: inout [String: String]) {
@@ -498,6 +550,8 @@ public enum MarkdownPipeline {
                 meta["data-background-repeat"] = value
             case "transition":
                 meta["data-transition"] = value
+            case "autoScaling":
+                meta["data-auto-scaling"] = value.lowercased() == "true" ? "true" : "false"
             default:
                 break
             }

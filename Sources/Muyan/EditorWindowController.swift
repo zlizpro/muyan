@@ -2,6 +2,7 @@ import AppKit
 import Foundation
 import WebKit
 import PDFKit
+import UniformTypeIdentifiers
 
 /// Split editor window: left = markdown source (NSTextView), right = live
 /// Reveal.js preview (WKWebView). `⌘\` toggles the split.
@@ -3582,6 +3583,45 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         }
     }
 
+    func presentExportPPTX() {
+        guard lastSlideCount > 0 else { return }
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = (AppModel.shared.document?.fileURL.deletingPathExtension().lastPathComponent ?? "deck") + ".pptx"
+        if let type = UTType(filenameExtension: "pptx") { panel.allowedContentTypes = [type] }
+        panel.beginSheetModal(for: window!) { [weak self] resp in
+            guard resp == .OK, let url = panel.url else { return }
+            self?.exportSlides(asPDF: false, to: url, asPPTX: true) { result in
+                self?.reportExport(result, url: url)
+            }
+        }
+    }
+
+    /// Export the active theme's resolved CSS (with inheritance inlined) so it
+    /// can be shared/imported as a custom theme in another install.
+    @discardableResult
+    func exportCurrentThemeCSS(to url: URL) -> Bool {
+        guard let doc = AppModel.shared.document else { return false }
+        let theme = (doc.deck.config["theme"]?.value as? String) ?? "black"
+        guard let css = DeckTemplates.resolvedThemeCSS(id: theme) else { return false }
+        do { try css.write(to: url, atomically: true, encoding: .utf8); return true } catch { return false }
+    }
+
+    func presentExportThemeCSS() {
+        guard let doc = AppModel.shared.document else { return }
+        let theme = (doc.deck.config["theme"]?.value as? String) ?? "black"
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = theme + ".css"
+        if let cssType = UTType(filenameExtension: "css") { panel.allowedContentTypes = [cssType] }
+        panel.beginSheetModal(for: window!) { [weak self] resp in
+            guard resp == .OK, let url = panel.url else { return }
+            let ok = self?.exportCurrentThemeCSS(to: url) ?? false
+            let alert = NSAlert()
+            alert.messageText = ok ? L10n.t("主题导出完成", "Theme exported") : L10n.t("主题导出失败", "Theme export failed")
+            alert.informativeText = url.path
+            alert.beginSheetModal(for: self?.window ?? NSWindow())
+        }
+    }
+
     /// Export a complete package into `dir`: standalone HTML, speaker-notes
     /// TXT, PDF handout (notes + outlines) and PNG image sequence.
     func exportBatch(to dir: URL, completion: @escaping (Result<Int, Error>) -> Void) {
@@ -3694,7 +3734,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
 
     /// Render every slide off-screen and write PNGs (or one PDF) locally.
     /// Transitions are disabled during the run and restored afterwards.
-    func exportSlides(asPDF: Bool, to destination: URL, includeNotes: Bool = false, completion: @escaping (Result<Int, Error>) -> Void) {
+    func exportSlides(asPDF: Bool, to destination: URL, includeNotes: Bool = false, asPPTX: Bool = false, completion: @escaping (Result<Int, Error>) -> Void) {
         preview.evaluateJavaScript("[Reveal.getTotalSlides(), Reveal.getConfig().transition]") { info, _ in
             MainActor.assumeIsolated {
                 guard let arr = info as? [Any],
@@ -3707,7 +3747,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
                     MainActor.assumeIsolated {
                         self.exportStep(0, total: total, asPDF: asPDF, destination: destination,
                                         originalTransition: originalTransition, includeNotes: includeNotes,
-                                        images: [], completion: completion)
+                                        asPPTX: asPPTX, images: [], completion: completion)
                     }
                 }
             }
@@ -3715,12 +3755,12 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     }
 
     private func exportStep(_ index: Int, total: Int, asPDF: Bool, destination: URL,
-                            originalTransition: String, includeNotes: Bool, images: [NSImage],
+                            originalTransition: String, includeNotes: Bool, asPPTX: Bool = false, images: [NSImage],
                             completion: @escaping (Result<Int, Error>) -> Void) {
         if index >= total {
             preview.evaluateJavaScript("Reveal.configure({transition:'\(originalTransition)'})", completionHandler: nil)
             do {
-                let n = try writeExport(images: images, asPDF: asPDF, to: destination, includeNotes: includeNotes)
+                let n = try writeExport(images: images, asPDF: asPDF, to: destination, includeNotes: includeNotes, asPPTX: asPPTX)
                 completion(.success(n))
             } catch {
                 completion(.failure(error))
@@ -3744,7 +3784,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
                             if let image { next.append(image) }
                             self.exportStep(index + 1, total: total, asPDF: asPDF, destination: destination,
                                             originalTransition: originalTransition, includeNotes: includeNotes,
-                                            images: next, completion: completion)
+                                            asPPTX: asPPTX, images: next, completion: completion)
                         }
                     }
                 }
@@ -3765,9 +3805,13 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         return "Slide \(index + 1)"
     }
 
-    private func writeExport(images: [NSImage], asPDF: Bool, to destination: URL, includeNotes: Bool = false) throws -> Int {
+    private func writeExport(images: [NSImage], asPDF: Bool, to destination: URL, includeNotes: Bool = false, asPPTX: Bool = false) throws -> Int {
         guard !images.isEmpty else { throw ExportError.snapshotFailed }
         let fm = FileManager.default
+        if asPPTX {
+            let base = AppModel.shared.document?.fileURL.deletingPathExtension().lastPathComponent ?? "Muyan"
+            return try PPTXExporter.write(images: images, to: destination, title: base)
+        }
         if asPDF {
             let doc = PDFDocument()
             let slides = AppModel.shared.document?.deck.slides ?? []

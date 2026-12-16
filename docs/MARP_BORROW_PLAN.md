@@ -29,11 +29,11 @@
 
 验收：新增单测 + 导出探针 + 回归。
 
-### P2 · 生态与高级能力（待开发）
-1. PPTX 导出（图片页 + 备注）
-2. Marp 分段列表语法 `*` / `1)` 自动转 Reveal fragments
-3. 文字自动缩放（auto-scaling）
-4. 进一步的模板/主题分享和 CI 集成
+### P2 · 生态与高级能力（✅ 完成 v0.18.0）
+1. ✅ PPTX 导出（纯 Swift ZIP/OOXML，16:9 PNG 页；备注未嵌入 PPTX notes）
+2. ✅ Marp 分段列表语法 `*` / `1)` 自动转 Reveal fragments
+3. ✅ 文字自动缩放（`autoScaling` 全局/局部，wrap + zoom 0.35–1）
+4. ✅ 模板分享（导出当前主题 CSS 解析结果）+ CI workflow（`.github/workflows/ci.yml`）
 
 ## 兼容原则
 - 现有 `.slide:` meta、Reveal HTML、frontmatter 行为保持完全兼容；Marp 指令只在识别为 Marp 注释/全局键时生效

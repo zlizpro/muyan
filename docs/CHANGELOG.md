@@ -4,6 +4,14 @@
 
 ## 2026-12-16
 
+### v0.18.0 · Marp P2 完成（PPTX / 分段列表 / 自动缩放 / 模板分享）
+- **PPTX 导出**：纯 Swift 生成 16:9 `.pptx`（PNG 每页 + 最小 OOXML 主题/母版/版式/关系，无第三方依赖，可用 `unzip -t` 验证；PowerPoint/Keynote/LibreOffice 可打开）；文件 → 导出 → 导出 PowerPoint（PPTX）…
+- **分段列表**：`* item` / `1) item` 自动转为 Reveal `<ul>/<ol class="marp-fragment-list">` + `<li class="fragment">`，支持行内 Markdown、跳过代码围栏；支持全局/局部 `autoScaling` 指令
+- **文字自动缩放**：frontmatter `autoScaling: true` 或幻灯片 `<!-- autoScaling: true -->`；渲染后 wrap 内容并按高度/宽度等比缩放（`.marp-autoscale`，范围 0.35–1），避免溢出
+- **模板分享**：文件 → 导出 → **导出当前主题 CSS…**（输出解析后的主题 CSS，带 @import 继承），可与设置中的「导入 CSS…」配合分享；`.github/workflows/ci.yml` 已存在（macOS CI：swift test + release build + 回归）
+- 新增单测 `testMarpFragmentLists`（30 项总数：MuyanTests 26 + Core 4）
+- 探针 `SD_SMOKE_MARP6`：frag=4 ul=1 ol=1 wraps=2 zooms=[1,0.35] themeOK=true；`SD_SMOKE_MARP7`：PPTX 4.4MB zip magic=true；unzip -t/XML 解析通过
+
 ### v0.17.0 · Marp 借鉴 P1 收尾（批量导出 + CLI）
 - **CLI 模式**（`Muyan export <input.md> [--format html|notes|all] [--out <path>]`，启动 AppKit 前处理，无需窗口）：
   - `html` 单文件 HTML；`notes` 备注 TXT；`all` 两者都出；`--out` 可给文件或目录

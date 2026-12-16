@@ -4331,6 +4331,81 @@ extension AppDelegate {
         }
 
 
+        if ProcessInfo.processInfo.environment["SD_SMOKE_MARP6"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let path = "/tmp/muyan_marp6.md"
+            let long = (1...25).map { "第\($0)行自动缩放测试内容内容内容内容内容内容内容内容内容内容内容内容内容内容" }.joined(separator: "\n")
+            let fixture = """
+            ---
+            autoScaling: true
+            theme: gaia
+            ---
+            * First **bold**
+            * Second
+
+            1) One
+            1) Two
+
+            ---
+            # 溢出自动缩放
+
+            \(long)
+            """
+            try? fixture.write(toFile: path, atomically: true, encoding: .utf8)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { MainActor.assumeIsolated { AppModel.shared.openPath(path) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.4) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    let themeOut = URL(fileURLWithPath: "/tmp/muyan_theme_export.css")
+                    let themeOK = ed.exportCurrentThemeCSS(to: themeOut)
+                    let themeText = (try? String(contentsOf: themeOut, encoding: .utf8)) ?? ""
+                    ed.debugEval("JSON.stringify({frag:document.querySelectorAll('li.fragment').length,ul:document.querySelectorAll('ul.marp-fragment-list').length,ol:document.querySelectorAll('ol.marp-fragment-list').length,wraps:document.querySelectorAll('.marp-autoscale').length,zooms:Array.prototype.map.call(document.querySelectorAll('.marp-autoscale'),function(w){return w.style.zoom;}),text:document.body.innerText.indexOf('First')>=0})") { result in
+                        let info = result ?? "{}"
+                        let hasSmallZoom = info.contains("0.")
+                        let ok = info.contains("\"frag\":4") && info.contains("\"ul\":1") && info.contains("\"ol\":1")
+                            && info.contains("\"wraps\":2") && hasSmallZoom
+                            && info.contains("\"text\":true") && themeOK && themeText.contains("section")
+                        print("MARP6_INFO: \(info) themeOK=\(themeOK)")
+                        print("MARP6_OK: \(ok)")
+                        exit(0)
+                    }
+                }
+            }
+        }
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_MARP7"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let path = "/tmp/muyan_marp7.md"
+            let fixture = """
+            ---
+            theme: gaia
+            ---
+            # PPTX 第一页
+
+            ---
+            # PPTX 第二页
+            """
+            try? fixture.write(toFile: path, atomically: true, encoding: .utf8)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { MainActor.assumeIsolated { AppModel.shared.openPath(path) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    let out = URL(fileURLWithPath: "/tmp/muyan_p2_test.pptx")
+                    ed.exportSlides(asPDF: false, to: out, asPPTX: true) { result in
+                        MainActor.assumeIsolated {
+                            let data = (try? Data(contentsOf: out)) ?? Data()
+                            let magicOK = data.count > 2 && data[0] == 0x50 && data[1] == 0x4B
+                            let ok: Bool
+                            if case .success(let n) = result { ok = n == 2 && magicOK && data.count > 30_000 } else { ok = false }
+                            print("MARP7_PPTX: size=\(data.count) magic=\(magicOK)")
+                            print("MARP7_OK: \(ok)")
+                            exit(0)
+                        }
+                    }
+                }
+            }
+        }
+
         if ProcessInfo.processInfo.environment["SD_SMOKE_MARP5"] == "1" {
             setvbuf(stdout, nil, _IONBF, 0)
             let path = "/tmp/muyan_batch.md"
