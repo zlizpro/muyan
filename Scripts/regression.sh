@@ -112,6 +112,7 @@ PROBES=(
   "HIDDEN|15|HIDDEN_OK: true"
   "INPUTSTABLE|15|INPUTSTABLE_OK: true"
   "INPUTP2|16|INPUTP2_OK: true"
+  "HUDNOTETYPE|18|HUDNOTETYPE_OK: true"
 )
 
 for entry in "${PROBES[@]}"; do

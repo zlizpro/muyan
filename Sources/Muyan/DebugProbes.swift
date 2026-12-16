@@ -4373,6 +4373,35 @@ extension AppDelegate {
             }
         }
 
+        if ProcessInfo.processInfo.environment["SD_SMOKE_HUDNOTETYPE"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let path = "/tmp/muyan_hudnote.md"
+            try? "# A\n\nbody A\n\n<!-- 备注：orig -->\n\n---\n\n# B\n\nbody B".write(toFile: path, atomically: true, encoding: .utf8)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { MainActor.assumeIsolated { AppModel.shared.openPath(path) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) { MainActor.assumeIsolated { AppModel.shared.startPresentation() } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.4) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    Task { @MainActor in
+                        ed.debugFocusHUDNotes()
+                        for chunk in ["ab", "cd", "ef"] {
+                            ed.debugInsertHUDNote(chunk)
+                            try? await Task.sleep(nanoseconds: 550_000_000)
+                            ed.debugForceHUDUpdate()
+                        }
+                        let editingText = ed.debugHUDNotesEditingText()
+                        let stillEditing = ed.debugHUDNotesEditing()
+                        ed.debugCommitHUDNotes()
+                        let committed = ed.currentText().contains("abcdef")
+                        let ok = editingText.contains("abcdef") && stillEditing && committed
+                        print("HUDNOTETYPE_INFO: editing=\(stillEditing) textOK=\(editingText.contains("abcdef")) committed=\(committed)")
+                        print("HUDNOTETYPE_OK: \(ok)")
+                        exit(0)
+                    }
+                }
+            }
+        }
+
         if ProcessInfo.processInfo.environment["SD_SMOKE_INPUTP2"] == "1" {
             setvbuf(stdout, nil, _IONBF, 0)
             let path = "/tmp/muyan_inputp2.md"

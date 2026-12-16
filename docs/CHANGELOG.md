@@ -4,6 +4,13 @@
 
 ## 2026-12-16
 
+### 未发布 · 演讲者备注编辑稳定性 P0-P2：去除 mouseExited 失焦 + 草稿提交模型
+- 移除 `NotesTextField.mouseExited` 自动结束编辑，鼠标移出备注框不再抢焦点/打断输入；改由失焦、切换页、显式提交时提交备注
+- 统一使用 field editor 当前文本 `currentNotesText`（修复编辑中 `notes.stringValue` 为旧值导致的回写/提交丢内容）；`debugNotesString` 同步
+- 备注改为草稿提交模型：输入期间只保留在 field editor，不再 400ms 定时整篇回写 Markdown；`controlTextDidEndEditing` 与切换 slide 时提交旧页备注（提交前读取当前编辑器文本并退出编辑态，再刷新新页备注）
+- 新探针 `SD_SMOKE_HUDNOTETYPE`：备注分 3 段输入 ab/cd/ef，中间强制 updateHUD，内容完整且仍聚焦；显式提交后 Markdown 源包含 `abcdef`；`HUDNOTETYPE_OK: true`
+- 未跑全量回归
+
 ### 未发布 · 编辑稳定性 P2：分屏连续输入回归探针
 - 新增 `SD_SMOKE_INPUTP2`：分屏编辑器中分 3 段输入 abc/def/ghi（段间等待触发多次渲染），断言文本完整、光标在末尾、编辑器仍聚焦、无 marked text、期间确实发生 ≥1 次渲染
 - 回归脚本加入 INPUTP2（P2 测试补全；HUD 备注/演讲态光标已有 INPUTSTABLE 覆盖）

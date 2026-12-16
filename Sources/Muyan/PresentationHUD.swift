@@ -369,7 +369,6 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         notes.maximumNumberOfLines = 0
         notes.placeholderString = L10n.t("本页无备注", "No notes on this slide")
         notes.delegate = self
-        notes.onMouseExited = { [weak self] in self?.finishNotesEditingIfNeeded() }
         notes.translatesAutoresizingMaskIntoConstraints = false
         embeddedNotesLabel.font = .systemFont(ofSize: 11.5)
         embeddedNotesLabel.textColor = .secondaryLabelColor
@@ -513,8 +512,14 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
         let editingField = fr === notes || (editor != nil && (fr as AnyObject) === editor)
         guard editingField else { return }
         noteTask?.cancel()
-        onNoteChanged?(notes.stringValue)
+        onNoteChanged?(currentNotesText)
         onNotesEditingFinished?()
+    }
+
+    /// Text in the field editor while editing, otherwise the stored value.
+    var currentNotesText: String {
+        if let ed = notes.currentEditor() as? NSTextView { return ed.string }
+        return notes.stringValue
     }
 
     func debugSimulateNotesMouseExit() { finishNotesEditingIfNeeded() }
@@ -650,9 +655,8 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
 
     var debugNotesEditable: Bool { notes.isEditable }
     var debugEmbeddedNotes: String { embeddedNotesLabel.stringValue }
-    var debugNotesString: String { notes.stringValue }
+    var debugNotesString: String { currentNotesText }
     var debugPageJumpVisible: Bool { !(pageJumpButton?.isHidden ?? true) }
-    var currentNotesText: String { notes.stringValue }
     var currentEmbeddedNotesText: String {
         let prefix = L10n.t("PDF 注释：", "PDF note: ")
         let raw = embeddedNotesLabel.stringValue
@@ -926,6 +930,15 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
     }
 
     func update(deck: MarkdownDeck, index: Int, forceNotes: Bool, embeddedNote: String = "") {
+        if index != self.index {
+            let editing = notes.currentEditor() != nil || window?.firstResponder === notes
+            if editing {
+                noteTask?.cancel()
+                let text = currentNotesText
+                if notes.currentEditor() != nil { window?.makeFirstResponder(nil) }
+                onNoteChanged?(text)
+            }
+        }
         self.index = index
         total = max(1, deck.slides.count)
         let pageInfo = deck.countedPageInfo(for: index)
@@ -1426,13 +1439,20 @@ final class PresentationHUD: NSView, NSTextFieldDelegate {
 
     func controlTextDidChange(_ notification: Notification) {
         guard (notification.object as? NSTextField) === notes else { return }
+        // Draft model: keep typing local to the field editor. Commit happens on
+        // explicit boundaries (end editing / slide change / explicit finish),
+        // never on a timer that rewrites the Markdown source mid-composition.
         noteTask?.cancel()
-        let text = notes.stringValue
-        noteTask = Task { [weak self] in
-            try? await Task.sleep(nanoseconds: 400_000_000)
-            guard !Task.isCancelled, self != nil else { return }
-            self?.onNoteChanged?(text)
-        }
+    }
+
+    func controlTextDidEndEditing(_ notification: Notification) {
+        guard (notification.object as? NSTextField) === notes else { return }
+        noteTask?.cancel()
+        onNoteChanged?(currentNotesText)
+    }
+
+    func commitNotesIfEditing() {
+        finishNotesEditingIfNeeded()
     }
 }
 

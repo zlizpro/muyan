@@ -3670,6 +3670,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     func debugForceHUDUpdate() { updateHUD(index: hud?.index ?? 0, forceNotes: false) }
     func debugHUDNotesEditing() -> Bool { hud?.debugNotesIsFirstResponder ?? false }
     func debugHUDNotesEditingText() -> String { hud?.debugNotesEditingText ?? "" }
+    func debugCommitHUDNotes() { hud?.commitNotesIfEditing() }
 
     func debugRenderCount() -> Int { renderCount }
 
