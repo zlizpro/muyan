@@ -1321,6 +1321,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     func debugPauseTimer() { hud?.debugTogglePause() }
     func debugResetTimer() { hud?.debugResetTimer() }
     func debugSetTimerTarget(_ sec: Int) { hud?.debugSetTimerTarget(sec) }
+    func debugSetTimerMode(_ mode: String) { hud?.debugSetTimerMode(mode) }
+    func debugNextEndInfo() -> String { hud?.debugNextEndInfo() ?? "no-hud" }
 
     /// Advance one step during a talk: next fragment first, then next slide.
     var currentPreviewSlideIndex: Int { previewSlideIndex }

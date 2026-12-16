@@ -4,7 +4,7 @@
 
 **本地优先的 macOS 演示 App**：内置 Markdown 编辑器 + Reveal.js 实时预览 + 集成演讲者界面 + 观众窗，同时支持把 **PDF 直接作为演示文稿** 播放。纯 Swift 实现，零 Node、零浏览器依赖，资源全部内嵌，首次启动即可完全离线使用。
 
-> 当前版本：**v0.6.0**（macOS 14+ · Apple Silicon arm64）；main 分支持续增加功能，最新能力见下方功能说明。
+> 当前版本：**v0.6.1**（macOS 14+ · Apple Silicon arm64）；main 分支持续增加功能，最新能力见下方功能说明。
 
 > **本项目使用 Hermes + deepseek-flash 编程工具开发（Hermes Agent + DeepSeek Flash）。** 欢迎感兴趣的朋友一起来增加新的功能、完善程序——欢迎提交 Issue 和 Pull Request！
 
@@ -48,7 +48,9 @@
 - 编辑器窗口即为演讲控制台：左侧大纲侧边栏、中间预览、右侧 HUD（PDF 模式左侧为书签/页面缩略图列表）
 - HUD 工具栏一行等分大按钮：**总览 / 画笔 / 激光 / 黑屏 / 白屏**（图标 + 中文/英文文字 + 开启态高亮）
 - **白屏（W）**：观众窗显示白色幕布，只影响观众窗、演讲者预览与 HUD 保持可见，期间冻结翻页，与黑屏互斥
-- 页码、计时（⏸ 暂停 / ↺ 重置 / ◎ 目标时长，超时变红）、可编辑备注、下一页缩略图、上一页/下一页/结束演讲、页码 `▾` 跳转菜单
+- 页码、墙钟 + 计时（⏸ 暂停 / ↺ 重置 / ⏱ 秒表·⏳ 倒计时切换 / ◎ 目标时长；倒计时 ≤5 分钟橙、≤1 分钟紫、超时红并显示 -mm:ss）、可编辑备注、下一页缩略图、上一页/下一页/结束演讲、页码 `▾` 跳转菜单
+- **结束页占位**：最后一页时 HUD 下一页区显示黑底「演示结束 / End of presentation」
+- **PDF 高清缩放**：放大超过 125% 自动切换到 2× 高清页图（最高 3200px），缩回 100% 恢复缓存图
 - **冻结观众画面（F）**：HUD「❄ 冻结画面」或显示菜单；观众屏停在当前页，演讲者继续翻页/操作，解除后同步到当前页与笔迹
 - **休息倒计时 Break**：HUD「☕ 休息 Break」或显示菜单，5/10/15/30/自定义分钟；观众屏黑底大字倒计时，Space/Return/Esc 或按钮结束；与黑/白屏、冻结互斥
 - **演示防息屏**：演讲/观众窗显示期间自动持有 NoDisplaySleep 断言；**输入上下文保护**：备注/搜索框输入时禁用快捷键、Esc 不结束演讲
@@ -99,7 +101,7 @@
 
 ## 安装（DMG）
 
-1. 从 [Releases](https://github.com/zlizpro/muyan/releases) 下载最新 `Muyan-0.6.0-arm64.dmg`
+1. 从 [Releases](https://github.com/zlizpro/muyan/releases) 下载最新 `Muyan-0.6.1-arm64.dmg`
 2. 打开 DMG，把 **Muyan.app** 拖入 **Applications**
 3. 首次启动若被 Gatekeeper 拦截（本应用为 ad-hoc 签名、未做 Apple 公证），在「应用程序」里**右键 → 打开**，或执行：
 
@@ -117,7 +119,7 @@ xattr -dr com.apple.quarantine /Applications/Muyan.app
 swift run                        # 开发运行
 swift test                       # 单元测试（18 项）
 bash Scripts/build_app.sh        # release 编译 + 打包 + ad-hoc 签名 + 安装到 /Applications
-bash Scripts/make_dmg.sh         # 上一步 + 生成并校验 build/Muyan-0.6.0-arm64.dmg
+bash Scripts/make_dmg.sh         # 上一步 + 生成并校验 build/Muyan-0.6.1-arm64.dmg
 ```
 
 - `Scripts/build_app.sh` 生成 `build/Muyan.app` 并复制到 `/Applications/Muyan.app`

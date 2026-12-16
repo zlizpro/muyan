@@ -3539,5 +3539,61 @@ extension AppDelegate {
             }
         }
 
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_P9B"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { MainActor.assumeIsolated { AppModel.shared.openPath("/tmp/muyan_pdf_test.pdf") } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.6) { MainActor.assumeIsolated { AppModel.shared.startPresentation() } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.6) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    print("P9B_TIMER0: \(ed.debugTimerState())")
+                    ed.debugSetTimerMode("countdown"); ed.debugSetTimerTarget(600)
+                    print("P9B_TGREEN: \(ed.debugTimerState())")
+                    ed.debugSetTimerTarget(200)
+                    print("P9B_TORANGE: \(ed.debugTimerState())")
+                    ed.debugSetTimerTarget(60)
+                    print("P9B_TPURPLE: \(ed.debugTimerState())")
+                    ed.debugSetTimerTarget(2)
+                    print("P9B_TRED: \(ed.debugTimerState())")
+                    ed.debugSetTimerMode("stopwatch")
+                    print("P9B_TSTOP: \(ed.debugTimerState())")
+                    print("P9B_NEXT_FIRST: \(ed.debugNextEndInfo())")
+                    let js = "JSON.stringify({nw:(document.querySelector('section.present .pdf-slide img')||{naturalWidth:0}).naturalWidth, src:(document.querySelector('section.present .pdf-slide img')||{}).src||''})"
+                    ed.debugEval(js) { z0 in
+                        print("P9B_HD_BASE: \(z0 ?? "nil")")
+                        AppModel.shared.setPDFZoom(scale: 2.0, panX: 0, panY: 0)
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
+                            MainActor.assumeIsolated {
+                                ed.debugEval(js) { z1 in
+                                    print("P9B_HD_2X: \(z1 ?? "nil")")
+                                    AppModel.shared.setPDFZoom(scale: 1, panX: 0, panY: 0)
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+                                        MainActor.assumeIsolated {
+                                            ed.debugEval(js) { z2 in
+                                                print("P9B_HD_BACK: \(z2 ?? "nil")")
+                                                AppModel.shared.advancePresentation()
+                                                AppModel.shared.advancePresentation()
+                                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                                                    MainActor.assumeIsolated {
+                                                        print("P9B_NEXT_LAST: \(ed.debugNextEndInfo())")
+                                                        ed.debugSetTimerMode("countdown"); ed.debugSetTimerTarget(2)
+                                                        print("P9B_TOVERTIME: \(ed.debugTimerState())")
+                                                        print("P9B_BUTTONS: \(ed.debugTimerButtonsInfo())")
+                                                        AppModel.shared.endPresentation()
+                                                        exit(0)
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
     }
 }

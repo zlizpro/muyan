@@ -2,7 +2,7 @@
 
 A **local-first macOS presentation app** with a built-in Markdown editor, live Reveal.js preview, an integrated presenter console, a directly operable audience window — and **PDF decks presented with the same experience**. Pure Swift, zero Node, zero browser dependency, all assets bundled offline from first launch.
 
-> Current version: **v0.6.0** · macOS 14+ · Apple Silicon (arm64); main keeps receiving new features (see below).
+> Current version: **v0.6.1** · macOS 14+ · Apple Silicon (arm64); main keeps receiving new features (see below).
 
 [简体中文 README](README.md)
 
@@ -20,6 +20,7 @@ A **local-first macOS presentation app** with a built-in Markdown editor, live R
 - **PDF auto-reload**: FSEvents watches the file; when the PDF is rebuilt/overwritten, pages are rebuilt while keeping the current page and notes
 - **On-demand rendering & cache**: pages are rendered to PNG on demand via the `muyan-pdf://` custom scheme handler with a global NSCache (128MB / 80 images evicting old pages); adaptive resolution for long PDFs (≤60 pages 1600px / 61–150 pages 1200px / >150 pages 1000px); navigator thumbnails and text extraction are lazy
 - **Reuses all presentation tools**: audience sync, HUD timer and next-slide thumbnail, blackout B / white screen W, laser L, ink P, white canvas ⌃⇧K, crossfade, phone remote
+- **Timer modes**: wall clock + stopwatch/countdown toggle with graded colors (orange ≤5 min, purple ≤1 min, red overtime); **PDF HD zoom** swaps to a 2× page bitmap above 125%; **End of presentation** placeholder on the last slide.
 - **Zoom & pan**: ⌘+ / ⌘- / ⌥⌘0 or the preview's `− 100% + 1:1` controls; ⌥/⌘+wheel, trackpad pinch (100–400%), drag to pan when zoomed; ink/links/highlights follow the zoom, audience mirrors it, page changes reset to 100%
 - **Export**: ink saved per page to `<pdf>.muyan-ink.json` (PDF untouched); "Annotation Files → Export Annotated PDF…" keeps the original vector PDF pages and flattens slide ink on top; "Export Annotated PDF (with White Canvas)…" appends pure-white pages with `sNw` strokes after pages that have white-canvas ink; "Export Current Slide (with ink) as PNG…" works too
 
@@ -102,7 +103,7 @@ The app makes **no external network requests at runtime** (except background ifr
 
 ## Install (DMG)
 
-1. Download `Muyan-0.6.0-arm64.dmg` from [Releases](https://github.com/zlizpro/muyan/releases)
+1. Download `Muyan-0.6.1-arm64.dmg` from [Releases](https://github.com/zlizpro/muyan/releases)
 2. Open the DMG and drag **Muyan.app** into **Applications**
 3. If Gatekeeper blocks the first launch (the app is ad-hoc signed and not notarized), right-click **Muyan.app → Open** in Applications, or run:
 
@@ -118,7 +119,7 @@ Requirements: macOS 14+, Apple Silicon, Xcode Command Line Tools (Swift 6).
 swift run                        # development run
 swift test                       # unit tests (18)
 bash Scripts/build_app.sh        # release build + .app + ad-hoc sign + install to /Applications
-bash Scripts/make_dmg.sh         # same + build & verify build/Muyan-0.6.0-arm64.dmg
+bash Scripts/make_dmg.sh         # same + build & verify build/Muyan-0.6.1-arm64.dmg
 ```
 
 ## Keyboard shortcuts

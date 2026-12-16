@@ -115,6 +115,13 @@ final class PDFDeck {
                 URLQueryItem(name: "w", value: "\(Int(effectiveDimension))"),
             ]
             let src = (comps.string ?? "").replacingOccurrences(of: "&", with: "&amp;")
+            let hdDimension = min(4096, max(2000, effectiveDimension * 2))
+            var compsHD = comps
+            compsHD.queryItems = [
+                URLQueryItem(name: "file", value: url.path),
+                URLQueryItem(name: "w", value: "\(Int(hdDimension))"),
+            ]
+            let srcHD = (compsHD.string ?? "").replacingOccurrences(of: "&", with: "&amp;")
             let alt = "PDF page \(index + 1)"
             let links = PDFDeck.links(forPage: page, pageIndex: index, pdf: pdf)
             var linkAttr = ""
@@ -129,7 +136,7 @@ final class PDFDeck {
                     .replacingOccurrences(of: ">", with: "&gt;")
                 linkAttr = " data-links=\"\(escaped)\""
             }
-            pages.append("<div class=\"pdf-slide\"\(linkAttr)><div class=\"pdf-zoom-layer\"><img data-muyan-src=\"\(src)\" alt=\"\(alt)\"></div></div>")
+            pages.append("<div class=\"pdf-slide\"\(linkAttr)><div class=\"pdf-zoom-layer\"><img data-muyan-src=\"\(src)\" data-muyan-hd=\"\(srcHD)\" alt=\"\(alt)\"></div></div>")
         }
         self.pageHTML = pages
         self.pdfDocument = pdf
