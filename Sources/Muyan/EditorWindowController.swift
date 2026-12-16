@@ -120,6 +120,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     var isSyncingToolbar = false
     private var autosaveTask: Task<Void, Never>?
     private var suppressEditorSideEffects = false
+    private var renderGeneration = 0
     private var banner: ConflictBanner?
 
     init() {
@@ -2874,6 +2875,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     }
 
     func renderToPreview() {
+        renderGeneration += 1
         applyDeckAspectRatio()
         guard let doc = AppModel.shared.document else { return }
         let deck: MarkdownDeck
@@ -2883,6 +2885,18 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             deck = MarkdownPipeline.render(text: textView.string)
             doc.text = textView.string
         }
+        applyRenderedDeck(deck)
+    }
+
+    private func applyParsedDeckForTyping(_ deck: MarkdownDeck, sourceText: String) {
+        guard let doc = AppModel.shared.document else { return }
+        guard textView.string == sourceText else { return }
+        doc.text = sourceText
+        applyDeckAspectRatio()
+        applyRenderedDeck(deck)
+    }
+
+    private func applyRenderedDeck(_ deck: MarkdownDeck) {
         // Cursor-follows-preview: render, then land on the slide being edited.
         // While presenting, every re-render must land on the slide that is
         // actually on screen — the hidden markdown caret is irrelevant and
@@ -2904,7 +2918,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         lastSlideCount = max(1, deck.slides.count)
         lastSlideNotes = deck.slides.map { !$0.notes.isEmpty }
         updatePreviewInfo(page: previewSlideIndex + 1)
-        cachedWordCount = doc.isPDF ? 0 : MarkdownEditing.wordCount(textView.string)
+        cachedWordCount = (AppModel.shared.document?.isPDF ?? false) ? 0 : MarkdownEditing.wordCount(textView.string)
         rebuildOutline()
         updateFrontBar()
         updateStatusBar()
@@ -3155,6 +3169,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
 
     private func scheduleRender(delay: UInt64 = 450_000_000) {
         renderTask?.cancel()
+        renderGeneration += 1
+        let gen = renderGeneration
         renderTask = Task { [weak self] in
             try? await Task.sleep(nanoseconds: delay)
             guard !Task.isCancelled, let self else { return }
@@ -3163,7 +3179,17 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
                 self.scheduleRender(delay: 220_000_000)
                 return
             }
-            self.renderToPreview()
+            if self.isPDFMode {
+                self.renderToPreview()
+                return
+            }
+            let source = self.textView.string
+            let parsed = await Task.detached(priority: .userInitiated) {
+                MarkdownPipeline.render(text: source)
+            }.value
+            guard !Task.isCancelled, self.renderGeneration == gen else { return }
+            guard self.textView.string == source else { return }
+            self.applyParsedDeckForTyping(parsed, sourceText: source)
         }
     }
 

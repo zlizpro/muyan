@@ -27,22 +27,32 @@ enum MarkdownHighlighter {
         // text (Chinese/Japanese pinyin candidates) — attribute edits cancel
         // the composition and drop user input.
         guard !textView.hasMarkedText() else { return }
-        guard let storage = textView.textStorage else { return }
+        guard let storage = textView.textStorage, let layout = textView.layoutManager else { return }
         let fullRange = NSRange(location: 0, length: storage.string.utf16.count)
         let p = EditorStyle.currentPalette
         let baseFont = EditorStyle.font()
         let headingFont = EditorStyle.font(bold: true)
         let para = EditorStyle.paragraphStyle()
-
         let baseColor = textView.textColor ?? NSColor.textColor
 
-        storage.beginEditing()
-        // NEVER strip font/color attributes: with none set NSTextView falls
-        // back to system defaults (proportional font / system text color) —
-        // on a whole-buffer replace that turns body text invisible.
-        storage.addAttribute(.font, value: baseFont, range: fullRange)
-        storage.addAttribute(.foregroundColor, value: baseColor, range: fullRange)
-        storage.addAttribute(.paragraphStyle, value: para, range: fullRange)
+        // Permanent base attributes only — needed once (e.g. after a whole
+        // buffer replace) so text never becomes invisible. Repeated runs must
+        // not rewrite them: syntax colors/fonts use NSLayoutManager temporary
+        // attributes instead, which never mutate textStorage or typingAttributes.
+        if fullRange.length > 0 {
+            let hasBase = storage.attribute(.font, at: 0, effectiveRange: nil) != nil
+                && storage.attribute(.foregroundColor, at: 0, effectiveRange: nil) != nil
+                && storage.attribute(.paragraphStyle, at: 0, effectiveRange: nil) != nil
+            if !hasBase {
+                storage.beginEditing()
+                storage.addAttribute(.font, value: baseFont, range: fullRange)
+                storage.addAttribute(.foregroundColor, value: baseColor, range: fullRange)
+                storage.addAttribute(.paragraphStyle, value: para, range: fullRange)
+                storage.endEditing()
+            }
+            layout.removeTemporaryAttribute(.foregroundColor, forCharacterRange: fullRange)
+            layout.removeTemporaryAttribute(.font, forCharacterRange: fullRange)
+        }
 
         let plain = storage.string as NSString
         let fullText = plain.substring(with: fullRange)
@@ -53,46 +63,43 @@ enum MarkdownHighlighter {
             if lines.first == "---" {
                 var end = 0
                 for (idx, line) in lines.enumerated() where idx > 0 {
-                    if line == "---" {
-                        end = idx
-                        break
-                    }
+                    if line == "---" { end = idx; break }
                 }
                 if end > 1 {
                     let fm = lines[1..<end].joined(separator: "\n")
                     let fmStart = (fullText as NSString).range(of: fm, options: []).location
                     if fmStart != NSNotFound {
                         let fmRange = NSRange(location: fmStart, length: fm.utf16.count)
-                        storage.addAttribute(.foregroundColor, value: p.frontmatter, range: fmRange)
+                        layout.addTemporaryAttribute(.foregroundColor, value: p.frontmatter, forCharacterRange: fmRange)
                     }
                 }
             }
         }
 
-        applyPattern(heading, storage: storage, range: fullRange,
+        applyPattern(heading, layout: layout, text: storage.string, range: fullRange,
                      color: p.heading, font: headingFont)
-        applyPattern(separator, storage: storage, range: fullRange, color: p.separator)
-        applyPattern(comment, storage: storage, range: fullRange, color: p.comment)
+        applyPattern(separator, layout: layout, text: storage.string, range: fullRange, color: p.separator)
+        applyPattern(comment, layout: layout, text: storage.string, range: fullRange, color: p.comment)
         if fullText.utf8.count < 500_000 {
-            applyPattern(codeFence, storage: storage, range: fullRange, color: p.fence)
-            applyPattern(inlineCode, storage: storage, range: fullRange, color: p.inline)
-            applyPattern(listMarker, storage: storage, range: fullRange, color: p.inline)
+            applyPattern(codeFence, layout: layout, text: storage.string, range: fullRange, color: p.fence)
+            applyPattern(inlineCode, layout: layout, text: storage.string, range: fullRange, color: p.inline)
+            applyPattern(listMarker, layout: layout, text: storage.string, range: fullRange, color: p.inline)
         }
-        storage.endEditing()
     }
 
     private static func applyPattern(
         _ regex: NSRegularExpression,
-        storage: NSTextStorage,
+        layout: NSLayoutManager,
+        text: String,
         range: NSRange,
         color: NSColor,
         font: NSFont? = nil
     ) {
-        let matches = regex.matches(in: storage.string, options: [], range: range)
+        let matches = regex.matches(in: text, options: [], range: range)
         for match in matches {
-            storage.addAttribute(.foregroundColor, value: color, range: match.range)
+            layout.addTemporaryAttribute(.foregroundColor, value: color, forCharacterRange: match.range)
             if let font {
-                storage.addAttribute(.font, value: font, range: match.range)
+                layout.addTemporaryAttribute(.font, value: font, forCharacterRange: match.range)
             }
         }
     }

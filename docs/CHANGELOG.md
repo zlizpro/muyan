@@ -4,6 +4,12 @@
 
 ## 2026-12-16
 
+### 未发布 · 编辑稳定性 P1：高亮不碰 textStorage + 后台解析管线
+- `MarkdownHighlighter` 语法高亮改用 `NSLayoutManager` temporary attributes（颜色/标题字体），仅首次缺少基础属性时补写永久字体/颜色；不再每 340ms 全量改写 textStorage/typingAttributes
+- 打字触发的 render 改为后台 `Task.detached { MarkdownPipeline.render }` 解析，主线程只应用最新结果；`renderGeneration` 丢弃过期任务，PDF 保持同步渲染
+- 保留同步 `renderToPreview()` 给加载/导出等确定性路径；新增 `applyParsedDeckForTyping` / `applyRenderedDeck`
+- 定向验证：swift test 38/38、INPUTSTABLE_OK true、MARP25_OK true；未跑全量回归
+
 ### 未发布 · 修复分屏/演讲者窗口编辑被打断（P0）
 - HUD 备注框更新改用 `notes.currentEditor() != nil || firstResponder === notes` 判断编辑态，编辑期间不再重写 `notes.stringValue`（之前误把 field editor 当成失焦）
 - `previewSlideChanged` 在编辑器为 firstResponder 时直接返回，渲染/预览重载触发的 slidechanged 不再移动编辑器光标和大纲选中行
