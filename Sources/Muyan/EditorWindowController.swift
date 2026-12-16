@@ -1346,6 +1346,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         case codeFence(range: NSRange)
         case path(range: NSRange)
         case marpDirective(range: NSRange)
+        case contextualSlash
     }
 
     private struct SlashEntry {
@@ -1415,6 +1416,11 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         let ns = textView.string as NSString
         guard sel.length == 0, sel.location > 0, sel.location <= ns.length,
               ns.character(at: sel.location - 1) == 47 else { return }
+        if let ctx = contextualSlashContext() {
+            completionSession = .contextualSlash
+            showCandidatePopup(candidates: ctx.candidates, range: ctx.range, detail: ctx.detail)
+            return
+        }
         let anchor = sel.location - 1
         completionSession = .slash(anchor: anchor)
         showSlashPopup(anchor: anchor, query: "", caret: sel.location)
@@ -1439,6 +1445,12 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
                 refreshPathCompletion()
             case .marpDirective:
                 refreshMarpDirectiveCompletion()
+            case .contextualSlash:
+                if let ctx = contextualSlashContext() {
+                    showCandidatePopup(candidates: ctx.candidates, range: ctx.range, detail: ctx.detail)
+                } else {
+                    closeCompletion()
+                }
             }
             return
         }
@@ -1589,6 +1601,15 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             if let s = score { scored.append((s, i, e)) }
         }
         return scored.sorted { $0.0 == $1.0 ? $0.1 < $1.1 : $0.0 < $1.0 }.prefix(40).map { $0.2 }
+    }
+
+    private func contextualSlashContext() -> SimpleCompletionContext? {
+        let themes = DeckTemplates.themes().map(\.id)
+        let transitions = DeckTemplates.transitions.map(\.id)
+        guard let c = MarkdownEditing.contextualSlash(
+            in: textView.string, caretOffset: textView.selectedRange().location,
+            themeIDs: themes, transitionIDs: transitions) else { return nil }
+        return SimpleCompletionContext(range: c.range, candidates: c.candidates, detail: c.detail)
     }
 
     private func marpDirectiveContext() -> SimpleCompletionContext? {
@@ -1749,6 +1770,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         case .codeFence(let r)?: kind = "code[\(r.location),\(r.length)]"
         case .path(let r)?: kind = "path[\(r.location),\(r.length)]"
         case .marpDirective(let r)?: kind = "marp[\(r.location),\(r.length)]"
+        case .contextualSlash?: kind = "contextSlash"
         case nil: kind = "none"
         }
         return "session=\(kind) visible=\(completionPopup.isVisible) count=\(completionPopup.count) selected=\(completionPopup.selectedIndex)"

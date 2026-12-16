@@ -6,7 +6,7 @@
 
 | 项 | 值 |
 |---|---|
-| 版本 | 0.29.0（斜杠/补全文案人性化） |
+| 版本 | 0.30.0（上下文感知斜杠命令） |
 | 更新于 | 2026-12-15 |
 | 单测 | 18/18 通过 |
 | 源码规模 | ~10.7k 行（Sources 10.3k + Tests 0.35k，27 个 Swift 文件） |
@@ -217,6 +217,7 @@
 | v0.11.7 | 自动补全 P0+P1+P2：CompletionPopup；斜杠输入过滤+键盘/鼠标选择；frontmatter 自动补全（修复行尾边界）；代码围栏语言；图片/md 路径补全 | ✅ | SD_SMOKE_AUTOCOMPLETE: FRONTMATTER count=1→theme: white；CODE count=1→```swift；PATH count=1→assets/cover.png；SLASH count=1(/表)→插入表格且 /表 移除 |
 | v0.11.8 | 安全加固：WKWebView 导航白名单；PDF scheme 仅当前 PDF+尺寸 clamp；遥控 header/HttpOnly cookie、去 query token、连接上限与 stop 取消、去 CORS*；指针颜色 hex 校验 | ✅ | SD_SMOKE_SECURITY: none=false pdf=true other=false clamp 2400/320；nav template/asset/iframe/pdf=allow outside/webMain/link=deny；remote header=200 cookie=200 query=401 old=401 new=200；regression PASS=14 FAIL=0 |
 | v0.11.9 | PDF 演讲保留左侧大纲/页面侧边栏（168 紧凑全高）；resize 保持；退出恢复 236 编辑侧栏 | ✅ | SD_SMOKE_PDFPRESENTSIDE: leftHidden=false sideHidden=false outlineHidden=false outlineW=168 rows=3 splitX=206 preview=675x685；after splitX=274 outlineW=236 |
+| v0.30.0 | 上下文感知斜杠：frontmatter 值/整行、Marp 指令值/快捷插入、主题友好显示 | ✅ | swift test 34/34；SD_SMOKE_MARP21 c1=[gaia] c2=[fade] c3 含 _class: lead -->（定向验证，未全测） |
 | v0.29.0 | 斜杠/速查表 Marp 标题去技术符号改人话；补全候选友好显示（仅本页自动缩放/开启关闭等） | ✅ | swift test 33/33；SD_SMOKE_MARP20 labels/clean=true；回归含 MARP20 |
 | v0.28.0 | 斜杠菜单新增 Marp 语法子菜单、速查表新增 14 条、补全 autoScaling/_autoScaling + frontmatter autoScaling | ✅ | swift test 32/32；SD_SMOKE_MARP19 vals=[true] fm=true catalog=true |
 | v0.27.0 | 分享页暂停/恢复跟随 + 观看人数；可编辑文字 PPTX；智能备注草稿 + 版式建议 | ✅ | MARP16 s1/s2 viewers 1→2 toggle=true；MARP17 n=2 title/bullet true pic=false；MARP18 draftLen=128 issues=3；回归含 MARP16-18 |

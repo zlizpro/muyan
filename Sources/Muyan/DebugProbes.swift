@@ -4373,6 +4373,24 @@ extension AppDelegate {
             }
         }
 
+        if ProcessInfo.processInfo.environment["SD_SMOKE_MARP21"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let themes = ["black", "gaia", "uncover"]
+            let trans = ["fade", "slide"]
+            let t1 = "---\ntheme: /ga\n---\n"
+            let p1 = (t1 as NSString).range(of: "/ga").location + 3
+            let c1 = MarkdownEditing.contextualSlash(in: t1, caretOffset: p1, themeIDs: themes, transitionIDs: trans)
+            let t2 = "---\ntransition: /fa\n---\n"
+            let p2 = (t2 as NSString).range(of: "/fa").location + 3
+            let c2 = MarkdownEditing.contextualSlash(in: t2, caretOffset: p2, themeIDs: themes, transitionIDs: trans)
+            let t3 = "<!-- /"
+            let c3 = MarkdownEditing.contextualSlash(in: t3, caretOffset: 6, themeIDs: themes, transitionIDs: trans)
+            let ok = c1?.candidates == ["gaia"] && c2?.candidates == ["fade"] && (c3?.candidates.contains("_class: lead -->") == true)
+            print("MARP21_INFO: c1=\(c1?.candidates ?? []) c2=\(c2?.candidates ?? []) c3=\(c3?.candidates ?? [])")
+            print("MARP21_OK: \(ok)")
+            exit(0)
+        }
+
         if ProcessInfo.processInfo.environment["SD_SMOKE_MARP20"] == "1" {
             setvbuf(stdout, nil, _IONBF, 0)
             let labels = ["_autoScaling: ", "autoScaling: ", "true", "false", "_backgroundColor: "].map { MarkdownEditing.friendlyCompletionTitle($0) }

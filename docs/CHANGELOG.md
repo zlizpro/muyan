@@ -4,6 +4,14 @@
 
 ## 2026-12-16
 
+### v0.30.0 · 上下文感知斜杠命令
+- 新增 `MarkdownEditing.contextualSlash` + 编辑器 `.contextualSlash` 会话：输入 `/` 时按光标前内容智能给出可插入项
+  - frontmatter 值位置：`theme: /ga` → 主题候选（gaia/default/uncover…）；`transition: /fa` → fade/slide…；`paginate`/`autoScaling` → true/false；`headingDivider` 1–6；`slideNumber` 页码格式；`math` katex；`class` lead
+  - frontmatter 空行 `/` → frontmatter 快捷整行片段（theme/transition/paginate/autoScaling/marp/headingDivider/slideNumber/math），按输入过滤
+  - Marp 指令注释：`<!-- _transition: /fa -->` → 值候选并保留 `-->`/空格；`<!-- /` → 常用指令快捷插入（自动补 `_class: lead -->`、`_transition: fade -->`、`_backgroundColor: … -->`、`autoScaling: true -->`、header/footer）
+- 主题补全候选显示人话名称（Gaia · 暖米色（gaia）、Uncover · 炭黑（uncover）等）
+- 单测 `testContextualSlash`；探针 `SD_SMOKE_MARP21`（未跑全量回归，按哥要求只做定向验证）
+
 ### v0.29.0 · 斜杠/补全文案改成用户看得懂的话
 - 斜杠菜单「Marp 语法」与速查表标题去掉原始语法符号，改为可读名称（如「左侧分屏背景（左图右文）」「标题自动适配（一行内缩小）」「仅本页专属样式」「页眉与页脚（显示在页面上）」），具体语法写在副标题说明里
 - 自动补全候选新增友好显示标题：`_autoScaling` →「仅本页自动缩放 · _autoScaling」、`backgroundColor` →「背景色（后续页生效）· backgroundColor」、true/false →「开启（true）/ 关闭（false）」，插入内容仍是原语法

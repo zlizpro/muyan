@@ -244,7 +244,139 @@ enum MarkdownEditing {
             "true": "开启（true）",
             "false": "关闭（false）",
         ]
-        return map[t] ?? t
+        if let friendly = map[t] { return friendly }
+        let themes: [String: String] = [
+            "black": "Black · 深色", "white": "White · 浅色", "beige": "Beige · 米色",
+            "night": "Night · 夜色", "moon": "Moon · 青蓝深底", "sky": "Sky · 清透浅蓝",
+            "serif": "Serif · 衬线", "simple": "Simple · 极简", "league": "League · 暗灰",
+            "blood": "Blood · 深红", "solarized": "Solarized · 暖米黄",
+            "default": "Default · 白底蓝标题", "gaia": "Gaia · 暖米色", "uncover": "Uncover · 炭黑",
+        ]
+        if let theme = themes[t] { return theme + "（" + t + "）" }
+        return t
+    }
+
+    struct ContextualSlash {
+        let range: NSRange
+        let candidates: [String]
+        let detail: String
+    }
+
+    /// Context-aware slash completion: inside frontmatter, Marp directive
+    /// comments, or image background syntax, offer values/snippets that fit
+    /// the text before the caret.
+    static func contextualSlash(in text: String, caretOffset: Int,
+                                themeIDs: [String], transitionIDs: [String]) -> ContextualSlash? {
+        let ns = text as NSString
+        let loc = min(max(0, caretOffset), ns.length)
+        guard loc > 0 else { return nil }
+        let lineRange = ns.lineRange(for: NSRange(location: loc, length: 0))
+        let lineStart = lineRange.location
+        let prefix = ns.substring(with: NSRange(location: lineStart, length: loc - lineStart)) as NSString
+        var slash = -1
+        var scan = prefix.length - 1
+        while scan >= 0 {
+            if prefix.character(at: scan) == 47 { slash = scan; break }
+            scan -= 1
+        }
+        guard slash >= 0 else { return nil }
+        let query = prefix.substring(from: slash + 1)
+        guard !query.contains(" "), !query.contains("\t"), !query.contains("/") else { return nil }
+        let beforeSlash = prefix.substring(to: slash) as NSString
+        let slashAbs = lineStart + slash
+
+        func valueCandidates(for rawKey: String) -> (values: [String], detail: String)? {
+            let key = rawKey.hasPrefix("_") ? String(rawKey.dropFirst()) : rawKey
+            switch key.lowercased() {
+            case "theme":
+                return (themeIDs, L10n.t("主题（theme）", "Theme (theme)"))
+            case "transition":
+                var list = transitionIDs
+                if !list.contains("none") { list.append("none") }
+                return (list, L10n.t("换页动画（transition）", "Transition (transition)"))
+            case "slidenumber":
+                return (["c", "c/t", "h/v", "h/v c/t"], L10n.t("页码格式（slideNumber）", "Slide number (slideNumber)"))
+            case "paginate", "autoscaling":
+                return (["true", "false"], L10n.t("开关（true=开启 false=关闭）", "On/off (true / false)"))
+            case "marp":
+                return (["true"], L10n.t("启用 Marp 语法（marp）", "Enable Marp syntax (marp)"))
+            case "math":
+                return (["katex"], L10n.t("公式引擎（math）", "Math engine (math)"))
+            case "headingdivider":
+                return (["1", "2", "3", "4", "5", "6"], L10n.t("按标题级别自动分页（headingDivider）", "Auto split at heading level (headingDivider)"))
+            case "class":
+                return (["lead"], L10n.t("样式类（class）", "Class (class)"))
+            default:
+                return nil
+            }
+        }
+        func valuesAfterColon() -> ContextualSlash? {
+            let cr = beforeSlash.range(of: ":", options: .backwards)
+            guard cr.location != NSNotFound else { return nil }
+            var key = beforeSlash.substring(to: cr.location).trimmingCharacters(in: .whitespaces)
+            if let open = key.range(of: "<!--") { key = String(key[open.upperBound...]).trimmingCharacters(in: .whitespaces) }
+            guard let pool = valueCandidates(for: key) else { return nil }
+            let q = query.lowercased()
+            let cands = Array(Set(pool.values)).filter { $0.lowercased().hasPrefix(q) }
+            guard !cands.isEmpty else { return nil }
+            var valueStart = cr.location + 1
+            while valueStart < beforeSlash.length {
+                let c = beforeSlash.character(at: valueStart)
+                if c == 32 || c == 9 { valueStart += 1 } else { break }
+            }
+            let start = lineStart + valueStart
+            return ContextualSlash(range: NSRange(location: start, length: loc - start),
+                                   candidates: cands.sorted(), detail: pool.detail)
+        }
+
+        // 1. YAML frontmatter
+        let beforeCaret = ns.substring(to: loc)
+        if beforeCaret.hasPrefix("---") {
+            let close = ns.range(of: "\n---", options: [], range: NSRange(location: min(3, ns.length), length: max(0, ns.length - 3)))
+            if close.location != NSNotFound, loc <= close.location {
+                if beforeSlash.range(of: ":", options: .backwards).location != NSNotFound {
+                    return valuesAfterColon()
+                }
+                if beforeSlash.trimmingCharacters(in: .whitespaces).isEmpty {
+                    let snippets = [
+                        "theme: gaia", "theme: default", "theme: uncover",
+                        "transition: fade", "transition: slide", "paginate: true",
+                        "autoScaling: true", "marp: true", "headingDivider: 2",
+                        "slideNumber: c/t", "math: katex",
+                    ]
+                    let q = query.lowercased()
+                    let cands = snippets.filter { q.isEmpty || $0.lowercased().contains(q) }
+                    guard !cands.isEmpty else { return nil }
+                    return ContextualSlash(range: NSRange(location: lineStart, length: loc - lineStart),
+                                           candidates: cands, detail: L10n.t("frontmatter 快捷插入", "Frontmatter quick insert"))
+                }
+                return nil
+            }
+        }
+
+        // 2. Inside an open HTML comment (Marp directive)
+        let beforeCaretNs = beforeCaret as NSString
+        let openRange = beforeCaretNs.range(of: "<!--", options: .backwards)
+        guard openRange.location != NSNotFound else { return nil }
+        let closeRange = beforeCaretNs.range(of: "-->", options: .backwards)
+        if closeRange.location != NSNotFound, closeRange.location > openRange.location { return nil }
+        if beforeSlash.range(of: ":", options: .backwards).location != NSNotFound {
+            return valuesAfterColon()
+        }
+        let cleaned = beforeSlash.replacingOccurrences(of: "<!--", with: "")
+            .trimmingCharacters(in: .whitespaces)
+        if cleaned.isEmpty {
+            let afterLine = ns.substring(with: NSRange(location: loc, length: max(0, NSMaxRange(lineRange) - loc)))
+            let suffix = afterLine.contains("-->") ? "" : " -->"
+            let base = ["_class: lead", "_transition: fade", "_backgroundColor: #0f172a",
+                        "autoScaling: true", "header: 页眉文字", "footer: 页脚文字"]
+            let q = query.lowercased()
+            let cands = base.map { $0 + suffix }.filter { q.isEmpty || $0.lowercased().contains(q) }
+            guard !cands.isEmpty else { return nil }
+            return ContextualSlash(range: NSRange(location: slashAbs, length: loc - slashAbs),
+                                   candidates: cands, detail: L10n.t("Marp 指令快捷插入（含闭合 -->）", "Marp directive quick insert"))
+        }
+        return nil
     }
 
     struct DirectiveCompletion {
