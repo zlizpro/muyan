@@ -505,6 +505,13 @@ final class PipelineTests: XCTestCase {
         XCTAssertNotNil(RevealCatalog.entry(id: "fragment-step-2"))
     }
 
+    func testSlideRangeParser() {
+        XCTAssertEqual(EditorWindowController.parseSlideRange("1,3-5,8", total: 10), [0, 2, 3, 4, 7])
+        XCTAssertEqual(EditorWindowController.parseSlideRange(" 2 ， 2-3 ", total: 3), [1, 2])
+        XCTAssertNil(EditorWindowController.parseSlideRange("0", total: 5))
+        XCTAssertNil(EditorWindowController.parseSlideRange("5-2", total: 5))
+    }
+
     func testSettingsPopupLabelsLocalized() {
         let old = L10n.override
         L10n.override = .zh

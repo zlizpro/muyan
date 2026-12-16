@@ -4242,6 +4242,145 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         }
     }
 
+    /// Parse a 1-based slide range like "1,3-5,8". Returns 0-based indices.
+    nonisolated static func parseSlideRange(_ spec: String, total: Int) -> [Int]? {
+        guard total > 0 else { return nil }
+        var result: [Int] = []
+        var seen = Set<Int>()
+        let parts = spec.replacingOccurrences(of: "，", with: ",").split(separator: ",")
+        guard !parts.isEmpty else { return nil }
+        for raw in parts {
+            let token = raw.trimmingCharacters(in: .whitespaces)
+            if token.isEmpty { continue }
+            if token.contains("-") {
+                let bounds = token.split(separator: "-", omittingEmptySubsequences: false)
+                guard bounds.count == 2, let a = Int(bounds[0]), let b = Int(bounds[1]), a <= b else { return nil }
+                let lo = max(1, a), hi = min(total, b)
+                if lo <= hi { for n in lo...hi where seen.insert(n).inserted { result.append(n - 1) } }
+            } else {
+                guard let n = Int(token), n >= 1, n <= total else { return nil }
+                if seen.insert(n).inserted { result.append(n - 1) }
+            }
+        }
+        return result.isEmpty ? nil : result.sorted()
+    }
+
+    func presentExportPDFRange() {
+        guard lastSlideCount > 0 else { return }
+        let alert = NSAlert()
+        alert.messageText = L10n.t("导出 PDF（指定页码范围）", "Export PDF (Slide Range)")
+        alert.informativeText = L10n.t("输入页码范围，例如 1,3-5,8（当前共 \(lastSlideCount) 页）", "Enter a range like 1,3-5,8 (total \(lastSlideCount) slides)")
+        let input = NSTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24))
+        input.stringValue = "1-\(lastSlideCount)"
+        alert.accessoryView = input
+        alert.addButton(withTitle: L10n.t("继续", "Continue"))
+        alert.addButton(withTitle: L10n.t("取消", "Cancel"))
+        guard let window else { return }
+        alert.beginSheetModal(for: window) { [weak self] resp in
+            guard resp == .alertFirstButtonReturn, let self else { return }
+            guard let indices = Self.parseSlideRange(input.stringValue, total: self.lastSlideCount) else {
+                let warn = NSAlert()
+                warn.messageText = L10n.t("页码范围无效", "Invalid slide range")
+                warn.informativeText = L10n.t("请使用 1,3-5 这样的格式", "Use a format like 1,3-5")
+                warn.beginSheetModal(for: window)
+                return
+            }
+            let panel = NSSavePanel()
+            panel.nameFieldStringValue = (AppModel.shared.document?.fileURL.deletingPathExtension().lastPathComponent ?? "deck") + "-range.pdf"
+            panel.allowedContentTypes = [.pdf]
+            panel.beginSheetModal(for: window) { [weak self] r2 in
+                guard r2 == .OK, let url = panel.url else { return }
+                self?.exportSlideRange(asPDF: true, to: url, indices: indices) { result in
+                    self?.reportExport(result, url: url)
+                }
+            }
+        }
+    }
+
+    func exportSlideRange(asPDF: Bool, to destination: URL, indices: [Int], completion: @escaping (Result<Int, Error>) -> Void) {
+        let total = lastSlideCount
+        let valid = indices.filter { $0 >= 0 && $0 < total }
+        guard !valid.isEmpty else { completion(.failure(ExportError.emptyDeck)); return }
+        preview.evaluateJavaScript("Reveal.getConfig().transition") { value, _ in
+            MainActor.assumeIsolated {
+                let originalTransition = (value as? String) ?? "slide"
+                self.preview.evaluateJavaScript("Reveal.configure({transition:'none'})") { _, _ in
+                    MainActor.assumeIsolated {
+                        self.rangeExportStep(0, indices: valid, images: [], map: [], destination: destination,
+                                             originalTransition: originalTransition, completion: completion)
+                    }
+                }
+            }
+        }
+    }
+
+    private func rangeExportStep(_ pos: Int, indices: [Int], images: [NSImage], map: [Int],
+                                 destination: URL, originalTransition: String,
+                                 completion: @escaping (Result<Int, Error>) -> Void) {
+        if pos >= indices.count {
+            preview.evaluateJavaScript("Reveal.configure({transition:'\(originalTransition)'})", completionHandler: nil)
+            do {
+                let n = try writeExport(images: images, asPDF: true, to: destination, includeNotes: false, asPPTX: false, pageSlideMap: map)
+                completion(.success(n))
+            } catch { completion(.failure(error)) }
+            return
+        }
+        let idx = indices[pos]
+        preview.evaluateJavaScript("Reveal.slide(\(idx), 0)") { _, _ in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.30) {
+                MainActor.assumeIsolated {
+                    let cfg = WKSnapshotConfiguration()
+                    let w = self.preview.bounds.width
+                    let h = w / max(0.25, self.currentPreviewAspect)
+                    let y = max(0, (self.preview.bounds.height - h) / 2)
+                    cfg.rect = NSRect(x: 0, y: y, width: w, height: h)
+                    cfg.snapshotWidth = NSNumber(value: 1280)
+                    self.preview.takeSnapshot(with: cfg) { image, _ in
+                        MainActor.assumeIsolated {
+                            var next = images
+                            if let image { next.append(image) }
+                            var nextMap = map
+                            nextMap.append(idx)
+                            self.rangeExportStep(pos + 1, indices: indices, images: next, map: nextMap,
+                                                 destination: destination, originalTransition: originalTransition, completion: completion)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    func presentExportCurrentSlidePNG() {
+        guard lastSlideCount > 0 else { return }
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = (AppModel.shared.document?.fileURL.deletingPathExtension().lastPathComponent ?? "deck") + "-slide.png"
+        if let type = UTType(filenameExtension: "png") { panel.allowedContentTypes = [type] }
+        guard let window else { return }
+        panel.beginSheetModal(for: window) { [weak self] resp in
+            guard resp == .OK, let url = panel.url, let self else { return }
+            let cfg = WKSnapshotConfiguration()
+            let w = self.preview.bounds.width
+            let h = w / max(0.25, self.currentPreviewAspect)
+            let y = max(0, (self.preview.bounds.height - h) / 2)
+            cfg.rect = NSRect(x: 0, y: y, width: w, height: h)
+            cfg.snapshotWidth = NSNumber(value: 1280)
+            self.preview.takeSnapshot(with: cfg) { image, _ in
+                MainActor.assumeIsolated {
+                    guard let image, let tiff = image.tiffRepresentation,
+                          let rep = NSBitmapImageRep(data: tiff),
+                          let png = rep.representation(using: .png, properties: [:]) else {
+                        self.reportExport(.failure(ExportError.snapshotFailed), url: url)
+                        return
+                    }
+                    do {
+                        try png.write(to: url)
+                        self.reportExport(.success(1), url: url)
+                    } catch { self.reportExport(.failure(error), url: url) }
+                }
+            }
+        }
+    }
+
     func presentExport(asPDF: Bool) {
         guard lastSlideCount > 0 else { return }
         if asPDF {

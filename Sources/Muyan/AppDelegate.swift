@@ -117,6 +117,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         exportRoot.submenu = exportMenu
         let exportPDFItem = exportMenu.addItem(withTitle: L10n.t("导出 PDF…", "Export PDF…"), action: #selector(exportPDFAction), keyEquivalent: "")
         exportPDFItem.target = self
+        let exportRangeItem = exportMenu.addItem(withTitle: L10n.t("导出 PDF（指定页码范围）…", "Export PDF (Slide Range)…"), action: #selector(exportPDFRangeAction), keyEquivalent: "")
+        exportRangeItem.target = self
+        let exportSlidePNGItem = exportMenu.addItem(withTitle: L10n.t("导出当前页 PNG…", "Export Current Slide as PNG…"), action: #selector(exportCurrentSlidePNGAction), keyEquivalent: "")
+        exportSlidePNGItem.target = self
         let exportImagesItem = exportMenu.addItem(withTitle: L10n.t("导出图片序列…", "Export Image Sequence…"), action: #selector(exportImagesAction), keyEquivalent: "")
         exportImagesItem.target = self
         let exportHandoutItem = exportMenu.addItem(withTitle: L10n.t("导出 PDF（含演讲备注与书签）…", "Export PDF (Notes + Outlines)…"), action: #selector(exportPDFNotesAction), keyEquivalent: "")
@@ -584,6 +588,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     }
 
     @objc func exportPDFAction() { AppModel.shared.editorWindow?.presentExport(asPDF: true) }
+    @objc func exportPDFRangeAction() { AppModel.shared.editorWindow?.presentExportPDFRange() }
+    @objc func exportCurrentSlidePNGAction() { AppModel.shared.editorWindow?.presentExportCurrentSlidePNG() }
     @objc func exportPDFNotesAction() { AppModel.shared.editorWindow?.presentExportPDFWithNotes() }
     @objc func exportPDFFragmentsAction() { AppModel.shared.editorWindow?.presentExportPDFWithFragments() }
     @objc func exportBatchAction() { AppModel.shared.editorWindow?.presentBatchExport() }
