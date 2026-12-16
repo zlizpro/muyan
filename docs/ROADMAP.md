@@ -225,4 +225,5 @@
 - [x] 备注框替换为独立 NSTextView（彻底告别 NSTextField field editor）（未发布）
 - [x] 修复内联 span 的 zoom-in / grow 等 transform 动画无效（未发布）
 - [x] 右键「设为逐条出现」补全 19 种效果 + 交替出现（未发布）
+- [x] 动画补齐：Auto-Animate id/restart、嵌套 Marp 分步列表、背景切换 6 值（未发布）
 - [x] 剩余三项：arrowMode split、Overview 文本筛选、PDF 原生逐帧片段导出（v0.32.0）

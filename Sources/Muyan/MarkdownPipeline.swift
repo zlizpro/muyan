@@ -373,6 +373,16 @@ public enum MarkdownPipeline {
 
     /// Convert Marp fragmented lists (`* item` / `1) item`) into Reveal
     /// fragment lists. Skips fenced code blocks and preserves inline markdown.
+    private final class FragmentListNode {
+        let marker: String
+        let content: String
+        var children: [FragmentListNode] = []
+        init(marker: String, content: String) {
+            self.marker = marker
+            self.content = content
+        }
+    }
+
     private static func transformFragmentLists(_ markdown: inout String) {
         let lines = markdown.components(separatedBy: "\n")
         guard let re = try? NSRegularExpression(pattern: #"^(\s*)(\*|1\))\s+(.+)$"#) else { return }
@@ -380,10 +390,33 @@ public enum MarkdownPipeline {
         var i = 0
         var inFence = false
         var fenceMarker = ""
-        func match(_ line: String) -> (indent: String, marker: String, content: String)? {
+        func match(_ line: String) -> (indent: String, indentCount: Int, marker: String, content: String)? {
             let ns = line as NSString
             guard let m = re.firstMatch(in: line, range: NSRange(location: 0, length: ns.length)) else { return nil }
-            return (ns.substring(with: m.range(at: 1)), ns.substring(with: m.range(at: 2)), ns.substring(with: m.range(at: 3)))
+            let indent = ns.substring(with: m.range(at: 1))
+            let count = indent.reduce(0) { $0 + ($1 == "\t" ? 4 : 1) }
+            return (indent, count, ns.substring(with: m.range(at: 2)), ns.substring(with: m.range(at: 3)))
+        }
+        func render(_ nodes: [FragmentListNode]) -> String {
+            var html = ""
+            var idx = 0
+            while idx < nodes.count {
+                let marker = nodes[idx].marker
+                let tag = marker == "1)" ? "ol" : "ul"
+                var group: [FragmentListNode] = []
+                while idx < nodes.count, nodes[idx].marker == marker {
+                    group.append(nodes[idx])
+                    idx += 1
+                }
+                html += "<\(tag) class=\"marp-fragment-list\">"
+                for node in group {
+                    var inner = inlineMarkdownHTML(node.content)
+                    if !node.children.isEmpty { inner += render(node.children) }
+                    html += "<li class=\"fragment\">\(inner)</li>"
+                }
+                html += "</\(tag)>"
+            }
+            return html
         }
         while i < lines.count {
             let line = lines[i]
@@ -397,22 +430,27 @@ public enum MarkdownPipeline {
                 continue
             }
             if !inFence, let first = match(line) {
-                var items: [String] = [first.content]
-                let ordered = first.marker == "1)"
-                let indent = first.indent
-                var j = i + 1
+                var roots: [FragmentListNode] = []
+                var stack: [(indent: Int, node: FragmentListNode)] = []
+                var j = i
+                let baseIndent = first.indentCount
                 while j < lines.count {
                     let nextTrim = lines[j].trimmingCharacters(in: .whitespaces)
                     if nextTrim.hasPrefix("```") || nextTrim.hasPrefix("~~~") { break }
-                    guard let m = match(lines[j]), m.indent == indent, (m.marker == "1)") == ordered else { break }
-                    items.append(m.content)
+                    guard let m = match(lines[j]), m.indentCount >= baseIndent else { break }
+                    let node = FragmentListNode(marker: m.marker, content: m.content)
+                    while let top = stack.last, top.indent >= m.indentCount {
+                        stack.removeLast()
+                    }
+                    if let parent = stack.last {
+                        parent.node.children.append(node)
+                    } else {
+                        roots.append(node)
+                    }
+                    stack.append((m.indentCount, node))
                     j += 1
                 }
-                let tag = ordered ? "ol" : "ul"
-                let html = "<\(tag) class=\"marp-fragment-list\">"
-                    + items.map { "<li class=\"fragment\">\(inlineMarkdownHTML($0))</li>" }.joined()
-                    + "</\(tag)>"
-                out.append(html)
+                out.append(render(roots))
                 out.append("")
                 i = j
                 continue

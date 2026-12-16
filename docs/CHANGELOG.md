@@ -4,6 +4,12 @@
 
 ## 2026-12-16
 
+### 未发布 · 动画补齐：Auto-Animate 分组/重启、嵌套 Marp 分步列表、背景切换 6 种值
+- 速查表/斜杠「本页动画」新增 `auto-animate-id`（分组）与 `auto-animate-restart`（重新开始匹配）片段
+- `transformFragmentLists` 改为递归树解析：支持嵌套的 Marp `*` / `1)` 分步列表，子项也生成 `li.fragment` 并嵌套为 HTML 子列表；平铺列表输出保持兼容
+- 背景切换动画在速查表补全 slide/zoom/convex/concave/none（原有 fade=bg-transition），斜杠菜单改为「背景切换动画 ▸」子菜单 6 项
+- 单测覆盖新增 id 与嵌套列表 4 个 fragment 断言；未跑全量回归
+
 ### 未发布 · 右键「设为逐条出现」补全全部 19 种效果 + 交替出现
 - MarkdownTextView 右键菜单补齐 Reveal 全部 fragment 效果（新增 shrink、fade-in-then-out、fade-in-then-semi-out、semi-fade-out、highlight-blue/green、highlight-current-*、current-visible）
 - 新增「交替出现（每次只显示当前行）」映射到 `fade-in-then-out`；选中多行后逐行包成 fragment，播放时前一条隐藏、当前条显示

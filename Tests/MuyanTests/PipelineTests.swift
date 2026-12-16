@@ -525,6 +525,14 @@ final class PipelineTests: XCTestCase {
         XCTAssertNotNil(RevealCatalog.entry(id: "config-aspect-4x3"))
         XCTAssertNotNil(RevealCatalog.entry(id: "config-aspect-portrait"))
         XCTAssertNotNil(RevealCatalog.entry(id: "config-arrow-mode"))
+        for id in ["auto-animate-id", "auto-animate-restart", "bg-transition-slide", "bg-transition-zoom",
+                   "bg-transition-convex", "bg-transition-concave", "bg-transition-none"] {
+            XCTAssertNotNil(RevealCatalog.entry(id: id), id)
+        }
+        let nested = MarkdownPipeline.render(text: "* parent\n  * child1\n  * child2\n* sibling").slides[0].html
+        let occurrences = nested.components(separatedBy: "<li class=\"fragment\">").count - 1
+        XCTAssertEqual(occurrences, 4)
+        XCTAssertTrue(nested.contains("marp-fragment-list"))
         XCTAssertNil(RevealCatalog.entry(id: "vertical-slide"))
         let ar3 = MarkdownPipeline.render(text: "---\nwidth: 1024\nheight: 768\n---\n# A").aspectRatio
         XCTAssertEqual(ar3, 4.0 / 3.0, accuracy: 0.001)
