@@ -492,6 +492,15 @@ final class PipelineTests: XCTestCase {
         XCTAssertFalse(html.contains("<style scoped>"))
     }
 
+    func testMarkdownDataPackage() throws {
+        let url = URL(fileURLWithPath: "/tmp/demo.md")
+        let data = try MuyanDataPackageStore.encode(pdfURL: url, pageCount: 2, notes: ["0": "hello"], inkJSON: "{\"0\":[]}", ocr: [:], kind: "markdown")
+        let pkg = try MuyanDataPackageStore.decode(data: data)
+        XCTAssertEqual(pkg.kind, "markdown")
+        XCTAssertEqual(pkg.sourceFileName, "demo.md")
+        XCTAssertEqual(pkg.notes["0"], "hello")
+    }
+
     func testPreflightAltAndNotes() {
         let issues = DeckPreflight.check(text: "# T\n\n![pic](https://example.com/a.png)\n\n<img src=\"https://example.com/b.png\">", fileURL: nil)
         XCTAssertTrue(issues.contains { $0.message.contains("alt") })

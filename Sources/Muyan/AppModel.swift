@@ -1527,12 +1527,27 @@ final class AppModel {
     // MARK: - P10 data package (.muyan) & stored document data
 
     func exportDataPackage(to url: URL) -> Bool {
-        guard let doc = document, doc.isPDF, let pdf = doc.pdfDeck else { return false }
+        guard let doc = document else { return false }
         let ink = loadSavedInkJSON() ?? editorWindow?.inkMapJSONSync()
-        guard let data = try? MuyanDataPackageStore.encode(pdfURL: doc.fileURL, pageCount: pdf.pageCount,
-                                                           notes: pdf.notesByPage, inkJSON: ink,
-                                                           ocr: pdf.ocrTextsByPage,
-                                                           splitNotesMode: splitNotesMode(for: doc.fileURL).rawValue) else { return false }
+        let data: Data?
+        if doc.isPDF, let pdf = doc.pdfDeck {
+            data = try? MuyanDataPackageStore.encode(pdfURL: doc.fileURL, pageCount: pdf.pageCount,
+                                                      notes: pdf.notesByPage, inkJSON: ink,
+                                                      ocr: pdf.ocrTextsByPage,
+                                                      splitNotesMode: splitNotesMode(for: doc.fileURL).rawValue,
+                                                      kind: "pdf")
+        } else {
+            let deck = doc.deck
+            var notes: [String: String] = [:]
+            for (i, slide) in deck.slides.enumerated() {
+                let text = slide.notes.joined(separator: "\n")
+                if !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { notes["\(i)"] = text }
+            }
+            data = try? MuyanDataPackageStore.encode(pdfURL: doc.fileURL, pageCount: max(1, deck.slides.count),
+                                                      notes: notes, inkJSON: ink, ocr: [:],
+                                                      splitNotesMode: "off", kind: "markdown")
+        }
+        guard let data else { return false }
         do {
             try data.write(to: url, options: .atomic)
             return true
@@ -1541,8 +1556,11 @@ final class AppModel {
 
     @discardableResult
     func importDataPackage(from url: URL, interactive: Bool = true) -> MuyanDataPackageImportSummary? {
-        guard let doc = document, doc.isPDF, let pdf = doc.pdfDeck,
-              let data = try? Data(contentsOf: url) else { return nil }
+        guard let doc = document, let data = try? Data(contentsOf: url) else { return nil }
+        if !doc.isPDF {
+            return importMarkdownDataPackage(pkgData: data, doc: doc, interactive: interactive)
+        }
+        guard let pdf = doc.pdfDeck else { return nil }
         let pkg: MuyanDataPackage
         do { pkg = try MuyanDataPackageStore.decode(data: data) }
         catch {
@@ -1599,11 +1617,68 @@ final class AppModel {
         return MuyanDataPackageImportSummary(notes: pkg.notes.count, ink: pkg.inkJSON?.isEmpty == false, ocr: pkg.ocr.count, warnings: warnings)
     }
 
-    func showExportDataPackagePanel() {
-        guard let doc = document, doc.isPDF else {
-            NSAlert(error: L10n.t("只有 PDF 文档支持导出数据包。", "Data packages are only available for PDF decks.")).runModal()
-            return
+    private func importMarkdownDataPackage(pkgData: Data, doc: Document, interactive: Bool) -> MuyanDataPackageImportSummary? {
+        let pkg: MuyanDataPackage
+        do { pkg = try MuyanDataPackageStore.decode(data: pkgData) }
+        catch {
+            if interactive {
+                let a = NSAlert(); a.messageText = L10n.t("无法导入数据包", "Cannot Import Data Package")
+                a.informativeText = error.localizedDescription; a.runModal()
+            }
+            return nil
         }
+        let slides = doc.deck.slides
+        if interactive && (pkg.kind ?? "pdf") == "pdf" {
+            let a = NSAlert()
+            a.messageText = L10n.t("这是 PDF 文档的数据包", "This is a PDF data package")
+            a.informativeText = L10n.t("当前打开的是 Markdown 文档，仅会导入可用的笔迹/设置，跳过 PDF 专属数据。", "The current document is Markdown; only compatible ink/settings will be imported.")
+            a.addButton(withTitle: L10n.t("继续", "Continue"))
+            a.addButton(withTitle: L10n.t("取消", "Cancel"))
+            if a.runModal() != .alertFirstButtonReturn { return nil }
+        }
+        if interactive && (pkg.sourceFileName != doc.fileURL.lastPathComponent || pkg.pageCount != max(1, slides.count)) {
+            let a = NSAlert()
+            a.messageText = L10n.t("数据包与当前文档不一致", "Package Does Not Match This Document")
+            a.informativeText = L10n.t("数据包来自 \(pkg.sourceFileName)（\(pkg.pageCount) 页），当前文档是 \(doc.fileURL.lastPathComponent)（\(max(1, slides.count)) 页）。仍要导入并替换现有备注/笔迹吗？", "Package is from \(pkg.sourceFileName) (\(pkg.pageCount) pages), current document is \(doc.fileURL.lastPathComponent) (\(max(1, slides.count)) pages). Import and replace existing notes/ink?")
+            a.addButton(withTitle: L10n.t("仍要导入", "Import Anyway"))
+            a.addButton(withTitle: L10n.t("取消", "Cancel"))
+            if a.runModal() != .alertFirstButtonReturn { return nil }
+        }
+        var warnings: [String] = []
+        var inkImported = false
+        if let ink = pkg.inkJSON, !ink.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            if let d = ink.data(using: .utf8), let obj = try? JSONSerialization.jsonObject(with: d), obj is [String: Any] {
+                editorWindow?.applyInkMap(ink)
+                audienceWindow?.applyInkMap(ink)
+                if let side = inkSidecarURL { try? ink.write(to: side, atomically: true, encoding: .utf8) }
+                inkImported = true
+            } else {
+                warnings.append(L10n.t("笔迹数据无效，已跳过", "Invalid ink data skipped"))
+            }
+        } else {
+            editorWindow?.applyInkMap("{}")
+            audienceWindow?.applyInkMap("{}")
+            if let side = inkSidecarURL { try? FileManager.default.removeItem(at: side) }
+        }
+        var notesApplied = 0
+        for (key, note) in pkg.notes {
+            guard let idx = Int(key), idx >= 0, idx < slides.count else { continue }
+            applyNote(slideIndex: idx, note: note)
+            notesApplied += 1
+        }
+        if let cf = pkg.settings["crossfade"] {
+            let want = (cf == "1"), cur = SettingsStore.crossfade
+            if want != cur { editorWindow?.toggleCrossfadeSetting() }
+        }
+        if let tm = pkg.settings["timerMode"] { UserDefaults.standard.set(tm, forKey: "muyan.timerMode") }
+        if let tt = pkg.settings["timerTarget"], let v = Int(tt) { UserDefaults.standard.set(v, forKey: "muyan.timerTarget") }
+        editorWindow?.save()
+        editorWindow?.renderToPreview()
+        return MuyanDataPackageImportSummary(notes: notesApplied, ink: inkImported, ocr: 0, warnings: warnings)
+    }
+
+    func showExportDataPackagePanel() {
+        guard let doc = document else { return }
         let panel = NSSavePanel()
         panel.title = L10n.t("导出文档数据包", "Export Data Package")
         panel.nameFieldStringValue = doc.fileURL.deletingPathExtension().lastPathComponent + ".muyan"
@@ -1616,10 +1691,7 @@ final class AppModel {
     }
 
     func showImportDataPackagePanel() {
-        guard let doc = document, doc.isPDF else {
-            NSAlert(error: L10n.t("只有 PDF 文档支持导入数据包。", "Data packages are only available for PDF decks.")).runModal()
-            return
-        }
+        guard let doc = document else { return }
         let panel = NSOpenPanel()
         panel.title = L10n.t("导入文档数据包", "Import Data Package")
         panel.allowedContentTypes = [UTType(filenameExtension: "muyan") ?? .json, .json]

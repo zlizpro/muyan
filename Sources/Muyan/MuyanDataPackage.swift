@@ -5,6 +5,7 @@ import Foundation
 /// Stored as a single `.muyan` JSON file (PDF itself is never embedded).
 struct MuyanDataPackage: Codable {
     var format: String = "muyan-data"
+    var kind: String?
     var version: Int = 1
     var sourceFileName: String
     var pageCount: Int
@@ -56,10 +57,11 @@ enum MuyanDataPackageStore {
         return out
     }
 
-    static func encode(pdfURL: URL, pageCount: Int, notes: [String: String], inkJSON: String?, ocr: [String: String], splitNotesMode: String = "off") throws -> Data {
+    static func encode(pdfURL: URL, pageCount: Int, notes: [String: String], inkJSON: String?, ocr: [String: String], splitNotesMode: String = "off", kind: String = "pdf") throws -> Data {
         var settings = settingsSnapshot()
         settings["splitNotesMode"] = splitNotesMode
         let pkg = MuyanDataPackage(
+            kind: kind,
             sourceFileName: pdfURL.lastPathComponent,
             pageCount: pageCount,
             exportedAt: Date().timeIntervalSince1970,

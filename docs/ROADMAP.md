@@ -225,6 +225,7 @@
 - [x] 备注框替换为独立 NSTextView（彻底告别 NSTextField field editor）（未发布）
 - [x] 修复内联 span 的 zoom-in / grow 等 transform 动画无效（未发布）
 - [x] 右键「设为逐条出现」补全 19 种效果 + 交替出现（未发布）
+- [x] 收口 N6：Markdown 数据包 .muyan 支持（未发布）
 - [x] 手机遥控支持演讲前提前开启/配对（未发布）
 - [x] 收口 N7 起步：预检图片 alt / 缺备注提示（未发布）
 - [x] 收口 N6 起步：分享中心 + 主题中心入口（未发布）
