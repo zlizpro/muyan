@@ -33,6 +33,15 @@ enum RevealJSBridge {
           .reveal-4x .slides { font-size: 28px; }
           .reveal .slide-number { left:20px; right:auto; bottom:20px; font-size:14px; }
           /* Editing preview shows every fragment; presenting keeps Reveal's step-by-step reveal. */
+          /* CSS transforms do not apply to inline elements — Reveal's
+             transform-based fragment effects need inline-block spans. */
+          .reveal .slides section span.fragment.zoom-in,
+          .reveal .slides section span.fragment.grow,
+          .reveal .slides section span.fragment.shrink,
+          .reveal .slides section span.fragment.fade-up,
+          .reveal .slides section span.fragment.fade-down,
+          .reveal .slides section span.fragment.fade-right,
+          .reveal .slides section span.fragment.fade-left { display: inline-block; }
           html.muyan-edit-preview .reveal .fragment { opacity: 1 !important; visibility: visible !important; transform: none !important; }
           /* Presenter blackout (B key / HUD button) covers the whole webview. */
           html.muyan-blackout body::after { content: ""; position: fixed; inset: 0; background: #000; z-index: 99999; }

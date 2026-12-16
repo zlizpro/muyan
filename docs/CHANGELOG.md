@@ -4,6 +4,12 @@
 
 ## 2026-12-16
 
+### 未发布 · 修复右键「放大进入 / 放大强调」等 transform 类动画无效
+- 根因：Reveal 的 zoom-in/grow/shrink/fade-up/down/right/left 依赖 CSS transform，而默认插入的是内联 `<span>`，CSS transform 对 `display:inline` 元素不生效
+- 模板 CSS 为这些效果的内联 span 增加 `display: inline-block`（仅针对 transform 类，不影响其他 fragment/块元素）
+- 新探针 `SD_SMOKE_FRAGTRANSFORM`：zoom-in 初始 `inline-block:matrix(0.1…)`，展示后 grow 为 `matrix(1.3…)`、fade-up 为平移到 `0,40px` 起点；`FRAGTRANSFORM_OK: true`
+- 未跑全量回归
+
 ### 未发布 · 演讲者备注框替换为独立 NSTextView（NSScrollView）
 - 移除 `NSTextField`/field editor 方案，改用 `NotesTextView: NSTextView` + `NSScrollView`：独立 NSTextStorage、原生多行/IME/撤销，不再共享 window field editor
 - 备注编辑态判断简化为 `window.firstResponder === notes`；文本变化走 `textDidChange`，失焦走 `textDidEndEditing`；占位文字由 NSTextView draw 绘制

@@ -4373,6 +4373,41 @@ extension AppDelegate {
             }
         }
 
+        if ProcessInfo.processInfo.environment["SD_SMOKE_FRAGTRANSFORM"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let path = "/tmp/muyan_fragtransform.md"
+            let fixture = "# T\n\n<span class=\"fragment zoom-in\">z</span>\n<span class=\"fragment grow\">g</span>\n<span class=\"fragment fade-up\">u</span>"
+            try? fixture.write(toFile: path, atomically: true, encoding: .utf8)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { MainActor.assumeIsolated { AppModel.shared.openPath(path) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    ed.debugEval("Muyan.setEditingPreview(false)") { _ in
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                            MainActor.assumeIsolated {
+                                ed.debugEval("(function(){var e=document.querySelector('.fragment.zoom-in');return e?getComputedStyle(e).display+':'+getComputedStyle(e).transform:'nil';})()") { r0 in
+                                    let before = r0 ?? "nil"
+                                    ed.debugEval("(function(){Reveal.nextFragment();Reveal.nextFragment();return 1;})()") { _ in
+                                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                                            MainActor.assumeIsolated {
+                                                ed.debugEval("(function(){var g=document.querySelector('.fragment.grow');var u=document.querySelector('.fragment.fade-up');return (g?getComputedStyle(g).transform:'nil')+' | '+(u?getComputedStyle(u).transform:'nil');})()") { r1 in
+                                                    let after = r1 ?? "nil"
+                                                    let ok = before.contains("inline-block") && before.contains("matrix") && after.contains("1.3") && after.contains("0)")
+                                                    print("FRAGTRANSFORM_INFO: before=\(before) after=\(after)")
+                                                    print("FRAGTRANSFORM_OK: \(ok)")
+                                                    exit(0)
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         if ProcessInfo.processInfo.environment["SD_SMOKE_HUDNOTETYPE"] == "1" {
             setvbuf(stdout, nil, _IONBF, 0)
             let path = "/tmp/muyan_hudnote.md"
