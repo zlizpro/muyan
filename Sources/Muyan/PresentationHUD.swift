@@ -487,8 +487,6 @@ final class PresentationHUD: NSView, NSTextViewDelegate {
         buttons.distribution = .fillEqually
         buttons.spacing = 10
 
-        let flexSpacer = NSView()
-        flexSpacer.setContentHuggingPriority(.init(1), for: .vertical)
         let notesCard = NSView()
         notesCard.translatesAutoresizingMaskIntoConstraints = false
         notesCard.wantsLayer = true
@@ -509,7 +507,7 @@ final class PresentationHUD: NSView, NSTextViewDelegate {
             notesScroll.trailingAnchor.constraint(equalTo: notesCard.trailingAnchor, constant: -8),
             notesScroll.bottomAnchor.constraint(equalTo: notesCard.bottomAnchor, constant: -8)
         ])
-        let stack = NSStackView(views: [timerRow, toolsRow, inkStack, notesCard, embeddedNotesLabel, navHeader, navDetail, nextBox, flexSpacer, buttons])
+        let stack = NSStackView(views: [timerRow, toolsRow, inkStack, notesCard, embeddedNotesLabel, navHeader, navDetail, nextBox, buttons])
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = 10
@@ -522,7 +520,6 @@ final class PresentationHUD: NSView, NSTextViewDelegate {
             stack.topAnchor.constraint(equalTo: topAnchor, constant: 10),
             stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10),
             stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
-            stack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -10),
             timerRow.widthAnchor.constraint(equalTo: stack.widthAnchor),
             toolsRow.widthAnchor.constraint(equalTo: stack.widthAnchor),
             inkStack.widthAnchor.constraint(equalTo: stack.widthAnchor),
