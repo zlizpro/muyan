@@ -84,6 +84,7 @@ PROBES=(
   "MARP2|12|MARP2_OK: true"
   "MARP3|14|MARP3_OK: true"
   "MARP4|14|MARP4_OK: true"
+  "MARP5|22|MARP5_OK: true"
 )
 
 for entry in "${PROBES[@]}"; do
@@ -96,6 +97,23 @@ for entry in "${PROBES[@]}"; do
     record "$name" 0
   fi
 done
+
+echo "==> CLI export (html + notes)"
+CLI_SRC="$LOG_DIR/cli_input.md"
+CLI_OUT="$LOG_DIR/cli_out_$$"
+python3 - "$CLI_SRC" <<'PYCLI'
+import sys
+open(sys.argv[1], 'w', encoding='utf-8').write("---\nheader: CLI Header\n---\n# CLI Slide\n\n<!-- 备注：CLI 备注 -->\n")
+PYCLI
+if "$BIN" export "$CLI_SRC" --format all --out "$CLI_OUT" > "$LOG_DIR/CLI.log" 2>&1 \
+   && [ -s "$CLI_OUT/cli_input.html" ] \
+   && grep -q "CLI Header" "$CLI_OUT/cli_input.html" \
+   && grep -q "CLI 备注" "$CLI_OUT/cli_input-notes.txt"; then
+  record "CLI (html+notes)" 1
+else
+  record "CLI (html+notes)" 0
+  cat "$LOG_DIR/CLI.log" >&2
+fi
 
 echo "==> live phone remote (pair / rotate / auth)"
 kill_app

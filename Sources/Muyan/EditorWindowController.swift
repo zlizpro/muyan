@@ -3543,17 +3543,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     @discardableResult
     func exportNotesTXT(to url: URL) -> Int {
         guard let doc = AppModel.shared.document, !doc.isPDF else { return 0 }
-        var lines: [String] = ["# \(doc.fileURL.deletingPathExtension().lastPathComponent) — 演讲备注", ""]
-        for (i, slide) in doc.deck.slides.enumerated() {
-            lines.append("## Slide \(i + 1)")
-            if slide.notes.isEmpty {
-                lines.append("（无备注）")
-            } else {
-                lines.append(slide.notes.joined(separator: "\n\n"))
-            }
-            lines.append("")
-        }
-        try? lines.joined(separator: "\n").write(to: url, atomically: true, encoding: .utf8)
+        let base = doc.fileURL.deletingPathExtension().lastPathComponent
+        try? MarkdownExports.writeNotes(deck: doc.deck, title: base, to: url)
         return doc.deck.slides.count
     }
 
@@ -3588,6 +3579,68 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             guard resp == .OK, let url = panel.url else { return }
             let n = self?.exportNotesTXT(to: url) ?? 0
             self?.reportExport(.success(n), url: url)
+        }
+    }
+
+    /// Export a complete package into `dir`: standalone HTML, speaker-notes
+    /// TXT, PDF handout (notes + outlines) and PNG image sequence.
+    func exportBatch(to dir: URL, completion: @escaping (Result<Int, Error>) -> Void) {
+        guard let doc = AppModel.shared.document, !doc.isPDF, !doc.deck.slides.isEmpty else {
+            completion(.failure(ExportError.emptyDeck)); return
+        }
+        let fm = FileManager.default
+        let base = doc.fileURL.deletingPathExtension().lastPathComponent
+        do {
+            try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+            _ = try StandaloneHTMLExporter.export(deck: doc.deck, title: base, to: dir.appendingPathComponent(base + ".html"))
+            try MarkdownExports.writeNotes(deck: doc.deck, title: base, to: dir.appendingPathComponent(base + "-notes.txt"))
+        } catch {
+            completion(.failure(error)); return
+        }
+        let pdfURL = dir.appendingPathComponent(base + "-handout.pdf")
+        let imagesDir = dir.appendingPathComponent(base + "-images")
+        self.exportSlides(asPDF: true, to: pdfURL, includeNotes: true) { pdfResult in
+            MainActor.assumeIsolated {
+                switch pdfResult {
+                case .failure(let err):
+                    completion(.failure(err))
+                case .success:
+                    self.exportSlides(asPDF: false, to: imagesDir) { imgResult in
+                        MainActor.assumeIsolated {
+                            switch imgResult {
+                            case .failure(let err): completion(.failure(err))
+                            case .success: completion(.success(4))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    func presentBatchExport() {
+        guard let doc = AppModel.shared.document, !doc.isPDF, !doc.deck.slides.isEmpty else { return }
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.canCreateDirectories = true
+        panel.prompt = L10n.t("导出到此文件夹", "Export Here")
+        panel.beginSheetModal(for: window!) { [weak self] resp in
+            guard resp == .OK, let dir = panel.url else { return }
+            self?.exportBatch(to: dir) { result in
+                MainActor.assumeIsolated {
+                    let alert = NSAlert()
+                    switch result {
+                    case .success(let n):
+                        alert.messageText = L10n.t("批量导出完成", "Batch export finished")
+                        alert.informativeText = L10n.t("\(n) 项（HTML / 备注 TXT / PDF / PNG）→ \(dir.path)", "\(n) files (HTML / notes TXT / PDF / PNG) → \(dir.path)")
+                    case .failure(let error):
+                        alert.messageText = L10n.t("批量导出失败", "Batch export failed")
+                        alert.informativeText = error.localizedDescription
+                    }
+                    alert.beginSheetModal(for: self?.window ?? NSWindow())
+                }
+            }
         }
     }
 

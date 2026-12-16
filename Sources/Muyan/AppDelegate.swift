@@ -121,6 +121,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         exportImagesItem.target = self
         let exportHandoutItem = exportMenu.addItem(withTitle: L10n.t("导出 PDF（含演讲备注与书签）…", "Export PDF (Notes + Outlines)…"), action: #selector(exportPDFNotesAction), keyEquivalent: "")
         exportHandoutItem.target = self
+        let exportBatchItem = exportMenu.addItem(withTitle: L10n.t("批量导出到文件夹…（HTML / 备注 / PDF / PNG）", "Batch Export to Folder… (HTML / Notes / PDF / PNG)"), action: #selector(exportBatchAction), keyEquivalent: "")
+        exportBatchItem.target = self
         let exportNotesItem = exportMenu.addItem(withTitle: L10n.t("导出演讲备注（TXT）…", "Export Speaker Notes (TXT)…"), action: #selector(exportNotesTXTAction), keyEquivalent: "")
         exportNotesItem.target = self
         let exportHTMLItem = exportMenu.addItem(withTitle: L10n.t("导出单文件 HTML…", "Export Standalone HTML…"), action: #selector(exportStandaloneHTMLAction), keyEquivalent: "")
@@ -557,6 +559,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
 
     @objc func exportPDFAction() { AppModel.shared.editorWindow?.presentExport(asPDF: true) }
     @objc func exportPDFNotesAction() { AppModel.shared.editorWindow?.presentExportPDFWithNotes() }
+    @objc func exportBatchAction() { AppModel.shared.editorWindow?.presentBatchExport() }
     @objc func exportImagesAction() { AppModel.shared.editorWindow?.presentExport(asPDF: false) }
     @objc func exportNotesTXTAction() { AppModel.shared.editorWindow?.presentExportNotesTXT() }
     @objc func exportStandaloneHTMLAction() { AppModel.shared.editorWindow?.presentExportStandaloneHTML() }

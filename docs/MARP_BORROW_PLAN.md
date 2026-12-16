@@ -21,10 +21,10 @@
 
 验收：`swift test` 新单测 + `SD_SMOKE_MARP0`（指令解析/局部延续/headingDivider/header/footer/CSS/补全/诊断/溢出）+ 回归 `Scripts/regression.sh` 全通过。
 
-### P1 · 版式语法与导出（进行中，v0.13.0 完成 1/2/3a）
+### P1 · 版式语法与导出（✅ 完成 v0.17.0）
 1. ✅ `![bg left:40%](image.png)` 背景图语法：单图/分屏/多图/vertical/cover/contain/百分比
 2. ✅ 局部 `<style scoped>` 作用域支持
-3. 导出补齐：✅ 备注 TXT、✅ 单文件 HTML、✅ PDF notes + outlines；⬜ 批量导出 CLI
+3. ✅ 备注 TXT、✅ 单文件 HTML、✅ PDF notes + outlines、✅ 批量导出与 CLI
 4. ✅（部分）主题 `@theme` 元数据/`@import` 继承解析注入预览与单文件导出（v0.16.0）
 
 验收：新增单测 + 导出探针 + 回归。

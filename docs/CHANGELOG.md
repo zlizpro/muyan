@@ -4,6 +4,15 @@
 
 ## 2026-12-16
 
+### v0.17.0 · Marp 借鉴 P1 收尾（批量导出 + CLI）
+- **CLI 模式**（`Muyan export <input.md> [--format html|notes|all] [--out <path>]`，启动 AppKit 前处理，无需窗口）：
+  - `html` 单文件 HTML；`notes` 备注 TXT；`all` 两者都出；`--out` 可给文件或目录
+  - `--help` 输出用法
+  - 新增 `MarkdownExports` 共享纯文本备注导出（App / CLI 共用）
+- **App 批量导出**：文件 → 导出 → **批量导出到文件夹…** 一次生成 standalone HTML、备注 TXT、PDF handout（含备注+书签）、PNG 图片序列（`<base>-images/`）
+- 探针 `SD_SMOKE_MARP5`：批量导出 4 类产物全部通过（html>1MB、notes 含备注、PDF 2 页、PNG 2 张）
+- 回归新增 CLI 检查（html + notes）
+
 ### v0.16.0 · Marp 借鉴 P1（第四批：主题 @theme 元数据 + 继承）
 - 主题文件支持 `/* @theme Name */` 元数据：主题列表中显示自定义主题名（无元数据回退文件名首字母大写）
 - 主题继承：支持 `@import 'base'` / `@import-theme 'base'` / `@import url('x.css')` 递归内联，带循环保护；Marp 内置名 `default/gaia/uncover` 自动映射到 `white/beige/night`

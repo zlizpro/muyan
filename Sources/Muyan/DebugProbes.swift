@@ -4331,6 +4331,50 @@ extension AppDelegate {
         }
 
 
+        if ProcessInfo.processInfo.environment["SD_SMOKE_MARP5"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let path = "/tmp/muyan_batch.md"
+            let fixture = """
+            ---
+            theme: gaia
+            ---
+            # 批量第一页
+
+            <!-- 备注：批量备注一 -->
+            ---
+            # 批量第二页
+
+            <!-- 备注：批量备注二 -->
+            """
+            try? fixture.write(toFile: path, atomically: true, encoding: .utf8)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { MainActor.assumeIsolated { AppModel.shared.openPath(path) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    let dir = URL(fileURLWithPath: "/tmp/muyan_batch_out")
+                    try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+                    ed.exportBatch(to: dir) { result in
+                        MainActor.assumeIsolated {
+                            let fm = FileManager.default
+                            let html = dir.appendingPathComponent("muyan_batch.html")
+                            let notes = dir.appendingPathComponent("muyan_batch-notes.txt")
+                            let pdf = dir.appendingPathComponent("muyan_batch-handout.pdf")
+                            let pngs = (try? fm.contentsOfDirectory(at: dir.appendingPathComponent("muyan_batch-images"), includingPropertiesForKeys: nil))?.filter { $0.pathExtension == "png" } ?? []
+                            let htmlOK = ((try? String(contentsOf: html, encoding: .utf8))?.count ?? 0) > 1_000_000
+                            let notesOK = ((try? String(contentsOf: notes, encoding: .utf8)) ?? "").contains("批量备注二")
+                            let pdfOK = (PDFDocument(url: pdf)?.pageCount ?? 0) == 2
+                            let pngOK = pngs.count == 2
+                            let ok: Bool
+                            if case .success(let n) = result { ok = n == 4 && htmlOK && notesOK && pdfOK && pngOK } else { ok = false }
+                            print("MARP5_INFO: html=\(htmlOK) notes=\(notesOK) pdf=\(pdfOK) pngs=\(pngs.count)")
+                            print("MARP5_OK: \(ok)")
+                            exit(0)
+                        }
+                    }
+                }
+            }
+        }
+
         if ProcessInfo.processInfo.environment["SD_SMOKE_MARP4"] == "1" {
             setvbuf(stdout, nil, _IONBF, 0)
             let themeDir = SlideViewAssets.themeDir() ?? SlideViewAssets.workingDir.appendingPathComponent("theme")
