@@ -4169,5 +4169,25 @@ extension AppDelegate {
             }
         }
 
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_SLASH2"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                MainActor.assumeIsolated {
+                    let a = "标题/内容" as NSString
+                    let b = "标题 / 内容" as NSString
+                    let c = "https://example.com" as NSString
+                    let d = "/" as NSString
+                    let e = "12/16" as NSString
+                    print("SLASH2_MID_CJK=\(MarkdownTextView.shouldTriggerSlash(afterSlashAt: 2, in: a))")
+                    print("SLASH2_AFTER_SPACE=\(MarkdownTextView.shouldTriggerSlash(afterSlashAt: 3, in: b))")
+                    print("SLASH2_URL=\(MarkdownTextView.shouldTriggerSlash(afterSlashAt: 6, in: c))")
+                    print("SLASH2_LINE_START=\(MarkdownTextView.shouldTriggerSlash(afterSlashAt: 0, in: d))")
+                    print("SLASH2_AFTER_DIGIT=\(MarkdownTextView.shouldTriggerSlash(afterSlashAt: 2, in: e))")
+                    exit(0)
+                }
+            }
+        }
+
     }
 }

@@ -1178,7 +1178,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     }
 
     private func showSlashMenu() {
-        guard !presentationMode else { return }
+        // Available anywhere in the editor, including live editing during a talk.
         let sel = textView.selectedRange()
         let ns = textView.string as NSString
         if sel.location > 0, ns.character(at: sel.location - 1) == 47 {

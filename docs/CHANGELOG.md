@@ -4,6 +4,13 @@
 
 ## 2026-12-16
 
+### v0.11.6 · 斜杠命令可在任意光标位置触发
+- `MarkdownTextView.shouldTriggerSlash`：不再要求“当前行只有 `/`”，在行首、行中、中文后、空格后、数字后等任意光标位置输入 `/` 都会弹出插入菜单；仅屏蔽 `//` 与 `://` 避免 URL/路径误触发
+- 触发后仍自动删除输入的那一个 `/`，菜单选项从当前光标处插入；演示期间编辑栏同样可用（移除 presentationMode 拦截）
+- 定向验证 `SD_SMOKE_SLASH2`：MID_CJK=true、AFTER_SPACE=true、URL=false、LINE_START=true、AFTER_DIGIT=true
+
+## 2026-12-16
+
 ### v0.11.5 · 演讲编辑自动冻结当前页，保存后自动释放
 - 演示期间在编辑栏修改文字：立即自动冻结观众画面（`isAudienceFrozenAuto`），冻结期间 `publish(deck:)` 暂存到 `pendingDeckWhileFrozen`，观众画面不跟随重渲染变化
 - 停止输入后自动保存（默认 2s 防抖；若自动保存关闭则 2.3s 后强制保存），保存完成后自动释放本次自动冻结并推送最新 deck 到观众窗

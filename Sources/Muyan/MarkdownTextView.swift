@@ -299,11 +299,22 @@ final class MarkdownTextView: NSTextView, NSTextViewDelegate {
 
     // MARK: - slash commands & typewriter
 
+    /// Slash commands trigger at ANY caret position, not only on an empty
+    /// line. Avoid `//` (URLs/paths) and `://` so normal links don't pop it.
+    static func shouldTriggerSlash(afterSlashAt index: Int, in text: NSString) -> Bool {
+        guard index >= 0, index < text.length, text.character(at: index) == 47 else { return false }
+        guard index > 0 else { return true }
+        let prev = text.character(at: index - 1)
+        if prev == 47 || prev == 58 { return false } // `/` or `:`
+        return true
+    }
+
     override func insertText(_ string: Any, replacementRange: NSRange) {
         super.insertText(string, replacementRange: replacementRange)
         guard let typed = string as? String, typed == "/" else { return }
-        let (line, _) = currentLineToCaret()
-        if line.trimmingCharacters(in: .whitespaces) == "/" {
+        let sel = selectedRange()
+        let ns = self.string as NSString
+        if Self.shouldTriggerSlash(afterSlashAt: sel.location - 1, in: ns) {
             DispatchQueue.main.async { [weak self] in self?.onSlashCommand?() }
         }
     }
