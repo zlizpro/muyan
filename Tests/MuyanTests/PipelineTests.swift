@@ -525,6 +525,7 @@ final class PipelineTests: XCTestCase {
         XCTAssertNotNil(RevealCatalog.entry(id: "config-aspect-4x3"))
         XCTAssertNotNil(RevealCatalog.entry(id: "config-aspect-portrait"))
         XCTAssertNotNil(RevealCatalog.entry(id: "config-arrow-mode"))
+        XCTAssertNil(RevealCatalog.entry(id: "vertical-slide"))
         let ar3 = MarkdownPipeline.render(text: "---\nwidth: 1024\nheight: 768\n---\n# A").aspectRatio
         XCTAssertEqual(ar3, 4.0 / 3.0, accuracy: 0.001)
         let arDefault = MarkdownPipeline.render(text: "# A").aspectRatio

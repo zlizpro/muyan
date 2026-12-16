@@ -1348,6 +1348,23 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         layoutRoot.submenu = layout
         menu.addItem(layoutRoot)
 
+        // --- deck configuration shortcuts ---
+        let cfgRoot = NSMenuItem(title: L10n.t("演示配置 ▸", "Deck Config ▸"), action: nil, keyEquivalent: "")
+        let cfg = NSMenu(title: L10n.t("演示配置", "Deck Config"))
+        add(cfg, L10n.t("代码高亮主题（monokai / zenburn）", "Code highlight theme"), #selector(slashRevealById(_:)), "config-code-theme")
+        add(cfg, L10n.t("画幅：4:3", "Aspect: 4:3"), #selector(slashRevealById(_:)), "config-aspect-4x3")
+        add(cfg, L10n.t("画幅：竖屏 9:16", "Aspect: portrait 9:16"), #selector(slashRevealById(_:)), "config-aspect-portrait")
+        add(cfg, L10n.t("方向键模式：split", "Arrow mode: split"), #selector(slashRevealById(_:)), "config-arrow-mode")
+        add(cfg, L10n.t("高级配置模板", "Advanced config template"), #selector(slashRevealById(_:)), "config-advanced")
+        add(cfg, L10n.t("视差背景", "Parallax background"), #selector(slashRevealById(_:)), "config-parallax")
+        add(cfg, L10n.t("RTL / shuffle / loop", "RTL / shuffle / loop"), #selector(slashRevealById(_:)), "config-misc")
+        add(cfg, L10n.t("自定义页面状态（data-state）", "Custom slide state (data-state)"), #selector(slashRevealById(_:)), "data-state")
+        add(cfg, L10n.t("本页开启自动动画", "Enable Auto-Animate on slide"), #selector(slashRevealById(_:)), "auto-animate-flag")
+        cfg.addItem(.separator())
+        add(cfg, L10n.t("打开演示设置…", "Open Presentation Settings…"), #selector(openPresentationSettingsFromSlash))
+        cfgRoot.submenu = cfg
+        menu.addItem(cfgRoot)
+
         // --- Marp syntax (directives / bg / fragments / fit / scoped) ---
         let marpRoot = NSMenuItem(title: L10n.t("Marp 语法 ▸", "Marp Syntax ▸"), action: nil, keyEquivalent: "")
         let marp = NSMenu(title: L10n.t("Marp 语法", "Marp Syntax"))
@@ -1608,6 +1625,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             ("Marp", ["marp", "directive", "bg", "fit", "autoscale", "scoped"]),
             ("分屏", ["split", "bg left", "bg right", "marp"]), ("自动缩放", ["autoscale", "autoscaling", "fit"]),
             ("作用域", ["scoped", "style"]), ("指令", ["directive", "marp"]),
+            ("演示配置", ["config", "settings", "aspect", "arrowmode", "codetheme", "parallax", "rtl", "shuffle", "data-state"]),
         ]
         let lower = title.lowercased()
         var out: [String] = []
@@ -4561,6 +4579,10 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
 
     @objc func insertVerticalSlideBreak() {
         insertAtCaret(MarkdownEditing.verticalSlideBreak())
+    }
+
+    @objc func openPresentationSettingsFromSlash() {
+        AppModel.shared.showPresentationSettings()
     }
 
     @objc func insertSpeakerNote() {

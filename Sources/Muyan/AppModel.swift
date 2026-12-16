@@ -269,6 +269,15 @@ final class AppModel {
         NSApplication.shared.activate(ignoringOtherApps: true)
     }
 
+    func showPresentationSettings() {
+        if settingsWindow == nil {
+            settingsWindow = SettingsWindowController()
+        }
+        settingsWindow?.showWindow(nil)
+        settingsWindow?.selectPresentationTab()
+        NSApplication.shared.activate(ignoringOtherApps: true)
+    }
+
     // MARK: - presentation mode (one action)
 
     private(set) var isPresenting = false

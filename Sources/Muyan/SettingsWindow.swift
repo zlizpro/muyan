@@ -190,6 +190,13 @@ final class SettingsWindowController: NSWindowController {
         }
     }
 
+    func selectPresentationTab() {
+        for item in tabView.tabViewItems where (item.identifier as? String) == "presentation" {
+            tabView.selectTabViewItem(item)
+            break
+        }
+    }
+
     @objc private func deckPopupChanged(_ sender: NSPopUpButton) {
         guard let key = sender.identifier?.rawValue,
               let value = sender.selectedItem?.representedObject as? String else { return }

@@ -360,10 +360,6 @@ enum RevealCatalog {
                     title: L10n.t("页眉与页脚（显示在页面上）", "Header/footer directives"),
                     detail: L10n.t("Marp 指令：header/footer 会显示在每页（加 _ 仅本页）", "Marp header/footer; prefix _ for this slide only"),
                     snippet: "\n<!-- header: 页眉文字 -->\n<!-- footer: 页脚文字 -->\n⟪cursor⟫"),
-        RevealEntry(id: "vertical-slide", category: L10n.t("结构", "Structure"),
-                    title: L10n.t("垂直子页（--）", "Vertical sub-slide (--)"),
-                    detail: L10n.t("在 -- 后开始一页垂直子页，嵌套在当前页下面，按 → 依次进入", "Starts a vertical sub-slide nested under the current slide"),
-                    snippet: "\n\n--\n\n## 子页标题\n\n⟪cursor⟫"),
 
     ] }
 

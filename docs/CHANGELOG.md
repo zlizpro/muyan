@@ -4,6 +4,11 @@
 
 ## 2026-12-16
 
+### 未发布 · 斜杠菜单新增「演示配置」子菜单
+- 斜杠菜单新增「演示配置 ▸」：代码高亮主题、4:3/竖屏画幅、方向键 split、高级配置模板、视差背景、RTL/shuffle/loop、data-state、Auto-Animate 开关、打开演示设置…
+- 新增 `AppModel.showPresentationSettings()` / `SettingsWindowController.selectPresentationTab()`；清理重复的 `vertical-slide` 速查条目
+- 单测校验重复条目已移除；未跑全量回归
+
 ### 未发布 · 设置「演示」页下拉选项本地化
 - SettingsWindow 演示页所有下拉框（导航模式/换页速度/页码显示位置/代码高亮主题/画幅比例/方向键模式）显示本地化中文/英文标签；`representedObject` 保留原始配置值，写入 frontmatter 不受影响
 - 单测 `testSettingsPopupLabelsLocalized` 验证中英切换与原始值映射
