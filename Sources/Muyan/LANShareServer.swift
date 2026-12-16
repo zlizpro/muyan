@@ -11,6 +11,19 @@ private final class PortBox: @unchecked Sendable {
     func get() -> UInt16 { lock.lock(); defer { lock.unlock() }; return value }
 }
 
+/// Thread-safe slide state for shared viewer follow-sync.
+final class LANShareState: @unchecked Sendable {
+    private let lock = NSLock()
+    private var index = 0
+    func update(_ i: Int) { lock.lock(); index = max(0, i); lock.unlock() }
+    func json() -> String {
+        lock.lock()
+        let i = index
+        lock.unlock()
+        return "{\"index\":\(i)}"
+    }
+}
+
 final class LANShareServer: @unchecked Sendable {
     enum ShareError: LocalizedError {
         case startFailed
@@ -23,6 +36,38 @@ final class LANShareServer: @unchecked Sendable {
     private var listener: NWListener?
     private var connections: [ObjectIdentifier: NWConnection] = [:]
     private let maxConnections = 24
+    /// Optional live slide state provider (JSON, e.g. `{"index":2}`).
+    var stateProvider: (() -> String)?
+
+    /// Inject the follow-presenter poll loop into a standalone HTML page.
+    static func injectFollowSync(html: String) -> String {
+        let script = """
+        <script>
+        (function(){
+          var last = -1;
+          function poll() {
+            fetch('state', { cache: 'no-store' }).then(function(r){ return r.ok ? r.json() : null; })
+              .then(function(d){
+                if (d && typeof d.index === 'number' && d.index !== last) {
+                  last = d.index;
+                  if (window.Reveal && Reveal.isReady && Reveal.isReady()) {
+                    var cur = Reveal.getIndices().h || 0;
+                    if (cur !== d.index) Reveal.slide(d.index, 0);
+                  }
+                }
+              }).catch(function(){}).finally(function(){ setTimeout(poll, 1000); });
+          }
+          if (document.readyState === 'complete') poll(); else window.addEventListener('load', poll);
+        })();
+        </script>
+        """
+        if let r = html.range(of: "</body>", options: .backwards) {
+            var copy = html
+            copy.insert(contentsOf: script, at: r.lowerBound)
+            return copy
+        }
+        return html + script
+    }
 
     init(html: Data, token: String? = nil) {
         self.html = html
@@ -87,8 +132,16 @@ final class LANShareServer: @unchecked Sendable {
                 let rawPath = parts.count >= 2 ? String(parts[1]) : "/"
                 let path = rawPath.components(separatedBy: "?").first ?? "/"
                 let methodOK = method == "GET" || method == "HEAD"
+                let isState = methodOK && (path == "/s/\(self.token)/state" || path == "/s/\(self.token)/state/")
                 let ok = methodOK && (path == "/s/\(self.token)" || path == "/s/\(self.token)/")
                 let response: Data
+                if isState {
+                    let json = self.stateProvider?() ?? "{}"
+                    let body = Data(json.utf8)
+                    let head = "HTTP/1.1 200 OK\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: \(body.count)\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n"
+                    conn.send(content: Data(head.utf8) + body, completion: .contentProcessed { _ in conn.cancel() })
+                    return
+                }
                 if methodOK && !ok {
                     let body = Data("Not Found\n".utf8)
                     let head = "HTTP/1.1 404 Not Found\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: \(body.count)\r\nConnection: close\r\n\r\n"

@@ -4373,6 +4373,39 @@ extension AppDelegate {
             }
         }
 
+        if ProcessInfo.processInfo.environment["SD_SMOKE_MARP14"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let state = LANShareState()
+            state.update(1)
+            let html = LANShareServer.injectFollowSync(html: "<html><body><h1>OK</h1></body></html>")
+            let server = LANShareServer(html: Data(html.utf8))
+            server.stateProvider = { state.json() }
+            do {
+                let info = try server.start()
+                func curl(_ url: String) -> String {
+                    let p = Process()
+                    p.executableURL = URL(fileURLWithPath: "/usr/bin/curl")
+                    p.arguments = ["-s", "--max-time", "3", url]
+                    let pipe = Pipe()
+                    p.standardOutput = pipe
+                    p.standardError = Pipe()
+                    try? p.run()
+                    p.waitUntilExit()
+                    return String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+                }
+                let st = curl("http://127.0.0.1:\(info.port)/s/\(info.token)/state")
+                let page = curl("http://127.0.0.1:\(info.port)/s/\(info.token)/")
+                let ok = st.contains("\"index\":1") && page.contains("fetch('state'") && html.contains("Reveal.slide")
+                print("MARP14_INFO: state=\(st) hasScript=\(page.contains("fetch('state'"))")
+                print("MARP14_OK: \(ok)")
+                server.stop()
+            } catch {
+                print("MARP14_ERR: \(error)")
+                print("MARP14_OK: false")
+            }
+            exit(0)
+        }
+
         if ProcessInfo.processInfo.environment["SD_SMOKE_MARP13"] == "1" {
             setvbuf(stdout, nil, _IONBF, 0)
             let server = LANShareServer(html: Data("<html><body><h1>LAN OK</h1></body></html>".utf8))

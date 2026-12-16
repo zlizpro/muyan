@@ -188,3 +188,4 @@
 - [x] 深化：内置 Marp 风格主题 default / gaia / uncover（v0.22.0）
 - [x] 深化：导出前体检 Preflight Check（v0.23.0）
 - [x] 深化：局域网分享页 LAN Share + QR（v0.24.0）
+- [x] 深化：局域网分享页跟随主讲翻页（v0.25.0）

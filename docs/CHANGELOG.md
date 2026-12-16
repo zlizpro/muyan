@@ -4,6 +4,11 @@
 
 ## 2026-12-16
 
+### v0.25.0 · 局域网分享页跟随主讲翻页
+- 新增 `LANShareState` 线程安全状态与 `/s/<token>/state` JSON 端点；分享页注入轮询脚本（1s）调用 `Reveal.slide(index, 0)` 自动跟随主讲当前页
+- 编辑器 `preview.onSlideChanged` 实时更新分享状态；分享弹窗提示「页面会跟随主讲翻页」
+- 探针 `SD_SMOKE_MARP14`：启动带状态服务，`/state` 返回 `{"index":1}`，页面含 `fetch('state')` 跟随脚本，MARP14_OK=true
+
 ### v0.24.0 · 局域网分享页（手机/电脑浏览器直接看）
 - 新增 `LANShareServer`（Network.framework，临时端口 + 64 位 hex 随机访问令牌路径 `/s/<token>/`，只读 GET/HEAD，404 其余路径，最多 24 并发连接，无缓存/no-referrer/noindex 响应头，`stop()` 立即失效）
 - 文件 → 导出 → **分享到局域网…（手机浏览）**：现场把当前 deck 导出为单文件 HTML 并通过局域网提供；弹窗显示 QR 码 + 所有本机局域网 URL（含令牌），「停止分享」关闭服务

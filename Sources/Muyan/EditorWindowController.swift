@@ -106,6 +106,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     private var overflowSlides: Set<Int> = []
     private var overflowCheckTask: Task<Void, Never>?
     private var lanShareServer: LANShareServer?
+    private let lanShareState = LANShareState()
     private var formatBar: SelectionFormatBar?
     private var bgPopupTarget: NSObject?
     private var previewToHUDRight: NSLayoutConstraint?
@@ -482,6 +483,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             self?.jumpToSourceLine(line, slide: slide)
         }
         preview.onSlideChanged = { [weak self] h, _ in
+            self?.lanShareState.update(h)
             self?.previewSlideChanged(h)
         }
         preview.onPDFLink = { kind, target in
@@ -3595,8 +3597,11 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             _ = try StandaloneHTMLExporter.export(deck: doc.deck, title: base, to: tmp)
             let data = try Data(contentsOf: tmp)
             try? FileManager.default.removeItem(at: tmp)
+            let html = String(decoding: data, as: UTF8.self)
+            let sharedHTML = LANShareServer.injectFollowSync(html: html)
             stopLANShare()
-            let server = LANShareServer(html: data)
+            let server = LANShareServer(html: Data(sharedHTML.utf8))
+            server.stateProvider = { [lanShareState] in lanShareState.json() }
             let info = try server.start()
             lanShareServer = server
             let ips = LANShareServer.localIPv4Addresses()
@@ -3634,7 +3639,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         }
         let alert = NSAlert()
         alert.messageText = L10n.t("局域网分享已开启", "LAN share is on")
-        alert.informativeText = L10n.t("同一 Wi-Fi 下用手机/电脑浏览器打开（链接含随机访问令牌，停止分享即失效）：", "Open in a phone/computer browser on the same Wi-Fi (token-protected; stops when sharing ends):")
+        alert.informativeText = L10n.t("同一 Wi-Fi 下用手机/电脑浏览器打开（链接含随机访问令牌，页面会跟随主讲翻页，停止分享即失效）：", "Open in a phone/computer browser on the same Wi-Fi (token-protected; follows presenter slides; stops when sharing ends):")
         let container = NSView(frame: NSRect(x: 0, y: 0, width: 460, height: 200))
         let imageView = NSImageView(frame: NSRect(x: 8, y: 10, width: 190, height: 190))
         imageView.image = qrImage(for: urls[0])
