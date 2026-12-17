@@ -1,5 +1,11 @@
 ## 2026-12-17
 
+### 未发布 · 关闭页码统一写 false
+- `updateDeckConfig` 对 `slideNumber: ""`（设置中心关闭页码）统一归一为 `false`，muyan 文档与旧稿都写有效布尔值而不是空值
+- 单测补充旧稿关闭页码断言；64/64 + 4/4
+
+## 2026-12-17
+
 ### 未发布 · 页面级设置对齐 muyan 块
 - 新增 `MarkdownPipeline.slideHasMuyanBlock` / `updateMuyanSlideField` / `updateMuyanSlideBackground`：定位目标 slide 的 ` ```muyan ` 块并更新 transition / background（颜色或渐变）；无 muyan 块的旧页走原 `.slide` 写入
 - 编辑器接入：斜杠切换本页换页/背景色/渐变背景、侧栏单页设置面板（换页、背景、自动播放）在 muyan 页面写入 muyan 字段，避免被块内旧值覆盖

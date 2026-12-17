@@ -1289,10 +1289,11 @@ public enum MarkdownPipeline {
     /// Update deck config preferring the canonical `muyan:` block when present,
     /// falling back to top-level frontmatter for legacy documents / keys.
     static func updateDeckConfig(in text: String, updates: [String: String]) -> String {
-        guard hasMuyanDeckBlock(in: text) else {
-            return updateFrontmatter(in: text, updates: updates)
-        }
         var upd = updates
+        if upd["slideNumber"] == "" { upd["slideNumber"] = "false" }
+        guard hasMuyanDeckBlock(in: text) else {
+            return updateFrontmatter(in: text, updates: upd)
+        }
         if upd["width"] != nil || upd["height"] != nil {
             // Derive current size from the document if caller changes only one axis.
             let normalized = text.replacingOccurrences(of: "\r\n", with: "\n")

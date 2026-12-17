@@ -1362,6 +1362,8 @@ final class PipelineTests: XCTestCase {
         // Legacy document without muyan keeps top-level behavior.
         let legacy = MarkdownPipeline.updateDeckConfig(in: "---\ntheme: black\n---\n# A", updates: ["width": "1024", "height": "768"])
         XCTAssertTrue(legacy.contains("width: 1024") && legacy.contains("height: 768"))
+        let legacyOff = MarkdownPipeline.updateDeckConfig(in: "---\nslideNumber: c/t\n---\n# A", updates: ["slideNumber": ""])
+        XCTAssertTrue(legacyOff.contains("slideNumber: false"), legacyOff)
     }
 
     func testUpdateMuyanSlideFieldsAndBackground() {
