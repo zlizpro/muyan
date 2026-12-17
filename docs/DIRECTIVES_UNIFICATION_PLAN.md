@@ -279,7 +279,7 @@ struct DirectiveDiagnostic {
 - [x] `docs/MUYAN_SYNTAX.md` 定稿：deck/slide 语法、字段表、优先级、诊断、兼容映射、Markdown 边写边演示硬约束
 - [x] `docs/DIRECTIVES_UNIFICATION_PLAN.md` 定稿：架构、Phase、R1–R10、决策记录
 - [x] 基线：`MuyanTests` 50/50 + `MuyanCoreTests` 4/4；`SD_SMOKE_RDFIX`（RDFIX_OK: true）
-- [ ] 重构前备份到 `~/Backups/Muyan/Muyan-backup-<timestamp>/`
+- [x] 重构前备份到 `~/Backups/Muyan/Muyan-backup-<timestamp>/`（已执行）
 - 验收：文档评审通过；不改代码行为。
 
 ### Phase 1：`muyan` 解析器 + 统一模型 + 注册表（下一步）
