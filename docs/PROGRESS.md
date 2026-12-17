@@ -4,6 +4,9 @@
 
 ## 快照
 
+> 未发布（v0.34.3 之后）：修复新建演示版面混乱：渐变背景走 Reveal slide-background、list: steps 支持 -/+/1.、layout:default 清空、center 列表居中、globalLayers 防重叠、默认模板修正。单测 72/72+4/4。
+
+
 > 未发布（v0.34.3 之后）：页面操作菜单补齐页码/列表/自动动画/备注；MORE_OK: true。
 
 

@@ -96,6 +96,8 @@ enum RevealJSBridge {
           .reveal .slides section.layout-cover > h2 { font-size: 2.4em; margin-bottom: .3em; }
           .reveal .slides section.layout-center { text-align: center; }
           .reveal .slides section.layout-center > * { margin-left: auto; margin-right: auto; }
+          .reveal .slides section.layout-center > ul,
+          .reveal .slides section.layout-center > ol { display: table; text-align: left; margin-left: auto; margin-right: auto; }
           .reveal .slides section.layout-two-cols { column-count: 2; column-gap: 48px; }
           .reveal .slides section.layout-two-cols > h1,
           .reveal .slides section.layout-two-cols > h2 { column-span: all; }
@@ -139,6 +141,8 @@ enum RevealJSBridge {
           .reveal .slides section .muyan-layer { position: absolute; left: 0; right: 0; padding: 12px 26px; pointer-events: none; z-index: 6; font-size: .5em; line-height: 1.35; opacity: .78; }
           .reveal .slides section .muyan-layer-top { top: 0; }
           .reveal .slides section .muyan-layer-bottom { bottom: 0; text-align: center; }
+          .reveal .slides section:has(> .muyan-layer-top) { padding-top: 54px; }
+          .reveal .slides section:has(> .muyan-layer-bottom) { padding-bottom: 54px; }
           .reveal .slides section:has(> .marp-header) .muyan-layer-top { top: 44px; }
           .reveal .slides section:has(> .marp-footer) .muyan-layer-bottom { bottom: 44px; }
         </style>
@@ -283,6 +287,25 @@ enum RevealJSBridge {
               if (cw > 0 && sw > cw + 2) f = Math.min(f, maxW / sw);
               if (f < 0.999) wrap.style.zoom = String(Math.max(0.35, f));
             });
+          },
+          applyGradientBackgrounds: function() {
+            var secs = document.querySelectorAll('.reveal .slides section.muyan-has-gradient');
+            for (var i = 0; i < secs.length; i++) {
+              var sec = secs[i];
+              var g = sec.querySelector(':scope > .muyan-bg-gradient');
+              if (!g) continue;
+              var grad = g.style.backgroundImage || g.style.background || getComputedStyle(g).backgroundImage || '';
+              if (!grad || grad === 'none') continue;
+              try {
+                var bgEl = (window.Reveal && Reveal.getSlideBackground) ? Reveal.getSlideBackground(sec) : null;
+                if (bgEl) {
+                  bgEl.style.backgroundImage = grad;
+                  bgEl.style.backgroundSize = 'cover';
+                  bgEl.style.backgroundPosition = 'center';
+                  g.style.display = 'none';
+                }
+              } catch (e) {}
+            }
           },
           blackout: false,
           setBlackout: function(on) {
@@ -1047,6 +1070,10 @@ enum RevealJSBridge {
               embedded: false,
               plugins: plugins
             }, { controls: false, hash: false, progress: true, showHiddenSlides: true }, Muyan.defaults(), config || {});
+            try {
+              document.documentElement.style.setProperty('--muyan-slide-w', (cfg.width || 1280) + 'px');
+              document.documentElement.style.setProperty('--muyan-slide-h', (cfg.height || 720) + 'px');
+            } catch (e) {}
             cfg.showHiddenSlides = true;
             const hlTheme = (config && (config.codeTheme === 'zenburn' || config.codeTheme === 'monokai')) ? config.codeTheme : 'monokai';
             const hlLink = document.getElementById('hljs-theme');
@@ -1079,6 +1106,7 @@ enum RevealJSBridge {
             const beforeLinks = new Set(Array.from(document.head.querySelectorAll('link')));
             Reveal.initialize(cfg).then(() => {
               this.reveal = Reveal;
+              try { this.applyGradientBackgrounds(); } catch (e) {}
               // Listener first: the initial Reveal.slide below must be seen.
               const postFragmentState = () => {
                 const ind = Reveal.getIndices();
@@ -1103,6 +1131,7 @@ enum RevealJSBridge {
               };
               Reveal.on('slidechanged', (event) => {
                 syncPaginate(event.currentSlide);
+                try { window.Muyan.applyGradientBackgrounds(); } catch (e) {}
                 this.current = [event.indexh, event.indexv || 0];
                 const flatH = window.Muyan.flatIndex(event.indexh, event.indexv || 0);
                 if (window.webkit && window.webkit.messageHandlers &&
@@ -1212,6 +1241,7 @@ enum RevealJSBridge {
               this.current = [ind.h || 0, ind.v || 0];
               try { Reveal.configure({ transition: this._restoreTransition || 'slide' }); } catch (e) {}
               requestAnimationFrame(() => {
+                try { window.Muyan.applyGradientBackgrounds(); } catch (e) {}
                 try { window.Muyan.applyAutoScaling(config && (config.autoScaling === true || config.autoScaling === 'true')); } catch (e) {}
                 try { window.Muyan.fitHeadings(); } catch (e) {}
                 try { const sn = document.querySelector('.reveal .slide-number'); const sec = Reveal.getCurrentSlide(); if (sn && sec) { const a = sec.getAttribute('data-paginate'); const pd = !(config && config.__paginateDefault === false); const show = a === 'true' ? true : (a === 'false' ? false : pd); sn.style.display = show ? '' : 'none'; } } catch (e) {}

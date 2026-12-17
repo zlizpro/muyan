@@ -49,6 +49,7 @@ struct SlideDirectives: Equatable {
             .replacingOccurrences(of: "_", with: "-")
             .replacingOccurrences(of: " ", with: "-")
         guard !slug.isEmpty else { return }
+        if slug == "default" { layout = ""; return }
         layout = "layout-\(slug)"
     }
 

@@ -1489,4 +1489,12 @@ final class PipelineTests: XCTestCase {
         XCTAssertEqual(MarkdownPipeline.render(text: only).slides.count, 1)
     }
 
+    func testFragmentListsSupportDashAndOrderedDot() {
+        let src = "---\nmuyan:\n  version: 1\n---\n```muyan\nlist: steps\n```\n\n## A\n\n- one\n- two\n\n1. first\n2. second\n"
+        let deck = MarkdownPipeline.render(text: src)
+        let html = deck.slides[0].html
+        XCTAssertTrue(html.contains("marp-fragment-list"))
+        XCTAssertEqual(html.components(separatedBy: "<li class=\"fragment\">").count - 1, 4)
+    }
+
 }

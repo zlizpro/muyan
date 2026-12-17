@@ -338,9 +338,6 @@ enum DeckTemplates {
           slideNumber: c/t
           globalLayers:
             top: "**幕演 Muyan** · 原生语法"
-            bottom: "{{page}} / {{total}}"
-          defaults:
-            transition: fade
         ---
 
         ```muyan
@@ -365,13 +362,10 @@ enum DeckTemplates {
 
         ## 一套指令就够
 
-        * 布局：`layout`
-        
-        * 背景：`background`
-
-        * 动画：`transition` / `autoAnimate`
-
-        * 可见性：`visibility`
+        - 布局：`layout`
+        - 背景：`background`
+        - 动画：`transition` / `autoAnimate`
+        - 可见性：`visibility`
 
         ---
 

@@ -1,5 +1,16 @@
 ## 2026-12-17
 
+### 未发布 · 修复新建演示版面混乱（Muyan 指令集审查）
+- 渐变背景改由 Reveal 的真实 slide-background 绘制（通过 `Reveal.getSlideBackground` 复制背景图），不再用 section 内绝对定位 div（其高度仅为内容高度且会撑大 scrollHeight，导致版面居中偏移、渐变成为中间条带）；DOM 里仍保留 `.muyan-bg-gradient` 供兼容/预检读取
+- `layout: center` 下的 `ul/ol` 改为 `display: table` 居中对齐，避免有序列表编号贴左/文字居中错位
+- `list: steps` 改写：原实现只识别 `*` 和 `1)`，`-`、`+`、`1.` 列表静默不生效；现统一支持并保留有序/无序类型
+- `layout: default` 不再生成无意义的 `layout-default` class（清空布局）
+- `muyan-layer-top/bottom` 增加上下内边距预留，避免 globalLayers 与正文重叠
+- 默认「幕演原生语法」模板：移除与 `slideNumber: c/t` 重复的 bottom layer 页码；修正漏掉空行导致列表被拆成 4 个 `<ul>` 的问题；改为标准 `-` 列表
+- 单测新增 `testFragmentListsSupportDashAndOrderedDot`（72/72 + 4/4）；探针 GRADLAYER/CONTEXTMUYAN 通过；本地 App 已重装；未推送
+
+## 2026-12-17
+
 ### 未发布 · 页面操作菜单补齐本页选项
 - 「页面操作」新增子菜单：本页页码（跟随文档/显示/隐藏/不计入总数）、列表显示（全部显示/逐条出现）、自动动画（开/关）以及「编辑演讲者备注…」
 - 写入沿用 `muyan > block yaml > .slide` 优先级（legacy 映射 data-paginate / data-auto-animate）；探针 `SD_SMOKE_MOREACTIONS` → MORE_OK: true；本地 App 已重装；未推送

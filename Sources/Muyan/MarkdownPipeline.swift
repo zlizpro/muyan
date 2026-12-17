@@ -552,7 +552,7 @@ public enum MarkdownPipeline {
 
     private static func transformFragmentLists(_ markdown: inout String) {
         let lines = markdown.components(separatedBy: "\n")
-        guard let re = try? NSRegularExpression(pattern: #"^(\s*)(\*|1\))\s+(.+)$"#) else { return }
+        guard let re = try? NSRegularExpression(pattern: #"^(\s*)([-*+]|\d+[.)])\s+(.+)$"#) else { return }
         var out: [String] = []
         var i = 0
         var inFence = false
@@ -562,7 +562,9 @@ public enum MarkdownPipeline {
             guard let m = re.firstMatch(in: line, range: NSRange(location: 0, length: ns.length)) else { return nil }
             let indent = ns.substring(with: m.range(at: 1))
             let count = indent.reduce(0) { $0 + ($1 == "\t" ? 4 : 1) }
-            return (indent, count, ns.substring(with: m.range(at: 2)), ns.substring(with: m.range(at: 3)))
+            let rawMarker = ns.substring(with: m.range(at: 2))
+            let normalized = rawMarker.first?.isNumber == true ? "1)" : "*"
+            return (indent, count, normalized, ns.substring(with: m.range(at: 3)))
         }
         func render(_ nodes: [FragmentListNode]) -> String {
             var html = ""
