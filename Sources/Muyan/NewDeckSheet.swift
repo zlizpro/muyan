@@ -3,166 +3,329 @@ import Foundation
 import UniformTypeIdentifiers
 import WebKit
 
-/// "New Deck" sheet: pick a starter template, a theme and a transition —
-/// with a live preview — then save the generated .md and open it.
+/// "New Deck" sheet (v2): grouped two-column layout.
+/// Left: 1) starter templates (4 quick cards + more dropdown) 2) theme &
+/// transition dropdowns 3) title & filename. Right: large live preview.
+/// All layout uses Auto Layout so controls never overlap at any window size.
 @MainActor
 final class NewDeckSheet: NSObject {
     private var sheet: NSWindow?
     private let preview = PreviewWebView()
-    private var templateIndex = 1                 // 经典结构
+    private var templateIndex = 1
     private var themeID = SettingsStore.defaultTheme
     private var transitionID = SettingsStore.defaultTransition
-    private var themeButtons: [ThemeSwatchView] = []
-    private var templateButtons: [NSButton] = []
-    private let transitionPopup = NSPopUpButton()
+    private var templateCards: [TemplateCardView] = []
+    private let moreTemplatesPopup = NSPopUpButton(frame: .zero, pullsDown: false)
+    private let themePopup = NSPopUpButton(frame: .zero, pullsDown: false)
+    private let transitionPopup = NSPopUpButton(frame: .zero, pullsDown: false)
+    private let previewSummaryLabel = NSTextField(labelWithString: "")
     private let nameField = NSTextField()
     private let titleField = NSTextField()
+    private var moreTemplateIndices: [Int] = []
+    private let quickTemplateIDs = ["novice-report", "novice-course", "novice-talk", "novice-product"]
     private var onCreated: ((URL) -> Void)?
 
     func present(from parent: NSWindow, onCreated: @escaping (URL) -> Void) {
         self.onCreated = onCreated
-
-        let rect = NSRect(x: 0, y: 0, width: 900, height: 540)
+        let rect = NSRect(x: 0, y: 0, width: 1000, height: 600)
         let win = NSWindow(contentRect: rect, styleMask: [.titled], backing: .buffered, defer: false)
         win.title = L10n.t("新建幻灯片", "New Presentation")
         sheet = win
-
         let content = NSView(frame: rect)
         win.contentView = content
 
         // Header
-        let header = NSTextField(labelWithString: L10n.t("新建幻灯片", "New Presentation"))
-        header.font = .systemFont(ofSize: 18, weight: .semibold)
-        header.frame = NSRect(x: 24, y: 496, width: 400, height: 24)
-        content.addSubview(header)
+        let header = NSTextField(labelWithString: L10n.t("新建演示", "New Presentation"))
+        header.font = .systemFont(ofSize: 20, weight: .semibold)
+        let subtitle = NSTextField(wrappingLabelWithString: L10n.t(
+            "选一个起步模板，再挑主题和换页；创建后所有设置都可以在编辑器里继续修改。",
+            "Pick a starter, theme and transition; everything stays editable in the editor."))
+        subtitle.font = .systemFont(ofSize: 12)
+        subtitle.textColor = .secondaryLabelColor
+        let headerStack = NSStackView(views: [header, subtitle])
+        headerStack.orientation = .vertical
+        headerStack.alignment = .leading
+        headerStack.spacing = 4
+        headerStack.translatesAutoresizingMaskIntoConstraints = false
+        content.addSubview(headerStack)
+        let headerDivider = NSBox()
+        headerDivider.boxType = .separator
+        headerDivider.translatesAutoresizingMaskIntoConstraints = false
+        content.addSubview(headerDivider)
 
-        // Left: templates
-        let templateLabel = NSTextField(labelWithString: L10n.t("起步模板", "Starter Template"))
-        templateLabel.font = .systemFont(ofSize: 11, weight: .semibold)
-        templateLabel.textColor = .secondaryLabelColor
-        templateLabel.frame = NSRect(x: 24, y: 462, width: 220, height: 16)
-        content.addSubview(templateLabel)
+        // Left column
+        let left = NSStackView()
+        left.orientation = .vertical
+        left.alignment = .leading
+        left.spacing = 16
+        left.translatesAutoresizingMaskIntoConstraints = false
 
-        // Template cards in a scroll view: each card shows title + one-line
-        // description so first-time users can pick by intent, not by syntax.
-        let scrollFrame = NSRect(x: 24, y: 92, width: 236, height: 332)
-        let templateScroll = NSScrollView(frame: scrollFrame)
-        templateScroll.hasVerticalScroller = true
-        templateScroll.borderType = .noBorder
-        templateScroll.drawsBackground = false
-        templateScroll.autohidesScrollers = true
-        let listHeight = CGFloat(DeckTemplates.all.count) * 62
-        let listView = FlippedView(frame: NSRect(x: 0, y: 0, width: 216, height: max(scrollFrame.height, listHeight)))
-        for (i, t) in DeckTemplates.all.enumerated() {
-            let b = NSButton(frame: NSRect(x: 0, y: CGFloat(i) * 62, width: 214, height: 56))
-            b.setButtonType(.pushOnPushOff)
-            b.bezelStyle = .rounded
-            b.alignment = .left
-            b.title = ""
-            let para = NSMutableParagraphStyle()
-            para.lineBreakMode = .byTruncatingTail
-            let attr = NSMutableAttributedString(
-                string: t.title + "\n",
-                attributes: [.font: NSFont.systemFont(ofSize: 12, weight: .semibold),
-                             .foregroundColor: NSColor.labelColor, .paragraphStyle: para])
-            attr.append(NSAttributedString(
-                string: t.subtitle,
-                attributes: [.font: NSFont.systemFont(ofSize: 10),
-                             .foregroundColor: NSColor.secondaryLabelColor, .paragraphStyle: para]))
-            b.attributedTitle = attr
-            b.tag = i
-            b.target = self
-            b.action = #selector(templateCardTapped(_:))
-            b.state = (i == templateIndex) ? .on : .off
-            b.toolTip = t.title + " — " + t.subtitle
-            templateButtons.append(b)
-            listView.addSubview(b)
+        // 1. Templates
+        let step1 = sectionTitle(L10n.t("起步模板", "Starter Template"), step: 1)
+        let quickIndices: [Int] = quickTemplateIDs.compactMap { id in DeckTemplates.all.firstIndex { $0.id == id } }
+        let pairs: [(Int, Int)] = [(quickIndices[0], quickIndices[1]), (quickIndices[2], quickIndices[3])]
+        var rows: [NSStackView] = []
+        for pair in pairs {
+            let row = NSStackView()
+            row.orientation = .horizontal
+            row.spacing = 12
+            row.alignment = .top
+            for idx in [pair.0, pair.1] {
+                let tpl = DeckTemplates.all[idx]
+                let card = TemplateCardView(template: tpl)
+                card.onTap = { [weak self] in self?.selectTemplate(idx) }
+                card.widthAnchor.constraint(equalToConstant: 252).isActive = true
+                templateCards.append(card)
+                row.addArrangedSubview(card)
+            }
+            rows.append(row)
         }
-        templateScroll.documentView = listView
-        content.addSubview(templateScroll)
+        let templateGrid = NSStackView(views: rows)
+        templateGrid.orientation = .vertical
+        templateGrid.alignment = .leading
+        templateGrid.spacing = 10
 
-        // Middle: themes + transition
-        let themeLabel = NSTextField(labelWithString: L10n.t("主题", "Theme"))
-        themeLabel.font = .systemFont(ofSize: 11, weight: .semibold)
-        themeLabel.textColor = .secondaryLabelColor
-        themeLabel.frame = NSRect(x: 264, y: 462, width: 300, height: 16)
-        content.addSubview(themeLabel)
-
-        let sw = 94.0, sh = 60.0, gap = 8.0
-        for (i, t) in DeckTemplates.themes().enumerated() {
-            let col = i % 3, row = i / 3
-            let frame = NSRect(x: 264 + Double(col) * (sw + gap),
-                               y: 460 - 18 - Double(row + 1) * (sh + gap),
-                               width: sw, height: sh)
-            let v = ThemeSwatchView(theme: t, frame: frame)
-            v.onPick = { [weak self] in self?.themePicked(t.id) }
-            content.addSubview(v)
-            themeButtons.append(v)
+        // More templates dropdown (everything not in the 4 quick cards).
+        let moreLabel = NSTextField(labelWithString: L10n.t("更多模板", "More templates"))
+        moreLabel.font = .systemFont(ofSize: 11)
+        moreLabel.textColor = .secondaryLabelColor
+        moreTemplatesPopup.controlSize = .regular
+        moreTemplatesPopup.font = .systemFont(ofSize: 12)
+        moreTemplatesPopup.widthAnchor.constraint(equalToConstant: 250).isActive = true
+        moreTemplatesPopup.addItem(withTitle: L10n.t("其他模板…", "Other templates…"))
+        moreTemplatesPopup.lastItem?.representedObject = ""
+        for (i, t) in DeckTemplates.all.enumerated() where !quickIndices.contains(i) {
+            moreTemplatesPopup.addItem(withTitle: "\(t.title) — \(t.subtitle)")
+            moreTemplatesPopup.lastItem?.representedObject = "\(i)"
+            moreTemplateIndices.append(i)
         }
-        refreshSwatchSelection()
+        moreTemplatesPopup.target = self
+        moreTemplatesPopup.action = #selector(moreTemplateChanged(_:))
+        let moreRow = NSStackView(views: [moreLabel, moreTemplatesPopup])
+        moreRow.orientation = .horizontal
+        moreRow.spacing = 8
+        moreRow.alignment = .centerY
+        let section1 = NSStackView(views: [step1, templateGrid, moreRow])
+        section1.orientation = .vertical
+        section1.alignment = .leading
+        section1.spacing = 8
+        left.addArrangedSubview(section1)
 
-        let trLabel = NSTextField(labelWithString: L10n.t("换页动画", "Transition"))
-        trLabel.font = .systemFont(ofSize: 11, weight: .semibold)
-        trLabel.textColor = .secondaryLabelColor
-        trLabel.frame = NSRect(x: 264, y: 118, width: 300, height: 16)
-        content.addSubview(trLabel)
-
-        transitionPopup.frame = NSRect(x: 264, y: 84, width: 300, height: 26)
-        for t in DeckTemplates.transitions { transitionPopup.addItem(withTitle: t.title) }
-        if let i = DeckTemplates.transitions.firstIndex(where: { $0.id == transitionID }) {
-            transitionPopup.selectItem(at: i)
+        // 2. Appearance
+        let step2 = sectionTitle(L10n.t("外观", "Appearance"), step: 2)
+        func fieldColumn(_ label: String, _ control: NSView) -> NSStackView {
+            let l = NSTextField(labelWithString: label)
+            l.font = .systemFont(ofSize: 11)
+            l.textColor = .secondaryLabelColor
+            control.widthAnchor.constraint(equalToConstant: 250).isActive = true
+            let s = NSStackView(views: [l, control])
+            s.orientation = .vertical
+            s.alignment = .leading
+            s.spacing = 4
+            return s
+        }
+        themePopup.controlSize = .regular
+        themePopup.font = .systemFont(ofSize: 12)
+        for t in DeckTemplates.themes() {
+            themePopup.addItem(withTitle: DeckTemplates.label(for: t))
+            themePopup.lastItem?.representedObject = t.id
+        }
+        if let idx = themePopup.itemArray.firstIndex(where: { ($0.representedObject as? String) == themeID }) {
+            themePopup.selectItem(at: idx)
+        }
+        themePopup.target = self
+        themePopup.action = #selector(themeChanged(_:))
+        transitionPopup.controlSize = .regular
+        transitionPopup.font = .systemFont(ofSize: 12)
+        for t in DeckTemplates.transitions {
+            transitionPopup.addItem(withTitle: t.title)
+            transitionPopup.lastItem?.representedObject = t.id
+        }
+        if let idx = transitionPopup.itemArray.firstIndex(where: { ($0.representedObject as? String) == transitionID }) {
+            transitionPopup.selectItem(at: idx)
         }
         transitionPopup.target = self
         transitionPopup.action = #selector(transitionChanged)
-        content.addSubview(transitionPopup)
+        let appearanceRow = NSStackView(views: [
+            fieldColumn(L10n.t("主题", "Theme"), themePopup),
+            fieldColumn(L10n.t("换页动画", "Transition"), transitionPopup),
+        ])
+        appearanceRow.orientation = .horizontal
+        appearanceRow.spacing = 12
+        appearanceRow.alignment = .top
+        let section2 = NSStackView(views: [step2, appearanceRow])
+        section2.orientation = .vertical
+        section2.alignment = .leading
+        section2.spacing = 8
+        left.addArrangedSubview(section2)
 
-        // Right: live preview
-        let previewLabel = NSTextField(labelWithString: L10n.t("实时预览", "Live Preview"))
-        previewLabel.font = .systemFont(ofSize: 11, weight: .semibold)
-        previewLabel.textColor = .secondaryLabelColor
-        previewLabel.frame = NSRect(x: 580, y: 462, width: 296, height: 16)
-        content.addSubview(previewLabel)
+        // 3. Title & filename
+        let step3 = sectionTitle(L10n.t("标题与文件名", "Title & File"), step: 3)
+        titleField.placeholderString = L10n.t("如：季度工作汇报", "e.g. Quarterly Review")
+        titleField.font = .systemFont(ofSize: 12)
+        titleField.controlSize = .regular
+        nameField.placeholderString = L10n.t("留空则使用标题", "Uses title if empty")
+        nameField.font = .systemFont(ofSize: 12)
+        nameField.controlSize = .regular
+        let fieldsRow = NSStackView(views: [
+            fieldColumn(L10n.t("演示标题（可选）", "Presentation title (optional)"), titleField),
+            fieldColumn(L10n.t("文件名", "File name"), nameField),
+        ])
+        fieldsRow.orientation = .horizontal
+        fieldsRow.spacing = 12
+        fieldsRow.alignment = .top
+        let section3 = NSStackView(views: [step3, fieldsRow])
+        section3.orientation = .vertical
+        section3.alignment = .leading
+        section3.spacing = 8
+        left.addArrangedSubview(section3)
 
-        preview.frame = NSRect(x: 580, y: 268, width: 296, height: 166)
+        // Right column: live preview
+        let right = NSStackView()
+        right.orientation = .vertical
+        right.alignment = .leading
+        right.spacing = 8
+        right.translatesAutoresizingMaskIntoConstraints = false
+        let previewHeader = NSStackView()
+        previewHeader.orientation = .horizontal
+        previewHeader.alignment = .firstBaseline
+        previewHeader.spacing = 8
+        let previewTitle = NSTextField(labelWithString: L10n.t("实时预览", "Live Preview"))
+        previewTitle.font = .systemFont(ofSize: 12, weight: .semibold)
+        previewSummaryLabel.font = .systemFont(ofSize: 11)
+        previewSummaryLabel.textColor = .secondaryLabelColor
+        previewHeader.addArrangedSubview(previewTitle)
+        previewHeader.addArrangedSubview(previewSummaryLabel)
+        right.addArrangedSubview(previewHeader)
+        preview.translatesAutoresizingMaskIntoConstraints = false
+        preview.wantsLayer = true
+        preview.layer?.cornerRadius = 10
+        preview.layer?.masksToBounds = true
+        preview.layer?.backgroundColor = NSColor.black.cgColor
+        preview.widthAnchor.constraint(equalToConstant: 400).isActive = true
+        preview.heightAnchor.constraint(equalTo: preview.widthAnchor, multiplier: 9.0 / 16.0).isActive = true
         preview.configure()
-        content.addSubview(preview)
-        refreshPreview()
+        right.addArrangedSubview(preview)
+        let previewNote = NSTextField(wrappingLabelWithString: L10n.t(
+            "预览会跟着模板、主题和标题立刻变化；更多设置创建后可在「文档设置…」里继续调整。",
+            "Preview follows the template, theme and title instantly; refine later under Deck Settings…"))
+        previewNote.font = .systemFont(ofSize: 11)
+        previewNote.textColor = .secondaryLabelColor
+        previewNote.widthAnchor.constraint(equalToConstant: 400).isActive = true
+        right.addArrangedSubview(previewNote)
 
-        // Bottom: optional presentation title + filename + buttons
-        titleField.placeholderString = L10n.t("演示标题（可选，写入封面标题）", "Presentation title (optional, fills cover heading)")
-        titleField.frame = NSRect(x: 24, y: 60, width: 420, height: 26)
-        content.addSubview(titleField)
-        nameField.placeholderString = L10n.t("文件名，如 我的演示（自动加 .md）", "File name, e.g. My Deck (adds .md)")
-        nameField.frame = NSRect(x: 24, y: 24, width: 420, height: 26)
-        content.addSubview(nameField)
+        let main = NSStackView(views: [left, right])
+        main.orientation = .horizontal
+        main.alignment = .top
+        main.spacing = 24
+        main.translatesAutoresizingMaskIntoConstraints = false
+        content.addSubview(main)
 
+        // Footer
+        let footerDivider = NSBox()
+        footerDivider.boxType = .separator
+        footerDivider.translatesAutoresizingMaskIntoConstraints = false
+        content.addSubview(footerDivider)
+        let tip = NSTextField(labelWithString: L10n.t("所有选项创建后都能在编辑器修改，不会锁死。",
+                                                     "Everything stays editable after creation."))
+        tip.font = .systemFont(ofSize: 11)
+        tip.textColor = .secondaryLabelColor
         let cancel = NSButton(title: L10n.t("取消", "Cancel"), target: self, action: #selector(cancelPressed))
-        cancel.keyEquivalent = "\u{1b}"                    // Esc
+        cancel.keyEquivalent = "\u{1b}"
         cancel.bezelStyle = .rounded
-        cancel.frame = NSRect(x: 610, y: 22, width: 110, height: 30)
-        content.addSubview(cancel)
-
+        cancel.controlSize = .large
         let create = NSButton(title: L10n.t("创建", "Create"), target: self, action: #selector(createPressed))
         create.keyEquivalent = "\r"
         create.bezelStyle = .rounded
-        create.frame = NSRect(x: 730, y: 22, width: 146, height: 30)
-        content.addSubview(create)
+        create.controlSize = .large
+        let footerButtons = NSStackView(views: [cancel, create])
+        footerButtons.orientation = .horizontal
+        footerButtons.spacing = 10
+        let spacer = NSView()
+        spacer.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        let footer = NSStackView(views: [tip, spacer, footerButtons])
+        footer.orientation = .horizontal
+        footer.alignment = .centerY
+        footer.translatesAutoresizingMaskIntoConstraints = false
+        content.addSubview(footer)
 
+        NSLayoutConstraint.activate([
+            headerStack.topAnchor.constraint(equalTo: content.topAnchor, constant: 20),
+            headerStack.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 28),
+            headerStack.trailingAnchor.constraint(lessThanOrEqualTo: content.trailingAnchor, constant: -28),
+            headerDivider.topAnchor.constraint(equalTo: headerStack.bottomAnchor, constant: 14),
+            headerDivider.leadingAnchor.constraint(equalTo: content.leadingAnchor),
+            headerDivider.trailingAnchor.constraint(equalTo: content.trailingAnchor),
+            headerDivider.heightAnchor.constraint(equalToConstant: 1),
+            main.topAnchor.constraint(equalTo: headerDivider.bottomAnchor, constant: 18),
+            main.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 28),
+            main.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -28),
+            left.widthAnchor.constraint(equalToConstant: 520),
+            right.widthAnchor.constraint(equalToConstant: 400),
+            footerDivider.topAnchor.constraint(equalTo: main.bottomAnchor, constant: 14),
+            footerDivider.leadingAnchor.constraint(equalTo: content.leadingAnchor),
+            footerDivider.trailingAnchor.constraint(equalTo: content.trailingAnchor),
+            footerDivider.heightAnchor.constraint(equalToConstant: 1),
+            footer.topAnchor.constraint(equalTo: footerDivider.bottomAnchor, constant: 12),
+            footer.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 28),
+            footer.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -28),
+            footer.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -18),
+        ])
+
+        // Sync current selection (default may be a "more" template).
+        selectTemplate(templateIndex, updatePopup: true)
         parent.beginSheet(win)
         win.makeFirstResponder(nameField)
     }
 
-    // MARK: - actions
-
-    @objc private func templateCardTapped(_ sender: NSButton) {
-        selectTemplate(sender.tag)
+    private func sectionTitle(_ title: String, step: Int) -> NSView {
+        let badge = NSTextField(labelWithString: "\(step)")
+        badge.font = .systemFont(ofSize: 11, weight: .semibold)
+        badge.textColor = .controlAccentColor
+        badge.alignment = .center
+        badge.wantsLayer = true
+        badge.layer?.backgroundColor = NSColor.controlAccentColor.withAlphaComponent(0.12).cgColor
+        badge.layer?.cornerRadius = 9
+        badge.widthAnchor.constraint(equalToConstant: 18).isActive = true
+        badge.heightAnchor.constraint(equalToConstant: 18).isActive = true
+        let label = NSTextField(labelWithString: title)
+        label.font = .systemFont(ofSize: 12, weight: .semibold)
+        label.textColor = .labelColor
+        let row = NSStackView(views: [badge, label])
+        row.orientation = .horizontal
+        row.spacing = 7
+        row.alignment = .centerY
+        return row
     }
 
-    private func selectTemplate(_ index: Int) {
+    // MARK: - selection / actions
+
+    private func selectTemplate(_ index: Int, updatePopup: Bool = true) {
         guard DeckTemplates.all.indices.contains(index) else { return }
         templateIndex = index
-        for b in templateButtons { b.state = (b.tag == index) ? .on : .off }
+        let selectedID = DeckTemplates.all[index].id
+        if let quickIdx = quickTemplateIDs.firstIndex(of: selectedID) {
+            for (i, card) in templateCards.enumerated() { card.isSelected = (i == quickIdx) }
+            if updatePopup { moreTemplatesPopup.selectItem(at: 0) }
+        } else {
+            for card in templateCards { card.isSelected = false }
+            if updatePopup {
+                if let itemIdx = moreTemplatesPopup.itemArray.firstIndex(where: { ($0.representedObject as? String) == "\(index)" }) {
+                    moreTemplatesPopup.selectItem(at: itemIdx)
+                }
+            }
+        }
         refreshPreview()
+    }
+
+    @objc private func moreTemplateChanged(_ sender: NSPopUpButton) {
+        guard let s = sender.selectedItem?.representedObject as? String, let idx = Int(s) else { return }
+        selectTemplate(idx, updatePopup: false)
+    }
+
+    @objc private func themeChanged(_ sender: NSPopUpButton) {
+        guard let id = sender.selectedItem?.representedObject as? String else { return }
+        themePicked(id)
     }
 
     func debugSelectTemplate(_ index: Int) {
@@ -173,14 +336,15 @@ final class NewDeckSheet: NSObject {
 
     private func themePicked(_ id: String) {
         themeID = id
-        refreshSwatchSelection()
+        if let idx = themePopup.itemArray.firstIndex(where: { ($0.representedObject as? String) == id }) {
+            themePopup.selectItem(at: idx)
+        }
         refreshPreview()
     }
 
     @objc private func transitionChanged() {
-        let i = transitionPopup.indexOfSelectedItem
-        if DeckTemplates.transitions.indices.contains(i) {
-            transitionID = DeckTemplates.transitions[i].id
+        if let id = transitionPopup.selectedItem?.representedObject as? String {
+            transitionID = id
             refreshPreview()
         }
     }
@@ -235,13 +399,77 @@ final class NewDeckSheet: NSObject {
 
     // MARK: - refresh
 
-    private func refreshSwatchSelection() {
-        for b in themeButtons { b.isSelected = (b.theme.id == themeID) }
-    }
-
     private func refreshPreview() {
         let text = DeckTemplates.previewText(theme: themeID, transition: transitionID)
         preview.push(deck: MarkdownPipeline.render(text: text), jumpTo: 0)
+        let themeTitle = DeckTemplates.themes().first(where: { $0.id == themeID }).map { DeckTemplates.label(for: $0) } ?? themeID
+        let trTitle = DeckTemplates.transitions.first(where: { $0.id == transitionID })?.title ?? transitionID
+        previewSummaryLabel.stringValue = "\(themeTitle) · \(trTitle)"
+    }
+}
+
+/// Clickable quick-template card showing both title and description.
+@MainActor
+final class TemplateCardView: NSView {
+    let template: DeckTemplates.Template
+    var onTap: (() -> Void)?
+    var isSelected = false {
+        didSet { updateAppearance() }
+    }
+    private let nameLabel: NSTextField
+    private let descLabel: NSTextField
+
+    init(template: DeckTemplates.Template) {
+        self.template = template
+        nameLabel = NSTextField(labelWithString: template.title)
+        descLabel = NSTextField(wrappingLabelWithString: template.subtitle)
+        super.init(frame: .zero)
+        translatesAutoresizingMaskIntoConstraints = false
+        wantsLayer = true
+        layer?.cornerRadius = 10
+        layer?.borderWidth = 1.5
+        nameLabel.font = .systemFont(ofSize: 13, weight: .semibold)
+        nameLabel.textColor = .labelColor
+        nameLabel.lineBreakMode = .byTruncatingTail
+        descLabel.font = .systemFont(ofSize: 11)
+        descLabel.textColor = .secondaryLabelColor
+        descLabel.maximumNumberOfLines = 2
+        descLabel.lineBreakMode = .byWordWrapping
+        let stack = NSStackView(views: [nameLabel, descLabel])
+        stack.orientation = .vertical
+        stack.alignment = .leading
+        stack.spacing = 3
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(stack)
+        NSLayoutConstraint.activate([
+            stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 12),
+            stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -12),
+            stack.topAnchor.constraint(equalTo: topAnchor, constant: 9),
+            stack.bottomAnchor.constraint(lessThanOrEqualTo: bottomAnchor, constant: -9),
+            heightAnchor.constraint(equalToConstant: 68),
+        ])
+        setAccessibilityElement(true)
+        setAccessibilityRole(.button)
+        setAccessibilityLabel(template.title)
+        setAccessibilityHelp(template.subtitle)
+        updateAppearance()
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
+
+    override var acceptsFirstResponder: Bool { true }
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+    override func mouseDown(with event: NSEvent) { onTap?() }
+    override func keyDown(with event: NSEvent) {
+        if event.keyCode == 36 || event.keyCode == 49 { onTap?() }
+        else { super.keyDown(with: event) }
+    }
+
+    private func updateAppearance() {
+        layer?.borderColor = (isSelected ? NSColor.controlAccentColor : NSColor.separatorColor).cgColor
+        layer?.backgroundColor = (isSelected ? NSColor.controlAccentColor.withAlphaComponent(0.08) : NSColor.controlBackgroundColor).cgColor
+        layer?.borderWidth = isSelected ? 2 : 1
     }
 }
 

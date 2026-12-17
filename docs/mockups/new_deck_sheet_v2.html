@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>新建演示 · 方案 B</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #e9eaee; font-family: -apple-system, "PingFang SC", "Helvetica Neue", sans-serif; color: #1d1d1f; }
+  .stage { padding: 28px; display: flex; justify-content: center; }
+  .window { width: 1000px; max-width: 100%; background: #fff; border-radius: 18px; box-shadow: 0 18px 50px rgba(0,0,0,.18); overflow: hidden; }
+  .header { padding: 22px 28px 14px; border-bottom: 1px solid #ececf0; }
+  .header h1 { margin: 0; font-size: 20px; font-weight: 650; }
+  .header p { margin: 5px 0 0; font-size: 12px; color: #6e6e73; }
+  .main { display: grid; grid-template-columns: 1.12fr 0.88fr; gap: 24px; padding: 22px 28px 8px; }
+  .section { margin-bottom: 18px; }
+  .section-title { display: flex; align-items: baseline; gap: 8px; margin: 0 0 9px; font-size: 12px; font-weight: 650; color: #3a3a3c; }
+  .section-title .step { width: 18px; height: 18px; border-radius: 50%; background: #e8f0fe; color: #0b57d0; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; }
+  .section-title .hint { font-weight: 400; color: #8e8e93; }
+  .templates { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .tpl { border: 1.5px solid #dedee3; background: #fafafc; border-radius: 11px; padding: 10px 12px; text-align: left; cursor: default; }
+  .tpl .name { font-size: 13px; font-weight: 600; }
+  .tpl .desc { font-size: 11px; color: #6e6e73; margin-top: 3px; line-height: 1.35; }
+  .tpl.selected { border-color: #0b57d0; background: #f3f8ff; box-shadow: 0 0 0 2px rgba(11,87,208,.12); }
+  .more-row { display: flex; align-items: center; gap: 8px; margin-top: 9px; font-size: 11px; color: #6e6e73; }
+  .select { appearance: none; -webkit-appearance: none; width: 100%; border: 1px solid #cfcfd6; background: #fff; border-radius: 8px; padding: 8px 30px 8px 10px; font-size: 12px; color: #1d1d1f; background-image: linear-gradient(45deg, transparent 50%, #6e6e73 50%), linear-gradient(135deg, #6e6e73 50%, transparent 50%); background-position: calc(100% - 15px) 12px, calc(100% - 10px) 12px; background-size: 5px 5px; background-repeat: no-repeat; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .field label { display: block; font-size: 11px; color: #6e6e73; margin-bottom: 5px; }
+  .input { width: 100%; border: 1px solid #cfcfd6; border-radius: 8px; padding: 8px 10px; font-size: 12px; background: #fff; }
+  .input.placeholder { color: #9a9aa1; }
+  .preview-pane { display: flex; flex-direction: column; }
+  .preview-label { display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; font-weight: 650; color: #3a3a3c; margin-bottom: 9px; }
+  .preview-label span { font-weight: 400; color: #8e8e93; font-size: 11px; }
+  .preview-frame { border-radius: 14px; background: #111827; aspect-ratio: 16 / 9; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); position: relative; overflow: hidden; }
+  .preview-frame::before { content: ""; position: absolute; inset: 0; background: linear-gradient(135deg, #0f172a, #1e3a8a); }
+  .preview-frame h2 { position: relative; margin: 0; font-size: 34px; letter-spacing: .02em; }
+  .preview-frame p { position: relative; margin: 8px 0 0; font-size: 13px; color: rgba(255,255,255,.78); }
+  .preview-note { margin-top: 10px; padding: 9px 11px; border-radius: 9px; background: #f5f5f7; color: #6e6e73; font-size: 11px; line-height: 1.45; }
+  .footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 28px 22px; border-top: 1px solid #ececf0; margin-top: 8px; }
+  .footer .tip { font-size: 11px; color: #8e8e93; }
+  .buttons { display: flex; gap: 10px; }
+  .btn { border-radius: 8px; padding: 8px 18px; font-size: 13px; border: 1px solid #cfcfd6; background: #fff; color: #1d1d1f; }
+  .btn.primary { background: #0a66e0; border-color: #0a66e0; color: #fff; font-weight: 600; }
+  .note { max-width: 1000px; margin: 14px auto 0; padding: 0 4px; color: #6e6e73; font-size: 11px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="window">
+    <div class="header">
+      <h1>新建演示</h1>
+      <p>选一个起步模板，再挑主题和换页；创建后所有设置都可以在编辑器里继续修改。</p>
+    </div>
+    <div class="main">
+      <div>
+        <div class="section">
+          <div class="section-title"><span class="step">1</span>起步模板</div>
+          <div class="templates">
+            <div class="tpl selected"><div class="name">工作汇报</div><div class="desc">封面、目录、进展、计划、结束页</div></div>
+            <div class="tpl"><div class="name">教学课件</div><div class="desc">学习目标、知识点、例题、总结</div></div>
+            <div class="tpl"><div class="name">分享演讲</div><div class="desc">故事线、观点、案例、结尾</div></div>
+            <div class="tpl"><div class="name">产品介绍</div><div class="desc">痛点、方案、亮点、行动</div></div>
+          </div>
+          <div class="more-row">更多模板
+            <select class="select" style="width: 190px; margin-left: 4px;"><option>幕演原生语法（指令示例）</option><option>Reveal 功能总览</option><option>空白演示</option></select>
+          </div>
+        </div>
+        <div class="section">
+          <div class="section-title"><span class="step">2</span>外观 <span class="hint">选择多时不铺卡片，用下拉更清晰</span></div>
+          <div class="two-col">
+            <div class="field"><label>主题</label><select class="select"><option>Black · 深色 · 白字</option></select></div>
+            <div class="field"><label>换页动画</label><select class="select"><option>淡入 Fade</option></select></div>
+          </div>
+        </div>
+        <div class="section">
+          <div class="section-title"><span class="step">3</span>标题与文件名</div>
+          <div class="two-col">
+            <div class="field"><label>演示标题（可选）</label><div class="input placeholder">如：季度工作汇报</div></div>
+            <div class="field"><label>文件名</label><div class="input placeholder">留空则使用标题</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="preview-pane">
+        <div class="preview-label">实时预览 <span>Black · 淡入</span></div>
+        <div class="preview-frame"><h2>工作汇报</h2><p>汇报人 / 日期</p></div>
+        <div class="preview-note">预览会跟着模板、主题和标题立刻变化。需要更多设置时，创建后点「文档设置…」即可。</div>
+      </div>
+    </div>
+    <div class="footer">
+      <div class="tip">所有选项创建后都能在编辑器修改，不会锁死。</div>
+      <div class="buttons">
+        <div class="btn">取消</div>
+        <div class="btn primary">创建</div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="note">方案 B：两栏分组 + 4 个高频模板卡片 + 下拉收拢模板/主题/动画；每个区域有明确边界，不再让 14 个主题卡片挤进固定高度窗口。</div>
+</body>
+</html>
