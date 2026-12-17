@@ -290,7 +290,7 @@ struct DirectiveDiagnostic {
   - [x] 解析每个 slide 开头的 ` ```muyan ` YAML 块（嵌套 `background` / `autoAnimate` / `layers` / `notes`）
   - [x] `size` 预设（16:9/4:3/9:16/1280x720/{width,height}）换算
   - [x] 块整块置空行，保持 sourcepos/行号同步
-  - [ ] 半成品 YAML 失败时沿用上一份有效指令并记录 diagnostic（不打断编辑）——当前为报 error + 不应用，上一份有效缓存待补
+  - [x] 半成品 YAML 失败时沿用上一份有效指令并记录 diagnostic（不打断编辑）
 - [x] 补齐 `DirectiveDiagnostic` / `DirectiveSource` / `SlideDirectives` / 独立 `DeckDirectives` 类型 / `DirectiveRegistry`
 - [x] 固化优先级：muyan 页面块 > Slidev yaml 块 > .slide > Marp spot > Marp carried > muyan 文档显式 > muyan.defaults > 顶层 config/Marp 全局/headmatter > defaultConfig
 - [x] `muyan` 严格校验：未知 key / 错误类型 / 非法枚举 → error；背景冲突 → warning
@@ -300,32 +300,32 @@ struct DirectiveDiagnostic {
 - 验收：旧单测 51/51+4/4 通过 + `SD_SMOKE_MUYANSYNTAX` MUYANSYNTAX_OK: true；golden/缓存/注册表待下一批
 
 ### Phase 2：编译出口与扩展层统一
-- [ ] 所有 `meta`/HTML 只由编译器输出；清理遗留重复函数（`applyBlockFrontmatter` / `applyMarpDirectives` 等）
+- [~] 所有 `meta`/HTML 只由编译器输出；已清理 `applyBlockFrontmatter` / `applyMarpDirectives` 死代码，剩余路径继续收口
 - [ ] 修复已知渲染缺陷：
   - [x] 渐变 CSS 排除 `.muyan-layer` / `.marp-bg-pane` / `.marp-header` / `.marp-footer`，不改变图层定位（GRADLAYER_OK: true）
   - [x] `.slide: data-background` 与 image/color 的冗余属性归一清理（媒体背景移除 data-background）
   - [x] `data-paginate` 跨页及全局/local true/false 状态清理（local true 时自动启用页号层，PAGINATELOCAL_OK: true）
   - [x] `style scoped` 支持 `@media` / `@supports` / `@keyframes`（递归作用域，keyframes 不加前缀）
-  - [ ] 背景冲突固定优先级 `gradient > image > color`
-  - [ ] `muyan.defaults` 与 `deck` 覆盖关系
-- [ ] 扩展层 CSS/JS 在 App 模板与 standalone exporter 双端同步
-- [ ] 运行时探针：默认 1280×720、gradient+layers、code fence 混合、Marp color/paginate/多图尺寸、Slidev layout/魔法高亮、Auto-Animate 真实 morph、背景视频/分屏、standalone 一致性
+  - [x] 背景冲突固定优先级 `gradient > image > color`
+  - [x] `muyan.defaults` 与 `deck` 覆盖关系（含 defaults.list / layers）
+- [~] 扩展层 CSS/JS 在 App 模板与 standalone exporter 双端同步（paginate/autoScaling 等已同步，继续核对）
+- [~] 运行时探针：默认 1280×720、gradient+layers、code fence 混合、Marp color/paginate、Slidev layout/魔法高亮、Auto-Animate 真实 morph、standalone 一致性均已覆盖；背景视频/分屏待补
 - 验收：单测 + 定向探针通过；视觉截图核对关键组合。
 
 ### Phase 3：入口与诊断统一
-- [ ] 斜杠菜单改由 `DirectiveRegistry` 生成，不再手写列表
+- [~] Muyan 指令子菜单由 `DirectiveRegistry` 生成；整体斜杠菜单仍保留旧手写分类
 - [~] 新建「Muyan 指令」入口：已实现斜杠 + 插入菜单插入最小 ` ```muyan ` 块（layout: center 并选中值，已有块跳转块内）；已接入背景模板与文档级 `muyan:` frontmatter 配置（画幅/换页/背景切换/方向键/代码主题/列表策略/自动缩放）；与已有块合并/更多模板继续补
 - [~] 斜杠「Muyan 指令 ▸」/ 插入菜单「Muyan 指令」子菜单已由 `DirectiveRegistry` 生成；` ```muyan ` 块内补全已接入注册表（key/枚举/嵌套上下文）；速查表新增「Muyan 原生」分类（8 条 canonical 条目）；右键菜单已接入 Muyan 指令/背景（注册表驱动），设置同步待补
 - [x] `muyan` fence 语法高亮 + key/value 自动补全 + 嵌套 background 补全（补全含 autoAnimate/layers；高亮按 frontmatter 配色）
-- [ ] `DeckPreflight` 接入 `DirectiveDiagnostic`，定位 slide index/行号
-- [ ] 旧写法统一归入「兼容语法」分组并标注 legacy
+- [x] `DeckPreflight` 接入 `DirectiveDiagnostic`，定位 slide index/行号（key+slide；行号字段已保留）
+- [~] 旧 Marp 写法有兼容分组；Reveal/Slidev 旧写法的统一 legacy 分组待收尾
 - 验收：新增指令只改一处即可同步出现于所有入口；菜单默认生成 canonical，旧写法仍可用。
 
 ### Phase 4：文档、迁移与 AI 指南
-- [ ] `docs/DIRECTIVES.md` 升级：以 `MUYAN_SYNTAX.md` 为准，保留兼容语法表
-- [ ] 新增 `docs/COMPATIBILITY_MATRIX.md`：Reveal/Marp/Slidev 每项状态与限制
+- [~] `docs/DIRECTIVES.md` 顶部已标注兼容参考并指向 `MUYAN_SYNTAX.md`；正文迁移待继续精简
+- [x] 新增 `docs/COMPATIBILITY_MATRIX.md`：Reveal/Marp/Slidev 每项状态与限制
 - [~] 新增 built-in `muyan-kit`《幕演原生语法》canonical 模板（保留旧 `reveal-kit` 兼容示例）
-- [ ] 旧稿迁移指南：.slide / Marp / Slidev → muyan 对照；可选一键迁移（不改语义）
+- [x] 旧稿迁移指南：`docs/MIGRATION_TO_MUYAN.md`（.slide / Marp / Slidev → muyan 对照；一键迁移暂不做）
 - [ ] AI authoring 指南（agents.md/llms 风格）：muyan 语法 + 内容→功能映射 + 自检清单
 - 验收：文档与实现 key 一致；测试覆盖文档示例可渲染。
 

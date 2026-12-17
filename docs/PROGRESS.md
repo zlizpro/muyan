@@ -4,6 +4,9 @@
 
 ## 快照
 
+> 未发布（v0.34.3 之后）：补全 COMPATIBILITY_MATRIX.md + MIGRATION_TO_MUYAN.md，并同步统一指令计划勾选状态。
+
+
 > 未发布（v0.34.3 之后）：`muyan` 块内 YAML 语法高亮接入；单测 60/60+4/4。
 
 

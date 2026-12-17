@@ -1,5 +1,12 @@
 ## 2026-12-17
 
+### 未发布 · 兼容矩阵与迁移指南文档
+- 新增 `docs/COMPATIBILITY_MATRIX.md`：Deck/页面/元素级在 Reveal/Marp/Slidev/Muyan 原生下的状态、优先级、诊断规则、运行时探针汇总、待补缺口
+- 新增 `docs/MIGRATION_TO_MUYAN.md`：旧写法 → muyan 写法逐项对照、背景/Auto-Animate/列表/全局层示例、迁移自检清单、不承诺边界
+- 同步 `DIRECTIVES_UNIFICATION_PLAN.md` 已完成项勾选；仅文档变更
+
+## 2026-12-17
+
 ### 未发布 · `muyan` 代码块语法高亮
 - `MarkdownHighlighter` 新增 `applyMuyanFenceHighlight`：编辑器里 ` ```muyan ` 块内的 YAML 内容按 frontmatter 配色高亮，fence 行保持 fence 配色
 - 仅做临时属性着色，不改 textStorage、不打断输入/IME；大文件仍沿用 fence 跳过阈值
