@@ -567,7 +567,9 @@ enum MarkdownEditing {
             let afterLine = ns.substring(with: NSRange(location: loc, length: max(0, NSMaxRange(lineRange) - loc)))
             let suffix = afterLine.contains("-->") ? "" : " -->"
             let base = ["_class: lead", "_transition: fade", "_backgroundColor: #0f172a",
-                        "autoScaling: true", "header: 页眉文字", "footer: 页脚文字"]
+                        "autoScaling: true",
+                        L10n.t("header: 页眉文字", "header: Header text"),
+                        L10n.t("footer: 页脚文字", "footer: Footer text")]
             let q = query.lowercased()
             let cands = base.map { $0 + suffix }.filter { q.isEmpty || $0.lowercased().contains(q) }
             guard !cands.isEmpty else { return nil }

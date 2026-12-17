@@ -145,4 +145,55 @@ enum DirectiveRegistry {
         guard let d = def(id, scope: scope), !d.allowedValues.isEmpty else { return nil }
         return d.allowedValues
     }
+    /// Human-friendly localized label for an enum value; the inserted syntax
+    /// still uses the raw `value`.
+    static func localizedValueTitle(_ value: String, key: String) -> String {
+        switch key {
+        case "layout":
+            let map: [String: (String, String)] = [
+                "default": ("默认", "Default"),
+                "cover": ("封面", "Cover"), "center": ("居中", "Center"),
+                "two-cols": ("双栏", "Two columns"), "two-cols-header": ("双栏+页标题", "Two cols header"),
+                "image-right": ("左文右图", "Image right"), "image-left": ("左图右文", "Image left"),
+                "quote": ("引用", "Quote"), "section": ("章节", "Section"), "fact": ("数据", "Fact"),
+                "statement": ("声明", "Statement"), "full": ("全屏", "Full"), "intro": ("介绍", "Intro"),
+                "end": ("结束", "End"), "big-points": ("大要点", "Big points"),
+                "iframe": ("全屏 iframe", "Full iframe"), "iframe-left": ("左 iframe 右文字", "Iframe left, text right"),
+                "iframe-right": ("左文字右 iframe", "Text left, iframe right")
+            ]
+            if let p = map[value] { return L10n.t(p.0, p.1) }
+        case "transition", "backgroundTransition":
+            let map: [String: (String, String)] = [
+                "none": ("无动画", "None"), "fade": ("淡入", "Fade"), "slide": ("平移", "Slide"),
+                "zoom": ("缩放", "Zoom"), "convex": ("凸面", "Convex"), "concave": ("凹面", "Concave")
+            ]
+            if let p = map[value] { return L10n.t(p.0, p.1) }
+        case "visibility":
+            let map: [String: (String, String)] = [
+                "normal": ("正常显示", "Normal"), "hidden": ("隐藏本页", "Hidden"), "uncounted": ("不计入总页数", "Uncounted")
+            ]
+            if let p = map[value] { return L10n.t(p.0, p.1) }
+        case "paginate":
+            let map: [String: (String, String)] = [
+                "true": ("显示页码", "Show number"), "false": ("隐藏页码", "Hide number"), "skip": ("本页隐藏页码", "Skip this slide")
+            ]
+            if let p = map[value] { return L10n.t(p.0, p.1) }
+        case "list":
+            let map: [String: (String, String)] = [
+                "normal": ("普通列表", "Normal list"), "steps": ("逐条出现", "Step by step")
+            ]
+            if let p = map[value] { return L10n.t(p.0, p.1) }
+        case "arrowMode":
+            return value == "split" ? L10n.t("分离模式（split）", "Split") : L10n.t("标准模式（standard）", "Standard")
+        case "marpListFragments":
+            let map: [String: (String, String)] = [
+                "auto": ("自动兼容（auto）", "Auto"), "always": ("总是分步（always）", "Always"), "off": ("关闭（off）", "Off")
+            ]
+            if let p = map[value] { return L10n.t(p.0, p.1) }
+        default:
+            break
+        }
+        return value
+    }
+
 }

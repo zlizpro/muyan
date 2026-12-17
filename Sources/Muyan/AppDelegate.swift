@@ -473,7 +473,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
             let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
             let m = NSMenu(title: title)
             for v in values where v != "default" {
-                let it = m.addItem(withTitle: v, action: #selector(insertMuyanDirectiveAction(_:)), keyEquivalent: "")
+                let it = m.addItem(withTitle: DirectiveRegistry.localizedValueTitle(v, key: key), action: #selector(insertMuyanDirectiveAction(_:)), keyEquivalent: "")
                 it.target = self
                 it.representedObject = "\(key)=\(v)"
             }
@@ -513,7 +513,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
             let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
             let m = NSMenu(title: title)
             for v in values {
-                let it = m.addItem(withTitle: v, action: #selector(insertMuyanDeckDirectiveAction(_:)), keyEquivalent: "")
+                let it = m.addItem(withTitle: DirectiveRegistry.localizedValueTitle(v, key: key), action: #selector(insertMuyanDeckDirectiveAction(_:)), keyEquivalent: "")
                 it.target = self
                 it.representedObject = "\(key)=\(v)"
             }

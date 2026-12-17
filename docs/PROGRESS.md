@@ -4,6 +4,9 @@
 
 ## 快照
 
+> 未发布（v0.34.3 之后）：斜杠/速查表/右键 Muyan 菜单本地化补齐（布局预设、枚举标题、速查条目、header/footer 占位）。
+
+
 > 未发布（v0.34.3 之后）：页面设置写入优先级对齐后，RDFIX / MUYANSYNTAX / SETTINGSDECK 探针复验通过。
 
 

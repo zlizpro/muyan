@@ -1267,7 +1267,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
             let m = NSMenu(title: title)
             for v in values where v != "default" {
-                let it = m.addItem(withTitle: v, action: #selector(slashMuyanDirective(_:)), keyEquivalent: "")
+                let it = m.addItem(withTitle: DirectiveRegistry.localizedValueTitle(v, key: key), action: #selector(slashMuyanDirective(_:)), keyEquivalent: "")
                 it.target = self
                 it.representedObject = "\(key)=\(v)"
             }
@@ -1309,7 +1309,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
             let m = NSMenu(title: title)
             for v in values {
-                let it = m.addItem(withTitle: v, action: #selector(slashMuyanDeckDirective(_:)), keyEquivalent: "")
+                let it = m.addItem(withTitle: DirectiveRegistry.localizedValueTitle(v, key: key), action: #selector(slashMuyanDeckDirective(_:)), keyEquivalent: "")
                 it.target = self
                 it.representedObject = "\(key)=\(v)"
             }
@@ -1628,16 +1628,16 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         add(menu, L10n.t("代码分组（标签页切换）", "Code group (tabbed)"), #selector(slashRevealById(_:)), "code-group")
         let layoutPresetRoot = NSMenuItem(title: L10n.t("本页布局 ▸", "Slide Layout ▸"), action: nil, keyEquivalent: "")
         let layoutPresetMenu = NSMenu(title: L10n.t("本页布局", "Slide Layout"))
-        let layouts: [(String, String)] = [
-            ("封面 Cover", "layout-cover"), ("居中 Center", "layout-center"), ("双栏 Two columns", "layout-two-cols"),
-            ("左文右图 Image right", "layout-image-right"), ("左图右文 Image left", "layout-image-left"),
-            ("引用 Quote", "layout-quote"), ("章节 Section", "layout-section"), ("数据 Fact", "layout-fact"),
-            ("声明 Statement", "layout-statement"), ("全屏 Full", "layout-full"), ("介绍 Intro", "layout-intro"), ("结束 End", "layout-end"),
-            ("大要点 Big points", "layout-big-points"), ("双栏+页标题 Two cols header", "layout-two-cols-header"),
-            ("全屏 iframe", "layout-iframe"), ("左 iframe 右文字", "layout-iframe-left"), ("左文字右 iframe", "layout-iframe-right"),
+        let layouts: [(String, String, String)] = [
+            ("封面", "Cover", "layout-cover"), ("居中", "Center", "layout-center"), ("双栏", "Two columns", "layout-two-cols"),
+            ("左文右图", "Image right", "layout-image-right"), ("左图右文", "Image left", "layout-image-left"),
+            ("引用", "Quote", "layout-quote"), ("章节", "Section", "layout-section"), ("数据", "Fact", "layout-fact"),
+            ("声明", "Statement", "layout-statement"), ("全屏", "Full", "layout-full"), ("介绍", "Intro", "layout-intro"), ("结束", "End", "layout-end"),
+            ("大要点", "Big points", "layout-big-points"), ("双栏+页标题", "Two cols header", "layout-two-cols-header"),
+            ("全屏 iframe", "Full iframe", "layout-iframe"), ("左 iframe 右文字", "Iframe left, text right", "layout-iframe-left"), ("左文字右 iframe", "Text left, iframe right", "layout-iframe-right"),
         ]
-        for (title, id) in layouts {
-            add(layoutPresetMenu, L10n.t(title, title), #selector(slashRevealById(_:)), id)
+        for (zh, en, id) in layouts {
+            add(layoutPresetMenu, L10n.t(zh, en), #selector(slashRevealById(_:)), id)
         }
         layoutPresetRoot.submenu = layoutPresetMenu
         menu.addItem(layoutPresetRoot)

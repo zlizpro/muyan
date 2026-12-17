@@ -1,5 +1,15 @@
 ## 2026-12-17
 
+### 未发布 · 斜杠/入口本地化补齐
+- 斜杠「本页布局」预设名称改为中英分离（中文 UI 不再显示「封面 Cover」混合文案）
+- Muyan 指令子菜单/右键/插入菜单的枚举值标题改由 `DirectiveRegistry.localizedValueTitle` 生成（布局/换页/可见性/页码/列表/方向键/列表策略），插入值仍为原始枚举
+- 速查表 Muyan 原生条目标题/说明全部改为中英双语；笔记占位符随语言切换
+- Marp 快捷插入 header/footer 占位文字本地化
+- 原上下文斜杠 frontmatter 主题/布局等已有双语；仅底层 `DirectiveDiagnostic` 技术消息仍为英文
+- 本地 App 已重装；未推送
+
+## 2026-12-17
+
 ### 未发布 · 回归探针复验
 - 本次页面级设置对齐后复跑关键探针：RDFIX_OK: true、MUYANSYNTAX_OK: true、SETTINGSDECK_OK: true；单测 65/65 + 4/4
 - App 已重装；未推送

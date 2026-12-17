@@ -46,7 +46,7 @@ final class MarkdownTextView: NSTextView, NSTextViewDelegate {
             let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
             let m = NSMenu(title: title)
             for v in values where v != "default" {
-                let it = m.addItem(withTitle: v, action: #selector(contextMuyan(_:)), keyEquivalent: "")
+                let it = m.addItem(withTitle: DirectiveRegistry.localizedValueTitle(v, key: key), action: #selector(contextMuyan(_:)), keyEquivalent: "")
                 it.target = self
                 it.representedObject = "slide:\(key)=\(v)"
             }

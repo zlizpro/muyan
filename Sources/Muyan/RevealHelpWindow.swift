@@ -213,44 +213,45 @@ final class RevealHelpWindowController: NSWindowController, NSTableViewDataSourc
 
     static var muyanEntries: [RevealEntry] {
         let cat = L10n.t("Muyan 原生", "Muyan Native")
-        let rows: [(String, String, String, String, String)] = [
-            ("layout", "center", "布局 Layout", "文字说明：布局名", "layout: center"),
-            ("transition", "slide", "换页 Transition", "文字说明：换页动画", "transition: slide"),
-            ("visibility", "uncounted", "可见性 Visibility", "hidden 隐藏 / uncounted 不计入总页数", "visibility: uncounted"),
-            ("paginate", "skip", "页码 Paginate", "本页显示或隐藏页码", "paginate: skip"),
-            ("list", "steps", "列表 List", "列表是否逐条出现", "list: steps"),
-            ("autoScaling", "true", "自动缩放 Auto scaling", "内容溢出时自动缩放", "autoScaling: true"),
-            ("autoAnimate", "true", "自动动画 Auto animate", "同 id 元素自动补间", "autoAnimate: true"),
-            ("notes", "\"演讲者备注\"", "演讲者备注 Notes", "本页备注", "notes: \"演讲者备注\""),
+        let notePlaceholder = L10n.t("演讲者备注", "Speaker note")
+        let rows: [(String, String, String, String, String, String, String)] = [
+            ("layout", "center", "布局 Layout", "Layout", "布局名", "Layout name", "layout: center"),
+            ("transition", "slide", "换页 Transition", "Transition", "换页动画", "Slide transition", "transition: slide"),
+            ("visibility", "uncounted", "可见性 Visibility", "Visibility", "hidden 隐藏 / uncounted 不计入总页数", "hidden hides / uncounted skips total", "visibility: uncounted"),
+            ("paginate", "skip", "页码 Paginate", "Paginate", "本页显示或隐藏页码", "Show or hide page number on this slide", "paginate: skip"),
+            ("list", "steps", "列表 List", "List", "列表是否逐条出现", "Reveal list items step by step", "list: steps"),
+            ("autoScaling", "true", "自动缩放 Auto scaling", "Auto scaling", "内容溢出时自动缩放", "Fit overflowing content automatically", "autoScaling: true"),
+            ("autoAnimate", "true", "自动动画 Auto animate", "Auto animate", "同 id 元素自动补间", "Morph elements with the same id", "autoAnimate: true"),
+            ("notes", "\"\(notePlaceholder)\"", "演讲者备注 Notes", "Speaker notes", "本页备注", "Speaker notes for this slide", "notes: \"\(notePlaceholder)\""),
         ]
-        let deckRows: [(String, String, String, String, String)] = [
-            ("size", "16:9", "文档画幅 Size", "写入 muyan.size 画幅", "size: \"16:9\""),
-            ("theme", "league", "文档主题 Theme", "写入 muyan.theme", "theme: league"),
-            ("transition", "slide", "全局换页 Transition", "写入 muyan.transition", "transition: slide"),
-            ("arrowMode", "split", "方向键模式 Arrow mode", "写入 muyan.arrowMode", "arrowMode: split"),
-            ("codeTheme", "monokai", "代码高亮主题 Code theme", "写入 muyan.codeTheme", "codeTheme: monokai"),
+        let deckRows: [(String, String, String, String, String, String, String)] = [
+            ("size", "16:9", "文档画幅 Size", "Deck size", "写入 muyan.size 画幅", "Set muyan.size", "size: \"16:9\""),
+            ("theme", "league", "文档主题 Theme", "Deck theme", "写入 muyan.theme", "Set muyan.theme", "theme: league"),
+            ("transition", "slide", "全局换页 Transition", "Deck transition", "写入 muyan.transition", "Set muyan.transition", "transition: slide"),
+            ("arrowMode", "split", "方向键模式 Arrow mode", "Arrow mode", "写入 muyan.arrowMode", "Set muyan.arrowMode", "arrowMode: split"),
+            ("codeTheme", "monokai", "代码高亮主题 Code theme", "Code theme", "写入 muyan.codeTheme", "Set muyan.codeTheme", "codeTheme: monokai"),
         ]
-        let bgRows: [(String, String, String, String)] = [
-            ("gradient", "渐变背景 Gradient background", "嵌套 background.gradient", "background:\n  gradient: \"linear-gradient(135deg, #0f172a, #1e3a8a)\""),
-            ("color", "纯色背景 Solid color background", "background 简写颜色", "background: \"#111827\""),
-            ("image", "图片背景 Image background", "嵌套 background.image/size", "background:\n  image: ./assets/bg.jpg\n  size: cover"),
+        let bgRows: [(String, String, String, String, String, String)] = [
+            ("gradient", "渐变背景 Gradient background", "Gradient background", "嵌套 background.gradient", "Nested background.gradient", "background:\n  gradient: \"linear-gradient(135deg, #0f172a, #1e3a8a)\""),
+            ("color", "纯色背景 Solid color background", "Solid color background", "background 简写颜色", "background shorthand color", "background: \"#111827\""),
+            ("image", "图片背景 Image background", "Image background", "嵌套 background.image/size", "Nested background.image/size", "background:\n  image: ./assets/bg.jpg\n  size: cover"),
         ]
-        var out = rows.map { key, value, title, detail, line in
+        var out = rows.map { key, value, zhTitle, enTitle, zhDetail, enDetail, line in
             RevealEntry(id: "muyan:\(key)=\(value)", category: cat,
-                        title: L10n.t(title, title),
-                        detail: detail,
+                        title: L10n.t(zhTitle, enTitle),
+                        detail: L10n.t(zhDetail, enDetail),
                         snippet: "```muyan\n\(line)\n```")
         }
-        out += bgRows.map { kind, title, detail, line in
+        out += bgRows.map { kind, zhTitle, enTitle, zhDetail, enDetail, line in
             RevealEntry(id: "muyanbg:\(kind)", category: cat,
-                        title: L10n.t(title, title),
-                        detail: detail,
+                        title: L10n.t(zhTitle, enTitle),
+                        detail: L10n.t(zhDetail, enDetail),
                         snippet: "```muyan\n\(line)\n```")
         }
-        out += deckRows.map { key, value, title, detail, line in
+        out += deckRows.map { key, value, zhTitle, enTitle, zhDetail, enDetail, line in
             RevealEntry(id: "muyandeck:\(key)=\(value)", category: cat,
-                        title: L10n.t(title, title),
-                        detail: detail,
+                        title: L10n.t(zhTitle, enTitle),
+                        detail: L10n.t(zhDetail, enDetail),
                         snippet: "---\nmuyan:\n  version: 1\n  \(line)\n---")
         }
         return out
