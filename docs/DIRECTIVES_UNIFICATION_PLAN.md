@@ -326,7 +326,7 @@ struct DirectiveDiagnostic {
 - [x] 新增 `docs/COMPATIBILITY_MATRIX.md`：Reveal/Marp/Slidev 每项状态与限制
 - [~] 新增 built-in `muyan-kit`《幕演原生语法》canonical 模板（保留旧 `reveal-kit` 兼容示例）
 - [x] 旧稿迁移指南：`docs/MIGRATION_TO_MUYAN.md`（.slide / Marp / Slidev → muyan 对照；一键迁移暂不做）
-- [ ] AI authoring 指南（agents.md/llms 风格）：muyan 语法 + 内容→功能映射 + 自检清单
+- [x] AI authoring 指南：`docs/AGENTS.md`（muyan 语法 + 内容→功能映射 + 自检清单）
 - 验收：文档与实现 key 一致；测试覆盖文档示例可渲染。
 
 ### Phase 5：验证、收尾与（按指示）发布

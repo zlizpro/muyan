@@ -140,7 +140,7 @@ final class SettingsWindowController: NSWindowController {
             v.addSubview(c)
             y -= 36
         }
-        let hint = NSTextField(wrappingLabelWithString: L10n.t("这些选项会写入当前文档开头的 frontmatter；无打开文档时控件不可用。", "These options are written to the current document's frontmatter; controls are disabled when no document is open."))
+        let hint = NSTextField(wrappingLabelWithString: L10n.t("这些选项会写入当前文档开头的 frontmatter（等价于 muyan: 文档配置）；无打开文档时控件不可用。", "These options are written to the document frontmatter (equivalent to a muyan: deck block); controls are disabled when no document is open."))
         hint.font = .systemFont(ofSize: 11)
         hint.textColor = .secondaryLabelColor
         hint.frame = NSRect(x: 28, y: 30, width: 640, height: 36)

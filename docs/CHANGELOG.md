@@ -1,5 +1,12 @@
 ## 2026-12-17
 
+### 未发布 · AI 写作指南 + 设置说明对齐
+- 新增 `docs/AGENTS.md`：AI/自动化生成幕演 Markdown 的 canonical 语法、允许 key/枚举、常见映射、禁止事项、自检清单
+- 设置中心演示设置提示补充「等价于 muyan: 文档配置」
+- 仅文档 + 文案变更
+
+## 2026-12-17
+
 ### 未发布 · 兼容矩阵与迁移指南文档
 - 新增 `docs/COMPATIBILITY_MATRIX.md`：Deck/页面/元素级在 Reveal/Marp/Slidev/Muyan 原生下的状态、优先级、诊断规则、运行时探针汇总、待补缺口
 - 新增 `docs/MIGRATION_TO_MUYAN.md`：旧写法 → muyan 写法逐项对照、背景/Auto-Animate/列表/全局层示例、迁移自检清单、不承诺边界

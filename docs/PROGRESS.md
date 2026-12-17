@@ -4,6 +4,9 @@
 
 ## 快照
 
+> 未发布（v0.34.3 之后）：新增 AGENTS.md AI 写作指南；设置中心提示与 muyan: 配置对齐。
+
+
 > 未发布（v0.34.3 之后）：补全 COMPATIBILITY_MATRIX.md + MIGRATION_TO_MUYAN.md，并同步统一指令计划勾选状态。
 
 
