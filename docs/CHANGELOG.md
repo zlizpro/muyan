@@ -1,5 +1,13 @@
 ## 2026-12-17
 
+### 未发布 · 恢复显示文件头部 frontmatter 声明
+- 现象：打开带 YAML frontmatter 的文件时，第 1–5 行 `--- / theme / transition / slideNumber / ---` 声明及第 6 行空行看着“消失”，只剩第 7 行备注
+- 根因不是工具栏删除内容，而是 `foldDirectiveBlocks` 之前默认返回 `true`（简洁视图折叠），打开文档时又把光标放到 `foldedContentStartOffset()`，前 6 行被隐藏
+- 修复：`SettingsStore.foldDirectiveBlocks` 默认值改为 `false`，与「可开关、默认关」的原决策一致；用户仍可在 显示 → 折叠设置块 或 设置 → 编辑 中手动开启
+- 本地 App 已重装；未推送
+
+## 2026-12-17
+
 ### 未发布 · 去掉重复文件栏，把浮动 Dock 移到编辑器顶部行
 - 红色框内信息重复：顶部窗口 header 已有文件名/路径，编辑器 frontBar 又显示一次「📄 文件名 / Markdown + 已保存」；底部状态栏也已有保存状态
 - 移除编辑器 frontBar（不再加入左栏布局），文件信息只保留在窗口 header 一处，保存状态只保留在底部状态栏

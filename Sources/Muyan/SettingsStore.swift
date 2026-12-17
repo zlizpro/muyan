@@ -61,9 +61,11 @@ enum SettingsStore {
     }
 
     /// Visually fold frontmatter and muyan blocks when the caret is outside them.
+    /// Off by default: hiding the YAML header made the first document lines look
+    /// deleted; users can opt in from 显示 → 折叠设置块（简洁视图） or Settings.
     static var foldDirectiveBlocks: Bool {
         get {
-            if defaults.object(forKey: Key.foldDirectiveBlocks) == nil { return true }
+            if defaults.object(forKey: Key.foldDirectiveBlocks) == nil { return false }
             return defaults.bool(forKey: Key.foldDirectiveBlocks)
         }
         set { defaults.set(newValue, forKey: Key.foldDirectiveBlocks) }
