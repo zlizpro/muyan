@@ -1,6 +1,7 @@
 # 幕演指令总表（Canonical Directives）
 
-> 原则：以 Reveal 为唯一底层模型；以下为推荐写法（canonical）。旧 Marp/Reveal/Slidev 写法保留兼容，但菜单默认只生成推荐写法。
+> 状态：兼容写法参考总表。**新 canonical 语法为幕演原生 `muyan` 语法，见 `docs/MUYAN_SYNTAX.md`**。
+> 原则：以 Reveal 为唯一底层模型；下方旧写法保留兼容，但菜单将逐步默认生成 `muyan` 原生写法。
 > 统一改造路线与技术要求见 `docs/DIRECTIVES_UNIFICATION_PLAN.md`。
 
 ## 1. 文档 frontmatter（全局）

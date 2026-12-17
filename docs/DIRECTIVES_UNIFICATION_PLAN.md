@@ -1,8 +1,8 @@
 # 幕演统一指令体系开发线路与技术需求
 
-> 状态：规划文档（2026-12-17，v0.34.3 之后）
-> 目标：把 Reveal、Marp、Slidev 三套写法收敛为**幕演唯一的指令模型与渲染管线**；Reveal 继续作为唯一的运行时与底层输出目标。
-> 关联：`docs/DIRECTIVES.md`（当前指令总表）、`docs/SLIDEV_BORROW_PLAN.md`、`docs/MARP_BORROW_PLAN.md`、`docs/ROADMAP.md`
+> 状态：执行版开发文档（2026-12-17 定稿，v0.34.3 之后）
+> 目标：把 Reveal、Marp、Slidev 三套写法收敛为**幕演唯一的指令模型、渲染管线与原生语法（Muyan Syntax v1）**；Reveal 继续作为唯一的运行时与底层输出目标。
+> 关联：`docs/MUYAN_SYNTAX.md`（原生语法规范，方案定稿）、`docs/DIRECTIVES.md`（兼容写法总表）、`docs/SLIDEV_BORROW_PLAN.md`、`docs/MARP_BORROW_PLAN.md`、`docs/ROADMAP.md`
 
 ## 1. 目标与非目标
 
@@ -38,6 +38,17 @@
 6. **与演示实时联动**：演示模式/演讲者 HUD/观众窗/手机遥控读取同一份编译结果；在编辑器改动指令后，后续渲染立即反映到演示，无需保存/重启。
 7. **性能预算**：普通 deck 解析/合并保持纯内存同步，单次渲染相对现有 300ms 防抖不引入可感知延迟；大文件不阻塞主线程。
 8. **菜单入口不强制迁移**：旧稿继续用 `.slide`/Marp/Slidev 写法；新插入的 canonical 片段才使用 `muyan` 语法，且可在设置中切换默认插入风格（如需要）。
+
+## 1.4 定稿决策（2026-12-17）
+
+1. **新增幕演原生语法 `muyan`**：文档开头 `muyan:` frontmatter + 页面开头 ` ```muyan ` YAML 块，作为唯一 canonical；旧 Reveal/Marp/Slidev 写法保留为兼容输入，不新增第三种行内 shorthand。
+2. **Markdown 边写边演示为硬约束**：指令块可省略、整块置空行保行号、半成品 YAML 沿用上一份有效指令、不打断输入/IME/焦点、不闪回预览。
+3. **列表分步策略**：含 `muyan` 块的页面默认 `list: normal`，需要时写 `list: steps`；不含 `muyan` 的旧稿保持现有 `*` / `1)` 自动转 fragment 的兼容行为；Deck 可设 `marpListFragments: auto|always|off` 控制旧式转换。
+4. **严格度**：`muyan` 原生块未知 key / 非法枚举 / 错误类型 = error；旧方言 = warning 并保留兼容行为。
+5. **背景冲突**：warning + 确定性优先级 `gradient > image > color`，不阻断渲染。
+6. **Slidev 兼容边界**：保留核心演示子集（click markers、17 layouts、代码 fence/魔法高亮、块 frontmatter、全局层、图标）；完整 MDC / Vue 插槽 / twoslash 不承诺。
+7. **明确不做**：Slidev `dragPos` 拖拽编辑、录制 + 摄像头小窗（用户已确认不做）。
+8. **入口策略**：所有菜单/斜杠/补全/速查默认生成 `muyan` canonical 写法；旧写法仅保留在「兼容语法」；`muyan` 可省略。
 
 ## 2. 目标架构
 
@@ -264,48 +275,65 @@ struct DirectiveDiagnostic {
 
 ## 7. 开发线路（Phases）
 
-### Phase 0：规范冻结与安全网（0.5 天）
-- [ ] 固化本文件 + `DIRECTIVES.md` 为规格基线
-- [ ] 备份当前代码
-- [ ] 建 `docs/COMPATIBILITY_MATRIX.md`：三方言逐项 ✅/⚠️/❌/不做
-- [ ] 记录当前基线：单测 50/50+4/4、`SD_SMOKE_RDFIX`、关键探针
-- 验收：文档评审通过；不改行为。
+### Phase 0：规范冻结与安全网（本轮已完成）
+- [x] `docs/MUYAN_SYNTAX.md` 定稿：deck/slide 语法、字段表、优先级、诊断、兼容映射、Markdown 边写边演示硬约束
+- [x] `docs/DIRECTIVES_UNIFICATION_PLAN.md` 定稿：架构、Phase、R1–R10、决策记录
+- [x] 基线：`MuyanTests` 50/50 + `MuyanCoreTests` 4/4；`SD_SMOKE_RDFIX`（RDFIX_OK: true）
+- [ ] 重构前备份到 `~/Backups/Muyan/Muyan-backup-<timestamp>/`
+- 验收：文档评审通过；不改代码行为。
 
-### Phase 1：模型与注册表收口（1–2 天）
-- [ ] 定义完整 `DeckDirectives` / `SlideDirectives` / `DirectiveDiagnostic` / `DirectiveRegistry`
-- [ ] 把 `SlideDirectives` 扩展为唯一合并器；移除重复 switch
-- [ ] 固化优先级与合并策略（第 5 节），补所有别名单测
-- [ ] `MarkdownPipeline.render` 改为调用编译器，输出与旧版逐字等价（golden test）
-- 验收：现有 50 个单测全部通过 + 新增 golden 测试；示例 deck HTML/meta 无回归。
+### Phase 1：`muyan` 解析器 + 统一模型 + 注册表（下一步）
+**目标**：把 `muyan` 原生写法接入，同时旧写法行为完全不变。
 
-### Phase 2：渲染与扩展层统一（2–3 天）
-- [ ] 所有 `meta` 输出只由编译器产生；清理遗留 `applyBlockFrontmatter` / `applyMarpDirectives` 死代码
-- [ ] 修复剩余已知缺陷（按优先级）：
-  - [ ] 渐变 CSS 不覆盖 `.muyan-layer` / `.marp-bg-pane`
-  - [ ] `data-background` 与 `backgroundImage/color` 冗余属性清理
-  - [ ] `data-paginate` 跨页状态清理与真实页码同步
-  - [ ] `style scoped` 支持 `@media`/`@keyframes` 或明确文档限制
-  - [ ] 代码分组/行号与 autoScaling 交互
-- [ ] 扩展层 CSS/JS 统一到模板与 standalone exporter 同步
-- 验收：单测 + 新增运行时探针（gradient+layers、autoAnimate morph、背景视频/分屏、standalone 一致性）。
+- [ ] 新增 `MuyanDirectiveParser`：
+  - [ ] 解析文档 frontmatter 的 `muyan:` 命名空间（`version/theme/size/.../globalLayers/defaults/advanced`）
+  - [ ] 解析每个 slide 开头的 ` ```muyan ` YAML 块（嵌套 `background` / `autoAnimate` / `layers` / `notes`）
+  - [ ] `size` 预设（16:9/4:3/9:16/1280x720/{width,height}）换算
+  - [ ] 块整块置空行，保持 sourcepos/行号同步
+  - [ ] 半成品 YAML 失败时沿用上一份有效指令并记录 diagnostic（不打断编辑）
+- [ ] 补齐 `DeckDirectives` / `SlideDirectives` / `DirectiveDiagnostic` / `DirectiveRegistry`
+- [ ] 固化优先级：muyan 页面块 > Slidev yaml 块 > .slide > Marp spot > Marp carried > muyan 文档显式 > muyan.defaults > 顶层 config/Marp 全局/headmatter > defaultConfig
+- [ ] `muyan` 严格校验：未知 key / 错误类型 / 非法枚举 → error；背景冲突 → warning
+- [ ] 列表策略：含 `muyan` 块页面默认 `list: normal`；`list: steps` 显式启用；旧稿无 `muyan` 保留 auto 兼容；Deck `marpListFragments`
+- [ ] 旧方言适配器只产出原始条目，不直接写 `Slide.meta`
+- [ ] 新增单测：muyan deck/slide 解析、嵌套 background/autoAnimate、优先级、严格校验、旧稿等价 golden
+- 验收：全部旧单测通过 + 新增 muyan 单测；旧示例 deck 的 HTML/meta golden 不变；`muyan` 示例可渲染。
 
-### Phase 3：入口与诊断统一（1–2 天）
-- [ ] 斜杠菜单改由注册表生成
-- [ ] 速查表 / 插入菜单 / 补全 / 右键共享枚举与本地化
-- [ ] Preflight 接入诊断
-- [ ] `docs/DIRECTIVES.md` 更新为与注册表一致
-- 验收：同一指令在三处入口名称/说明/插入模板一致；新增指令只改一处即可出现。
+### Phase 2：编译出口与扩展层统一
+- [ ] 所有 `meta`/HTML 只由编译器输出；清理遗留重复函数（`applyBlockFrontmatter` / `applyMarpDirectives` 等）
+- [ ] 修复已知渲染缺陷：
+  - [ ] 渐变 CSS 排除 `.muyan-layer` / `.marp-bg-pane` / `.marp-autoscale`，不改变图层定位
+  - [ ] `.slide: data-background` 与 image/color 的冗余属性归一清理
+  - [ ] `data-paginate` 跨页及全局/local true/false 状态清理
+  - [ ] `style scoped` 对 `@media` / `@keyframes` 的支持或文档明确限制
+  - [ ] 背景冲突固定优先级 `gradient > image > color`
+  - [ ] `muyan.defaults` 与 `deck` 覆盖关系
+- [ ] 扩展层 CSS/JS 在 App 模板与 standalone exporter 双端同步
+- [ ] 运行时探针：默认 1280×720、gradient+layers、code fence 混合、Marp color/paginate/多图尺寸、Slidev layout/魔法高亮、Auto-Animate 真实 morph、背景视频/分屏、standalone 一致性
+- 验收：单测 + 定向探针通过；视觉截图核对关键组合。
 
-### Phase 4：可选原生语法与迁移（按需）
-- [ ] 评审是否增加幕演原生 `muyan:` 块（优先级最高）
-- [ ] 若增加：转换器/提示、旧语法兼容层、AI authoring guide
-- [ ] 决策：`*` / `1)` 列表是否仅 `marp: true` 时转 fragment
-- 验收：旧稿不破坏；新语法有独立文档与示例。
+### Phase 3：入口与诊断统一
+- [ ] 斜杠菜单改由 `DirectiveRegistry` 生成，不再手写列表
+- [ ] 新建「Muyan 指令」入口：插入最小 ` ```muyan ` 块（2–4 行），光标落在值位置；已有 muyan 块则合并
+- [ ] 速查表 / 插入菜单 / 补全 / 右键 / 设置共享统一枚举与本地化（中英）
+- [ ] `muyan` fence 语法高亮 + key/value 自动补全 + 嵌套 background 补全
+- [ ] `DeckPreflight` 接入 `DirectiveDiagnostic`，定位 slide index/行号
+- [ ] 旧写法统一归入「兼容语法」分组并标注 legacy
+- 验收：新增指令只改一处即可同步出现于所有入口；菜单默认生成 canonical，旧写法仍可用。
 
-### Phase 5：验证、文档与发布准备（按需）
-- [ ] 补全运行时探针与回归
-- [ ] 更新 CHANGELOG / PROGRESS / ROADMAP / README
-- [ ] 仅在哥明确指示时跑全量回归、升版本、push/tag/Release
+### Phase 4：文档、迁移与 AI 指南
+- [ ] `docs/DIRECTIVES.md` 升级：以 `MUYAN_SYNTAX.md` 为准，保留兼容语法表
+- [ ] 新增 `docs/COMPATIBILITY_MATRIX.md`：Reveal/Marp/Slidev 每项状态与限制
+- [ ] 示例模板/`reveal-kit` 更新为 canonical muyan 写法（保留兼容示例小节）
+- [ ] 旧稿迁移指南：.slide / Marp / Slidev → muyan 对照；可选一键迁移（不改语义）
+- [ ] AI authoring 指南（agents.md/llms 风格）：muyan 语法 + 内容→功能映射 + 自检清单
+- 验收：文档与实现 key 一致；测试覆盖文档示例可渲染。
+
+### Phase 5：验证、收尾与（按指示）发布
+- [ ] 补全运行时探针与回归用例
+- [ ] 更新 CHANGELOG / PROGRESS / ROADMAP / README（中英）
+- [ ] 按哥明确指示才跑全量回归、升版本、push/tag/Release
+- 验收：全部 DoD 满足；无未授权发布。
 
 ## 8. 兼容矩阵（当前基线快照）
 
@@ -331,19 +359,22 @@ struct DirectiveDiagnostic {
 | 重构改变旧稿渲染 | 用户已有 Markdown 突变 | golden 测试 + 逐字段旧/新对照 + 保留旧路径直到等价 |
 | 扩展层 CSS 互相覆盖 | 渐变页/背景页/图层错位 | 统一命名空间 + 明确层级规则 + 组合探针 |
 | 方言语义冲突（Slidev headmatter vs Marp carry） | 用户预期不一致 | 优先级表 + diagnostic + 迁移说明 |
+| `muyan` 块半成品导致预览闪断 | 破坏边写边演示 | 沿用上一次有效编译结果 + diagnostic，不应用半成品 |
 | 范围膨胀（想 100% 兼容 Slidev） | 长期无法收口 | 明确“兼容子集”边界；MDC/dragPos/录制不做或单独立项 |
 | 文档与实现漂移 | 用户找不到/写了没效果 | 注册表生成文档，CI/测试检查文档 key 覆盖 |
 | 版本/发布混乱 | 未授权推送 | 保持 v0.34.3 本地迭代，仅按指示发布 |
 
-## 10. 待哥拍板的开放问题
-1. **是否新增幕演原生语法**：是优先用块级 YAML 作为 canonical，还是新增 `muyan:` 命名空间块？
-2. **`*` / `1)` 列表**：是否改为仅 `marp: true` 时自动转 fragment？还是保留无条件兼容？
-3. **未知 key 策略**：warning（放行 raw）还是 error（阻止）？
-4. **背景冲突策略**：颜色 + 图片/渐变同时写时，是 warning + 优先级，还是直接报错？
-5. **Slidev 兼容深度**：是否把 MDC 语法正式列为“不做/不承诺”，避免后续反复？
+## 10. 决策记录（原开放问题已定稿）
+1. **幕演原生语法**：已确认新增；采用 `muyan:` frontmatter + ` ```muyan ` slide 块两级写法，详见 `docs/MUYAN_SYNTAX.md`。
+2. **`*` / `1)` 列表**：含 `muyan` 块页面默认普通列表，`list: steps` 才分步；旧稿无 `muyan` 保持自动转换兼容；Deck 级 `marpListFragments: auto|always|off` 可调。
+3. **未知 key 策略**：`muyan` 原生 error；旧方言 warning。
+4. **背景冲突**：warning + 固定优先级 `gradient > image > color`。
+5. **Slidev MDC 兼容深度**：正式不承诺/不做；仅保证已列核心子集。
+6. **Slidev dragPos / 录制+摄像头**：用户决定不做。
 
 ## 11. Definition of Done（整体完成标准）
 - [ ] 只有一套解析/合并/编译路径，无重复 key switch
+- [ ] `muyan` 原生语法（deck frontmatter + slide 块）可用，且为菜单默认 canonical
 - [ ] 三方言全部走 `DirectiveRegistry` + `DirectiveCompiler`
 - [ ] 所有 UI 入口由注册表生成，且中英双语
 - [ ] 诊断可定位非法/冲突/不支持项
