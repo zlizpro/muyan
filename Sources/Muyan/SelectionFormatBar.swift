@@ -12,7 +12,9 @@ final class SelectionFormatBar: NSView {
         ("link", "🔗", ("链接", "Link")),
         ("h1", "H1", ("标题 1", "Heading 1")),
         ("h2", "H2", ("标题 2", "Heading 2")),
+        ("h3", "H3", ("标题 3", "Heading 3")),
         ("bullet", "•", ("无序列表", "Bullet list")),
+        ("ordered", "1.", ("有序列表", "Numbered list")),
         ("quote", "❝", ("引用", "Quote")),
     ]
 

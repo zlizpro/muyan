@@ -258,6 +258,22 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
                                            action: #selector(outlineContextSlideSettings(_:)), keyEquivalent: "")
         slideSettingsItem.target = self
         outlineMenu.addItem(slideSettingsItem)
+        outlineMenu.addItem(.separator())
+        let pageActions: [(String, String)] = [
+            ("duplicate", L10n.t("复制本页", "Duplicate slide")),
+            ("delete", L10n.t("删除本页…", "Delete slide…")),
+            ("up", L10n.t("上移本页", "Move slide up")),
+            ("down", L10n.t("下移本页", "Move slide down")),
+            ("cover", L10n.t("设为封面", "Set as cover")),
+            ("section", L10n.t("设为章节", "Set as section")),
+            ("end", L10n.t("设为结束页", "Set as end slide")),
+        ]
+        for (id, title) in pageActions {
+            let it = NSMenuItem(title: title, action: #selector(outlineContextPageAction(_:)), keyEquivalent: "")
+            it.target = self
+            it.representedObject = id
+            outlineMenu.addItem(it)
+        }
         outline.menu = outlineMenu
 
         // Sidebar: segmented switch between the slide list and a deck tree.
@@ -1148,7 +1164,9 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             fragmentSelection(effect: String(k.dropFirst("fragment:".count)))
         case "h1": applyWrap(MarkdownEditing.toggleLinePrefix(textView.string, range: textView.selectedRange(), prefix: "# "))
         case "h2": applyWrap(MarkdownEditing.toggleLinePrefix(textView.string, range: textView.selectedRange(), prefix: "## "))
+        case "h3": applyWrap(MarkdownEditing.toggleLinePrefix(textView.string, range: textView.selectedRange(), prefix: "### "))
         case "bullet": applyWrap(MarkdownEditing.toggleLinePrefix(textView.string, range: textView.selectedRange(), prefix: "- "))
+        case "ordered": applyWrap(MarkdownEditing.toggleLinePrefix(textView.string, range: textView.selectedRange(), prefix: "1. "))
         case "quote": applyWrap(MarkdownEditing.toggleLinePrefix(textView.string, range: textView.selectedRange(), prefix: "> "))
         default: break
         }
@@ -2518,6 +2536,17 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     }
 
     // MARK: - per-slide transition / background
+
+    @objc private func outlineContextPageAction(_ sender: NSMenuItem) {
+        guard let id = sender.representedObject as? String,
+              let table = outlineTable else { return }
+        let row = table.clickedRow >= 0 ? table.clickedRow : table.selectedRow
+        guard outlineItems.indices.contains(row) else { return }
+        if isPDFMode { NSSound.beep(); return }
+        let off = outlineItems[row].offset
+        textView.setSelectedRange(NSRange(location: off, length: 0))
+        performPageAction(id)
+    }
 
     @objc private func outlineContextSlideSettings(_ sender: Any?) {
         let clicked = outlineTable?.clickedRow ?? -1
