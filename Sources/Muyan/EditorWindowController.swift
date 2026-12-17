@@ -5828,7 +5828,22 @@ extension EditorWindowController: NSTableViewDataSource, NSTableViewDelegate {
             return cell
         }
         let hasNote = lastSlideNotes.indices.contains(row) && lastSlideNotes[row]
-        cell.configure(index: row, title: outlineItems[row].title, hasNote: hasNote, light: thumbIsLight)
+        var bgHex: String?
+        var hasGradient = false
+        var layout: String?
+        if let slides = AppModel.shared.document?.deck.slides, slides.indices.contains(row) {
+            let s = slides[row]
+            if let c = s.meta["data-background-color"] ?? s.meta["data-background"], c.hasPrefix("#") {
+                bgHex = c
+            }
+            hasGradient = s.html.contains("muyan-bg-gradient")
+            let classes = (s.meta["class"] ?? "").split(separator: " ").map(String.init)
+            if let tok = classes.first(where: { $0.hasPrefix("layout-") }) {
+                layout = String(tok.dropFirst(7))
+            }
+        }
+        cell.configure(index: row, title: outlineItems[row].title, hasNote: hasNote, light: thumbIsLight,
+                       backgroundHex: bgHex, hasGradient: hasGradient, layout: layout)
         return cell
     }
 
@@ -5890,6 +5905,7 @@ final class SlideThumbCell: NSTableCellView {
     private let thumb = NSView()
     private let thumbLabel = NSTextField(labelWithString: "")
     private let thumbImage = NSImageView()
+    private let gradientLayer = CAGradientLayer()
     private let titleLabel = NSTextField(labelWithString: "")
     private let subLabel = NSTextField(labelWithString: "")
 
@@ -5899,6 +5915,13 @@ final class SlideThumbCell: NSTableCellView {
         thumb.layer?.cornerRadius = 3
         thumb.layer?.borderWidth = 0.5
         thumb.layer?.borderColor = NSColor(calibratedWhite: 1, alpha: 0.18).cgColor
+        thumb.layer?.masksToBounds = true
+        gradientLayer.colors = [NSColor(calibratedRed: 0.06, green: 0.09, blue: 0.16, alpha: 1).cgColor,
+                                NSColor(calibratedRed: 0.12, green: 0.23, blue: 0.54, alpha: 1).cgColor]
+        gradientLayer.startPoint = CGPoint(x: 0, y: 1)
+        gradientLayer.endPoint = CGPoint(x: 1, y: 0)
+        gradientLayer.isHidden = true
+        thumb.layer?.addSublayer(gradientLayer)
         thumb.translatesAutoresizingMaskIntoConstraints = false
         thumbLabel.font = .systemFont(ofSize: 5.5)
         thumbLabel.maximumNumberOfLines = 3
@@ -5942,6 +5965,11 @@ final class SlideThumbCell: NSTableCellView {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
+    override func layout() {
+        super.layout()
+        gradientLayer.frame = thumb.bounds
+    }
+
     func configurePDF(title: String, pageIndex: Int, image: NSImage?, hasNote: Bool) {
         thumb.layer?.backgroundColor = NSColor.black.cgColor
         thumbLabel.isHidden = true
@@ -5953,17 +5981,43 @@ final class SlideThumbCell: NSTableCellView {
         subLabel.textColor = hasNote ? .systemTeal : .tertiaryLabelColor
     }
 
-    func configure(index: Int, title: String, hasNote: Bool, light: Bool) {
+    func configure(index: Int, title: String, hasNote: Bool, light: Bool,
+                   backgroundHex: String? = nil, hasGradient: Bool = false, layout: String? = nil) {
         thumbLabel.isHidden = false
         thumbImage.isHidden = true
         thumbImage.image = nil
-        thumb.layer?.backgroundColor = (light ? NSColor(calibratedWhite: 0.97, alpha: 1) : NSColor(calibratedWhite: 0.10, alpha: 1)).cgColor
-        thumbLabel.textColor = light ? NSColor(calibratedWhite: 0.15, alpha: 1) : NSColor(calibratedWhite: 0.92, alpha: 1)
+        gradientLayer.isHidden = !hasGradient
+        let bgColor: NSColor
+        if let hex = backgroundHex, let c = Self.color(fromHex: hex) {
+            bgColor = c
+        } else {
+            bgColor = light ? NSColor(calibratedWhite: 0.97, alpha: 1) : NSColor(calibratedWhite: 0.10, alpha: 1)
+        }
+        thumb.layer?.backgroundColor = bgColor.cgColor
+        let textLight: Bool
+        if hasGradient { textLight = true }
+        else {
+            var brightness: CGFloat = 0
+            bgColor.usingColorSpace(.deviceRGB)?.getHue(nil, saturation: nil, brightness: &brightness, alpha: nil)
+            textLight = brightness < 0.55
+        }
+        thumbLabel.textColor = textLight ? NSColor(calibratedWhite: 0.94, alpha: 1) : NSColor(calibratedWhite: 0.14, alpha: 1)
+        thumbLabel.alignment = (layout == "cover" || layout == "section" || layout == "center" || layout == "end") ? .center : .left
         thumbLabel.stringValue = title.isEmpty ? "\(index + 1)" : title
         titleLabel.stringValue = "\(index + 1)  \(title)"
         titleLabel.textColor = .labelColor
-        subLabel.stringValue = hasNote ? "● " + L10n.t("有备注", "Has notes") : L10n.t("无备注", "No notes")
+        let layoutTag = layout.map { " · \($0)" } ?? ""
+        subLabel.stringValue = (hasNote ? "● " + L10n.t("有备注", "Has notes") : L10n.t("无备注", "No notes")) + layoutTag
         subLabel.textColor = hasNote ? .systemTeal : .tertiaryLabelColor
+    }
+
+    private static func color(fromHex hex: String) -> NSColor? {
+        var h = hex.trimmingCharacters(in: .whitespacesAndNewlines)
+        if h.hasPrefix("#") { h.removeFirst() }
+        guard h.count == 6, let v = Int(h, radix: 16) else { return nil }
+        return NSColor(calibratedRed: CGFloat((v >> 16) & 0xFF) / 255,
+                       green: CGFloat((v >> 8) & 0xFF) / 255,
+                       blue: CGFloat(v & 0xFF) / 255, alpha: 1)
     }
 }
 
