@@ -248,6 +248,42 @@ final class MarkdownTextView: NSTextView, NSTextViewDelegate {
         }
     }
 
+    /// First line offset after leading frontmatter and muyan blocks — where a
+    /// simple-view user should start editing instead of inside folded YAML.
+    func foldedContentStartOffset() -> Int {
+        let ns = string as NSString
+        var lines: [(text: String, start: Int, end: Int, endWithNL: Int)] = []
+        var loc = 0
+        while loc <= ns.length {
+            let r = ns.lineRange(for: NSRange(location: loc, length: 0))
+            var t = ns.substring(with: r)
+            if t.hasSuffix("\n") { t.removeLast() }
+            if t.hasSuffix("\r") { t.removeLast() }
+            lines.append((t, r.location, r.location + r.length, NSMaxRange(r)))
+            if r.location + r.length >= ns.length { break }
+            loc = r.location + r.length
+        }
+        func trimmed(_ s: String) -> String { s.trimmingCharacters(in: .whitespaces) }
+        var i = 0
+        if let first = lines.first, trimmed(first.text) == "---" {
+            for j in 1..<lines.count where trimmed(lines[j].text) == "---" {
+                i = j + 1; break
+            }
+        }
+        while i < lines.count {
+            let t = trimmed(lines[i].text)
+            if t.isEmpty { i += 1; continue }
+            if t == "```muyan" {
+                i += 1
+                while i < lines.count && trimmed(lines[i].text) != "```" { i += 1 }
+                if i < lines.count { i += 1 }
+                continue
+            }
+            return lines[i].start
+        }
+        return ns.length
+    }
+
     func debugFoldLineHeight(at char: Int) -> CGFloat {
         guard let lm = layoutManager, char < (string as NSString).length else { return -1 }
         if let tc = textContainer { lm.ensureLayout(for: tc) }

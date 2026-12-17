@@ -1,5 +1,12 @@
 ## 2026-12-17
 
+### 未发布 · 简洁视图默认开启
+- `muyan.foldDirectiveBlocks` 未设置时默认 true：frontmatter / muyan 块默认折叠，需要源码时可在「显示 → 折叠设置块」或设置→编辑关闭
+- 打开文档时若折叠开启，光标自动落在 frontmatter/muyan 块之后的第一个正文行，避免一进来就展开设置块；首启引导补充切换提示
+- 本地 App 已重装；未推送
+
+## 2026-12-17
+
 ### 未发布 · 一键换风格预设
 - 新增 `StylePresets`（深海夜/极简白/暖纸/青绿/暗金）：一键更新 frontmatter 主题与全局换页，并替换 `muyan` 块 gradient、`backgroundGradient`、`data-background-gradient` 等渐变强调色；正文不动
 - 文档设置卡片新增「一键换风格」下拉；单测 `testStylePresetApplyUpdatesThemeAndGradients`；85/85 + 4/4；本地 App 已重装；未推送

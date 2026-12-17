@@ -62,7 +62,10 @@ enum SettingsStore {
 
     /// Visually fold frontmatter and muyan blocks when the caret is outside them.
     static var foldDirectiveBlocks: Bool {
-        get { defaults.bool(forKey: Key.foldDirectiveBlocks) }
+        get {
+            if defaults.object(forKey: Key.foldDirectiveBlocks) == nil { return true }
+            return defaults.bool(forKey: Key.foldDirectiveBlocks)
+        }
         set { defaults.set(newValue, forKey: Key.foldDirectiveBlocks) }
     }
 

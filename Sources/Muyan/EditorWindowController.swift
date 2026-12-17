@@ -3853,9 +3853,15 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         if !presentationMode { setEditorMode(editorMode, persist: false) }
         updateHeader()
         updateFrontBar()
-        // Setting .string parks the caret at EOF — start at the top so the
-        // preview opens on slide 1 and cursor-follow begins from there.
-        textView.setSelectedRange(NSRange(location: 0, length: 0))
+        // Setting .string parks the caret at EOF — start at the top (or at
+        // the first content line under folded settings blocks) so the preview
+        // opens on slide 1 and cursor-follow begins from there.
+        if SettingsStore.foldDirectiveBlocks {
+            textView.setSelectedRange(NSRange(location: textView.foldedContentStartOffset(), length: 0))
+        } else {
+            textView.setSelectedRange(NSRange(location: 0, length: 0))
+        }
+        textView.refreshDirectiveFolding()
         isDirty = false
         renderToPreview()
         scrollEditorPastFrontmatter()

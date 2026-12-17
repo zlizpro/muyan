@@ -26,8 +26,8 @@ final class EditingGuidePanel: NSWindowController, NSWindowDelegate {
         title.font = .systemFont(ofSize: 17, weight: .semibold)
 
         let steps = NSTextField(wrappingLabelWithString: L10n.t(
-            "1. 左边是页面列表：点「＋ 新页」增加一页，也可复制/删除/上下移动。\n\n2. 中间直接打字：选中文字会出现格式工具；顶部「＋ 插入」可加标题、列表、图片等。\n\n3. 顶部可改本页布局、背景、换页；点「文档设置…」改主题和画幅。写好了点右上角「开始演示」。",
-            "1. Left lists your slides: click “＋ New slide” to add one, or duplicate/delete/move them.\n\n2. Type in the middle: select text for the format bar; use “＋ Insert” on top for headings, lists, images and more.\n\n3. Top bar sets this slide’s layout, background and transition; “Deck settings…” sets theme and size. Hit “Present” when ready."))
+            "1. 左边是页面列表：点「＋ 新页」增加一页，也可复制/删除/上下移动。\n\n2. 中间直接打字：选中文字会出现格式工具；顶部「＋ 插入」可加标题、列表、图片等。\n\n3. 顶部可改本页布局、背景、换页；点「文档设置…」改主题和画幅。写好了点右上角「开始演示」。\n\n提示：设置块默认折叠；想直接看/改源码，在「显示 → 折叠设置块」关闭即可。",
+            "1. Left lists your slides: click “＋ New slide” to add one, or duplicate/delete/move them.\n\n2. Type in the middle: select text for the format bar; use “＋ Insert” on top for headings, lists, images and more.\n\n3. Top bar sets this slide’s layout, background and transition; “Deck settings…” sets theme and size. Hit “Present” when ready.\n\nTip: settings blocks are folded by default; turn off “View → Fold Settings Blocks” to edit raw source."))
         steps.font = .systemFont(ofSize: 12)
         steps.textColor = .labelColor
 
