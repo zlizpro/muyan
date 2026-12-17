@@ -1239,6 +1239,12 @@ final class PipelineTests: XCTestCase {
         let badSpec = MuyanDirectiveParser.parseDeck(["version": 1, "loop": "maybe", "navigationMode": "bogus", "autoSlide": "abc"], diagnostics: &bad)
         XCTAssertNotNil(badSpec)
         XCTAssertEqual(bad.filter { $0.severity == .error }.count, 3)
+        // Unquoted YAML 4:3 (sexagesimal 243) is accepted with a warning.
+        var warn: [DirectiveDiagnostic] = []
+        let unquoted = MuyanDirectiveParser.parseDeck(["version": 1, "size": 243], diagnostics: &warn)
+        XCTAssertEqual(unquoted?.deck.width, 1024)
+        XCTAssertEqual(unquoted?.deck.height, 768)
+        XCTAssertTrue(warn.contains { $0.severity == .warning && $0.key == "size" })
     }
 
     func testMuyanBackgroundFieldsAndNotesOrder() {
@@ -1275,6 +1281,37 @@ final class PipelineTests: XCTestCase {
         XCTAssertTrue(s.html.contains("GLOBAL-BOTTOM"))
         let trimmedNotes = s.notes.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
         XCTAssertEqual(trimmedNotes, ["开头备注", "块备注", "行内备注"])
+    }
+
+    func testStandaloneExportMuyanConsistency() throws {
+        let md = """
+        ---
+        muyan:
+          version: 1
+          theme: black
+          size: "4:3"
+          transition: zoom
+        ---
+        ```muyan
+        layout: center
+        background:
+          gradient: "linear-gradient(135deg, #000, #fff)"
+        autoScaling: false
+        ```
+
+        # Export
+        """
+        let deck = MarkdownPipeline.render(text: md)
+        let url = URL(fileURLWithPath: "/tmp/muyan_standalone_\(UUID().uuidString).html")
+        let n = try StandaloneHTMLExporter.export(deck: deck, title: "Muyan", to: url)
+        XCTAssertEqual(n, 1)
+        let html = try String(contentsOf: url, encoding: .utf8)
+        XCTAssertTrue(html.contains("\"width\":1024"))
+        XCTAssertTrue(html.contains("\"height\":768"))
+        XCTAssertTrue(html.contains("layout-center"))
+        XCTAssertTrue(html.contains("muyan-bg-gradient"))
+        XCTAssertTrue(html.contains("muyan-has-gradient"))
+        try? FileManager.default.removeItem(at: url)
     }
 
 }

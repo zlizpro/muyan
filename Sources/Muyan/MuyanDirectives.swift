@@ -316,7 +316,20 @@ enum MuyanDirectiveParser {
            let h = (m["height"] as? NSNumber)?.intValue ?? Int(stringValue(m["height"] ?? "")), w > 0, h > 0 {
             return (w, h)
         }
-        diagnostics.append(.init(severity: .error, source: .muyan, key: "size", message: "size must be 16:9 / 4:3 / 9:16 / 1280x720 / [w,h] / {width,height}"))
+        // YAML 1.1 parses unquoted presets like 4:3 as sexagesimal integers.
+        // Accept the common presets with a helpful warning instead of failing.
+        if let n = value as? NSNumber, !(value is Bool) {
+            let artifacts: [Int: (Int, Int, String)] = [
+                243: (1024, 768, "4:3"), 969: (1280, 720, "16:9"), 556: (720, 1280, "9:16"),
+                184: (768, 1024, "3:4"), 61: (1080, 1080, "1:1")
+            ]
+            if let a = artifacts[n.intValue] {
+                diagnostics.append(.init(severity: .warning, source: .muyan, key: "size",
+                                         message: "unquoted size \(a.2) parsed as number; quote it like \"\(a.2)\" (treated as \(a.2))"))
+                return (a.0, a.1)
+            }
+        }
+        diagnostics.append(.init(severity: .error, source: .muyan, key: "size", message: "size must be quoted like \"16:9\" / \"4:3\" / \"1280x720\" or [w,h] / {width,height}"))
         return nil
     }
 

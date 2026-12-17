@@ -1,5 +1,12 @@
 ## 2026-12-17
 
+### 未发布 · 独立 HTML 导出一致性测试 + 未加引号 size 预设容错
+- 新增单测 `testStandaloneExportMuyanConsistency`：验证 Muyan deck 导出独立 HTML 带 1024×768 config、layout-center、muyan-has-gradient/muyan-bg-gradient；60/60 + 4/4
+- `muyan.size` 未加引号时 YAML 1.1 会把 `4:3` 解析为 60 进制整数 243：现识别常见预设（4:3/16:9/9:16/3:4/1:1）并给 warning，仍按对应画幅生效；错误提示改为明确说明要加引号
+- 本地 App 已重装；未推送
+
+## 2026-12-17
+
 ### 未发布 · 导航模式对齐 + Muyan 背景/备注测试补全
 - `navigationMode` 允许值加入 `grid`（与设置中心/Reveal 支持对齐）；错误提示同步
 - 新增单测 `testMuyanBackgroundFieldsAndNotesOrder`：验证 background opacity/video/iframe、slide layers 覆盖 globalLayers、备注顺序 = 页首注释 → muyan notes → 行内注释

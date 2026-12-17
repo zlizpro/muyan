@@ -65,7 +65,7 @@ muyan:
 |---|---|---|
 | `version` | Number | 语法版本，当前 `1`；未知版本给 error，省略按 `1` 处理 |
 | `theme` | String | 主题（Reveal 内置主题或已注册主题 ID） |
-| `size` | String / Object | 画幅；字符串 `16:9` 等由编译器换算为 Reveal `width/height` |
+| `size` | String / Object | 画幅；字符串 `16:9` 等由编译器换算为 Reveal `width/height`（建议加引号，如 `"4:3"`；未加引号的常见预设会尝试容错并给 warning） |
 | `transition` | enum | 全局换页动画，仅 6 值：none/fade/slide/zoom/convex/concave |
 | `transitionSpeed` | String | `default` / `fast` / `slow` |
 | `backgroundTransition` | enum 6 值 | 全局背景切换 |
