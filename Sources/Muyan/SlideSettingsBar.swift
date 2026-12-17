@@ -11,6 +11,7 @@ final class SlideSettingsBar: NSView {
     var onNewPage: (() -> Void)?
     var onDeckSettings: (() -> Void)?
     var onPageAction: ((String) -> Void)?
+    var onInsertAction: ((String) -> Void)?
 
     private let layoutPopup = NSPopUpButton()
     private let bgPopup = NSPopUpButton()
@@ -19,6 +20,7 @@ final class SlideSettingsBar: NSView {
     private let newPageButton = NSButton(title: "", target: nil, action: nil)
     private let deckSettingsButton = NSButton(title: "", target: nil, action: nil)
     private let pageMenuButton = NSPopUpButton(frame: .zero, pullsDown: true)
+    private let insertButton = NSPopUpButton(frame: .zero, pullsDown: true)
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
@@ -111,7 +113,33 @@ final class SlideSettingsBar: NSView {
         pageMenuButton.target = self
         pageMenuButton.action = #selector(pageMenuSelected(_:))
 
-        let stack = NSStackView(views: [title, layoutPopup, bgPopup, transPopup, visPopup, newPageButton, pageMenuButton, deckSettingsButton])
+        insertButton.controlSize = .small
+        insertButton.font = .systemFont(ofSize: 11)
+        insertButton.translatesAutoresizingMaskIntoConstraints = false
+        insertButton.addItem(withTitle: L10n.t("＋ 插入 ▾", "＋ Insert ▾"))
+        let inserts: [(String, String)] = [
+            ("slide-break", L10n.t("新的一页", "New slide")),
+            ("h1", L10n.t("标题 1", "Heading 1")),
+            ("h2", L10n.t("标题 2", "Heading 2")),
+            ("h3", L10n.t("标题 3", "Heading 3")),
+            ("ul", L10n.t("无序列表", "Bullet list")),
+            ("ol", L10n.t("有序列表", "Numbered list")),
+            ("quote", L10n.t("引用", "Quote")),
+            ("image", L10n.t("图片…", "Image…")),
+            ("table", L10n.t("表格", "Table")),
+            ("math", L10n.t("公式块", "Math block")),
+            ("code", L10n.t("代码块…", "Code block…")),
+            ("mermaid", L10n.t("Mermaid 图", "Mermaid diagram")),
+            ("note", L10n.t("演讲者备注", "Speaker note")),
+        ]
+        for (id, title) in inserts {
+            insertButton.addItem(withTitle: title)
+            insertButton.lastItem?.representedObject = id
+        }
+        insertButton.target = self
+        insertButton.action = #selector(insertMenuSelected(_:))
+
+        let stack = NSStackView(views: [title, layoutPopup, bgPopup, transPopup, visPopup, insertButton, newPageButton, pageMenuButton, deckSettingsButton])
         stack.orientation = .horizontal
         stack.alignment = .centerY
         stack.spacing = 8
@@ -169,6 +197,10 @@ final class SlideSettingsBar: NSView {
     }
     @objc private func newPagePressed() { onNewPage?() }
     @objc private func deckSettingsPressed() { onDeckSettings?() }
+    @objc private func insertMenuSelected(_ sender: NSPopUpButton) {
+        guard let id = sender.selectedItem?.representedObject as? String else { return }
+        onInsertAction?(id)
+    }
     @objc private func pageMenuSelected(_ sender: NSPopUpButton) {
         guard let id = sender.selectedItem?.representedObject as? String else { return }
         onPageAction?(id)

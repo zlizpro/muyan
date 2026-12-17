@@ -565,9 +565,10 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         pageBar.onBackground = { [weak self] v in self?.setCurrentSlideBackgroundChoice(v) }
         pageBar.onTransition = { [weak self] v in self?.setCurrentSlideScalar(key: "transition", value: v) }
         pageBar.onVisibility = { [weak self] v in self?.setCurrentSlideScalar(key: "visibility", value: v) }
-        pageBar.onNewPage = { [weak self] in self?.insertSlideBreak() }
+        pageBar.onNewPage = { [weak self] in self?.performNewPage() }
         pageBar.onDeckSettings = { AppModel.shared.showPresentationSettings() }
         pageBar.onPageAction = { [weak self] id in self?.performPageAction(id) }
+        pageBar.onInsertAction = { [weak self] id in self?.performInsertAction(id) }
         splitView.translatesAutoresizingMaskIntoConstraints = false
         root.addSubview(header)
         root.addSubview(pageBar)
@@ -2268,6 +2269,54 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         }
         return "session=\(kind) visible=\(completionPopup.isVisible) count=\(completionPopup.count) selected=\(completionPopup.selectedIndex)"
     }
+
+    private func performNewPage() {
+        let placeholder = L10n.t("新的一页", "New slide")
+        let text = textView.string as NSString
+        let range = textView.selectedRange()
+        let before = text.substring(to: range.location)
+        let lead = (!before.isEmpty && !before.hasSuffix("\n")) ? "\n" : ""
+        let block = lead + "\n---\n\n## " + placeholder + "\n"
+        textView.insertText(block, replacementRange: range)
+        let start = range.location + (lead as NSString).length + ("\n---\n\n## " as NSString).length
+        textView.setSelectedRange(NSRange(location: start, length: (placeholder as NSString).length))
+        textView.scrollRangeToVisible(textView.selectedRange())
+        window?.makeFirstResponder(textView)
+    }
+
+    private func performInsertAction(_ id: String) {
+        switch id {
+        case "slide-break": performNewPage()
+        case "image": insertImage()
+        case "table": insertTable()
+        case "math": insertMathBlock()
+        case "code": insertCodeBlock()
+        case "mermaid": insertMermaid()
+        case "note": insertSpeakerNote()
+        case "h1": insertMarkdownBlock(prefix: "# ", placeholder: L10n.t("标题", "Title"))
+        case "h2": insertMarkdownBlock(prefix: "## ", placeholder: L10n.t("标题", "Title"))
+        case "h3": insertMarkdownBlock(prefix: "### ", placeholder: L10n.t("标题", "Title"))
+        case "ul": insertMarkdownBlock(prefix: "- ", placeholder: L10n.t("列表项", "List item"))
+        case "ol": insertMarkdownBlock(prefix: "1. ", placeholder: L10n.t("列表项", "List item"))
+        case "quote": insertMarkdownBlock(prefix: "> ", placeholder: L10n.t("引用文字", "Quote"))
+        default: break
+        }
+    }
+
+    private func insertMarkdownBlock(prefix: String, placeholder: String) {
+        let ns = textView.string as NSString
+        let range = textView.selectedRange()
+        let before = ns.substring(to: range.location)
+        let needsNewline = !before.isEmpty && !before.hasSuffix("\n")
+        let lead = needsNewline ? "\n" : ""
+        textView.insertText(lead + prefix + placeholder, replacementRange: range)
+        let start = range.location + (lead as NSString).length + (prefix as NSString).length
+        textView.setSelectedRange(NSRange(location: start, length: (placeholder as NSString).length))
+        textView.scrollRangeToVisible(textView.selectedRange())
+        window?.makeFirstResponder(textView)
+    }
+
+    func debugPerformInsertAction(_ id: String) { performInsertAction(id) }
 
     private func performPageAction(_ id: String) {
         let idx = currentCursorSlideIndex()

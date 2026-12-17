@@ -302,6 +302,30 @@ extension AppDelegate {
                 }
             }
 
+            if ProcessInfo.processInfo.environment["SD_SMOKE_INSERTBAR"] == "1" {
+                setvbuf(stdout, nil, _IONBF, 0)
+                let path = "/tmp/muyan_insertbar_probe.md"
+                try? "# A\n".write(toFile: path, atomically: true, encoding: .utf8)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { MainActor.assumeIsolated { AppModel.shared.openPath(path) } }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
+                    MainActor.assumeIsolated {
+                        guard let ed = AppModel.shared.editorWindow else { return }
+                        ed.textView.setSelectedRange(NSRange(location: (ed.currentText() as NSString).length, length: 0))
+                        ed.debugPerformInsertAction("h2")
+                        ed.textView.setSelectedRange(NSRange(location: (ed.currentText() as NSString).length, length: 0))
+                        ed.debugPerformInsertAction("ul")
+                        ed.textView.setSelectedRange(NSRange(location: (ed.currentText() as NSString).length, length: 0))
+                        ed.debugPerformInsertAction("slide-break")
+                        let text = ed.currentText()
+                        let slides = MarkdownPipeline.render(text: text).slides.count
+                        print("INSERTBAR_TEXT: \(text.replacingOccurrences(of: "\n", with: " | ").prefix(160))")
+                        print("INSERTBAR_SLIDES: \(slides)")
+                        print("INSERTBAR_OK: \(text.contains("## ") && text.contains("- ") && slides == 2)")
+                        exit(0)
+                    }
+                }
+            }
+
             if ProcessInfo.processInfo.environment["SD_SMOKE_SLIDECARD"] == "1" {
                 setvbuf(stdout, nil, _IONBF, 0)
                 let path = "/tmp/muyan_slidecard_probe.md"
