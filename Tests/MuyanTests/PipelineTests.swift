@@ -1462,4 +1462,15 @@ final class PipelineTests: XCTestCase {
         XCTAssertEqual(MarkdownPipeline.fixMuyanSizeQuotes(in: fixed), fixed)
     }
 
+    func testFixMuyanBackgroundConflict() {
+        let src = "---\nmuyan:\n  version: 1\n---\n```muyan\nbackground:\n  color: \"#111111\"\n  image: \"assets/bg.png\"\n  gradient: \"linear-gradient(#111, #222)\"\n```\n\n# A\n"
+        let fixed = MarkdownPipeline.fixMuyanBackgroundConflicts(in: src)
+        XCTAssertFalse(fixed.contains("color: \"#111111\""))
+        XCTAssertFalse(fixed.contains("image: \"assets/bg.png\""))
+        XCTAssertTrue(fixed.contains("gradient: \"linear-gradient(#111, #222)\""))
+        let deck = MarkdownPipeline.render(text: fixed)
+        XCTAssertFalse(deck.diagnostics.contains { $0.key == "background" })
+        XCTAssertEqual(MarkdownPipeline.fixMuyanBackgroundConflicts(in: fixed), fixed)
+    }
+
 }

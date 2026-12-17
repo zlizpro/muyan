@@ -1470,6 +1470,55 @@ public enum MarkdownPipeline {
         return replaceSlide(slideIndex, with: lines.joined(separator: "\n"), in: text)
     }
 
+    /// Resolve a `background:` mapping that writes more than one of
+    /// color/image/gradient by keeping the highest-priority one
+    /// (gradient > image > color) and removing the shadowed simple lines.
+    static func fixMuyanBackgroundConflicts(in text: String) -> String {
+        var lines = text.components(separatedBy: "\n")
+        var inMuyan = false
+        var remove = Set<Int>()
+        var i = 0
+        while i < lines.count {
+            let trimmed = lines[i].trimmingCharacters(in: .whitespaces)
+            if trimmed == "```muyan" { inMuyan = true; i += 1; continue }
+            if inMuyan && trimmed == "```" { inMuyan = false; i += 1; continue }
+            guard inMuyan else { i += 1; continue }
+            if trimmed == "background:" {
+                let bgIndent = lines[i].prefix { $0 == " " || $0 == "\t" }.count
+                var entries: [(key: String, idx: Int)] = []
+                var childIndent: Int?
+                var j = i + 1
+                while j < lines.count {
+                    let l = lines[j]
+                    let t = l.trimmingCharacters(in: .whitespaces)
+                    if t.isEmpty { j += 1; continue }
+                    let ind = l.prefix { $0 == " " || $0 == "\t" }.count
+                    if ind <= bgIndent || t.hasPrefix("```") { break }
+                    if childIndent == nil { childIndent = ind }
+                    if ind == childIndent, let colon = t.firstIndex(of: ":") {
+                        let k = t[..<colon].trimmingCharacters(in: .whitespaces)
+                        if k == "color" || k == "image" || k == "gradient" {
+                            entries.append((k, j))
+                        }
+                    }
+                    j += 1
+                }
+                if entries.count > 1 {
+                    let hasGradient = entries.contains { $0.key == "gradient" }
+                    let hasImage = entries.contains { $0.key == "image" }
+                    let keep = hasGradient ? "gradient" : (hasImage ? "image" : "color")
+                    for e in entries where e.key != keep { remove.insert(e.idx) }
+                }
+                i = j
+                continue
+            }
+            i += 1
+        }
+        guard !remove.isEmpty else { return text }
+        let out = lines.enumerated().filter { !remove.contains($0.offset) }.map(\.element)
+        return out.joined(separator: "\n")
+    }
+
     /// Quote unquoted `size: 16:9` / `size: 1280x720` lines inside the deck
     /// `muyan:` frontmatter block. Returns the same string when nothing changes.
     static func fixMuyanSizeQuotes(in text: String) -> String {

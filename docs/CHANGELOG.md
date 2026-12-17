@@ -1,5 +1,12 @@
 ## 2026-12-17
 
+### 未发布 · Preflight 修复背景冲突
+- 新增 `MarkdownPipeline.fixMuyanBackgroundConflicts(in:)`：`background:` 同时写 color/image/gradient 时按 gradient > image > color 保留优先级最高项、移除被覆盖的简单字段行
+- Preflight「一键修复 N 项」现在包含：溢出页 autoScaling、size 引号、背景冲突
+- 单测 `testFixMuyanBackgroundConflict`；70/70 + 4/4；本地 App 已重装；未推送
+
+## 2026-12-17
+
 ### 未发布 · Preflight 一键修复扩展：画幅引号
 - 新增 `MarkdownPipeline.fixMuyanSizeQuotes(in:)`：把 `muyan:` frontmatter 里未加引号的 `size: 16:9` / `size: 1280x720` 自动补成引号形式（保留注释/缩进）
 - 导出前体检弹窗合并为「一键修复 N 项」：同时处理溢出页 `autoScaling: true` 与未加引号画幅

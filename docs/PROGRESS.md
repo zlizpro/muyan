@@ -4,6 +4,9 @@
 
 ## 快照
 
+> 未发布（v0.34.3 之后）：Preflight 一键修复 background 冲突；单测 70/70+4/4。
+
+
 > 未发布（v0.34.3 之后）：Preflight 一键修复扩展（溢出 autoScaling + size 引号）；单测 69/69+4/4。
 
 

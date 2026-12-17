@@ -4842,7 +4842,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         alert.informativeText = DeckPreflight.reportText(issues)
         let overflowCount = overflowSlides.count
         let hasSizeFix = MarkdownPipeline.fixMuyanSizeQuotes(in: textView.string) != textView.string
-        let fixCount = overflowCount + (hasSizeFix ? 1 : 0)
+        let hasBgFix = MarkdownPipeline.fixMuyanBackgroundConflicts(in: textView.string) != textView.string
+        let fixCount = overflowCount + (hasSizeFix ? 1 : 0) + (hasBgFix ? 1 : 0)
         if fixCount > 0 {
             alert.addButton(withTitle: L10n.t("一键修复 \(fixCount) 项", "Fix \(fixCount) automatically"))
         }
@@ -4858,6 +4859,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
 
     private func applyAutoFixes() {
         var text = MarkdownPipeline.fixMuyanSizeQuotes(in: textView.string)
+        text = MarkdownPipeline.fixMuyanBackgroundConflicts(in: text)
         for idx in overflowSlides.sorted() {
             text = MarkdownPipeline.setAutoScaling(slideIndex: idx, enabled: true, in: text)
         }
