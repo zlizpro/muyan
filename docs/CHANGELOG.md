@@ -1,5 +1,17 @@
 ## 2026-12-17
 
+### 未发布 · Phase 1 起步：Muyan 原生语法解析器接入
+- 新增 `Sources/Muyan/MuyanDirectives.swift`：`MuyanDirectiveParser` 解析文档 frontmatter `muyan:` 与页面开头 ` ```muyan ` YAML 块
+- 支持文档级：version/theme/size（16:9、4:3、9:16、WxH、[w,h]、{width,height}）/transition/backgroundTransition/slideNumber/slideShow 等 Reveal 配置、arrowMode/codeTheme/autoScaling、globalLayers、defaults、advanced
+- 支持页面级：layout/class/color/transition/visibility/paginate/autoScaling/list/notes/layers，嵌套 background（color/image/gradient/size/position/repeat/opacity/video/iframe/transition）与 autoAnimate（enabled/duration/easing/unmatched/id/restart）
+- 新增 `DirectiveDiagnostic` / `DirectiveSource` 并挂到 `MarkdownDeck.diagnostics`：muyan 严格校验（未知 key/非法枚举/错误类型 → error；背景 color/image/gradient 冲突 → warning）
+- 列表策略：含 `muyan` 块页面默认 `list: normal`，`list: steps` 才分步；旧稿无 muyan 保持兼容自动转换；Deck `marpListFragments: auto|always|off`
+- `SlideDirectives` 补 backgroundOpacity/Video/Iframe 字段与输出
+- 单测 `testMuyanSyntaxV1`：51/51 + 4/4；运行时探针 `SD_SMOKE_MUYANSYNTAX` → MUYANSYNTAX_OK: true（4:3 画布、layout、渐变、transition、hidden/uncounted、list normal）
+- 已重装本地 App；未推送
+
+## 2026-12-17
+
 ### 未发布 · 生成幕演原生指令规范与执行版开发计划
 - 新增 `docs/MUYAN_SYNTAX.md`：Muyan Syntax v1 定稿（文档级 `muyan:` frontmatter、页面级 ` ```muyan ` 块、字段表、优先级、诊断、兼容映射、边界与明确不做项）
 - `docs/DIRECTIVES_UNIFICATION_PLAN.md` 更新为执行版：定稿 8 项决策、Phase 0–5 任务与验收标准、风险补充、DoD 更新

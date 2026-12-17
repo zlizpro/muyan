@@ -18,6 +18,9 @@ struct SlideDirectives: Equatable {
     var backgroundSize: String = ""
     var backgroundPosition: String = ""
     var backgroundRepeat: String = ""
+    var backgroundOpacity: String = ""
+    var backgroundVideo: String = ""
+    var backgroundIframe: String = ""
     var backgroundTransition: String = ""
     var transition: String = ""
     var visibility: String = ""
@@ -116,6 +119,9 @@ struct SlideDirectives: Equatable {
             case "backgroundSize": backgroundSize = value
             case "backgroundPosition": backgroundPosition = value
             case "backgroundRepeat": backgroundRepeat = value
+            case "backgroundOpacity": backgroundOpacity = value
+            case "backgroundVideo": backgroundVideo = value
+            case "backgroundIframe": backgroundIframe = value
             case "backgroundTransition": backgroundTransition = Self.validTransition(value)
             case "transition": transition = Self.validTransition(value)
             case "visibility": visibility = value.lowercased()
@@ -146,6 +152,9 @@ struct SlideDirectives: Equatable {
             case "data-background-size": backgroundSize = value
             case "data-background-position": backgroundPosition = value
             case "data-background-repeat": backgroundRepeat = value
+            case "data-background-opacity": backgroundOpacity = value
+            case "data-background-video": backgroundVideo = Self.cleanURL(value)
+            case "data-background-iframe": backgroundIframe = Self.cleanURL(value)
             case "data-background-transition": backgroundTransition = Self.validTransition(value)
             case "data-transition": transition = Self.validTransition(value)
             case "data-visibility": visibility = value.lowercased()
@@ -184,6 +193,9 @@ struct SlideDirectives: Equatable {
         if !backgroundSize.isEmpty { meta["data-background-size"] = backgroundSize }
         if !backgroundPosition.isEmpty { meta["data-background-position"] = backgroundPosition }
         if !backgroundRepeat.isEmpty { meta["data-background-repeat"] = backgroundRepeat }
+        if !backgroundOpacity.isEmpty { meta["data-background-opacity"] = backgroundOpacity }
+        if !backgroundVideo.isEmpty { meta["data-background-video"] = backgroundVideo }
+        if !backgroundIframe.isEmpty { meta["data-background-iframe"] = backgroundIframe }
         if !backgroundTransition.isEmpty { meta["data-background-transition"] = backgroundTransition }
         if !transition.isEmpty { meta["data-transition"] = transition }
         if !visibility.isEmpty { meta["data-visibility"] = visibility }

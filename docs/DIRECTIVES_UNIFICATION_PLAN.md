@@ -285,19 +285,19 @@ struct DirectiveDiagnostic {
 ### Phase 1：`muyan` 解析器 + 统一模型 + 注册表（下一步）
 **目标**：把 `muyan` 原生写法接入，同时旧写法行为完全不变。
 
-- [ ] 新增 `MuyanDirectiveParser`：
-  - [ ] 解析文档 frontmatter 的 `muyan:` 命名空间（`version/theme/size/.../globalLayers/defaults/advanced`）
-  - [ ] 解析每个 slide 开头的 ` ```muyan ` YAML 块（嵌套 `background` / `autoAnimate` / `layers` / `notes`）
-  - [ ] `size` 预设（16:9/4:3/9:16/1280x720/{width,height}）换算
-  - [ ] 块整块置空行，保持 sourcepos/行号同步
-  - [ ] 半成品 YAML 失败时沿用上一份有效指令并记录 diagnostic（不打断编辑）
-- [ ] 补齐 `DeckDirectives` / `SlideDirectives` / `DirectiveDiagnostic` / `DirectiveRegistry`
-- [ ] 固化优先级：muyan 页面块 > Slidev yaml 块 > .slide > Marp spot > Marp carried > muyan 文档显式 > muyan.defaults > 顶层 config/Marp 全局/headmatter > defaultConfig
-- [ ] `muyan` 严格校验：未知 key / 错误类型 / 非法枚举 → error；背景冲突 → warning
-- [ ] 列表策略：含 `muyan` 块页面默认 `list: normal`；`list: steps` 显式启用；旧稿无 `muyan` 保留 auto 兼容；Deck `marpListFragments`
+- [x] 新增 `MuyanDirectiveParser`：
+  - [x] 解析文档 frontmatter 的 `muyan:` 命名空间（`version/theme/size/.../globalLayers/defaults/advanced`）
+  - [x] 解析每个 slide 开头的 ` ```muyan ` YAML 块（嵌套 `background` / `autoAnimate` / `layers` / `notes`）
+  - [x] `size` 预设（16:9/4:3/9:16/1280x720/{width,height}）换算
+  - [x] 块整块置空行，保持 sourcepos/行号同步
+  - [ ] 半成品 YAML 失败时沿用上一份有效指令并记录 diagnostic（不打断编辑）——当前为报 error + 不应用，上一份有效缓存待补
+- [~] 补齐 `DirectiveDiagnostic` / `DirectiveSource` / `SlideDirectives` 扩展已完成；独立 `DeckDirectives` 类型与 `DirectiveRegistry` 待拆出
+- [x] 固化优先级：muyan 页面块 > Slidev yaml 块 > .slide > Marp spot > Marp carried > muyan 文档显式 > muyan.defaults > 顶层 config/Marp 全局/headmatter > defaultConfig
+- [x] `muyan` 严格校验：未知 key / 错误类型 / 非法枚举 → error；背景冲突 → warning
+- [x] 列表策略：含 `muyan` 块页面默认 `list: normal`；`list: steps` 显式启用；旧稿无 `muyan` 保留 auto 兼容；Deck `marpListFragments`
 - [ ] 旧方言适配器只产出原始条目，不直接写 `Slide.meta`
-- [ ] 新增单测：muyan deck/slide 解析、嵌套 background/autoAnimate、优先级、严格校验、旧稿等价 golden
-- 验收：全部旧单测通过 + 新增 muyan 单测；旧示例 deck 的 HTML/meta golden 不变；`muyan` 示例可渲染。
+- [x] 新增单测：`testMuyanSyntaxV1`（muyan deck/slide 解析、嵌套 background/autoAnimate、优先级、严格校验、列表策略）；旧稿单测全通过
+- 验收：旧单测 51/51+4/4 通过 + `SD_SMOKE_MUYANSYNTAX` MUYANSYNTAX_OK: true；golden/缓存/注册表待下一批
 
 ### Phase 2：编译出口与扩展层统一
 - [ ] 所有 `meta`/HTML 只由编译器输出；清理遗留重复函数（`applyBlockFrontmatter` / `applyMarpDirectives` 等）

@@ -302,6 +302,74 @@ extension AppDelegate {
                 }
             }
 
+            if ProcessInfo.processInfo.environment["SD_SMOKE_MUYANSYNTAX"] == "1" {
+                setvbuf(stdout, nil, _IONBF, 0)
+                UserDefaults.standard.set(false, forKey: "muyan.crossfade")
+                let path = "/tmp/muyan_syntax_probe.md"
+                let fixture = """
+                ---
+                muyan:
+                  version: 1
+                  theme: gaia
+                  size: "4:3"
+                  transition: zoom
+                ---
+                # A
+
+                ---
+                ```muyan
+                layout: image-right
+                background:
+                  gradient: "linear-gradient(135deg, #000, #fff)"
+                transition: slide
+                visibility: uncounted
+                list: normal
+                ```
+
+                # B
+
+                * not a fragment
+                """
+                try? fixture.write(toFile: path, atomically: true, encoding: .utf8)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { MainActor.assumeIsolated { AppModel.shared.openPath(path) } }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) {
+                    MainActor.assumeIsolated {
+                        guard let ed = AppModel.shared.editorWindow else { return }
+                        let js = """
+                        (function(){
+                          var c=Reveal.getConfig();
+                          var secs=document.querySelectorAll('#slides > section');
+                          var s=secs[1];
+                          var li=s?s.querySelector('li'):null;
+                          return JSON.stringify({w:c.width,h:c.height,transition:c.transition,n:secs.length,cls:s?s.className:'',grad:!!(s&&s.querySelector('.muyan-bg-gradient')),st:s?s.getAttribute('data-transition'):'',vis:s?s.getAttribute('data-visibility'):'',liFrag:li?li.classList.contains('fragment'):null});
+                        })()
+                        """
+                        ed.debugEval(js) { r in
+                            MainActor.assumeIsolated {
+                                let info = r ?? "nil"
+                                var ok = false
+                                if let data = info.data(using: .utf8), let o = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+                                    let w = (o["w"] as? NSNumber)?.intValue ?? 0
+                                    let h = (o["h"] as? NSNumber)?.intValue ?? 0
+                                    let tr = (o["transition"] as? String) ?? ""
+                                    let n = (o["n"] as? NSNumber)?.intValue ?? 0
+                                    let cls = (o["cls"] as? String) ?? ""
+                                    let grad = (o["grad"] as? Bool) ?? false
+                                    let st = (o["st"] as? String) ?? ""
+                                    let vis = (o["vis"] as? String) ?? ""
+                                    let liFrag = (o["liFrag"] as? Bool) ?? true
+                                    ok = w == 1024 && h == 768 && tr == "zoom" && n == 2 && cls.contains("layout-image-right")
+                                        && grad && st == "slide" && vis == "uncounted" && !liFrag
+                                }
+                                print("MUYANSYNTAX_INFO: \(info)")
+                                print("MUYANSYNTAX_OK: \(ok)")
+                                exit(0)
+                            }
+                        }
+                    }
+                }
+            }
+
             if ProcessInfo.processInfo.environment["SD_SMOKE_RDFIX"] == "1" {
                 setvbuf(stdout, nil, _IONBF, 0)
                 let path = "/tmp/muyan_rd_fix.md"

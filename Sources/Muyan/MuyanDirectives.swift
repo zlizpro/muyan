@@ -1,0 +1,438 @@
+import Foundation
+import Yams
+
+// MARK: - Directive diagnostics & source
+
+public enum DirectiveSource: String, Codable, Sendable {
+    case muyan, reveal, marp, slidev, app
+}
+
+public struct DirectiveDiagnostic: Codable, Equatable, Sendable {
+    public enum Severity: String, Codable, Sendable {
+        case error, warning, info
+    }
+    public let severity: Severity
+    public let source: DirectiveSource
+    public let key: String
+    public let slideIndex: Int?
+    public let line: Int?
+    public let message: String
+
+    public init(severity: Severity, source: DirectiveSource, key: String, slideIndex: Int? = nil,
+                line: Int? = nil, message: String) {
+        self.severity = severity
+        self.source = source
+        self.key = key
+        self.slideIndex = slideIndex
+        self.line = line
+        self.message = message
+    }
+}
+
+// MARK: - Muyan Syntax v1 parser (deck + slide block)
+
+/// Parsed slide-level ` ```muyan ` block. `flat` uses canonical SlideDirectives
+/// block keys so the compiler can merge it through the same path as legacy
+/// dialects. `layers`/`notes`/`listMode` need special handling outside meta.
+struct MuyanSlideSpec {
+    var hasBlock = true
+    var flat: [String: String] = [:]
+    var layersTop: String?
+    var layersBottom: String?
+    var notes: String?
+    var listMode: String?   // "normal" | "steps"
+}
+
+struct MuyanDeckSpec {
+    var version = 1
+    /// Deck-level values already mapped to canonical config keys.
+    var configFields: [String: Any] = [:]
+    /// Defaults for every slide, expressed as a slide flat map.
+    var defaultsFlat: [String: String] = [:]
+    var defaultsLayersTop: String?
+    var defaultsLayersBottom: String?
+    var globalTop: String?
+    var globalBottom: String?
+    var marpListFragments = "auto"
+    var advanced: [String: Any] = [:]
+}
+
+enum MuyanDirectiveParser {
+
+    static let deckKeys: Set<String> = [
+        "version", "theme", "size", "transition", "transitionSpeed", "backgroundTransition",
+        "slideNumber", "showSlideNumber", "autoSlide", "loop", "rtl", "shuffle", "progress",
+        "center", "navigationMode", "arrowMode", "mouseWheel", "autoScaling", "codeTheme",
+        "marpListFragments", "globalLayers", "defaults", "advanced"
+    ]
+
+    static let slideKeys: Set<String> = [
+        "version", "layout", "class", "background", "color", "transition", "visibility",
+        "paginate", "autoScaling", "list", "autoAnimate", "layers", "notes"
+    ]
+
+    static let backgroundKeys: Set<String> = [
+        "color", "image", "gradient", "size", "position", "repeat", "transition",
+        "opacity", "video", "iframe"
+    ]
+
+    static let autoAnimateKeys: Set<String> = [
+        "enabled", "duration", "easing", "unmatched", "id", "restart"
+    ]
+
+    static let layerKeys: Set<String> = ["top", "bottom"]
+
+    static func stringValue(_ value: Any) -> String {
+        switch value {
+        case let s as String: return s
+        case let b as Bool: return b ? "true" : "false"
+        case let n as NSNumber: return n.stringValue
+        case let arr as [Any]: return arr.map(stringValue).joined(separator: " ")
+        default: return "\(value)"
+        }
+    }
+
+    static func boolValue(_ value: Any) -> Bool? {
+        if let b = value as? Bool { return b }
+        if let n = value as? NSNumber { return n.boolValue }
+        if let s = value as? String {
+            switch s.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() {
+            case "true", "1", "yes", "on": return true
+            case "false", "0", "no", "off": return false
+            default: return nil
+            }
+        }
+        return nil
+    }
+
+    // MARK: Deck frontmatter `muyan:`
+
+    static func parseDeck(_ raw: Any, diagnostics: inout [DirectiveDiagnostic]) -> MuyanDeckSpec? {
+        guard let dict = raw as? [String: Any] else {
+            diagnostics.append(.init(severity: .error, source: .muyan, key: "muyan",
+                                     message: "muyan must be a YAML mapping"))
+            return nil
+        }
+        var spec = MuyanDeckSpec()
+        if let v = dict["version"] {
+            if let n = v as? Int { spec.version = n }
+            else if let s = v as? String, let n = Int(s) { spec.version = n }
+            else {
+                diagnostics.append(.init(severity: .error, source: .muyan, key: "version",
+                                         message: "muyan.version must be an integer"))
+            }
+        }
+        if spec.version != 1 {
+            diagnostics.append(.init(severity: .error, source: .muyan, key: "version",
+                                     message: "unsupported muyan syntax version \(spec.version); only version 1 is supported"))
+            return spec
+        }
+        for (k, v) in dict {
+            if !deckKeys.contains(k) {
+                diagnostics.append(.init(severity: .error, source: .muyan, key: k,
+                                         message: "unknown deck directive '\(k)'"))
+                continue
+            }
+            switch k {
+            case "version": break
+            case "theme":
+                spec.configFields["theme"] = stringValue(v)
+            case "size":
+                parseSize(v, into: &spec.configFields, diagnostics: &diagnostics)
+            case "transition":
+                let raw = stringValue(v)
+                let valid = SlideDirectives.validTransition(raw)
+                if valid.isEmpty {
+                    diagnostics.append(.init(severity: .error, source: .muyan, key: "transition",
+                                             message: "invalid transition '\(raw)'"))
+                } else { spec.configFields["transition"] = valid }
+            case "backgroundTransition":
+                let raw = stringValue(v)
+                let valid = SlideDirectives.validTransition(raw)
+                if valid.isEmpty {
+                    diagnostics.append(.init(severity: .error, source: .muyan, key: "backgroundTransition",
+                                             message: "invalid backgroundTransition '\(raw)'"))
+                } else { spec.configFields["backgroundTransition"] = valid }
+            case "slideNumber":
+                if let b = v as? Bool { spec.configFields["slideNumber"] = b }
+                else { spec.configFields["slideNumber"] = stringValue(v) }
+            case "autoScaling":
+                if let b = boolValue(v) { spec.configFields["autoScaling"] = b }
+                else { diagnostics.append(.init(severity: .error, source: .muyan, key: k, message: "must be boolean")) }
+            case "arrowMode":
+                let s = stringValue(v).lowercased()
+                if ["standard", "split"].contains(s) { spec.configFields["arrowMode"] = s }
+                else { diagnostics.append(.init(severity: .error, source: .muyan, key: k, message: "arrowMode must be standard or split")) }
+            case "codeTheme":
+                let s = stringValue(v).lowercased()
+                if ["monokai", "zenburn"].contains(s) { spec.configFields["codeTheme"] = s }
+                else { diagnostics.append(.init(severity: .error, source: .muyan, key: k, message: "codeTheme must be monokai or zenburn")) }
+            case "marpListFragments":
+                let s = stringValue(v).lowercased()
+                if ["auto", "always", "off"].contains(s) { spec.marpListFragments = s }
+                else { diagnostics.append(.init(severity: .error, source: .muyan, key: k, message: "marpListFragments must be auto, always, or off")) }
+            case "globalLayers":
+                guard let gl = v as? [String: Any] else {
+                    diagnostics.append(.init(severity: .error, source: .muyan, key: k, message: "globalLayers must be a mapping"))
+                    continue
+                }
+                for (lk, lv) in gl {
+                    if !layerKeys.contains(lk) {
+                        diagnostics.append(.init(severity: .error, source: .muyan, key: "globalLayers.\(lk)", message: "unknown layer '\(lk)'"))
+                    } else if lk == "top" { spec.globalTop = stringValue(lv) }
+                    else { spec.globalBottom = stringValue(lv) }
+                }
+            case "defaults":
+                guard let dm = v as? [String: Any] else {
+                    diagnostics.append(.init(severity: .error, source: .muyan, key: k, message: "defaults must be a mapping"))
+                    continue
+                }
+                if let sd = parseSlideMap(dm, slideIndex: nil, keyPrefix: "defaults", diagnostics: &diagnostics) {
+                    spec.defaultsFlat = sd.flat
+                    spec.defaultsLayersTop = sd.layersTop
+                    spec.defaultsLayersBottom = sd.layersBottom
+                }
+            case "advanced":
+                guard let am = v as? [String: Any] else {
+                    diagnostics.append(.init(severity: .error, source: .muyan, key: k, message: "advanced must be a mapping"))
+                    continue
+                }
+                spec.advanced = am
+            default:
+                // Scalar Reveal pass-through fields
+                spec.configFields[k] = v
+            }
+        }
+        return spec
+    }
+
+    private static func parseSize(_ value: Any, into fields: inout [String: Any],
+                                  diagnostics: inout [DirectiveDiagnostic]) {
+        if let s = value as? String {
+            let t = s.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            let presets: [String: (Int, Int)] = [
+                "16:9": (1280, 720), "4:3": (1024, 768), "9:16": (720, 1280),
+                "3:4": (768, 1024), "1:1": (1080, 1080)
+            ]
+            if let p = presets[t] { fields["width"] = p.0; fields["height"] = p.1; return }
+            let parts = t.split(separator: "x")
+            if parts.count == 2, let w = Int(parts[0]), let h = Int(parts[1]), w > 0, h > 0 {
+                fields["width"] = w; fields["height"] = h; return
+            }
+            diagnostics.append(.init(severity: .error, source: .muyan, key: "size", message: "invalid size '\(s)'"))
+            return
+        }
+        if let arr = value as? [Any], arr.count == 2,
+           let w = (arr[0] as? NSNumber)?.intValue, let h = (arr[1] as? NSNumber)?.intValue, w > 0, h > 0 {
+            fields["width"] = w; fields["height"] = h; return
+        }
+        if let m = value as? [String: Any],
+           let w = (m["width"] as? NSNumber)?.intValue ?? Int(stringValue(m["width"] ?? "")),
+           let h = (m["height"] as? NSNumber)?.intValue ?? Int(stringValue(m["height"] ?? "")), w > 0, h > 0 {
+            fields["width"] = w; fields["height"] = h; return
+        }
+        diagnostics.append(.init(severity: .error, source: .muyan, key: "size", message: "size must be 16:9 / 4:3 / 9:16 / 1280x720 / [w,h] / {width,height}"))
+    }
+
+    // MARK: Slide block ` ```muyan `
+
+    /// Extract a leading ```muyan block from slide lines, blanking its lines in
+    /// place to keep source line numbers stable.
+    static func extractSlideBlock(from slideLines: inout [String], slideIndex: Int,
+                                  diagnostics: inout [DirectiveDiagnostic]) -> MuyanSlideSpec? {
+        var start: Int?
+        for (i, line) in slideLines.enumerated() {
+            let t = line.trimmingCharacters(in: .whitespaces)
+            if t.isEmpty { continue }
+            if t == "```muyan" { start = i }
+            break
+        }
+        guard let start else { return nil }
+        var end: Int?
+        for j in (start + 1)..<slideLines.count {
+            if slideLines[j].trimmingCharacters(in: .whitespaces) == "```" { end = j; break }
+        }
+        guard let end else {
+            diagnostics.append(.init(severity: .error, source: .muyan, key: "muyan", slideIndex: slideIndex,
+                                     line: start + 1, message: "unclosed ```muyan block"))
+            return nil
+        }
+        let yaml = Array(slideLines[(start + 1)..<end]).joined(separator: "\n")
+        for i in start...end { slideLines[i] = "" }
+        guard let parsed = try? Yams.load(yaml: yaml), let dict = parsed as? [String: Any] else {
+            diagnostics.append(.init(severity: .error, source: .muyan, key: "muyan", slideIndex: slideIndex,
+                                     line: start + 1, message: "invalid YAML in muyan block"))
+            return nil
+        }
+        return parseSlideMap(dict, slideIndex: slideIndex, keyPrefix: "", diagnostics: &diagnostics)
+    }
+
+    static func parseSlideMap(_ dict: [String: Any], slideIndex: Int?, keyPrefix: String,
+                              diagnostics: inout [DirectiveDiagnostic]) -> MuyanSlideSpec? {
+        var spec = MuyanSlideSpec()
+        func keyName(_ k: String) -> String { keyPrefix.isEmpty ? k : "\(keyPrefix).\(k)" }
+        for (k, v) in dict {
+            if !slideKeys.contains(k) && k != "slideTop" && k != "slideBottom" {
+                diagnostics.append(.init(severity: .error, source: .muyan, key: keyName(k), slideIndex: slideIndex,
+                                         message: "unknown slide directive '\(k)'"))
+                continue
+            }
+            switch k {
+            case "version":
+                if let n = Int(stringValue(v)), n != 1 {
+                    diagnostics.append(.init(severity: .error, source: .muyan, key: keyName(k), slideIndex: slideIndex,
+                                             message: "unsupported muyan syntax version \(n)"))
+                }
+            case "layout":
+                spec.flat["layout"] = stringValue(v)
+            case "class":
+                spec.flat["class"] = stringValue(v)
+            case "color":
+                spec.flat["color"] = stringValue(v)
+            case "transition":
+                let raw = stringValue(v)
+                let valid = SlideDirectives.validTransition(raw)
+                if valid.isEmpty {
+                    diagnostics.append(.init(severity: .error, source: .muyan, key: keyName(k), slideIndex: slideIndex,
+                                             message: "invalid transition '\(raw)'"))
+                } else { spec.flat["transition"] = valid }
+            case "visibility":
+                let s = stringValue(v).lowercased()
+                if ["normal", "hidden", "uncounted"].contains(s) { spec.flat["visibility"] = s }
+                else { diagnostics.append(.init(severity: .error, source: .muyan, key: keyName(k), slideIndex: slideIndex,
+                                                message: "visibility must be normal, hidden, or uncounted")) }
+            case "paginate":
+                if let b = v as? Bool { spec.flat["paginate"] = b ? "true" : "false" }
+                else {
+                    let s = stringValue(v).lowercased()
+                    if ["true", "false", "skip"].contains(s) { spec.flat["paginate"] = s }
+                    else { diagnostics.append(.init(severity: .error, source: .muyan, key: keyName(k), slideIndex: slideIndex,
+                                                    message: "paginate must be true, false, or skip")) }
+                }
+            case "autoScaling":
+                if let b = boolValue(v) { spec.flat["autoScaling"] = b ? "true" : "false" }
+                else { diagnostics.append(.init(severity: .error, source: .muyan, key: keyName(k), slideIndex: slideIndex,
+                                                message: "autoScaling must be boolean")) }
+            case "list":
+                let s = stringValue(v).lowercased()
+                if ["normal", "steps"].contains(s) { spec.listMode = s }
+                else { diagnostics.append(.init(severity: .error, source: .muyan, key: keyName(k), slideIndex: slideIndex,
+                                                message: "list must be normal or steps")) }
+            case "notes":
+                spec.notes = stringValue(v)
+            case "layers":
+                guard let lm = v as? [String: Any] else {
+                    diagnostics.append(.init(severity: .error, source: .muyan, key: keyName(k), slideIndex: slideIndex,
+                                             message: "layers must be a mapping with top/bottom"))
+                    continue
+                }
+                for (lk, lv) in lm {
+                    if !layerKeys.contains(lk) {
+                        diagnostics.append(.init(severity: .error, source: .muyan, key: keyName("layers.\(lk)"), slideIndex: slideIndex,
+                                                 message: "unknown layer '\(lk)'"))
+                    } else if lk == "top" { spec.layersTop = stringValue(lv) }
+                    else { spec.layersBottom = stringValue(lv) }
+                }
+            case "background":
+                parseBackground(v, into: &spec.flat, keyPrefix: keyPrefix, slideIndex: slideIndex, diagnostics: &diagnostics)
+            case "autoAnimate":
+                parseAutoAnimate(v, into: &spec.flat, keyPrefix: keyPrefix, slideIndex: slideIndex, diagnostics: &diagnostics)
+            default:
+                break
+            }
+        }
+        return spec
+    }
+
+    private static func parseBackground(_ value: Any, into flat: inout [String: String], keyPrefix: String,
+                                        slideIndex: Int?, diagnostics: inout [DirectiveDiagnostic]) {
+        if let s = value as? String {
+            let t = s.trimmingCharacters(in: .whitespacesAndNewlines)
+            if t.hasPrefix("#") || t.lowercased().hasPrefix("rgb") || t.lowercased().hasPrefix("hsl") {
+                flat["backgroundColor"] = t
+            } else {
+                flat["backgroundImage"] = t
+            }
+            return
+        }
+        guard let m = value as? [String: Any] else {
+            diagnostics.append(.init(severity: .error, source: .muyan, key: keyPrefix.isEmpty ? "background" : "\(keyPrefix).background",
+                                     slideIndex: slideIndex, message: "background must be a color/image string or mapping"))
+            return
+        }
+        var color: String?
+        var image: String?
+        var gradient: String?
+        for (k, v) in m {
+            if !backgroundKeys.contains(k) {
+                diagnostics.append(.init(severity: .error, source: .muyan,
+                                         key: keyPrefix.isEmpty ? "background.\(k)" : "\(keyPrefix).background.\(k)",
+                                         slideIndex: slideIndex, message: "unknown background field '\(k)'"))
+                continue
+            }
+            let val = stringValue(v)
+            switch k {
+            case "color": color = val; flat["backgroundColor"] = val
+            case "image": image = val; flat["backgroundImage"] = val
+            case "gradient": gradient = val; flat["backgroundGradient"] = val
+            case "size": flat["backgroundSize"] = val
+            case "position": flat["backgroundPosition"] = val
+            case "repeat": flat["backgroundRepeat"] = val
+            case "opacity": flat["backgroundOpacity"] = val
+            case "video": flat["backgroundVideo"] = val
+            case "iframe": flat["backgroundIframe"] = val
+            case "transition":
+                let valid = SlideDirectives.validTransition(val)
+                if valid.isEmpty {
+                    diagnostics.append(.init(severity: .error, source: .muyan,
+                                             key: keyPrefix.isEmpty ? "background.transition" : "\(keyPrefix).background.transition",
+                                             slideIndex: slideIndex, message: "invalid background transition '\(val)'"))
+                } else { flat["backgroundTransition"] = valid }
+            default: break
+            }
+        }
+        if [color, image, gradient].compactMap({ $0 }).count > 1 {
+            diagnostics.append(.init(severity: .warning, source: .muyan,
+                                     key: keyPrefix.isEmpty ? "background" : "\(keyPrefix).background",
+                                     slideIndex: slideIndex,
+                                     message: "background specifies multiple of color/image/gradient; effective order is gradient > image > color"))
+        }
+    }
+
+    private static func parseAutoAnimate(_ value: Any, into flat: inout [String: String], keyPrefix: String,
+                                         slideIndex: Int?, diagnostics: inout [DirectiveDiagnostic]) {
+        if let b = boolValue(value) {
+            flat["autoAnimate"] = b ? "true" : "false"
+            return
+        }
+        guard let m = value as? [String: Any] else {
+            diagnostics.append(.init(severity: .error, source: .muyan,
+                                     key: keyPrefix.isEmpty ? "autoAnimate" : "\(keyPrefix).autoAnimate",
+                                     slideIndex: slideIndex, message: "autoAnimate must be boolean or mapping"))
+            return
+        }
+        for (k, v) in m {
+            if !autoAnimateKeys.contains(k) {
+                diagnostics.append(.init(severity: .error, source: .muyan,
+                                         key: keyPrefix.isEmpty ? "autoAnimate.\(k)" : "\(keyPrefix).autoAnimate.\(k)",
+                                         slideIndex: slideIndex, message: "unknown autoAnimate field '\(k)'"))
+                continue
+            }
+            switch k {
+            case "enabled":
+                if let b = boolValue(v) { flat["autoAnimate"] = b ? "true" : "false" }
+                else { diagnostics.append(.init(severity: .error, source: .muyan, key: "autoAnimate.enabled",
+                                                slideIndex: slideIndex, message: "enabled must be boolean")) }
+            case "duration": flat["autoAnimateDuration"] = stringValue(v)
+            case "easing": flat["autoAnimateEasing"] = stringValue(v)
+            case "unmatched": flat["autoAnimateUnmatched"] = stringValue(v)
+            case "id": flat["autoAnimateId"] = stringValue(v)
+            case "restart":
+                if let b = boolValue(v) { flat["autoAnimateRestart"] = b ? "true" : "false" }
+                else { diagnostics.append(.init(severity: .error, source: .muyan, key: "autoAnimate.restart",
+                                                slideIndex: slideIndex, message: "restart must be boolean")) }
+            default: break
+            }
+        }
+    }
+}

@@ -4,6 +4,9 @@
 
 ## 快照
 
+> 未发布（v0.34.3 之后）：Phase 1 起步完成——MuyanDirectiveParser（muyan 文档 frontmatter + slide 块、嵌套 background/autoAnimate、诊断、list 策略）；单测 51/51+4/4，MUYANSYNTAX_OK: true。
+
+
 > 未发布（v0.34.3 之后）：`MUYAN_SYNTAX.md` + 执行版统一指令开发计划定稿；下一步 Phase 1（muyan 解析器 + 统一模型 + 注册表）。
 
 

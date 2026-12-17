@@ -914,4 +914,141 @@ final class PipelineTests: XCTestCase {
         XCTAssertTrue(RevealJSBridge.templateHTML().contains(":has(> .marp-header) .muyan-layer-top"))
     }
 
+    func testMuyanSyntaxV1() throws {
+        let md = """
+        ---
+        muyan:
+          version: 1
+          theme: gaia
+          size: "4:3"
+          transition: zoom
+          backgroundTransition: convex
+          slideNumber: c/t
+          autoScaling: true
+          arrowMode: split
+          codeTheme: zenburn
+          marpListFragments: off
+          globalLayers:
+            top: "TOP"
+            bottom: "{{page}} / {{total}}"
+          defaults:
+            transition: fade
+          advanced:
+            progress: false
+        ---
+
+        # A
+
+        ---
+
+        ```muyan
+        layout: image-right
+        class:
+          - lead
+          - invert
+        background:
+          image: ./bg.jpg
+          gradient: "linear-gradient(135deg, #000, #fff)"
+          size: contain
+          opacity: 0.8
+        color: "#ff0000"
+        transition: slide
+        visibility: uncounted
+        paginate: skip
+        autoScaling: false
+        list: steps
+        autoAnimate:
+          enabled: true
+          duration: 0.8
+          unmatched: false
+          id: group-a
+          restart: false
+        layers:
+          top: "SLIDE-TOP"
+          bottom: "SLIDE-BOTTOM"
+        notes: |
+          muyan note
+        ```
+
+        # T
+
+        * one
+        * two
+        """
+        let deck = MarkdownPipeline.render(text: md)
+        XCTAssertEqual(deck.slides.count, 2)
+        let json = String(decoding: try JSONEncoder().encode(deck), as: UTF8.self)
+        XCTAssertTrue(json.contains("\"theme\":\"gaia\"") || json.contains("gaia"))
+        XCTAssertTrue(json.contains("1024") && json.contains("768"), json)
+        XCTAssertTrue(json.contains("split"))
+        XCTAssertTrue(json.contains("zenburn"))
+        XCTAssertTrue(json.contains("progress"))
+        let s = deck.slides[1]
+        XCTAssertTrue(s.meta["class"]?.contains("layout-image-right") == true)
+        XCTAssertTrue(s.meta["class"]?.contains("lead") == true)
+        XCTAssertTrue(s.meta["class"]?.contains("invert") == true)
+        XCTAssertEqual(s.meta["data-background-image"], "./bg.jpg")
+        XCTAssertNil(s.meta["data-background-gradient"])
+        XCTAssertTrue(s.html.contains("muyan-bg-gradient") && s.html.contains("linear-gradient"), s.html)
+        XCTAssertEqual(s.meta["data-background-size"], "contain")
+        XCTAssertEqual(s.meta["data-background-opacity"], "0.8")
+        XCTAssertTrue(s.meta["style"]?.contains("color:#ff0000") == true)
+        XCTAssertEqual(s.meta["data-transition"], "slide")
+        XCTAssertEqual(s.meta["data-visibility"], "uncounted")
+        XCTAssertEqual(s.meta["data-paginate"], "false")
+        XCTAssertEqual(s.meta["data-auto-scaling"], "false")
+        XCTAssertNotNil(s.meta["data-auto-animate"])
+        XCTAssertEqual(s.meta["data-auto-animate-duration"], "0.8")
+        XCTAssertEqual(s.meta["data-auto-animate-id"], "group-a")
+        XCTAssertEqual(s.meta["data-auto-animate-unmatched"], "false")
+        XCTAssertNil(s.meta["data-auto-animate-restart"])
+        XCTAssertTrue(s.html.contains("SLIDE-TOP") && s.html.contains("SLIDE-BOTTOM"))
+        XCTAssertTrue(s.notes.contains("muyan note"))
+        XCTAssertTrue(s.html.contains("<li class=\"fragment"))
+        XCTAssertTrue(deck.diagnostics.contains { $0.severity == .warning && $0.key == "background" })
+        // Global layers are applied to first slide too.
+        XCTAssertTrue(deck.slides[0].html.contains("TOP"), deck.slides[0].html)
+        XCTAssertTrue(deck.slides[0].html.contains("1 / 1"), deck.slides[0].html)
+
+        // In a muyan page, * lists are normal unless list: steps.
+        let normal = MarkdownPipeline.render(text: "```muyan\nlayout: center\n```\n\n* a\n* b")
+        XCTAssertFalse(normal.slides[0].html.contains("<li class=\"fragment"))
+        // Legacy deck without muyan keeps the old auto fragment behavior.
+        let legacy = MarkdownPipeline.render(text: "* a\n* b")
+        XCTAssertTrue(legacy.slides[0].html.contains("<li class=\"fragment"))
+
+        // Precedence: slide muyan > block yaml > .slide > defaults.
+        let prec = MarkdownPipeline.render(text: """
+        ---
+        muyan:
+          version: 1
+          defaults:
+            transition: fade
+        ---
+        <!-- .slide: class="rev", data-transition="zoom" -->
+        ```muyan
+        transition: slide
+        class: my
+        ```
+        ```yaml
+        transition: convex
+        class: blk
+        ```
+        # T
+        """)
+        let p = prec.slides[0]
+        XCTAssertEqual(p.meta["data-transition"], "slide")
+        for c in ["rev", "blk", "my"] { XCTAssertTrue(p.meta["class"]?.contains(c) == true, c) }
+
+        // Defaults are used when the slide has no override.
+        let dflt = MarkdownPipeline.render(text: "---\nmuyan:\n  version: 1\n  defaults:\n    transition: fade\n---\n# A")
+        XCTAssertEqual(dflt.slides[0].meta["data-transition"], "fade")
+
+        // Strict validation diagnostics for bad muyan keys/values.
+        let bad = MarkdownPipeline.render(text: "---\nmuyan:\n  version: 2\n  bogus: 1\n---\n\n```muyan\nbogus: 1\ntransition: bogus\nvisibility: maybe\n```\n\n# B")
+        XCTAssertTrue(bad.diagnostics.contains { $0.severity == .error && $0.key == "version" })
+        XCTAssertTrue(bad.diagnostics.contains { $0.severity == .error && $0.key == "bogus" && $0.source == .muyan })
+        XCTAssertTrue(bad.diagnostics.contains { $0.severity == .error && $0.key == "transition" })
+    }
+
 }

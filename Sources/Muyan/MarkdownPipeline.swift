@@ -37,10 +37,12 @@ public struct Slide: Encodable, Sendable, Equatable {
 public struct MarkdownDeck: Encodable, Sendable, Equatable {
     public var config: [String: EncodableAny]
     public var slides: [Slide]
+    public var diagnostics: [DirectiveDiagnostic]
 
-    public init(config: [String: EncodableAny], slides: [Slide]) {
+    public init(config: [String: EncodableAny], slides: [Slide], diagnostics: [DirectiveDiagnostic] = []) {
         self.config = config
         self.slides = slides
+        self.diagnostics = diagnostics
     }
 
     /// Reveal canvas aspect ratio from frontmatter `width` / `height`
@@ -116,6 +118,7 @@ public enum MarkdownPipeline {
 
         var cursor = 0
         var config: [String: Any] = [:]
+        var diagnostics: [DirectiveDiagnostic] = []
         if lines.first == "---" {
             if let end = lines.enumerated().dropFirst().first(where: { $0.element == "---" })?.offset {
                 let yamlLines = Array(lines[1..<end])
@@ -129,6 +132,16 @@ public enum MarkdownPipeline {
             }
         }
 
+        var muyanDeck: MuyanDeckSpec?
+        if let rawMuyan = config.removeValue(forKey: "muyan") {
+            muyanDeck = MuyanDirectiveParser.parseDeck(rawMuyan, diagnostics: &diagnostics)
+        }
+        if let md = muyanDeck {
+            for (k, v) in md.configFields { config[k] = v }
+            if let gt = md.globalTop, !gt.isEmpty { config["globalTop"] = gt }
+            if let gb = md.globalBottom, !gb.isEmpty { config["globalBottom"] = gb }
+            for (k, v) in md.advanced { config[k] = v }
+        }
         var globalTopLayer = ""
         var globalBottomLayer = ""
         if let v = config.removeValue(forKey: "globalTop") { globalTopLayer = Self.directiveString(v) }
@@ -182,6 +195,8 @@ public enum MarkdownPipeline {
         }
         splitSlides.append((current, currentVertical))
 
+        let muyanListPolicy = muyanDeck?.marpListFragments ?? "auto"
+        let muyanDefaultsFlat = muyanDeck?.defaultsFlat ?? [:]
         var slidesOut: [Slide] = []
         var carriedLocal: [String: String] = [:]
         if let gl = marpGlobal["layout"], !gl.isEmpty { carriedLocal["layout"] = gl }
@@ -222,6 +237,9 @@ public enum MarkdownPipeline {
                     notes.append(t)
                 }
             }
+            let muyanSlide = MuyanDirectiveParser.extractSlideBlock(from: &slideLines, slideIndex: slidesOut.count,
+                                                                    diagnostics: &diagnostics)
+            if let mn = muyanSlide?.notes, !mn.isEmpty { notes.append(mn) }
             var blockFM: [String: String] = [:]
             if let fm = Self.extractBlockFrontmatter(&slideLines) { blockFM = fm }
             var markdown = slideLines.joined(separator: "\n")
@@ -234,9 +252,11 @@ public enum MarkdownPipeline {
             let effective = carriedLocal.merging(spot) { _, spotValue in spotValue }
             var meta: [String: String] = explicitMeta
             var directives = SlideDirectives()
+            if !muyanDefaultsFlat.isEmpty { directives.mergeBlock(muyanDefaultsFlat) }
             directives.mergeMarp(effective)
             directives.mergeReveal(explicitMeta)
             directives.mergeBlock(blockFM)
+            if let sm = muyanSlide { directives.mergeBlock(sm.flat) }
             directives.apply(to: &meta)
             // Drop invalid per-slide transition values inherited raw from .slide.
             for key in ["data-transition", "data-background-transition"] {
@@ -247,12 +267,24 @@ public enum MarkdownPipeline {
             // data-background-gradient is not implemented by Reveal 4.3.1;
             // render it as our own full-bleed layer instead.
             let gradientSpec = meta.removeValue(forKey: "data-background-gradient") ?? ""
-            let layerTopHTML = Self.inlineMarkdownHTML(blockFM["slideTop"] ?? globalTopLayer)
-            let layerBottomHTML = Self.inlineMarkdownHTML(blockFM["slideBottom"] ?? globalBottomLayer)
+            let layerTopRaw = muyanSlide?.layersTop ?? blockFM["slideTop"] ?? muyanDeck?.defaultsLayersTop ?? globalTopLayer
+            let layerBottomRaw = muyanSlide?.layersBottom ?? blockFM["slideBottom"] ?? muyanDeck?.defaultsLayersBottom ?? globalBottomLayer
+            let layerTopHTML = Self.inlineMarkdownHTML(layerTopRaw)
+            let layerBottomHTML = Self.inlineMarkdownHTML(layerBottomRaw)
             Self.transformIconShortcodes(&markdown)
             Self.transformFitHeadings(&markdown)
             let codeBlockAttrs = Self.transformCodeFences(&markdown, baseURL: baseURL)
-            Self.transformFragmentLists(&markdown)
+            let shouldFragmentLists: Bool
+            if let mode = muyanSlide?.listMode {
+                shouldFragmentLists = (mode == "steps")
+            } else {
+                switch muyanListPolicy {
+                case "always": shouldFragmentLists = true
+                case "off": shouldFragmentLists = false
+                default: shouldFragmentLists = muyanSlide?.hasBlock != true
+                }
+            }
+            if shouldFragmentLists { Self.transformFragmentLists(&markdown) }
             let scopeClass = "marp-scope-\(slidesOut.count)"
             if !scopedStyles.isEmpty { Self.addClass(scopeClass, to: &meta) }
             let bgPaneHTML = Self.applyBackgroundImages(bgSpecs, to: &meta)
@@ -300,7 +332,7 @@ public enum MarkdownPipeline {
                                    layerBottom: layerBottomHTML.isEmpty ? nil : layerBottomHTML))
         }
 
-        let baseDeck = MarkdownDeck(config: Self.toEncodable(config), slides: slidesOut)
+        let baseDeck = MarkdownDeck(config: Self.toEncodable(config), slides: slidesOut, diagnostics: diagnostics)
         let finalSlides: [Slide] = baseDeck.slides.enumerated().map { (i, slide) in
             let info = baseDeck.countedPageInfo(for: i)
             func renderLayer(_ raw: String?) -> String? {
@@ -318,7 +350,7 @@ public enum MarkdownPipeline {
             return Slide(html: html, notes: slide.notes, meta: slide.meta, vertical: slide.vertical,
                          layerTop: slide.layerTop, layerBottom: slide.layerBottom)
         }
-        return MarkdownDeck(config: baseDeck.config, slides: finalSlides)
+        return MarkdownDeck(config: baseDeck.config, slides: finalSlides, diagnostics: baseDeck.diagnostics)
     }
 
     /// Extract all leading HTML comments, including multi-line Marp blocks.
