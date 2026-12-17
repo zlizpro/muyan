@@ -390,6 +390,58 @@ extension AppDelegate {
                 }
             }
 
+            if ProcessInfo.processInfo.environment["SD_SMOKE_GRADLAYER"] == "1" {
+                setvbuf(stdout, nil, _IONBF, 0)
+                let path = "/tmp/muyan_gradlayer_probe.md"
+                let fixture = """
+                ---
+                muyan:
+                  version: 1
+                  globalLayers:
+                    top: "TOP-LAYER"
+                ---
+                ```muyan
+                layout: center
+                background:
+                  color: "#112233"
+                  gradient: "linear-gradient(135deg, #000, #fff)"
+                ```
+
+                # G
+                """
+                try? fixture.write(toFile: path, atomically: true, encoding: .utf8)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { MainActor.assumeIsolated { AppModel.shared.openPath(path) } }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) {
+                    MainActor.assumeIsolated {
+                        guard let ed = AppModel.shared.editorWindow else { return }
+                        let js = """
+                        (function(){
+                          var sec=document.querySelector('#slides > section');
+                          var layer=sec?sec.querySelector('.muyan-layer'):null;
+                          var grad=sec?sec.querySelector('.muyan-bg-gradient'):null;
+                          var cs=layer?getComputedStyle(layer):null;
+                          return JSON.stringify({grad:!!grad,layer:!!layer,pos:cs?cs.position:'',z:cs?cs.zIndex:'',cls:sec?sec.className:''});
+                        })()
+                        """
+                        ed.debugEval(js) { r in
+                            MainActor.assumeIsolated {
+                                let info = r ?? "nil"
+                                var ok = false
+                                if let data = info.data(using: .utf8), let o = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+                                    let grad = (o["grad"] as? Bool) ?? false
+                                    let layer = (o["layer"] as? Bool) ?? false
+                                    let pos = (o["pos"] as? String) ?? ""
+                                    ok = grad && layer && pos == "absolute"
+                                }
+                                print("GRADLAYER_INFO: \(info)")
+                                print("GRADLAYER_OK: \(ok)")
+                                exit(0)
+                            }
+                        }
+                    }
+                }
+            }
+
             if ProcessInfo.processInfo.environment["SD_SMOKE_MUYANSYNTAX"] == "1" {
                 setvbuf(stdout, nil, _IONBF, 0)
                 UserDefaults.standard.set(false, forKey: "muyan.crossfade")

@@ -56,6 +56,7 @@ struct MuyanDeckSpec {
     var defaultsFlat: [String: String] = [:]
     var defaultsLayersTop: String?
     var defaultsLayersBottom: String?
+    var defaultsListMode: String?
     var globalTop: String?
     var globalBottom: String?
     var marpListFragments = "auto"
@@ -179,6 +180,7 @@ enum MuyanDirectiveParser {
                     spec.defaultsFlat = sd.flat
                     spec.defaultsLayersTop = sd.layersTop
                     spec.defaultsLayersBottom = sd.layersBottom
+                    spec.defaultsListMode = sd.listMode
                 }
             case "advanced":
                 guard let am = v as? [String: Any] else {

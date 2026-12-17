@@ -302,7 +302,7 @@ struct DirectiveDiagnostic {
 ### Phase 2：编译出口与扩展层统一
 - [ ] 所有 `meta`/HTML 只由编译器输出；清理遗留重复函数（`applyBlockFrontmatter` / `applyMarpDirectives` 等）
 - [ ] 修复已知渲染缺陷：
-  - [ ] 渐变 CSS 排除 `.muyan-layer` / `.marp-bg-pane` / `.marp-autoscale`，不改变图层定位
+  - [x] 渐变 CSS 排除 `.muyan-layer` / `.marp-bg-pane` / `.marp-header` / `.marp-footer`，不改变图层定位（GRADLAYER_OK: true）
   - [ ] `.slide: data-background` 与 image/color 的冗余属性归一清理
   - [ ] `data-paginate` 跨页及全局/local true/false 状态清理
   - [ ] `style scoped` 对 `@media` / `@keyframes` 的支持或文档明确限制

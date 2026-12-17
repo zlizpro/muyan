@@ -4,6 +4,9 @@
 
 ## 快照
 
+> 未发布（v0.34.3 之后）：muyan defaults.list 生效 + 渐变页图层 CSS 修复（GRADLAYER_OK: true）；单测 53/53+4/4。
+
+
 > 未发布（v0.34.3 之后）：插入菜单 Muyan 子菜单 + 速查表 Muyan 原生分类接入；菜单入口继续收口到注册表。
 
 

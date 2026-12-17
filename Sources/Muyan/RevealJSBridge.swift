@@ -127,7 +127,7 @@ enum RevealJSBridge {
           .reveal .slides section.layout-iframe-left > iframe { width: 50%; float: left; margin-right: 28px; }
           .reveal .slides section.layout-iframe-right > iframe { width: 50%; float: right; margin-left: 28px; }
           .reveal .muyan-bg-gradient { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
-          .reveal section.muyan-has-gradient > *:not(.muyan-bg-gradient):not(style) { position: relative; z-index: 1; }
+          .reveal section.muyan-has-gradient > *:not(.muyan-bg-gradient):not(.muyan-layer):not(.marp-bg-pane):not(.marp-header):not(.marp-footer):not(style):not(aside) { position: relative; z-index: 1; }
           .muyan-code-tabs { width: 100%; margin: 8px 0; }
           .muyan-code-tab-bar { display: flex; gap: 6px; margin-bottom: 6px; flex-wrap: wrap; }
           .reveal .slides .muyan-code-tab-btn { font: inherit; font-size: .55em; padding: 4px 12px; border-radius: 6px; border: 1px solid rgba(128,128,128,.45); background: transparent; color: inherit; cursor: pointer; opacity: .65; }

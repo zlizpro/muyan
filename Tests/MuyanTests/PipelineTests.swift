@@ -1059,6 +1059,11 @@ final class PipelineTests: XCTestCase {
         XCTAssertTrue(badLayout.diagnostics.contains { $0.severity == .error && $0.key == "layout" })
         let issues = DeckPreflight.check(text: "```muyan\nlayout: not-a-layout\n```\n\n# X", fileURL: nil)
         XCTAssertTrue(issues.contains { $0.severity == .error && $0.message.contains("layout") })
+        // Deck defaults.list applies when the slide has no explicit list mode.
+        let dSteps = MarkdownPipeline.render(text: "---\nmuyan:\n  version: 1\n  defaults:\n    list: steps\n---\n\n* a\n* b")
+        XCTAssertTrue(dSteps.slides[0].html.contains("<li class=\"fragment"))
+        let dNormal = MarkdownPipeline.render(text: "---\nmuyan:\n  version: 1\n  defaults:\n    list: normal\n---\n\n* a\n* b")
+        XCTAssertFalse(dNormal.slides[0].html.contains("<li class=\"fragment"))
     }
 
     func testMuyanHalfEditedYAMLFallsBackToLastValid() {

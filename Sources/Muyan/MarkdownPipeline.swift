@@ -290,6 +290,8 @@ public enum MarkdownPipeline {
             let shouldFragmentLists: Bool
             if let mode = muyanSlide?.listMode {
                 shouldFragmentLists = (mode == "steps")
+            } else if let defaultMode = muyanDeck?.defaultsListMode {
+                shouldFragmentLists = (defaultMode == "steps")
             } else {
                 switch muyanListPolicy {
                 case "always": shouldFragmentLists = true

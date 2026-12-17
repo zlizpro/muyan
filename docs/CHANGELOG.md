@@ -1,5 +1,13 @@
 ## 2026-12-17
 
+### 未发布 · muyan defaults.list + 渐变页图层 CSS 修复
+- `muyan.deck.defaults.list` 现在会作为页面默认列表策略生效（`normal`/`steps`），优先级：页面显式 `list` > defaults.list > marpListFragments
+- 修复渐变背景 CSS 选择器误改 `.muyan-layer` / `.marp-bg-pane` / `.marp-header` / `.marp-footer` 定位的问题；排除这些层，只对正文内容设 relative/z-index
+- 新探针 `SD_SMOKE_GRADLAYER`：grad=true, layer=true, position=absolute, z=6 → GRADLAYER_OK: true
+- 单测 53/53 + 4/4；本地 App 已重装；未推送
+
+## 2026-12-17
+
 ### 未发布 · Muyan 入口扩展：插入菜单子菜单 + 速查表 Muyan 分类
 - 菜单栏「插入 → Muyan 指令」新增注册表驱动的布局/换页/可见性/页码/列表/自动缩放/自动动画子菜单，直接写入当前页 muyan 块
 - 速查表（⌘/）新增「Muyan 原生」分类与 8 条 canonical 指令条目（layout/transition/visibility/paginate/list/autoScaling/autoAnimate/notes），双击即可插入/更新当前页 muyan 块
