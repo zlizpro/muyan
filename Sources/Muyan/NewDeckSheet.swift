@@ -13,7 +13,7 @@ final class NewDeckSheet: NSObject {
     private var themeID = SettingsStore.defaultTheme
     private var transitionID = SettingsStore.defaultTransition
     private var themeButtons: [ThemeSwatchView] = []
-    private var templatePopup = NSPopUpButton()
+    private var templateButtons: [NSButton] = []
     private let transitionPopup = NSPopUpButton()
     private let nameField = NSTextField()
     private let titleField = NSTextField()
@@ -43,18 +43,43 @@ final class NewDeckSheet: NSObject {
         templateLabel.frame = NSRect(x: 24, y: 462, width: 220, height: 16)
         content.addSubview(templateLabel)
 
-        // One dropdown: compact, native scrolling, and every row is
-        // reliably clickable regardless of how many templates exist.
-        templatePopup.frame = NSRect(x: 24, y: 428, width: 236, height: 26)
-        for t in DeckTemplates.all {
-            templatePopup.addItem(withTitle: "\(t.title) — \(t.subtitle)")
+        // Template cards in a scroll view: each card shows title + one-line
+        // description so first-time users can pick by intent, not by syntax.
+        let scrollFrame = NSRect(x: 24, y: 92, width: 236, height: 332)
+        let templateScroll = NSScrollView(frame: scrollFrame)
+        templateScroll.hasVerticalScroller = true
+        templateScroll.borderType = .noBorder
+        templateScroll.drawsBackground = false
+        templateScroll.autohidesScrollers = true
+        let listHeight = CGFloat(DeckTemplates.all.count) * 62
+        let listView = FlippedView(frame: NSRect(x: 0, y: 0, width: 216, height: max(scrollFrame.height, listHeight)))
+        for (i, t) in DeckTemplates.all.enumerated() {
+            let b = NSButton(frame: NSRect(x: 0, y: CGFloat(i) * 62, width: 214, height: 56))
+            b.setButtonType(.pushOnPushOff)
+            b.bezelStyle = .rounded
+            b.alignment = .left
+            b.title = ""
+            let para = NSMutableParagraphStyle()
+            para.lineBreakMode = .byTruncatingTail
+            let attr = NSMutableAttributedString(
+                string: t.title + "\n",
+                attributes: [.font: NSFont.systemFont(ofSize: 12, weight: .semibold),
+                             .foregroundColor: NSColor.labelColor, .paragraphStyle: para])
+            attr.append(NSAttributedString(
+                string: t.subtitle,
+                attributes: [.font: NSFont.systemFont(ofSize: 10),
+                             .foregroundColor: NSColor.secondaryLabelColor, .paragraphStyle: para]))
+            b.attributedTitle = attr
+            b.tag = i
+            b.target = self
+            b.action = #selector(templateCardTapped(_:))
+            b.state = (i == templateIndex) ? .on : .off
+            b.toolTip = t.title + " — " + t.subtitle
+            templateButtons.append(b)
+            listView.addSubview(b)
         }
-        if DeckTemplates.all.indices.contains(templateIndex) {
-            templatePopup.selectItem(at: templateIndex)
-        }
-        templatePopup.target = self
-        templatePopup.action = #selector(templatePopupChanged(_:))
-        content.addSubview(templatePopup)
+        templateScroll.documentView = listView
+        content.addSubview(templateScroll)
 
         // Middle: themes + transition
         let themeLabel = NSTextField(labelWithString: L10n.t("主题", "Theme"))
@@ -129,17 +154,19 @@ final class NewDeckSheet: NSObject {
 
     // MARK: - actions
 
-    @objc private func templatePopupChanged(_ sender: NSPopUpButton) {
-        let index = sender.indexOfSelectedItem
+    @objc private func templateCardTapped(_ sender: NSButton) {
+        selectTemplate(sender.tag)
+    }
+
+    private func selectTemplate(_ index: Int) {
         guard DeckTemplates.all.indices.contains(index) else { return }
         templateIndex = index
+        for b in templateButtons { b.state = (b.tag == index) ? .on : .off }
         refreshPreview()
     }
 
     func debugSelectTemplate(_ index: Int) {
-        guard DeckTemplates.all.indices.contains(index) else { return }
-        templatePopup.selectItem(at: index)
-        templatePopupChanged(templatePopup)
+        selectTemplate(index)
     }
 
     func debugSelectedTemplate() -> String { "\(templateIndex):\(DeckTemplates.all[templateIndex].id)" }
@@ -284,4 +311,10 @@ final class ThemeSwatchView: NSView {
                        green: CGFloat((v >> 8) & 0xFF) / 255,
                        blue: CGFloat(v & 0xFF) / 255, alpha: 1)
     }
+}
+
+
+/// Top-left origin view used for vertically stacked template cards in a scroll view.
+private final class FlippedView: NSView {
+    override var isFlipped: Bool { true }
 }
