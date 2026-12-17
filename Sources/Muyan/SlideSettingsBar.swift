@@ -1,9 +1,9 @@
 import AppKit
 import QuartzCore
 
-/// Floating glass dock fixed above the Markdown editor pane (not a full-width
-/// strip). High-frequency controls stay visible; lower-frequency actions live
-/// in the ⋯ menu. The surface follows the effective appearance (light/dark).
+/// Native inline editor toolbar (flat row, no floating glass capsule).
+/// Matches the surrounding macOS window chrome: same flat background,
+/// hairline divider, compact 12pt single-line controls, system-like radii.
 @MainActor
 final class SlideSettingsBar: NSView {
     var onLayout: ((String) -> Void)?
@@ -16,10 +16,8 @@ final class SlideSettingsBar: NSView {
     var onInsertAction: ((String) -> Void)?
     var onCommandPalette: (() -> Void)?
 
-    private let capsule = NSView()
-    private let glass = NSVisualEffectView()
-    private let tint = DockTintView()
     private let stack = NSStackView()
+    private let separator = DockSeparatorView()
 
     private let layoutControl = DockFieldControl(title: L10n.t("布局", "Layout"), icon: "rectangle.split.2x1")
     private let bgControl = DockFieldControl(title: L10n.t("背景", "Background"), useSwatch: true)
@@ -42,22 +40,8 @@ final class SlideSettingsBar: NSView {
         wantsLayer = true
         layer?.masksToBounds = false
 
-        capsule.translatesAutoresizingMaskIntoConstraints = false
-        capsule.wantsLayer = true
-        capsule.layer?.cornerRadius = 21
-        capsule.layer?.masksToBounds = true
-        capsule.layer?.borderWidth = 1
-        addSubview(capsule)
-
-        glass.translatesAutoresizingMaskIntoConstraints = false
-        glass.material = .popover
-        glass.blendingMode = .withinWindow
-        glass.state = .active
-        glass.wantsLayer = true
-        capsule.addSubview(glass)
-
-        tint.translatesAutoresizingMaskIntoConstraints = false
-        capsule.addSubview(tint)
+        separator.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(separator)
 
         stack.orientation = .horizontal
         stack.alignment = .centerY
@@ -67,7 +51,7 @@ final class SlideSettingsBar: NSView {
         let leftGroup = NSStackView(views: [layoutControl, bgControl, transitionControl])
         leftGroup.orientation = .horizontal
         leftGroup.alignment = .centerY
-        leftGroup.spacing = 4
+        leftGroup.spacing = 2
         commandButton.isHidden = true
         settingsButton.isHidden = true
         let rightGroup = NSStackView(views: [newPage, insertButton, commandButton, settingsButton, moreButton])
@@ -82,24 +66,16 @@ final class SlideSettingsBar: NSView {
         stack.addArrangedSubview(spacer)
         stack.addArrangedSubview(rightGroup)
         stack.distribution = .fill
-        capsule.addSubview(stack)
+        addSubview(stack)
 
         NSLayoutConstraint.activate([
-            capsule.topAnchor.constraint(equalTo: topAnchor),
-            capsule.bottomAnchor.constraint(equalTo: bottomAnchor),
-            capsule.leadingAnchor.constraint(equalTo: leadingAnchor),
-            capsule.trailingAnchor.constraint(equalTo: trailingAnchor),
-            glass.topAnchor.constraint(equalTo: capsule.topAnchor),
-            glass.bottomAnchor.constraint(equalTo: capsule.bottomAnchor),
-            glass.leadingAnchor.constraint(equalTo: capsule.leadingAnchor),
-            glass.trailingAnchor.constraint(equalTo: capsule.trailingAnchor),
-            tint.topAnchor.constraint(equalTo: capsule.topAnchor),
-            tint.bottomAnchor.constraint(equalTo: capsule.bottomAnchor),
-            tint.leadingAnchor.constraint(equalTo: capsule.leadingAnchor),
-            tint.trailingAnchor.constraint(equalTo: capsule.trailingAnchor),
-            stack.leadingAnchor.constraint(equalTo: capsule.leadingAnchor, constant: 5),
-            stack.trailingAnchor.constraint(equalTo: capsule.trailingAnchor, constant: -6),
-            stack.centerYAnchor.constraint(equalTo: capsule.centerYAnchor),
+            separator.leadingAnchor.constraint(equalTo: leadingAnchor),
+            separator.trailingAnchor.constraint(equalTo: trailingAnchor),
+            separator.bottomAnchor.constraint(equalTo: bottomAnchor),
+            separator.heightAnchor.constraint(equalToConstant: 1),
+            stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10),
+            stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
+            stack.centerYAnchor.constraint(equalTo: centerYAnchor),
         ])
 
         layoutControl.onTap = { [weak self] in self?.showLayoutOptions() }
@@ -114,7 +90,6 @@ final class SlideSettingsBar: NSView {
             self.onDeckSettings?(self.settingsButton)
         }
         toolTip = L10n.t("本页设置", "Slide settings")
-
         update(layout: layoutValue, background: backgroundValue, transition: transitionValue, visibility: visibilityValue)
         updateChrome()
     }
@@ -127,19 +102,17 @@ final class SlideSettingsBar: NSView {
     override func viewDidChangeEffectiveAppearance() {
         super.viewDidChangeEffectiveAppearance()
         updateChrome()
-        tint.needsDisplay = true
-        needsLayout = true
     }
 
     private func updateChrome() {
         let dark = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-        capsule.layer?.borderColor = (dark ? NSColor.white.withAlphaComponent(0.15)
-                                           : NSColor.black.withAlphaComponent(0.10)).cgColor
-        layer?.shadowColor = NSColor.black.cgColor
-        layer?.shadowOpacity = dark ? 0.42 : 0.16
-        layer?.shadowRadius = dark ? 18 : 12
-        layer?.shadowOffset = NSSize(width: 0, height: -6)
-        tint.needsDisplay = true
+        layer?.backgroundColor = (dark ? NSColor(calibratedWhite: 0.142, alpha: 1)
+                                       : NSColor(calibratedWhite: 0.95, alpha: 1)).cgColor
+        separator.needsDisplay = true
+        for c in [layoutControl, bgControl, transitionControl, newPage, insertButton, commandButton, settingsButton, moreButton] {
+            c.needsDisplay = true
+            c.updateBackingColor()
+        }
     }
 
     override func layout() {
@@ -150,12 +123,15 @@ final class SlideSettingsBar: NSView {
     private func updateResponsiveLayout() {
         let w = bounds.width
         guard w > 1 else { return }
-        let showUtilities = w >= 560
+        let showUtilities = w >= 600
         if commandButton.isHidden == showUtilities { commandButton.isHidden = !showUtilities }
         if settingsButton.isHidden == showUtilities { settingsButton.isHidden = !showUtilities }
-        // Keep the essential three settings + new page + ⋯ on very narrow panes.
-        let hideInsert = w < 415
+        let hideInsert = w < 390
         if insertButton.isHidden != hideInsert { insertButton.isHidden = hideInsert }
+        let compact = w < 390
+        layoutControl.setCompact(compact)
+        bgControl.setCompact(compact)
+        transitionControl.setCompact(compact)
     }
 
     // MARK: - popovers
@@ -204,7 +180,9 @@ final class SlideSettingsBar: NSView {
         for (zh, en, hex) in colors {
             options.append(.init(value: hex, title: L10n.t(zh, en), swatch: .solid(hex)))
         }
-        options.append(.init(value: "gradient", title: L10n.t("渐变", "Gradient"), swatch: .gradient(#colorLiteral(red: 0.0588, green: 0.0902, blue: 0.1647, alpha: 1), #colorLiteral(red: 0.1176, green: 0.2275, blue: 0.5412, alpha: 1))))
+        options.append(.init(value: "gradient", title: L10n.t("渐变", "Gradient"),
+                             swatch: .gradient(NSColor(calibratedRed: 0.0588, green: 0.0902, blue: 0.1647, alpha: 1),
+                                               NSColor(calibratedRed: 0.1176, green: 0.2275, blue: 0.5412, alpha: 1))))
         options.append(.init(value: "pick-image", title: L10n.t("图片…", "Image…"), swatch: nil))
         presentPopover(anchor: bgControl, title: L10n.t("背景", "Background"), options: options, current: backgroundValue) { [weak self] value in
             self?.onBackground?(value)
@@ -351,7 +329,6 @@ final class SlideSettingsBar: NSView {
         }
     }
 
-    /// Update displayed selections from the current slide meta/class values.
     func update(layout: String, background: String, transition: String, visibility: String) {
         layoutValue = layout.isEmpty ? "default" : layout
         backgroundValue = background
@@ -383,51 +360,20 @@ final class SlideSettingsBar: NSView {
         return [layoutTitle, backgroundTitle(backgroundValue), tr, visibilityTitle(visibilityValue)].joined(separator: " | ")
     }
 
-    /// Anchor for the compact deck settings popover.
     var deckSettingsAnchorView: NSView { settingsButton.isHidden ? moreButton : settingsButton }
 }
 
-// MARK: - glass tint
+// MARK: - separator
 
-private final class DockTintView: NSView {
-    override var isOpaque: Bool { false }
-
-    override func draw(_ dirtyRect: NSRect) {
-        let dark = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-        let colors: [NSColor]
-        if dark {
-            colors = [
-                NSColor(calibratedRed: 0.26, green: 0.27, blue: 0.31, alpha: 0.72),
-                NSColor(calibratedRed: 0.14, green: 0.15, blue: 0.18, alpha: 0.82),
-            ]
-        } else {
-            colors = [
-                NSColor(calibratedWhite: 1.0, alpha: 0.94),
-                NSColor(calibratedRed: 0.93, green: 0.94, blue: 0.96, alpha: 0.91),
-            ]
-        }
-        NSGradient(colors: colors)?.draw(in: bounds, angle: -90)
-    }
-
-    override func viewDidChangeEffectiveAppearance() {
-        super.viewDidChangeEffectiveAppearance()
-        needsDisplay = true
-    }
-}
-
-private final class DockHairView: NSView {
-    override init(frame frameRect: NSRect) {
-        super.init(frame: frameRect)
-        translatesAutoresizingMaskIntoConstraints = false
-        widthAnchor.constraint(equalToConstant: 1).isActive = true
-        heightAnchor.constraint(equalToConstant: 20).isActive = true
-    }
-    @available(*, unavailable)
-    required init?(coder: NSCoder) { fatalError() }
+private final class DockSeparatorView: NSView {
     override var wantsUpdateLayer: Bool { true }
     override func updateLayer() {
         let dark = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-        layer?.backgroundColor = (dark ? NSColor.white.withAlphaComponent(0.15) : NSColor.black.withAlphaComponent(0.12)).cgColor
+        layer?.backgroundColor = (dark ? NSColor.white.withAlphaComponent(0.09) : NSColor.black.withAlphaComponent(0.10)).cgColor
+    }
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        needsDisplay = true
     }
 }
 
@@ -438,14 +384,14 @@ private class DockBaseControl: NSView {
     var onTap: (() -> Void)?
     var isHovered = false { didSet { updateBackingColor() } }
     var isPressed = false { didSet { updateBackingColor() } }
-    private var tracking: NSTrackingArea?
+    var tracking: NSTrackingArea?
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
         translatesAutoresizingMaskIntoConstraints = false
         wantsLayer = true
-        layer?.cornerRadius = 11
-        heightAnchor.constraint(equalToConstant: 34).isActive = true
+        layer?.cornerRadius = 6
+        heightAnchor.constraint(equalToConstant: 28).isActive = true
         setAccessibilityElement(true)
         setAccessibilityRole(.button)
     }
@@ -480,7 +426,7 @@ private class DockBaseControl: NSView {
     func updateBackingColor() {
         let dark = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
         if isPressed {
-            layer?.backgroundColor = (dark ? NSColor.white.withAlphaComponent(0.14) : NSColor.black.withAlphaComponent(0.12)).cgColor
+            layer?.backgroundColor = (dark ? NSColor.white.withAlphaComponent(0.15) : NSColor.black.withAlphaComponent(0.12)).cgColor
         } else if isHovered {
             layer?.backgroundColor = (dark ? NSColor.white.withAlphaComponent(0.075) : NSColor.black.withAlphaComponent(0.055)).cgColor
         } else {
@@ -496,15 +442,18 @@ private final class DockFieldControl: DockBaseControl {
     private let titleLabel = NSTextField(labelWithString: "")
     private let valueLabel = NSTextField(labelWithString: "")
     private let chevron = NSTextField(labelWithString: "▾")
+    private let useSwatch: Bool
+
     init(title: String, icon: String? = nil, useSwatch: Bool = false) {
+        self.useSwatch = useSwatch
         super.init(frame: .zero)
         titleLabel.stringValue = title
-        titleLabel.font = .systemFont(ofSize: 9.5, weight: .medium)
+        titleLabel.font = .systemFont(ofSize: 11, weight: .regular)
         titleLabel.textColor = .secondaryLabelColor
-        valueLabel.font = .systemFont(ofSize: 11.5, weight: .medium)
+        valueLabel.font = .systemFont(ofSize: 12, weight: .medium)
         valueLabel.textColor = .labelColor
         valueLabel.lineBreakMode = .byTruncatingTail
-        chevron.font = .systemFont(ofSize: 7.5, weight: .semibold)
+        chevron.font = .systemFont(ofSize: 8, weight: .medium)
         chevron.textColor = .tertiaryLabelColor
 
         if let icon {
@@ -519,31 +468,21 @@ private final class DockFieldControl: DockBaseControl {
         }
         swatch.isHidden = !useSwatch
         swatch.translatesAutoresizingMaskIntoConstraints = false
-        swatch.widthAnchor.constraint(equalToConstant: 15).isActive = true
-        swatch.heightAnchor.constraint(equalToConstant: 15).isActive = true
+        swatch.widthAnchor.constraint(equalToConstant: 13).isActive = true
+        swatch.heightAnchor.constraint(equalToConstant: 13).isActive = true
 
-        let valueRow = NSStackView(views: [valueLabel, chevron])
-        valueRow.orientation = .horizontal
-        valueRow.alignment = .centerY
-        valueRow.spacing = 2
-        let meta = NSStackView(views: [titleLabel, valueRow])
-        meta.orientation = .vertical
-        meta.alignment = .leading
-        meta.spacing = 1
-        meta.setCustomSpacing(1, after: titleLabel)
-
-        let leading: NSView = useSwatch ? swatch : (iconView.isHidden ? NSView() : iconView)
-        let row = NSStackView(views: [leading, meta])
+        let leading: NSView = useSwatch ? swatch : iconView
+        let row = NSStackView(views: [leading, titleLabel, valueLabel, chevron])
         row.orientation = .horizontal
         row.alignment = .centerY
-        row.spacing = 6
+        row.spacing = 4
         row.translatesAutoresizingMaskIntoConstraints = false
         addSubview(row)
         NSLayoutConstraint.activate([
-            row.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8),
-            row.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -7),
+            row.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 7),
+            row.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -6),
             row.centerYAnchor.constraint(equalTo: centerYAnchor),
-            heightAnchor.constraint(equalToConstant: 34),
+            heightAnchor.constraint(equalToConstant: 28),
         ])
     }
     @available(*, unavailable)
@@ -551,6 +490,9 @@ private final class DockFieldControl: DockBaseControl {
 
     func setValue(_ text: String) { valueLabel.stringValue = text }
     func setSwatch(_ background: String) { swatch.update(background: background) }
+    func setCompact(_ compact: Bool) {
+        if titleLabel.isHidden != compact { titleLabel.isHidden = compact }
+    }
 }
 
 @MainActor
@@ -559,13 +501,13 @@ private final class DockPillControl: DockBaseControl {
     private let iconView = NSImageView()
     private let chevron = NSTextField(labelWithString: "▾")
     private let accent: Bool
-    private let gradient = CAGradientLayer()
 
     init(title: String, icon: String? = nil, showChevron: Bool = false, accent: Bool = false) {
         self.accent = accent
         super.init(frame: .zero)
+        layer?.cornerRadius = 7
         label.stringValue = title
-        label.font = .systemFont(ofSize: 11.5, weight: accent ? .semibold : .medium)
+        label.font = .systemFont(ofSize: 12, weight: accent ? .semibold : .medium)
         label.textColor = accent ? .white : .labelColor
         label.translatesAutoresizingMaskIntoConstraints = false
         if let icon {
@@ -579,8 +521,8 @@ private final class DockPillControl: DockBaseControl {
             iconView.isHidden = true
             iconView.widthAnchor.constraint(equalToConstant: 0).isActive = true
         }
-        chevron.font = .systemFont(ofSize: 7.5, weight: .semibold)
-        chevron.textColor = accent ? .white : .tertiaryLabelColor
+        chevron.font = .systemFont(ofSize: 8, weight: .medium)
+        chevron.textColor = accent ? .white.withAlphaComponent(0.85) : .tertiaryLabelColor
         chevron.isHidden = !showChevron
         let row = NSStackView(views: [iconView, label, chevron])
         row.orientation = .horizontal
@@ -594,36 +536,28 @@ private final class DockPillControl: DockBaseControl {
             row.leadingAnchor.constraint(equalTo: leadingAnchor, constant: leading),
             row.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -trailing),
             row.centerYAnchor.constraint(equalTo: centerYAnchor),
-            heightAnchor.constraint(equalToConstant: 34),
+            heightAnchor.constraint(equalToConstant: 28),
         ])
         if accent {
-            gradient.colors = [
-                NSColor(calibratedRed: 0.43, green: 0.66, blue: 1.0, alpha: 1).cgColor,
-                NSColor(calibratedRed: 0.24, green: 0.49, blue: 0.91, alpha: 1).cgColor,
-            ]
-            gradient.startPoint = CGPoint(x: 0.5, y: 1)
-            gradient.endPoint = CGPoint(x: 0.5, y: 0)
-            gradient.cornerRadius = 11
-            layer?.insertSublayer(gradient, at: 0)
-            layer?.masksToBounds = true
-            layer?.borderWidth = 1
-            layer?.borderColor = NSColor.white.withAlphaComponent(0.16).cgColor
-            layer?.shadowColor = NSColor.black.cgColor
-            layer?.shadowOpacity = 0.25
-            layer?.shadowRadius = 8
-            layer?.shadowOffset = NSSize(width: 0, height: -3)
+            layer?.backgroundColor = NSColor(calibratedRed: 0.247, green: 0.498, blue: 0.91, alpha: 1).cgColor
         }
         setAccessibilityLabel(title)
     }
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
 
-    override func layout() {
-        super.layout()
-        if accent { gradient.frame = bounds }
-    }
     override func updateBackingColor() {
-        if accent { return }
+        if accent {
+            let base = NSColor(calibratedRed: 0.247, green: 0.498, blue: 0.91, alpha: 1)
+            if isPressed {
+                layer?.backgroundColor = base.blended(withFraction: 0.16, of: .black)?.cgColor
+            } else if isHovered {
+                layer?.backgroundColor = base.blended(withFraction: 0.10, of: .white)?.cgColor
+            } else {
+                layer?.backgroundColor = base.cgColor
+            }
+            return
+        }
         super.updateBackingColor()
     }
 }
@@ -634,7 +568,7 @@ private final class DockIconControl: DockBaseControl {
 
     init(icon: String) {
         super.init(frame: .zero)
-        widthAnchor.constraint(equalToConstant: 32).isActive = true
+        widthAnchor.constraint(equalToConstant: 28).isActive = true
         iconView.image = NSImage(systemSymbolName: icon, accessibilityDescription: nil)
         iconView.imageScaling = .scaleProportionallyDown
         iconView.contentTintColor = .secondaryLabelColor
@@ -643,8 +577,8 @@ private final class DockIconControl: DockBaseControl {
         NSLayoutConstraint.activate([
             iconView.centerXAnchor.constraint(equalTo: centerXAnchor),
             iconView.centerYAnchor.constraint(equalTo: centerYAnchor),
-            iconView.widthAnchor.constraint(equalToConstant: 14),
-            iconView.heightAnchor.constraint(equalToConstant: 14),
+            iconView.widthAnchor.constraint(equalToConstant: 13),
+            iconView.heightAnchor.constraint(equalToConstant: 13),
         ])
         toolTip = L10n.t("更多：本页操作 / 文档设置 / 命令", "More: page actions, deck settings, commands")
         setAccessibilityLabel(L10n.t("更多", "More"))
@@ -656,23 +590,22 @@ private final class DockIconControl: DockBaseControl {
 @MainActor
 private final class DockSwatchView: NSView {
     private let gradient = CAGradientLayer()
+    private var currentBackground = "clear"
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
         translatesAutoresizingMaskIntoConstraints = false
         wantsLayer = true
-        layer?.cornerRadius = 7.5
+        layer?.cornerRadius = 6.5
         layer?.masksToBounds = true
         gradient.startPoint = CGPoint(x: 0, y: 1)
         gradient.endPoint = CGPoint(x: 1, y: 0)
-        gradient.cornerRadius = 7.5
+        gradient.cornerRadius = 6.5
         layer?.addSublayer(gradient)
-        layer?.borderWidth = 1
         update(background: "clear")
     }
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
     override func layout() { super.layout(); gradient.frame = bounds }
-    private var currentBackground = "clear"
     override func viewDidChangeEffectiveAppearance() {
         super.viewDidChangeEffectiveAppearance()
         update(background: currentBackground)
@@ -682,12 +615,12 @@ private final class DockSwatchView: NSView {
         if background.isEmpty || background == "clear" {
             gradient.isHidden = true
             layer?.backgroundColor = NSColor.clear.cgColor
-            layer?.borderWidth = 2
-            layer?.borderColor = NSColor.secondaryLabelColor.withAlphaComponent(0.65).cgColor
+            layer?.borderWidth = 1.5
+            layer?.borderColor = NSColor.secondaryLabelColor.withAlphaComponent(0.7).cgColor
             return
         }
         layer?.borderWidth = 1
-        layer?.borderColor = NSColor.labelColor.withAlphaComponent(0.25).cgColor
+        layer?.borderColor = NSColor.labelColor.withAlphaComponent(0.22).cgColor
         if background.hasPrefix("#"), let c = Self.color(background) {
             gradient.isHidden = true
             layer?.backgroundColor = c.cgColor
@@ -777,7 +710,7 @@ private final class DockPopoverRow: NSView {
         self.selected = selected
         super.init(frame: .zero)
         wantsLayer = true
-        layer?.cornerRadius = 7
+        layer?.cornerRadius = 6
         let label = NSTextField(labelWithString: option.title)
         label.font = .systemFont(ofSize: 12, weight: selected ? .semibold : .regular)
         label.textColor = .labelColor

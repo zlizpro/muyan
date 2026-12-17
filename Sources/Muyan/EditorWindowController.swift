@@ -413,7 +413,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             deckScrollView.bottomAnchor.constraint(equalTo: side.bottomAnchor),
             deckScrollView.leadingAnchor.constraint(equalTo: side.leadingAnchor),
             deckScrollView.trailingAnchor.constraint(equalTo: side.trailingAnchor),
-            scroll.topAnchor.constraint(equalTo: left.topAnchor, constant: 50),
+            scroll.topAnchor.constraint(equalTo: left.topAnchor, constant: 38),
             scroll.bottomAnchor.constraint(equalTo: statusLabel.topAnchor, constant: -4),
             scroll.leadingAnchor.constraint(equalTo: side.trailingAnchor),
             scroll.trailingAnchor.constraint(equalTo: left.trailingAnchor),
@@ -2649,14 +2649,11 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         guard !isPDFMode, !presentationMode, editorMode == .edit || editorMode == .split else { return }
         let s = scrollView.frame
         guard s.width > 1 else { return }
-        let w = min(max(120, s.width - 16), 620)
-        let x = s.minX + (s.width - w) / 2
-        // The dock now lives in the 50pt editor header strip above the text
-        // pane (where the redundant breadcrumb row used to be), so it never
-        // overlaps the document and needs no extra textContainerInset reserve.
+        // Native inline toolbar row: full editor-column width, 38pt tall,
+        // sitting immediately above the text pane (same flat chrome as the
+        // surrounding window — no floating capsule or overlay).
         let hostH = bar.superview?.bounds.height ?? s.maxY
-        let y = hostH - 6 - 42
-        bar.frame = NSRect(x: x, y: y, width: w, height: 42)
+        bar.frame = NSRect(x: s.minX, y: hostH - 38, width: s.width, height: 38)
     }
 
     private func refreshSlideSettingsBar() {

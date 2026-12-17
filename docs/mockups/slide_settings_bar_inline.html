@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>本页工具栏 · 原生融窗方案</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#eef0f4;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",sans-serif;color:#1d1f24;-webkit-font-smoothing:antialiased}
+  .stage{max-width:1180px;margin:0 auto;padding:22px 24px 26px}
+  .lead{margin:0 0 14px;font-size:12px;line-height:1.7;color:#666b77}
+  .lead b{color:#1d1f24}
+  .win{border-radius:14px;overflow:hidden;background:#f6f6f8;border:1px solid rgba(0,0,0,.10);box-shadow:0 18px 50px rgba(20,30,60,.12)}
+  .top{height:50px;display:flex;align-items:center;gap:10px;padding:0 14px;background:linear-gradient(#fbfbfc,#f4f4f6);border-bottom:1px solid rgba(0,0,0,.10)}
+  .btn{height:30px;padding:0 12px;border-radius:8px;border:1px solid rgba(0,0,0,.14);background:linear-gradient(#fff,#f5f5f7);font-size:12px;display:flex;align-items:center;gap:5px;color:#1d1f24;box-shadow:0 1px 0 rgba(255,255,255,.8) inset}
+  .file{font-size:13px;font-weight:650;margin-left:6px}
+  .path{font-size:11.5px;color:#777b86;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .modes{margin-left:auto;display:flex;border:1px solid rgba(0,0,0,.12);border-radius:8px;overflow:hidden;background:#ececf0}
+  .modes span{padding:6px 13px;font-size:12px;color:#555a66}
+  .modes .on{background:#fff;color:#1d1f24;box-shadow:0 1px 3px rgba(0,0,0,.12);border-radius:6px;margin:2px}
+  .start{height:30px;padding:0 14px;border-radius:8px;background:linear-gradient(#5b9bff,#2f6cf0);color:#fff;font-size:12px;font-weight:600;display:flex;align-items:center;gap:5px;box-shadow:0 1px 0 rgba(255,255,255,.28) inset}
+  .body{display:grid;grid-template-columns:212px 1fr;min-height:360px}
+  .side{background:#f1f1f4;border-right:1px solid rgba(0,0,0,.08);padding:10px 9px}
+  .tabs{display:flex;gap:5px;font-size:11px;color:#6b707b;margin-bottom:9px}
+  .tabs b{background:#fff;border:1px solid rgba(0,0,0,.09);padding:4px 10px;border-radius:7px;color:#222;font-weight:550;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .thumb{height:44px;border-radius:7px;margin-bottom:7px;background:#e4e5ea;border:1px solid rgba(0,0,0,.05);display:flex;align-items:center;padding:0 9px;font-size:10.5px;color:#666b77}
+  .thumb.on{background:#3d6fe0;border-color:#3260cb;color:#fff;box-shadow:0 2px 6px rgba(47,108,240,.25)}
+
+  /* inline native toolbar row */
+  .editor{background:#f7f7f9;display:flex;flex-direction:column;min-width:0}
+  .bar{height:38px;display:flex;align-items:center;gap:2px;padding:0 10px;background:#f2f2f5;border-bottom:1px solid rgba(0,0,0,.10);font-size:12px;color:#1e2026;white-space:nowrap;overflow:hidden}
+  .cell{height:28px;display:inline-flex;align-items:center;gap:5px;padding:0 8px;border-radius:6px;color:#22252c}
+  .cell:hover{background:rgba(0,0,0,.055)}
+  .cell .ic{width:14px;height:14px;display:inline-flex;color:#6d7280}
+  .cell .ic svg{width:14px;height:14px}
+  .cell em{font-style:normal;font-size:11px;color:#747986}
+  .cell b{font-weight:560;font-size:12px;color:#1e2026}
+  .cell .cv{font-size:8px;color:#8a8e9a;margin-left:-1px}
+  .swatch{width:13px;height:13px;border-radius:50%;border:1.5px solid #7f8490;background:transparent}
+  .sep{width:1px;height:20px;background:linear-gradient(transparent,rgba(0,0,0,.14),transparent);margin:0 5px}
+  .spacer{flex:1}
+  .newp{height:28px;display:inline-flex;align-items:center;gap:5px;padding:0 11px;border-radius:7px;background:#3f7fe8;color:#fff;font-weight:600;font-size:12px;box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 1px 2px rgba(40,90,200,.25)}
+  .code{padding:10px 16px 14px 12px;font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:11.5px;line-height:1.9;color:#3a3e48}
+  .code .ln{display:inline-block;width:26px;color:#a0a4ae;text-align:right;margin-right:12px;user-select:none}
+  .code .k{color:#8a4f9c}
+  .code .c{color:#6f8a72}
+
+  .dark{filter:none;background:#1c1d21;color:#eef0f4}
+  .dark .top{background:linear-gradient(#25262b,#202126);border-bottom-color:rgba(255,255,255,.09)}
+  .dark .bar{background:#24252a;border-bottom-color:rgba(255,255,255,.09);color:#e8eaf0}
+  .dark .editor{background:#1b1c20}
+  .dark .cell{color:#e8eaf0}
+  .dark .cell em{color:#9297a4}
+  .dark .cell b{color:#eef0f4}
+  .dark .cell .ic{color:#a8adba}
+  .dark .cell:hover{background:rgba(255,255,255,.075)}
+  .dark .code{color:#c9cdd6}
+  .dark .code .ln{color:#5e6470}
+  .dark .side{background:#202126;border-right-color:rgba(255,255,255,.07)}
+  .dark .thumb{background:#2a2b32;border-color:rgba(255,255,255,.06);color:#9297a4}
+  .dark .thumb.on{background:#345fbe;border-color:#4a76d8;color:#fff}
+  .dark .tabs{color:#8c919e}
+  .dark .tabs b{background:#2b2c33;border-color:rgba(255,255,255,.08);color:#e8eaf0}
+  .dark .btn{background:linear-gradient(#2e3037,#27292f);border-color:rgba(255,255,255,.12);color:#e8eaf0;box-shadow:none}
+  .dark .path{color:#8c919e}
+  .dark .modes{background:#191a1e;border-color:rgba(255,255,255,.10)}
+  .dark .modes span{color:#8c919e}
+  .dark .modes .on{background:#34363e;color:#fff}
+  .caption{font-size:12px;font-weight:600;margin:18px 0 8px;color:#3a3e48}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+  .note{background:#fff;border:1px solid rgba(0,0,0,.08);border-radius:12px;padding:12px 14px;font-size:12px;line-height:1.75;color:#5d6270}
+  .note b{color:#1d1f24}
+  .note ul{margin:4px 0 0;padding-left:17px}
+</style>
+</head>
+<body>
+<div class="stage">
+  <p class="lead">推荐方案：不再用悬浮玻璃胶囊，改成<b>编辑器内的原生行内工具栏</b>——跟窗口同色、同分隔线、同圆角体系；控件单行文字，和顶部按钮/侧边栏一致，看起来是窗口的一部分。</p>
+
+  <div class="win">
+    <div class="top">
+      <div class="btn">▢ 打开</div>
+      <div class="file">示例演示.md</div>
+      <div class="path">~/Library/Application Support/Muyan/示例</div>
+      <div class="modes"><span class="on">编辑</span><span>分屏</span><span>预览</span></div>
+      <div class="start">▶ 开始演讲</div>
+    </div>
+    <div class="body">
+      <div class="side">
+        <div class="tabs"><b>幻灯片</b><span>演示库</span></div>
+        <div class="thumb on">1 幕演</div>
+        <div class="thumb">2 热更新</div>
+        <div class="thumb">3 &lt;span class=...</div>
+        <div class="thumb">4 公式</div>
+        <div class="thumb">5 表格与删除线</div>
+      </div>
+      <div class="editor">
+        <div class="bar">
+          <span class="cell"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M12 4v16"/></svg></span><em>布局</em><b>默认</b><span class="cv">▾</span></span>
+          <span class="cell"><span class="swatch"></span><em>背景</em><b>跟随主题</b><span class="cv">▾</span></span>
+          <span class="cell"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 12h15M14 7l5 5-5 5"/></svg></span><em>换页</em><b>跟随全局</b><span class="cv">▾</span></span>
+          <span class="sep"></span>
+          <span class="newp">＋ 新页</span>
+          <span class="cell"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 5v14M5 12h14"/></svg></span><b>插入</b><span class="cv">▾</span></span>
+          <span class="spacer"></span>
+          <span class="cell"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 9h6v6H9z"/><path d="M9 15H7a2 2 0 1 1 2-2m0-4V7a2 2 0 1 0-2 2m8-2V7a2 2 0 1 1 2 2m-2 6v2a2 2 0 1 0 2-2"/></svg></span><b>命令</b></span>
+          <span class="cell"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span><b>文档设置</b></span>
+          <span class="cell"><b>···</b></span>
+        </div>
+        <div class="code"><span class="ln">1</span><span class="k">---</span><br>
+          <span class="ln">2</span><span class="k">theme:</span> league<br>
+          <span class="ln">3</span><span class="k">transition:</span> concave<br>
+          <span class="ln">4</span><span class="k">slideNumber:</span> c/t<br>
+          <span class="ln">5</span><span class="k">---</span><br>
+          <span class="ln">6</span><br>
+          <span class="ln">7</span><span class="c">&lt;!-- 备注：开场别念字，直接放下一页，这样好吗 --&gt;</span><br>
+          <span class="ln">8</span><br>
+          <span class="ln">9</span><b># 幕演</b>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="caption">深色模式同样融窗（同色行 + 分隔线，不用悬浮玻璃/阴影）</div>
+  <div class="win dark" style="max-height:170px">
+    <div class="body" style="grid-template-columns:1fr;min-height:0">
+      <div class="editor">
+        <div class="bar">
+          <span class="cell"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M12 4v16"/></svg></span><em>布局</em><b>默认</b><span class="cv">▾</span></span>
+          <span class="cell"><span class="swatch"></span><em>背景</em><b>跟随主题</b><span class="cv">▾</span></span>
+          <span class="cell"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 12h15M14 7l5 5-5 5"/></svg></span><em>换页</em><b>跟随全局</b><span class="cv">▾</span></span>
+          <span class="sep"></span>
+          <span class="newp">＋ 新页</span>
+          <span class="cell"><b>插入</b><span class="cv">▾</span></span>
+          <span class="spacer"></span>
+          <span class="cell"><b>命令</b></span><span class="cell"><b>文档设置</b></span><span class="cell"><b>···</b></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="note">
+      <b>为什么现在显得突兀</b>
+      <ul>
+        <li>大圆角胶囊 + 强投影 + 玻璃材质，和窗口里的方形平铺区块、细分割线不是一套语言。</li>
+        <li>悬浮在外，像贴在窗口上的 iOS 小组件，而不是窗口自己的工具栏。</li>
+        <li>两行小字控件（9.5/11.5pt）+ 渐变蓝按钮，与顶部 12pt 原生按钮、侧边栏密度不一致。</li>
+        <li>浅色模式下白胶囊外围黑阴影偏重，形成“浮起来的一团”。</li>
+      </ul>
+    </div>
+    <div class="note">
+      <b>行内方案的好处</b>
+      <ul>
+        <li>同背景、同分隔线、同圆角，视觉上成为编辑器的头部工具栏。</li>
+        <li>没有阴影/模糊层，不再和正文抢层次；正文顶部更干净。</li>
+        <li>单行 12pt 标签与全 App 一致；hover 才有浅底，保持安静。</li>
+        <li>分组靠 1px 分隔线，宽度自适应铺满编辑器列，无需上限胶囊居中。</li>
+      </ul>
+    </div>
+  </div>
+</div>
+</body>
+</html>
