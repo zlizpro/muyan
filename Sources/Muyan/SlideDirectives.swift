@@ -99,7 +99,17 @@ struct SlideDirectives: Equatable {
             case "layout": setLayout(value)
             case "class": appendClass(value)
             case "color": color = value
-            case "backgroundColor", "background": backgroundColor = value
+            case "backgroundColor": backgroundColor = value
+            case "background":
+                let lower = value.lowercased()
+                if lower.hasPrefix("url(") || lower.hasPrefix("http://") || lower.hasPrefix("https://")
+                    || lower.hasPrefix("data:") || lower.hasPrefix("./") || lower.hasPrefix("../")
+                    || lower.hasPrefix("assets/") || lower.hasSuffix(".jpg") || lower.hasSuffix(".jpeg")
+                    || lower.hasSuffix(".png") || lower.hasSuffix(".webp") || lower.hasSuffix(".gif") {
+                    backgroundImage = Self.cleanURL(value)
+                } else {
+                    backgroundColor = value
+                }
             case "backgroundGradient": backgroundGradient = value
             case "backgroundImage": backgroundImage = Self.cleanURL(value)
             case "paginate": paginate = value
@@ -109,6 +119,7 @@ struct SlideDirectives: Equatable {
             case "backgroundTransition": backgroundTransition = Self.validTransition(value)
             case "transition": transition = Self.validTransition(value)
             case "visibility": visibility = value.lowercased()
+            case "hide": if Self.truthy(value) { visibility = "hidden" }
             case "autoScaling": autoScaling = Self.truthy(value) ? "true" : "false"
             case "autoAnimate": autoAnimate = Self.truthy(value)
             case "autoAnimateDuration": autoAnimateDuration = value

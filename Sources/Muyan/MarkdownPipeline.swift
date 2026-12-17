@@ -604,6 +604,9 @@ public enum MarkdownPipeline {
             for token in parts.dropFirst() {
                 if token == "lineNumbers" || token == "linenumbers" {
                     attrs["lineNumbers"] = ""
+                } else if token.hasPrefix("{") && token.hasSuffix("}") && token.count > 2 {
+                    // Slidev-style magic line highlight: ```ts {1-2|3|5}
+                    attrs["lineNumbers"] = String(token.dropFirst().dropLast())
                 } else if let eq = token.firstIndex(of: "=") {
                     let k = String(token[..<eq])
                     var v = String(token[token.index(after: eq)...])

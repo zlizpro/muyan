@@ -4,6 +4,9 @@
 
 ## 快照
 
+> 未发布（v0.34.3 之后）：Slidev 第二批（5 个布局、魔法行高亮、background URL、hide:true）完成；单测 50/50+4/4，本地 App 重装。
+
+
 > 未发布（v0.34.3 之后）：Reveal/Marp/Slidev 参数链路第一批修复（defaultConfig 接入、代码 fence 对齐、渐变背景、Marp color/style/paginate/多图尺寸、备注合并、垂直页码、autoScaling 重算）；单测 50/50+4/4，RDFIX_OK: true，本地 App 已重装。
 
 

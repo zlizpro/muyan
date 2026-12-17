@@ -116,6 +116,16 @@ enum RevealJSBridge {
           .reveal .slides section.layout-full { padding: 0 !important; }
           .reveal .slides section.layout-intro > h1 { font-size: 2.6em; }
           .reveal .slides section.layout-end { text-align: center; }
+          .reveal .slides section.layout-big-points > ul,
+          .reveal .slides section.layout-big-points > ol { font-size: 1.35em; line-height: 1.55; }
+          .reveal .slides section.layout-two-cols-header { column-count: 2; column-gap: 48px; }
+          .reveal .slides section.layout-two-cols-header > h1,
+          .reveal .slides section.layout-two-cols-header > h2 { column-span: all; }
+          .reveal .slides section.layout-iframe > iframe,
+          .reveal .slides section.layout-iframe-left > iframe,
+          .reveal .slides section.layout-iframe-right > iframe { width: 100%; height: 100%; min-height: 520px; border: 0; border-radius: 10px; }
+          .reveal .slides section.layout-iframe-left > iframe { width: 50%; float: left; margin-right: 28px; }
+          .reveal .slides section.layout-iframe-right > iframe { width: 50%; float: right; margin-left: 28px; }
           .reveal .muyan-bg-gradient { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
           .reveal section.muyan-has-gradient > *:not(.muyan-bg-gradient):not(style) { position: relative; z-index: 1; }
           .muyan-code-tabs { width: 100%; margin: 8px 0; }

@@ -1296,6 +1296,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             ("左文右图 Image right", "layout-image-right"), ("左图右文 Image left", "layout-image-left"),
             ("引用 Quote", "layout-quote"), ("章节 Section", "layout-section"), ("数据 Fact", "layout-fact"),
             ("声明 Statement", "layout-statement"), ("全屏 Full", "layout-full"), ("介绍 Intro", "layout-intro"), ("结束 End", "layout-end"),
+            ("大要点 Big points", "layout-big-points"), ("双栏+页标题 Two cols header", "layout-two-cols-header"),
+            ("全屏 iframe", "layout-iframe"), ("左 iframe 右文字", "layout-iframe-left"), ("左文字右 iframe", "layout-iframe-right"),
         ]
         for (title, id) in layouts {
             add(layoutPresetMenu, L10n.t(title, title), #selector(slashRevealById(_:)), id)

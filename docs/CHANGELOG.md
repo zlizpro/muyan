@@ -1,5 +1,14 @@
 ## 2026-12-17
 
+### 未发布 · Slidev 兼容第二批：布局/魔法行高亮/背景 URL/hide
+- 布局新增 5 种：big-points、two-cols-header、iframe、iframe-left、iframe-right（模板 CSS + RevealCatalog + 斜杠「本页布局」）
+- 代码 fence 支持 Slidev 魔法行高亮：```ts {1-2|3} 自动转为 Reveal data-line-numbers="1-2|3"
+- 块级 frontmatter `background:` 若为 URL/相对图片路径则作为 backgroundImage 处理，否则仍为背景色
+- 块级 frontmatter `hide: true` 映射为 data-visibility="hidden"
+- 单测 50/50 + 4/4；RDFIX_OK: true；本地 App 已重装
+
+## 2026-12-17
+
 ### 未发布 · Reveal/Marp/Slidev 参数链路逐项修复（第一批）
 - 默认 Reveal 配置接入：`loadCall` 合并 `defaultConfigJSON`（width 1280×720 / margin 0.06 / transition slide / backgroundTransition none 等）；独立 HTML 导出同步 backgroundTransition none；预览栏 16:9 标签改为按 deck aspectRatio 动态显示（16:9/4:3/9:16/3:4/1:1）
 - 代码 fence 属性队列对齐：`transformCodeFences` 为每个代码 fence 都入队（含无属性/ mermaid），避免普通代码块在前时 `lineNumbers/maxHeight/group/title` 套错块

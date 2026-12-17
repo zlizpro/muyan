@@ -892,6 +892,18 @@ final class PipelineTests: XCTestCase {
         XCTAssertEqual(vdeck.countedPageInfo(for: 2).current, 2)
         XCTAssertEqual(EditorWindowController.aspectLabel(4.0 / 3.0), "4:3")
         XCTAssertEqual(EditorWindowController.aspectLabel(9.0 / 16.0), "9:16")
+        // Additional Slidev layouts + magic line highlight + background URL / hide.
+        for id in ["layout-big-points", "layout-two-cols-header", "layout-iframe", "layout-iframe-left", "layout-iframe-right"] {
+            XCTAssertNotNil(RevealCatalog.entry(id: id), id)
+        }
+        let big = MarkdownPipeline.render(text: "<!-- _layout: two-cols-header -->\n\n# Head\n\nBody").slides[0]
+        XCTAssertTrue(big.meta["class"]?.contains("layout-two-cols-header") == true)
+        let magic = MarkdownPipeline.render(text: "```ts {1-2|3}\nconst a = 1\n```").slides[0].html
+        XCTAssertTrue(magic.contains("data-line-numbers=\"1-2|3\""))
+        let bgUrl = MarkdownPipeline.render(text: "```yaml\nbackground: /images/bg.jpg\nhide: true\n```\n\n# H").slides[0]
+        XCTAssertEqual(bgUrl.meta["data-background-image"], "/images/bg.jpg")
+        XCTAssertNil(bgUrl.meta["data-background-color"])
+        XCTAssertEqual(bgUrl.meta["data-visibility"], "hidden")
     }
 
 }
