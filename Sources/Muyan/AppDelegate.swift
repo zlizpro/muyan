@@ -567,6 +567,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         let helpMenu = NSMenu(title: L10n.t("帮助", "Help"))
         helpItem.submenu = helpMenu
         let revealHelp = helpMenu.addItem(withTitle: L10n.t("Reveal 速查表…", "Reveal Cheat Sheet…"), action: #selector(showRevealHelpAction), keyEquivalent: "/")
+        let guideItem = helpMenu.addItem(withTitle: L10n.t("三步上手…", "3-Step Guide…"), action: #selector(showEditingGuideAction), keyEquivalent: "")
+        _ = revealHelp; _ = guideItem
         revealHelp.target = self
         let shortcuts = helpMenu.addItem(withTitle: L10n.t("演讲快捷键…", "Presentation Shortcuts…"), action: #selector(showPresentationShortcutsAction), keyEquivalent: "")
         shortcuts.target = self
@@ -724,6 +726,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     @objc func showLibrarySearchAction() { AppModel.shared.showLibrarySearch() }
 
     @objc func showRevealHelpAction() { AppModel.shared.showRevealHelp() }
+    @objc func showEditingGuideAction() { AppModel.shared.showEditingGuideIfNeeded(force: true) }
     @objc func showPresentationShortcutsAction() {
         let zh = L10n.isZh
         let title = zh ? "演讲快捷键（幕演）" : "Presentation Shortcuts (Muyan)"

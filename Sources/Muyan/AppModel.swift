@@ -119,6 +119,7 @@ final class AppModel {
     private var revealHelpWindow: RevealHelpWindowController?
     var audienceWindow: AudienceWindowController?
     var welcomeWindow: WelcomeWindowController?
+    var editingGuide: EditingGuidePanel?
 
     // MARK: - open / save
 
@@ -173,6 +174,20 @@ final class AppModel {
         audienceWindow?.reload(document: document!)
         editorWindow?.startWatching()
         NSApplication.shared.activate(ignoringOtherApps: true)
+        showEditingGuideIfNeeded()
+    }
+
+    /// First-run, non-modal 3-step guide. Skipped during automated probes.
+    func showEditingGuideIfNeeded(force: Bool = false) {
+        guard ProcessInfo.processInfo.environment["SD_FORCE_SINGLE"] == nil else { return }
+        guard force || !UserDefaults.standard.bool(forKey: EditingGuidePanel.seenKey) else { return }
+        guard let host = editorWindow?.window else { return }
+        let guide = EditingGuidePanel(onExample: { [weak self] in
+            self?.editingGuide = nil
+            self?.openExampleDeck()
+        })
+        editingGuide = guide
+        guide.present(on: host)
     }
 
     /// Open a PDF presentation (read-only source, presented with the same
