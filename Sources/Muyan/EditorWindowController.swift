@@ -2292,6 +2292,38 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         return "session=\(kind) visible=\(completionPopup.isVisible) count=\(completionPopup.count) selected=\(completionPopup.selectedIndex)"
     }
 
+    private func presentOutlineGenerator() {
+        let alert = NSAlert()
+        alert.messageText = L10n.t("从大纲生成多页", "Generate slides from outline")
+        alert.informativeText = L10n.t("每行写一个页面标题；以 - 开头的行是这页的要点。\n例如：\n第一章 概览\n- 背景\n- 目标\n第二章 方案\n- 做法",
+                                       "One slide title per line; lines starting with - become bullets on that slide.\nExample:\nOverview\n- Background\n- Goal\nPlan\n- Steps")
+        let scroll = NSScrollView(frame: NSRect(x: 0, y: 0, width: 440, height: 190))
+        scroll.hasVerticalScroller = true
+        scroll.borderType = .bezelBorder
+        scroll.autohidesScrollers = true
+        let tv = NSTextView(frame: NSRect(x: 0, y: 0, width: 436, height: 190))
+        tv.font = .systemFont(ofSize: 13)
+        tv.isRichText = false
+        tv.isAutomaticQuoteSubstitutionEnabled = false
+        tv.isAutomaticDashSubstitutionEnabled = false
+        tv.textContainerInset = NSSize(width: 6, height: 6)
+        scroll.documentView = tv
+        alert.accessoryView = scroll
+        alert.addButton(withTitle: L10n.t("生成", "Generate"))
+        alert.addButton(withTitle: L10n.t("取消", "Cancel"))
+        alert.window.initialFirstResponder = tv
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        let outline = tv.string.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !outline.isEmpty else { return }
+        guard let doc = AppModel.shared.document else { return }
+        let oldCount = doc.deck.slides.count
+        let newText = OutlineGenerator.append(to: textView.string, outline: outline)
+        guard newText != textView.string else { return }
+        applySlideMetaText(newText)
+        renderToPreview()
+        jumpToSlide(oldCount)
+    }
+
     private func performNewPage() {
         let placeholder = L10n.t("新的一页", "New slide")
         let text = textView.string as NSString
@@ -2315,6 +2347,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         case "code": insertCodeBlock()
         case "mermaid": insertMermaid()
         case "note": insertSpeakerNote()
+        case "outline": presentOutlineGenerator()
         case "h1": insertMarkdownBlock(prefix: "# ", placeholder: L10n.t("标题", "Title"))
         case "h2": insertMarkdownBlock(prefix: "## ", placeholder: L10n.t("标题", "Title"))
         case "h3": insertMarkdownBlock(prefix: "### ", placeholder: L10n.t("标题", "Title"))

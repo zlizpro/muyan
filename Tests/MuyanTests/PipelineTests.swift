@@ -1473,4 +1473,20 @@ final class PipelineTests: XCTestCase {
         XCTAssertEqual(MarkdownPipeline.fixMuyanBackgroundConflicts(in: fixed), fixed)
     }
 
+    func testOutlineGeneratorAppendsSlides() {
+        let base = "---\nmuyan:\n  version: 1\n---\n# 封面\n"
+        let outline = "第一章 概览\n- 背景\n- 目标\n\n第二章 方案\n- 做法\n- 计划\n"
+        let out = OutlineGenerator.append(to: base, outline: outline)
+        let deck = MarkdownPipeline.render(text: out)
+        XCTAssertEqual(deck.slides.count, 3)
+        XCTAssertTrue(deck.slides[1].html.contains("第一章 概览"))
+        XCTAssertTrue(deck.slides[1].html.contains("背景"))
+        XCTAssertTrue(deck.slides[2].html.contains("第二章 方案"))
+        XCTAssertTrue(deck.slides[2].html.contains("计划"))
+        // Outline-only document has no leading separator.
+        let only = OutlineGenerator.append(to: "", outline: "A\n- x")
+        XCTAssertFalse(only.hasPrefix("---"))
+        XCTAssertEqual(MarkdownPipeline.render(text: only).slides.count, 1)
+    }
+
 }

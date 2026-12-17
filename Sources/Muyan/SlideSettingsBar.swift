@@ -133,6 +133,7 @@ final class SlideSettingsBar: NSView {
             ("code", L10n.t("代码块…", "Code block…")),
             ("mermaid", L10n.t("Mermaid 图", "Mermaid diagram")),
             ("note", L10n.t("演讲者备注", "Speaker note")),
+            ("outline", L10n.t("从大纲生成多页…", "Slides from outline…")),
         ]
         for (id, title) in inserts {
             insertButton.addItem(withTitle: title)
