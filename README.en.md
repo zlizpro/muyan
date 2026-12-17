@@ -10,6 +10,14 @@ A **local-first macOS presentation app** with a built-in Markdown editor, live R
 
 ## Features
 
+### Unreleased (after v0.34.3): Muyan Native Syntax v1
+- **One syntax, two places**: deck-level `muyan:` frontmatter + per-slide leading ` ```muyan ` YAML block; Reveal stays the only runtime backend, legacy Reveal/Marp/Slidev syntax stays compatible
+- **Unified model**: `DeckDirectives` / `SlideDirectives` / `DirectiveDiagnostic` / `DirectiveRegistry`; strict validation (unknown keys / invalid enums / wrong types → error, background conflicts → warning)
+- **Markdown-first live authoring**: optional directive blocks, blank-line preservation for source mapping, last-valid directive fallback while YAML is mid-edit, no focus/IME interruption; syntax highlight + key/value/nested completions
+- **Unified entry points**: slash menu, Insert menu, context menu and cheat sheet all insert/update Muyan directives, background presets and deck config; new built-in "Muyan Native Syntax" template
+- **Fixes**: local `paginate: true`, gradient page layer positioning, Marp left+right split backgrounds, scoped CSS `@media/@keyframes`, redundant background attrs, real Auto-Animate morph probe
+- **Docs**: `docs/MUYAN_SYNTAX.md`, `docs/DIRECTIVES_UNIFICATION_PLAN.md`, `docs/COMPATIBILITY_MATRIX.md`, `docs/MIGRATION_TO_MUYAN.md`, `docs/AGENTS.md`
+
 ### What's new in v0.34.3
 - Fixed presenter top-bar color mismatch on the left: added a full-width 64pt backdrop so traffic lights / sidebar button / page pill share the same background as the rest of the presenter bar (refreshes with light/dark)
 - Restored the custom sidebar UI (native sidebar plan B reverted)

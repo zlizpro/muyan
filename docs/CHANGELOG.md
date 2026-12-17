@@ -1,5 +1,11 @@
 ## 2026-12-17
 
+### 未发布 · README 顶部补充未发布 Muyan 原生语法更新
+- 中英 README「功能亮点」顶部新增未发布区块：Muyan Syntax v1、模型/校验、边写边演示、入口、兼容修复、文档索引
+- 版本号保持 v0.34.3；仅文档变更
+
+## 2026-12-17
+
 ### 未发布 · 修复 Marp 左右双分屏背景 + 背景视频/iframe 探针
 - 修复 Marp `![bg left:..]` + `![bg right:..]` 同时存在时只渲染一侧的问题：现在生成两个 pane（`marp-bg-pane-left/right`），各自变量 `--marp-split-left/right`，两侧图片都保留
 - 新增单测 `testMarpBothSideBackgrounds`；61/61 + 4/4

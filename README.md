@@ -10,6 +10,14 @@
 
 ## 功能亮点
 
+### 未发布开发更新（v0.34.3 之后）：幕演原生指令集 Muyan Syntax v1
+- **一套语法，两处书写**：文档开头 `muyan:` frontmatter + 每页开头 ` ```muyan ` YAML 块；Reveal 继续作为唯一运行时后端，旧 Reveal / Marp / Slidev 写法保留兼容
+- **统一模型**：`DeckDirectives` / `SlideDirectives` / `DirectiveDiagnostic` / `DirectiveRegistry` 收口；严格校验（未知 key/非法枚举/错误类型报 error，背景冲突 warning）
+- **边写边演示**：指令块可省略、整块置空行保行号、半成品 YAML 沿用上一份有效指令、不打断输入/IME/焦点；语法高亮 + key/value/嵌套补全
+- **入口统一**：斜杠菜单、插入菜单、右键菜单、速查表均接入 Muyan 指令与背景/文档配置模板；新增内置模板《幕演原生语法》
+- **兼容修复**：局部 `paginate: true`、渐变页图层定位、Marp 左右双分屏背景、scoped CSS `@media/@keyframes`、背景冗余属性清理、Auto-Animate 真实 morph 探针
+- **文档**：`docs/MUYAN_SYNTAX.md`、`docs/DIRECTIVES_UNIFICATION_PLAN.md`、`docs/COMPATIBILITY_MATRIX.md`、`docs/MIGRATION_TO_MUYAN.md`、`docs/AGENTS.md`
+
 ### v0.34.3 更新
 - 修复演讲者界面顶部栏左侧颜色不一致：新增 64pt 通栏背景，交通灯 / 侧栏按钮 / 页码区域与整体顶部栏同色（随深浅色刷新）
 - 保留自定义侧边栏界面（已撤销原生侧栏方案 B）
