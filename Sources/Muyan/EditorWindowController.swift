@@ -126,6 +126,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     private var outlineRefreshTask: Task<Void, Never>?
     private var completionRefreshTask: Task<Void, Never>?
     private var banner: ConflictBanner?
+    private var slideSettingsBar: SlideSettingsBar?
+    private var slideSettingsBarHeight: NSLayoutConstraint?
 
     init() {
         let window = NSWindow(
@@ -556,15 +558,30 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         let header = makeHeaderBar()
         header.translatesAutoresizingMaskIntoConstraints = false
         headerBar = header
+        let pageBar = SlideSettingsBar()
+        pageBar.translatesAutoresizingMaskIntoConstraints = false
+        slideSettingsBar = pageBar
+        pageBar.onLayout = { [weak self] v in self?.setCurrentSlideScalar(key: "layout", value: v) }
+        pageBar.onBackground = { [weak self] v in self?.setCurrentSlideBackgroundChoice(v) }
+        pageBar.onTransition = { [weak self] v in self?.setCurrentSlideScalar(key: "transition", value: v) }
+        pageBar.onVisibility = { [weak self] v in self?.setCurrentSlideScalar(key: "visibility", value: v) }
+        pageBar.onNewPage = { [weak self] in self?.insertSlideBreak() }
         splitView.translatesAutoresizingMaskIntoConstraints = false
         root.addSubview(header)
+        root.addSubview(pageBar)
         root.addSubview(splitView)
+        let pageBarH = pageBar.heightAnchor.constraint(equalToConstant: 38)
+        slideSettingsBarHeight = pageBarH
         NSLayoutConstraint.activate([
             header.topAnchor.constraint(equalTo: root.topAnchor),
             header.leadingAnchor.constraint(equalTo: root.leadingAnchor),
             header.trailingAnchor.constraint(equalTo: root.trailingAnchor),
             header.heightAnchor.constraint(equalToConstant: 60),
-            splitView.topAnchor.constraint(equalTo: header.bottomAnchor),
+            pageBar.topAnchor.constraint(equalTo: header.bottomAnchor),
+            pageBar.leadingAnchor.constraint(equalTo: root.leadingAnchor),
+            pageBar.trailingAnchor.constraint(equalTo: root.trailingAnchor),
+            pageBarH,
+            splitView.topAnchor.constraint(equalTo: pageBar.bottomAnchor),
             rootLead,
             rootTrail,
             splitView.bottomAnchor.constraint(equalTo: root.bottomAnchor),
@@ -2250,6 +2267,86 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         return "session=\(kind) visible=\(completionPopup.isVisible) count=\(completionPopup.count) selected=\(completionPopup.selectedIndex)"
     }
 
+    private func setCurrentSlideScalar(key: String, value: String) {
+        let idx = currentCursorSlideIndex()
+        let text = textView.string
+        let newText: String
+        if MarkdownPipeline.slideHasMuyanBlock(idx, in: text) {
+            newText = MarkdownPipeline.updateMuyanSlideField(slideIndex: idx, key: key, value: value.isEmpty ? nil : value, in: text)
+        } else if MarkdownPipeline.slideHasBlockYaml(idx, in: text) {
+            newText = MarkdownPipeline.updateBlockYamlField(slideIndex: idx, key: key, value: value.isEmpty ? nil : value, in: text)
+        } else if value.isEmpty {
+            let legacyKey: String
+            switch key {
+            case "layout": legacyKey = "layout"
+            case "transition": legacyKey = "data-transition"
+            case "visibility": legacyKey = "data-visibility"
+            default: legacyKey = key
+            }
+            newText = MarkdownPipeline.updateSlideMeta(slideIndex: idx, updates: [legacyKey: nil], in: text)
+        } else {
+            insertOrUpdateMuyanDirective(key: key, value: value)
+            return
+        }
+        applySlideMetaText(newText)
+    }
+
+    private func setCurrentSlideBackgroundChoice(_ value: String) {
+        let idx = currentCursorSlideIndex()
+        let text = textView.string
+        if MarkdownPipeline.slideHasMuyanBlock(idx, in: text) {
+            insertOrUpdateMuyanBackground(kind: value == "clear" ? "clear" : (value == "gradient" ? "gradient" : "color:\(value)"))
+        } else if MarkdownPipeline.slideHasBlockYaml(idx, in: text) {
+            let newText = MarkdownPipeline.updateBlockYamlBackground(slideIndex: idx,
+                colorHex: value == "clear" || value == "gradient" ? nil : value,
+                gradient: value == "gradient" ? "linear-gradient(135deg, #0f172a, #1e3a8a)" : nil, in: text)
+            applySlideMetaText(newText)
+        } else if value == "clear" {
+            let newText = MarkdownPipeline.updateSlideMeta(slideIndex: idx, updates: ["data-background": nil, "data-background-gradient": nil], in: text)
+            applySlideMetaText(newText)
+        } else if value == "gradient" {
+            insertOrUpdateMuyanBackground(kind: "gradient")
+        } else {
+            insertOrUpdateMuyanBackground(kind: "color:\(value)")
+        }
+    }
+
+    func debugSlideSettingsBarSummary() -> String {
+        slideSettingsBar?.debugSummary() ?? "nil"
+    }
+
+    func debugSlideSettingsApply(layout: String?, background: String?, transition: String?, visibility: String?) {
+        if let layout { setCurrentSlideScalar(key: "layout", value: layout) }
+        if let background { setCurrentSlideBackgroundChoice(background) }
+        if let transition { setCurrentSlideScalar(key: "transition", value: transition) }
+        if let visibility { setCurrentSlideScalar(key: "visibility", value: visibility) }
+    }
+
+    private func refreshSlideSettingsBar() {
+        guard let bar = slideSettingsBar else { return }
+        guard !isPDFMode, !presentationMode, let doc = AppModel.shared.document else {
+            bar.setVisible(false)
+            slideSettingsBarHeight?.constant = 0
+            return
+        }
+        bar.setVisible(true)
+        slideSettingsBarHeight?.constant = 38
+        let idx = currentCursorSlideIndex()
+        guard doc.deck.slides.indices.contains(idx) else { return }
+        let slide = doc.deck.slides[idx]
+        let classes = (slide.meta["class"] ?? "").split(separator: " ").map(String.init)
+        var layout = "default"
+        if let tok = classes.first(where: { $0.hasPrefix("layout-") }) {
+            layout = String(tok.dropFirst(7))
+        }
+        var bg = "clear"
+        if classes.contains("muyan-has-gradient") { bg = "gradient" }
+        else if let c = slide.meta["data-background-color"] ?? slide.meta["data-background"], c.hasPrefix("#") { bg = c.lowercased() }
+        let tr = slide.meta["data-transition"] ?? ""
+        let vis = slide.meta["data-visibility"] ?? "normal"
+        bar.update(layout: layout, background: bg, transition: tr, visibility: vis)
+    }
+
     private func applySlideMetaText(_ newText: String) {
         guard newText != textView.string else { return }
         applyTextReplacementPreservingCaret(newText)
@@ -3200,6 +3297,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         // Keep the breadcrumb/drag strip visible while presenting so
         // double-clicking the top bar still zooms the window.
         frontBar?.isHidden = false
+        refreshSlideSettingsBar()
     }
 
     /// Range right after the closing `---` of the frontmatter, if present.
@@ -3402,6 +3500,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             rebuildOutline()
         }
         updateFrontBar()
+        refreshSlideSettingsBar()
         updateStatusBar()
         scheduleOverflowCheck()
     }
@@ -3444,6 +3543,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             try? await Task.sleep(nanoseconds: 120_000_000)
             guard !Task.isCancelled, let self else { return }
             self.updateStatusBar()
+            self.refreshSlideSettingsBar()
             self.selectOutlineRow(self.currentCursorSlideIndex())
             // A pending render with its own jump target owns the preview.
             guard self.jumpOverride == nil else { return }

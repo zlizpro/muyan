@@ -1,0 +1,139 @@
+import AppKit
+
+/// Visible "current slide settings" bar for zero-learning editing.
+/// Writes back through the editor controller; never owns document state.
+@MainActor
+final class SlideSettingsBar: NSView {
+    var onLayout: ((String) -> Void)?
+    var onBackground: ((String) -> Void)?
+    var onTransition: ((String) -> Void)?
+    var onVisibility: ((String) -> Void)?
+    var onNewPage: (() -> Void)?
+
+    private let layoutPopup = NSPopUpButton()
+    private let bgPopup = NSPopUpButton()
+    private let transPopup = NSPopUpButton()
+    private let visPopup = NSPopUpButton()
+    private let newPageButton = NSButton(title: "", target: nil, action: nil)
+
+    override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+        wantsLayer = true
+        layer?.backgroundColor = NSColor.windowBackgroundColor.cgColor
+
+        let title = NSTextField(labelWithString: L10n.t("本页设置", "Slide"))
+        title.font = .systemFont(ofSize: 11, weight: .semibold)
+        title.textColor = .secondaryLabelColor
+
+        func setup(_ popup: NSPopUpButton, width: CGFloat) {
+            popup.controlSize = .small
+            popup.font = .systemFont(ofSize: 11)
+            popup.translatesAutoresizingMaskIntoConstraints = false
+            popup.widthAnchor.constraint(greaterThanOrEqualToConstant: width).isActive = true
+            popup.target = self
+        }
+        setup(layoutPopup, width: 96); layoutPopup.action = #selector(layoutChanged(_:))
+        setup(bgPopup, width: 96); bgPopup.action = #selector(bgChanged(_:))
+        setup(transPopup, width: 96); transPopup.action = #selector(transChanged(_:))
+        setup(visPopup, width: 112); visPopup.action = #selector(visChanged(_:))
+
+        // Layout options (exclude "default"; explicit default is represented by empty).
+        layoutPopup.addItem(withTitle: L10n.t("默认布局", "Default layout"))
+        layoutPopup.lastItem?.representedObject = "default"
+        for v in DirectiveRegistry.layoutValues where v != "default" {
+            layoutPopup.addItem(withTitle: DirectiveRegistry.localizedValueTitle(v, key: "layout"))
+            layoutPopup.lastItem?.representedObject = v
+        }
+
+        bgPopup.addItem(withTitle: L10n.t("背景：跟随主题", "Bg: theme"))
+        bgPopup.lastItem?.representedObject = "clear"
+        let colors: [(String, String, String)] = [
+            ("深蓝", "Navy", "#0f172a"), ("暖白", "Warm White", "#f8fafc"),
+            ("浅灰", "Light Gray", "#f3f4f6"), ("纯黑", "Black", "#111111"),
+            ("暗红", "Dark Red", "#7f1d1d"), ("墨绿", "Dark Green", "#064e3b"),
+            ("紫色", "Purple", "#4c1d95")
+        ]
+        for (zh, en, hex) in colors {
+            bgPopup.addItem(withTitle: L10n.t("背景：\(zh)", "Bg: \(en)"))
+            bgPopup.lastItem?.representedObject = hex
+        }
+        bgPopup.addItem(withTitle: L10n.t("背景：渐变", "Bg: gradient"))
+        bgPopup.lastItem?.representedObject = "gradient"
+
+        transPopup.addItem(withTitle: L10n.t("换页：跟随全局", "Transition: deck"))
+        transPopup.lastItem?.representedObject = ""
+        for v in DirectiveRegistry.transitionValues {
+            transPopup.addItem(withTitle: DirectiveRegistry.localizedValueTitle(v, key: "transition"))
+            transPopup.lastItem?.representedObject = v
+        }
+
+        for v in ["normal", "hidden", "uncounted"] {
+            visPopup.addItem(withTitle: DirectiveRegistry.localizedValueTitle(v, key: "visibility"))
+            visPopup.lastItem?.representedObject = v
+        }
+
+        newPageButton.title = L10n.t("＋ 新页", "＋ New slide")
+        newPageButton.bezelStyle = .rounded
+        newPageButton.controlSize = .small
+        newPageButton.font = .systemFont(ofSize: 11, weight: .medium)
+        newPageButton.target = self
+        newPageButton.action = #selector(newPagePressed)
+
+        let stack = NSStackView(views: [title, layoutPopup, bgPopup, transPopup, visPopup, newPageButton])
+        stack.orientation = .horizontal
+        stack.alignment = .centerY
+        stack.spacing = 8
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(stack)
+        NSLayoutConstraint.activate([
+            stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 12),
+            stack.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -12),
+            stack.centerYAnchor.constraint(equalTo: centerYAnchor),
+        ])
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
+
+    private func select(_ popup: NSPopUpButton, value: String) {
+        if let idx = popup.itemArray.firstIndex(where: { ($0.representedObject as? String) == value }) {
+            popup.selectItem(at: idx)
+        } else {
+            popup.selectItem(at: 0)
+        }
+    }
+
+    /// Update popup selections from the current slide meta/class values.
+    func update(layout: String, background: String, transition: String, visibility: String) {
+        select(layoutPopup, value: layout)
+        select(bgPopup, value: background)
+        select(transPopup, value: transition)
+        select(visPopup, value: visibility)
+    }
+
+    func setVisible(_ visible: Bool) {
+        isHidden = !visible
+    }
+
+    func debugSummary() -> String {
+        [layoutPopup, bgPopup, transPopup, visPopup].map { $0.titleOfSelectedItem ?? "?" }.joined(separator: " | ")
+    }
+
+    @objc private func layoutChanged(_ sender: NSPopUpButton) {
+        guard let v = sender.selectedItem?.representedObject as? String else { return }
+        onLayout?(v == "default" ? "" : v)
+    }
+    @objc private func bgChanged(_ sender: NSPopUpButton) {
+        guard let v = sender.selectedItem?.representedObject as? String else { return }
+        onBackground?(v)
+    }
+    @objc private func transChanged(_ sender: NSPopUpButton) {
+        guard let v = sender.selectedItem?.representedObject as? String else { return }
+        onTransition?(v)
+    }
+    @objc private func visChanged(_ sender: NSPopUpButton) {
+        guard let v = sender.selectedItem?.representedObject as? String else { return }
+        onVisibility?(v)
+    }
+    @objc private func newPagePressed() { onNewPage?() }
+}

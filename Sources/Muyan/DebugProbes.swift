@@ -302,6 +302,58 @@ extension AppDelegate {
                 }
             }
 
+            if ProcessInfo.processInfo.environment["SD_SMOKE_SLIDECARD"] == "1" {
+                setvbuf(stdout, nil, _IONBF, 0)
+                let path = "/tmp/muyan_slidecard_probe.md"
+                let fixture = """
+                ---
+                muyan:
+                  version: 1
+                ---
+                ```muyan
+                layout: center
+                transition: zoom
+                ```
+
+                # A
+                """
+                try? fixture.write(toFile: path, atomically: true, encoding: .utf8)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { MainActor.assumeIsolated { AppModel.shared.openPath(path) } }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.9) {
+                    MainActor.assumeIsolated {
+                        guard let ed = AppModel.shared.editorWindow else { return }
+                        let before = ed.debugSlideSettingsBarSummary()
+                        ed.debugSlideSettingsApply(layout: "two-cols", background: "#0f172a", transition: "fade", visibility: "uncounted")
+                        let text = ed.currentText()
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) {
+                            MainActor.assumeIsolated {
+                                let js = """
+                                (function(){var s=document.querySelector('#slides > section');var m=s?s.className:'';return JSON.stringify({cls:s?s.className:'',tr:s?s.getAttribute('data-transition'):'',vis:s?s.getAttribute('data-visibility'):'',bg:s?s.getAttribute('data-background-color'):''});})()
+                                """
+                                ed.debugEval(js) { r in
+                                    MainActor.assumeIsolated {
+                                        let after = ed.debugSlideSettingsBarSummary()
+                                        var previewOK = false
+                                        if let d = (r ?? "").data(using: .utf8), let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any] {
+                                            let cls = (o["cls"] as? String) ?? ""
+                                            previewOK = cls.contains("layout-two-cols")
+                                                && (o["tr"] as? String) == "fade"
+                                                && (o["vis"] as? String) == "uncounted"
+                                                && (o["bg"] as? String) == "#0f172a"
+                                        }
+                                        let textOK = text.contains("layout: two-cols") && text.contains("transition: fade") && text.contains("visibility: uncounted")
+                                        print("SLIDECARD_BEFORE: \(before)")
+                                        print("SLIDECARD_AFTER: \(after) PREVIEW: \(r ?? "nil")")
+                                        print("SLIDECARD_OK: \(textOK && previewOK)")
+                                        exit(0)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             if ProcessInfo.processInfo.environment["SD_SMOKE_SLASHMENU"] == "1" {
                 setvbuf(stdout, nil, _IONBF, 0)
                 let path = "/tmp/muyan_slash_probe.md"

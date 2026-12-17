@@ -1,5 +1,14 @@
 ## 2026-12-17
 
+### 未发布 · P0 起步：可见「本页设置」工具条
+- 新增 `SlideSettingsBar`：编辑窗口顶部 60pt 工具栏下方常驻设置条，含本页布局/背景（7 色预设+渐变+清除）/换页/可见性 下拉与 `＋ 新页` 按钮
+- 与文档状态双向同步：按当前页编译结果回显（布局/背景/换页/可见性）；改动通过 `updateMuyanSlideField` / `updateMuyanSlideBackground` / `updateBlockYaml*` / `updateSlideMeta` 或创建 canonical `muyan` 块，写回 Markdown；PDF/演讲模式自动收起
+- 页面设置条占据独立高度约束（隐藏时 0），不改变编辑区/预览分栏
+- 探针 `SD_SMOKE_SLIDECARD`：回显 居中/缩放，修改为 双栏+深蓝+fade+uncounted 后 Markdown 与预览均生效 → SLIDECARD_OK: true
+- 文档同步：`NOVICE_EDITING_PLAN.md` 记录已确认的 5 项决策并勾 P0 首项；本地 App 已重装；未推送
+
+## 2026-12-17
+
 ### 未发布 · 新增「零门槛编辑」方案文档
 - 新增 `docs/NOVICE_EDITING_PLAN.md`：目标/原则、首次打开与新建流程、简洁视图布局、本页/文档设置卡片、页面缩略图侧栏、插入/选区工具条、命令面板、错误恢复与预检、简洁/源码视图、技术数据流与组件、P0–P2 路线、风险与验证计划、待拍板问题
 - 仅文档变更，未改代码；未推送
