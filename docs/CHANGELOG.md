@@ -1,5 +1,13 @@
 ## 2026-12-17
 
+### 未发布 · DeckDirectives 类型化模型收口
+- 新增 `DeckDirectives` 类型：deck 级字段全部类型化（theme/size/transition/transitionSpeed/backgroundTransition/slideNumber/showSlideNumber/autoSlide/loop/rtl/shuffle/progress/center/navigationMode/arrowMode/mouseWheel/autoScaling/codeTheme），输出 `configFields` 统一生成 Reveal config
+- `MuyanDeckSpec.configFields` 改为计算属性（deck.configFields + globalLayers）；`MuyanDirectiveParser` 所有 deck key 改为写入类型化字段，并为 loop/rtl/shuffle/progress/center/mouseWheel/autoSlide/navigationMode/size/transitionSpeed 增加严格校验
+- 新增单测 `testDeckDirectivesModel`；58/58 + 4/4 通过
+- 本地 App 已重装；未推送
+
+## 2026-12-17
+
 ### 未发布 · 新增「幕演原生语法」内置模板
 - `DeckTemplates` 新增 `muyan-kit` 内置模板：《幕演原生语法》——首页渐变封面、two-cols + list steps、autoAnimate、全局层、uncounted、备注均用 canonical `muyan` 写法
 - 新增单测 `testMuyanKitTemplate` 验证 4 页、布局/渐变/备注/分步/自动缩放/隐藏页/模板无 error 诊断；57/57 + 4/4 通过

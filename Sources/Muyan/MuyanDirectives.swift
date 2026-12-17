@@ -48,10 +48,69 @@ struct MuyanSlideParseResult {
     let spec: MuyanSlideSpec?
 }
 
+/// Typed deck-level directive model. Parsers populate this; the renderer reads
+/// its canonical config dictionary (Reveal config keys) instead of an
+/// untyped bag assembled in several places.
+struct DeckDirectives: Equatable {
+    var theme: String?
+    var width: Int?
+    var height: Int?
+    var transition: String?
+    var transitionSpeed: String?
+    var backgroundTransition: String?
+    var slideNumber: String?
+    var showSlideNumber: String?
+    var autoSlide: Int?
+    var loop: Bool?
+    var rtl: Bool?
+    var shuffle: Bool?
+    var progress: Bool?
+    var center: Bool?
+    var navigationMode: String?
+    var arrowMode: String?
+    var mouseWheel: Bool?
+    var autoScaling: Bool?
+    var codeTheme: String?
+
+    var configFields: [String: Any] {
+        var out: [String: Any] = [:]
+        if let v = theme { out["theme"] = v }
+        if let v = width { out["width"] = v }
+        if let v = height { out["height"] = v }
+        if let v = transition { out["transition"] = v }
+        if let v = transitionSpeed { out["transitionSpeed"] = v }
+        if let v = backgroundTransition { out["backgroundTransition"] = v }
+        if let v = slideNumber {
+            if v == "true" { out["slideNumber"] = true }
+            else if v == "false" { out["slideNumber"] = false }
+            else { out["slideNumber"] = v }
+        }
+        if let v = showSlideNumber { out["showSlideNumber"] = v }
+        if let v = autoSlide { out["autoSlide"] = v }
+        if let v = loop { out["loop"] = v }
+        if let v = rtl { out["rtl"] = v }
+        if let v = shuffle { out["shuffle"] = v }
+        if let v = progress { out["progress"] = v }
+        if let v = center { out["center"] = v }
+        if let v = navigationMode { out["navigationMode"] = v }
+        if let v = arrowMode { out["arrowMode"] = v }
+        if let v = mouseWheel { out["mouseWheel"] = v }
+        if let v = autoScaling { out["autoScaling"] = v }
+        if let v = codeTheme { out["codeTheme"] = v }
+        return out
+    }
+}
+
 struct MuyanDeckSpec {
     var version = 1
-    /// Deck-level values already mapped to canonical config keys.
-    var configFields: [String: Any] = [:]
+    var deck = DeckDirectives()
+    /// Deck-level values mapped to canonical config keys (deck + global layers).
+    var configFields: [String: Any] {
+        var out = deck.configFields
+        if let gt = globalTop, !gt.isEmpty { out["globalTop"] = gt }
+        if let gb = globalBottom, !gb.isEmpty { out["globalBottom"] = gb }
+        return out
+    }
     /// Defaults for every slide, expressed as a slide flat map.
     var defaultsFlat: [String: String] = [:]
     var defaultsLayersTop: String?
@@ -125,36 +184,67 @@ enum MuyanDirectiveParser {
             switch k {
             case "version": break
             case "theme":
-                spec.configFields["theme"] = stringValue(v)
+                spec.deck.theme = stringValue(v)
             case "size":
-                parseSize(v, into: &spec.configFields, diagnostics: &diagnostics)
+                if let (w, h) = parseSizeValue(v, diagnostics: &diagnostics) {
+                    spec.deck.width = w
+                    spec.deck.height = h
+                }
             case "transition":
                 let raw = stringValue(v)
                 let valid = SlideDirectives.validTransition(raw)
                 if valid.isEmpty {
                     diagnostics.append(.init(severity: .error, source: .muyan, key: "transition",
                                              message: "invalid transition '\(raw)'"))
-                } else { spec.configFields["transition"] = valid }
+                } else { spec.deck.transition = valid }
             case "backgroundTransition":
                 let raw = stringValue(v)
                 let valid = SlideDirectives.validTransition(raw)
                 if valid.isEmpty {
                     diagnostics.append(.init(severity: .error, source: .muyan, key: "backgroundTransition",
                                              message: "invalid backgroundTransition '\(raw)'"))
-                } else { spec.configFields["backgroundTransition"] = valid }
+                } else { spec.deck.backgroundTransition = valid }
             case "slideNumber":
-                if let b = v as? Bool { spec.configFields["slideNumber"] = b }
-                else { spec.configFields["slideNumber"] = stringValue(v) }
+                if let b = v as? Bool { spec.deck.slideNumber = b ? "true" : "false" }
+                else { spec.deck.slideNumber = stringValue(v) }
+            case "transitionSpeed":
+                let s = stringValue(v)
+                if (DirectiveRegistry.allowedValues("transitionSpeed", scope: .deck) ?? []).contains(s) { spec.deck.transitionSpeed = s }
+                else { diagnostics.append(.init(severity: .error, source: .muyan, key: k, message: "transitionSpeed must be default, fast, or slow")) }
+            case "showSlideNumber":
+                spec.deck.showSlideNumber = stringValue(v)
+            case "autoSlide":
+                if let n = v as? NSNumber { spec.deck.autoSlide = n.intValue }
+                else if let n = Int(stringValue(v)) { spec.deck.autoSlide = n }
+                else { diagnostics.append(.init(severity: .error, source: .muyan, key: k, message: "autoSlide must be a number (ms)")) }
+            case "loop", "rtl", "shuffle", "progress", "center", "mouseWheel":
+                guard let b = boolValue(v) else {
+                    diagnostics.append(.init(severity: .error, source: .muyan, key: k, message: "\(k) must be boolean"))
+                    continue
+                }
+                switch k {
+                case "loop": spec.deck.loop = b
+                case "rtl": spec.deck.rtl = b
+                case "shuffle": spec.deck.shuffle = b
+                case "progress": spec.deck.progress = b
+                case "center": spec.deck.center = b
+                case "mouseWheel": spec.deck.mouseWheel = b
+                default: break
+                }
+            case "navigationMode":
+                let s = stringValue(v)
+                if (DirectiveRegistry.allowedValues("navigationMode", scope: .deck) ?? []).contains(s) { spec.deck.navigationMode = s }
+                else { diagnostics.append(.init(severity: .error, source: .muyan, key: k, message: "navigationMode must be default or linear")) }
             case "autoScaling":
-                if let b = boolValue(v) { spec.configFields["autoScaling"] = b }
+                if let b = boolValue(v) { spec.deck.autoScaling = b }
                 else { diagnostics.append(.init(severity: .error, source: .muyan, key: k, message: "must be boolean")) }
             case "arrowMode":
                 let s = stringValue(v).lowercased()
-                if (DirectiveRegistry.allowedValues("arrowMode", scope: .deck) ?? []).contains(s) { spec.configFields["arrowMode"] = s }
+                if (DirectiveRegistry.allowedValues("arrowMode", scope: .deck) ?? []).contains(s) { spec.deck.arrowMode = s }
                 else { diagnostics.append(.init(severity: .error, source: .muyan, key: k, message: "arrowMode must be standard or split")) }
             case "codeTheme":
                 let s = stringValue(v).lowercased()
-                if (DirectiveRegistry.allowedValues("codeTheme", scope: .deck) ?? []).contains(s) { spec.configFields["codeTheme"] = s }
+                if (DirectiveRegistry.allowedValues("codeTheme", scope: .deck) ?? []).contains(s) { spec.deck.codeTheme = s }
                 else { diagnostics.append(.init(severity: .error, source: .muyan, key: k, message: "codeTheme must be monokai or zenburn")) }
             case "marpListFragments":
                 let s = stringValue(v).lowercased()
@@ -189,39 +279,38 @@ enum MuyanDirectiveParser {
                 }
                 spec.advanced = am
             default:
-                // Scalar Reveal pass-through fields
-                spec.configFields[k] = v
+                diagnostics.append(.init(severity: .error, source: .muyan, key: k, message: "unhandled deck directive '\(k)'"))
             }
         }
         return spec
     }
 
-    private static func parseSize(_ value: Any, into fields: inout [String: Any],
-                                  diagnostics: inout [DirectiveDiagnostic]) {
+    private static func parseSizeValue(_ value: Any, diagnostics: inout [DirectiveDiagnostic]) -> (Int, Int)? {
         if let s = value as? String {
             let t = s.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
             let presets: [String: (Int, Int)] = [
                 "16:9": (1280, 720), "4:3": (1024, 768), "9:16": (720, 1280),
                 "3:4": (768, 1024), "1:1": (1080, 1080)
             ]
-            if let p = presets[t] { fields["width"] = p.0; fields["height"] = p.1; return }
+            if let p = presets[t] { return p }
             let parts = t.split(separator: "x")
             if parts.count == 2, let w = Int(parts[0]), let h = Int(parts[1]), w > 0, h > 0 {
-                fields["width"] = w; fields["height"] = h; return
+                return (w, h)
             }
             diagnostics.append(.init(severity: .error, source: .muyan, key: "size", message: "invalid size '\(s)'"))
-            return
+            return nil
         }
         if let arr = value as? [Any], arr.count == 2,
            let w = (arr[0] as? NSNumber)?.intValue, let h = (arr[1] as? NSNumber)?.intValue, w > 0, h > 0 {
-            fields["width"] = w; fields["height"] = h; return
+            return (w, h)
         }
         if let m = value as? [String: Any],
            let w = (m["width"] as? NSNumber)?.intValue ?? Int(stringValue(m["width"] ?? "")),
            let h = (m["height"] as? NSNumber)?.intValue ?? Int(stringValue(m["height"] ?? "")), w > 0, h > 0 {
-            fields["width"] = w; fields["height"] = h; return
+            return (w, h)
         }
         diagnostics.append(.init(severity: .error, source: .muyan, key: "size", message: "size must be 16:9 / 4:3 / 9:16 / 1280x720 / [w,h] / {width,height}"))
+        return nil
     }
 
     // MARK: Slide block ` ```muyan `

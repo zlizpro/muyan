@@ -291,7 +291,7 @@ struct DirectiveDiagnostic {
   - [x] `size` 预设（16:9/4:3/9:16/1280x720/{width,height}）换算
   - [x] 块整块置空行，保持 sourcepos/行号同步
   - [ ] 半成品 YAML 失败时沿用上一份有效指令并记录 diagnostic（不打断编辑）——当前为报 error + 不应用，上一份有效缓存待补
-- [~] 补齐 `DirectiveDiagnostic` / `DirectiveSource` / `SlideDirectives` 扩展已完成；独立 `DeckDirectives` 类型与 `DirectiveRegistry` 待拆出
+- [x] 补齐 `DirectiveDiagnostic` / `DirectiveSource` / `SlideDirectives` / 独立 `DeckDirectives` 类型 / `DirectiveRegistry`
 - [x] 固化优先级：muyan 页面块 > Slidev yaml 块 > .slide > Marp spot > Marp carried > muyan 文档显式 > muyan.defaults > 顶层 config/Marp 全局/headmatter > defaultConfig
 - [x] `muyan` 严格校验：未知 key / 错误类型 / 非法枚举 → error；背景冲突 → warning
 - [x] 列表策略：含 `muyan` 块页面默认 `list: normal`；`list: steps` 显式启用；旧稿无 `muyan` 保留 auto 兼容；Deck `marpListFragments`

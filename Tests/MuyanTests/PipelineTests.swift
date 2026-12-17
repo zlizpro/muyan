@@ -1191,4 +1191,45 @@ final class PipelineTests: XCTestCase {
         XCTAssertFalse(deck.diagnostics.contains { $0.severity == .error })
     }
 
+    func testDeckDirectivesModel() {
+        var diags: [DirectiveDiagnostic] = []
+        let raw: [String: Any] = [
+            "version": 1, "theme": "gaia", "size": "4:3", "transition": "zoom",
+            "backgroundTransition": "convex", "slideNumber": "c/t", "showSlideNumber": "all",
+            "autoSlide": 5000, "loop": true, "rtl": false, "shuffle": false, "progress": true,
+            "center": false, "navigationMode": "linear", "arrowMode": "split", "mouseWheel": true,
+            "autoScaling": false, "codeTheme": "zenburn"
+        ]
+        let spec = MuyanDirectiveParser.parseDeck(raw, diagnostics: &diags)
+        XCTAssertNotNil(spec)
+        XCTAssertTrue(diags.isEmpty)
+        let d = spec!.deck
+        XCTAssertEqual(d.theme, "gaia")
+        XCTAssertEqual(d.width, 1024)
+        XCTAssertEqual(d.height, 768)
+        XCTAssertEqual(d.transition, "zoom")
+        XCTAssertEqual(d.backgroundTransition, "convex")
+        XCTAssertEqual(d.slideNumber, "c/t")
+        XCTAssertEqual(d.showSlideNumber, "all")
+        XCTAssertEqual(d.autoSlide, 5000)
+        XCTAssertEqual(d.loop, true)
+        XCTAssertEqual(d.rtl, false)
+        XCTAssertEqual(d.progress, true)
+        XCTAssertEqual(d.center, false)
+        XCTAssertEqual(d.navigationMode, "linear")
+        XCTAssertEqual(d.arrowMode, "split")
+        XCTAssertEqual(d.mouseWheel, true)
+        XCTAssertEqual(d.autoScaling, false)
+        XCTAssertEqual(d.codeTheme, "zenburn")
+        let cfg = d.configFields
+        XCTAssertEqual(cfg["width"] as? Int, 1024)
+        XCTAssertEqual(cfg["loop"] as? Bool, true)
+        XCTAssertEqual(cfg["slideNumber"] as? String, "c/t")
+        // Invalid deck values produce typed errors.
+        var bad: [DirectiveDiagnostic] = []
+        let badSpec = MuyanDirectiveParser.parseDeck(["version": 1, "loop": "maybe", "navigationMode": "grid", "autoSlide": "abc"], diagnostics: &bad)
+        XCTAssertNotNil(badSpec)
+        XCTAssertEqual(bad.filter { $0.severity == .error }.count, 3)
+    }
+
 }
