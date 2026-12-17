@@ -530,6 +530,75 @@ extension AppDelegate {
                 }
             }
 
+            if ProcessInfo.processInfo.environment["SD_SMOKE_DECKSETTINGS"] == "1" {
+                setvbuf(stdout, nil, _IONBF, 0)
+                let path = "/tmp/muyan_decksettings_probe.md"
+                let fixture = """
+                ---
+                muyan:
+                  version: 1
+                  theme: league
+                  transition: slide
+                  slideNumber: "false"
+                ---
+
+                # A
+
+                body
+                """
+                try? fixture.write(toFile: path, atomically: true, encoding: .utf8)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { MainActor.assumeIsolated { AppModel.shared.openPath(path) } }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
+                    MainActor.assumeIsolated {
+                        guard let ed = AppModel.shared.editorWindow else { return }
+                        ed.debugShowDeckSettingsCard()
+                        let shown = ed.debugDeckSettingsCardShown()
+                        let before = ed.debugDeckSettingsCardSummary()
+                        ed.debugDeckSettingsCardApply(theme: "gaia", aspect: "4:3", transition: "fade",
+                                                      slideNumber: "c/t", autoSlide: "5000")
+                        let updated = ed.currentText()
+                        let after = ed.debugDeckSettingsCardSummary()
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) {
+                            MainActor.assumeIsolated {
+                                let js = """
+                                (function(){var c=Reveal.getConfig();var l=document.getElementById('sd-theme');return JSON.stringify({w:c.width,h:c.height,tr:c.transition,sn:c.slideNumber,auto:c.autoSlide,theme:l?l.getAttribute('href'):''});})()
+                                """
+                                ed.debugEval(js) { r in
+                                    MainActor.assumeIsolated {
+                                        var previewOK = false
+                                        if let d = (r ?? "").data(using: .utf8), let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any] {
+                                            let w = (o["w"] as? NSNumber)?.intValue ?? 0
+                                            let h = (o["h"] as? NSNumber)?.intValue ?? 0
+                                            let sn = (o["sn"] as? String) ?? ""
+                                            let auto = String(describing: o["auto"] ?? "")
+                                            let theme = (o["theme"] as? String) ?? ""
+                                            previewOK = w == 1024 && h == 768
+                                                && (o["tr"] as? String) == "fade"
+                                                && sn == "c/t"
+                                                && auto.contains("5000")
+                                                && theme.contains("gaia")
+                                        }
+                                        let hasTheme = updated.contains("  theme: gaia")
+                                        let hasSize = updated.contains("  size: \"1024x768\"")
+                                        let hasTr = updated.contains("  transition: fade")
+                                        let hasNum = updated.contains("  slideNumber: c/t")
+                                        let hasAuto = updated.contains("  autoSlide: 5000")
+                                        let bodyIntact = updated.contains("# A\n\nbody")
+                                        let topWrong = updated.contains("\ntheme: gaia\n---")
+                                        print("DECKSETTINGS_SHOWN: \(shown) BEFORE: \(before)")
+                                        print("DECKSETTINGS_AFTER: \(after)")
+                                        print("DECKSETTINGS_TEXT: \(updated.prefix(180))")
+                                        print("DECKSETTINGS_PREVIEW: \(r ?? "nil")")
+                                        print("DECKSETTINGS_OK: \(shown && before != after && hasTheme && hasSize && hasTr && hasNum && hasAuto && bodyIntact && !topWrong && previewOK)")
+                                        exit(0)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             if ProcessInfo.processInfo.environment["SD_SMOKE_CONTEXTMUYAN"] == "1" {
                 setvbuf(stdout, nil, _IONBF, 0)
                 let path = "/tmp/muyan_context_probe.md"

@@ -144,6 +144,50 @@ final class PipelineTests: XCTestCase {
                        MarkdownPipeline.render(text: b).slides.count)
     }
 
+    func testDeckSettingsCardFrontmatterWriteBack() {
+        let original = """
+        ---
+        muyan:
+          version: 1
+          theme: league
+        ---
+
+        # A
+
+        body
+        """
+        let updated = MarkdownPipeline.updateDeckConfig(in: original, updates: [
+            "theme": "gaia", "width": "1024", "height": "768",
+            "transition": "fade", "slideNumber": "c/t", "autoSlide": "5000",
+        ])
+        XCTAssertTrue(updated.contains("  theme: gaia"))
+        XCTAssertTrue(updated.contains("  size: \"1024x768\""))
+        XCTAssertTrue(updated.contains("  transition: fade"))
+        XCTAssertTrue(updated.contains("  slideNumber: c/t"))
+        XCTAssertTrue(updated.contains("  autoSlide: 5000"))
+        XCTAssertTrue(updated.contains("# A\n\nbody"))
+        XCTAssertFalse(updated.contains("\ntheme: gaia\n---"))
+        let deck = MarkdownPipeline.render(text: updated)
+        XCTAssertEqual(deck.slides.count, 1)
+        XCTAssertEqual(deck.config["theme"]?.value as? String, "gaia")
+        XCTAssertEqual((deck.config["width"]?.value as? NSNumber)?.intValue, 1024)
+        XCTAssertEqual((deck.config["height"]?.value as? NSNumber)?.intValue, 768)
+        XCTAssertEqual(deck.config["transition"]?.value as? String, "fade")
+        XCTAssertEqual(deck.config["slideNumber"]?.value as? String, "c/t")
+        XCTAssertEqual((deck.config["autoSlide"]?.value as? NSNumber)?.intValue, 5000)
+
+        // Turning numbers off and switching back to 16:9 rewrites the same keys.
+        let off = MarkdownPipeline.updateDeckConfig(in: updated, updates: [
+            "slideNumber": "", "width": "1280", "height": "720",
+        ])
+        XCTAssertTrue(off.contains("  slideNumber: false"))
+        XCTAssertTrue(off.contains("  size: \"1280x720\""))
+        let deck2 = MarkdownPipeline.render(text: off)
+        XCTAssertEqual(deck2.config["slideNumber"]?.value as? Bool, false)
+        XCTAssertEqual((deck2.config["width"]?.value as? NSNumber)?.intValue, 1280)
+        XCTAssertEqual((deck2.config["height"]?.value as? NSNumber)?.intValue, 720)
+    }
+
     func testThemeDiscovery() {
         let list = DeckTemplates.themes()
         XCTAssertGreaterThanOrEqual(list.count, 11)

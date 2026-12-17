@@ -128,6 +128,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     private var banner: ConflictBanner?
     private var slideSettingsBar: SlideSettingsBar?
     private var slideSettingsBarHeight: NSLayoutConstraint?
+    private var deckSettingsPopover: NSPopover?
+    private var deckSettingsCard: DeckSettingsCard?
     private var commandPalette: CommandPaletteController?
     private var slideThumbnails: [Int: NSImage] = [:]
     private var thumbWorkItem: DispatchWorkItem?
@@ -585,7 +587,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         pageBar.onTransition = { [weak self] v in self?.setCurrentSlideScalar(key: "transition", value: v) }
         pageBar.onVisibility = { [weak self] v in self?.setCurrentSlideScalar(key: "visibility", value: v) }
         pageBar.onNewPage = { [weak self] in self?.performNewPage() }
-        pageBar.onDeckSettings = { AppModel.shared.showPresentationSettings() }
+        pageBar.onDeckSettings = { [weak self] anchor in self?.toggleDeckSettingsCard(anchor: anchor) }
         pageBar.onPageAction = { [weak self] id in self?.performPageAction(id) }
         pageBar.onInsertAction = { [weak self] id in self?.performInsertAction(id) }
         pageBar.onCommandPalette = { [weak self] in self?.showCommandPalette() }
@@ -2850,6 +2852,103 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         guard newText != textView.string else { return }
         applyTextReplacementPreservingCaret(newText)
         renderToPreview()
+        refreshDeckSettingsCard()
+    }
+
+    // MARK: - compact deck settings card
+
+    func toggleDeckSettingsCard(anchor: NSView) {
+        if let pop = deckSettingsPopover, pop.isShown {
+            closeDeckSettingsCard()
+        } else {
+            showDeckSettingsCard(anchor: anchor)
+        }
+    }
+
+    func showDeckSettingsCard(anchor: NSView) {
+        closeDeckSettingsCard()
+        let card = DeckSettingsCard()
+        card.onTheme = { [weak self] v in self?.applyDeckConfig(["theme": v]) }
+        card.onAspect = { [weak self] v in
+            switch v {
+            case "4:3": self?.applyDeckConfig(["width": "1024", "height": "768"])
+            case "9:16": self?.applyDeckConfig(["width": "720", "height": "1280"])
+            default: self?.applyDeckConfig(["width": "1280", "height": "720"])
+            }
+        }
+        card.onTransition = { [weak self] v in self?.applyDeckConfig(["transition": v]) }
+        card.onSlideNumber = { [weak self] v in
+            self?.applyDeckConfig(["slideNumber": v == "false" ? "" : v])
+        }
+        card.onAutoSlide = { [weak self] v in self?.applyDeckConfig(["autoSlide": v]) }
+        card.onMoreSettings = { [weak self] in
+            self?.closeDeckSettingsCard()
+            AppModel.shared.showPresentationSettings()
+        }
+        card.onDone = { [weak self] in self?.closeDeckSettingsCard() }
+        deckSettingsCard = card
+        refreshDeckSettingsCard()
+
+        let vc = NSViewController()
+        vc.view = card
+        let pop = NSPopover()
+        pop.behavior = .transient
+        pop.animates = true
+        pop.contentViewController = vc
+        pop.contentSize = NSSize(width: 360, height: 300)
+        pop.show(relativeTo: anchor.bounds, of: anchor, preferredEdge: .maxY)
+        deckSettingsPopover = pop
+    }
+
+    private func closeDeckSettingsCard() {
+        deckSettingsPopover?.close()
+        deckSettingsPopover = nil
+        deckSettingsCard = nil
+    }
+
+    private func currentDeckAspectPreset() -> String {
+        let w = deckConfigString("width", default: "1280")
+        let h = deckConfigString("height", default: "720")
+        switch (w, h) {
+        case ("1024", "768"): return "4:3"
+        case ("720", "1280"): return "9:16"
+        case ("1280", "720"): return "16:9"
+        default:
+            let ratio = (Double(w) ?? 1280) / max(Double(h) ?? 720, 1)
+            return Self.aspectLabel(ratio)
+        }
+    }
+
+    /// Sync the card's dropdowns from the current document frontmatter.
+    private func refreshDeckSettingsCard() {
+        guard let card = deckSettingsCard else { return }
+        let theme = deckConfigString("theme", default: SettingsStore.defaultTheme).lowercased()
+        let transition = deckConfigString("transition", default: SettingsStore.defaultTransition)
+        var slideNumber = deckConfigString("slideNumber", default: SettingsStore.defaultSlideNumber)
+        if slideNumber == "true" { slideNumber = "c/t" }
+        if slideNumber.isEmpty { slideNumber = "false" }
+        let autoSlide = deckConfigString("autoSlide", default: "0")
+        card.update(theme: theme, aspect: currentDeckAspectPreset(),
+                    transition: transition, slideNumber: slideNumber, autoSlide: autoSlide)
+    }
+
+    func debugShowDeckSettingsCard() {
+        guard let bar = slideSettingsBar else { return }
+        showDeckSettingsCard(anchor: bar.deckSettingsAnchorView)
+    }
+
+    func debugDeckSettingsCardShown() -> Bool {
+        deckSettingsPopover?.isShown ?? false
+    }
+
+    func debugDeckSettingsCardSummary() -> String {
+        deckSettingsCard?.debugSummary() ?? "nil"
+    }
+
+    func debugDeckSettingsCardApply(theme: String?, aspect: String?, transition: String?,
+                                    slideNumber: String?, autoSlide: String?) {
+        deckSettingsCard?.debugSelect(theme: theme, aspect: aspect, transition: transition,
+                                      slideNumber: slideNumber, autoSlide: autoSlide)
     }
 
     /// Global auto-advance (frontmatter autoSlide). 0 turns it off.

@@ -9,7 +9,7 @@ final class SlideSettingsBar: NSView {
     var onTransition: ((String) -> Void)?
     var onVisibility: ((String) -> Void)?
     var onNewPage: (() -> Void)?
-    var onDeckSettings: (() -> Void)?
+    var onDeckSettings: ((NSView) -> Void)?
     var onPageAction: ((String) -> Void)?
     var onInsertAction: ((String) -> Void)?
     var onCommandPalette: (() -> Void)?
@@ -241,7 +241,9 @@ final class SlideSettingsBar: NSView {
         onVisibility?(v)
     }
     @objc private func newPagePressed() { onNewPage?() }
-    @objc private func deckSettingsPressed() { onDeckSettings?() }
+    @objc private func deckSettingsPressed() { onDeckSettings?(deckSettingsButton) }
+    /// Anchor for the compact deck settings popover.
+    var deckSettingsAnchorView: NSView { deckSettingsButton }
     @objc private func commandPressed() { onCommandPalette?() }
     @objc private func insertMenuSelected(_ sender: NSPopUpButton) {
         guard let id = sender.selectedItem?.representedObject as? String else { return }
