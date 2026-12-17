@@ -52,29 +52,37 @@ final class SlideSettingsBar: NSView {
         leftGroup.orientation = .horizontal
         leftGroup.alignment = .centerY
         leftGroup.spacing = 2
+        let actionGroup = NSStackView(views: [newPage, insertButton])
+        actionGroup.orientation = .horizontal
+        actionGroup.alignment = .centerY
+        actionGroup.spacing = 2
         commandButton.isHidden = true
         settingsButton.isHidden = true
-        let rightGroup = NSStackView(views: [newPage, insertButton, commandButton, settingsButton, moreButton])
-        rightGroup.orientation = .horizontal
-        rightGroup.alignment = .centerY
-        rightGroup.spacing = 2
-        let spacer = NSView()
-        spacer.translatesAutoresizingMaskIntoConstraints = false
-        spacer.setContentHuggingPriority(.defaultLow, for: .horizontal)
-        spacer.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        let toolGroup = NSStackView(views: [commandButton, settingsButton, moreButton])
+        toolGroup.orientation = .horizontal
+        toolGroup.alignment = .centerY
+        toolGroup.spacing = 2
         stack.addArrangedSubview(leftGroup)
-        stack.addArrangedSubview(spacer)
-        stack.addArrangedSubview(rightGroup)
-        stack.distribution = .fill
+        stack.addArrangedSubview(actionGroup)
+        stack.addArrangedSubview(toolGroup)
+        stack.distribution = .equalSpacing
         addSubview(stack)
 
+        // Fullscreen edit windows are very wide. Keep the three control groups
+        // balanced inside a centered max-width strip instead of pinning them
+        // to the far edges (which reads as a giant gap / incomplete toolbar).
+        let stackWidth = stack.widthAnchor.constraint(equalTo: widthAnchor, constant: -20)
+        stackWidth.priority = .defaultHigh
         NSLayoutConstraint.activate([
             separator.leadingAnchor.constraint(equalTo: leadingAnchor),
             separator.trailingAnchor.constraint(equalTo: trailingAnchor),
             separator.bottomAnchor.constraint(equalTo: bottomAnchor),
             separator.heightAnchor.constraint(equalToConstant: 1),
-            stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10),
-            stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
+            stack.centerXAnchor.constraint(equalTo: centerXAnchor),
+            stack.leadingAnchor.constraint(greaterThanOrEqualTo: leadingAnchor, constant: 10),
+            stack.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -10),
+            stack.widthAnchor.constraint(lessThanOrEqualToConstant: 900),
+            stackWidth,
             stack.centerYAnchor.constraint(equalTo: centerYAnchor),
         ])
 
@@ -361,6 +369,7 @@ final class SlideSettingsBar: NSView {
     }
 
     var deckSettingsAnchorView: NSView { settingsButton.isHidden ? moreButton : settingsButton }
+
 }
 
 // MARK: - separator
