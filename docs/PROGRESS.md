@@ -4,6 +4,9 @@
 
 ## 快照
 
+> 未发布（v0.34.3 之后）：Auto-Animate 真实 morph 探针通过（transitionDuration 0.8s + 非单位 matrix）。
+
+
 > 未发布（v0.34.3 之后）：右键菜单 Muyan 指令接入（布局/换页/可见性/页码/列表/背景）；探针 CONTEXTMUYAN_OK: true。
 
 

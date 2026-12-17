@@ -1,5 +1,12 @@
 ## 2026-12-17
 
+### 未发布 · Auto-Animate 真实 morph 运行时验证
+- 新增探针 `SD_SMOKE_AUTOANIMATE`：两页 `autoAnimate` 配置（duration 0.8 / easing linear）使用相同 `data-id` 元素，翻页 150ms 时读取计算样式
+- 结果：`transitionDuration=0.8s`、`transform=matrix(...)` 非单位矩阵 → 确认 Reveal 正在做真实补间，而非只写属性
+- AUTOANIMATE_OK: true；本地 App 已重装；未推送
+
+## 2026-12-17
+
 ### 未发布 · 右键菜单接入 Muyan 指令
 - `MarkdownTextView` 右键菜单新增「Muyan 指令 ▸」：布局/换页/可见性/页码/列表 + 渐变/纯色/图片背景（值仍由 DirectiveRegistry 驱动）
 - 无选区时右键也会提供 Muyan 指令子菜单；有选区时在选区格式菜单后追加

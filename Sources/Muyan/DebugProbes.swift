@@ -517,6 +517,85 @@ extension AppDelegate {
                 }
             }
 
+            if ProcessInfo.processInfo.environment["SD_SMOKE_AUTOANIMATE"] == "1" {
+                setvbuf(stdout, nil, _IONBF, 0)
+                let path = "/tmp/muyan_autoanimate_probe.md"
+                let fixture = """
+                ```muyan
+                autoAnimate: true
+                ```
+                <div data-id="box" style="width:80px;height:80px;background:#38bdf8;"></div>
+
+                ---
+                ```muyan
+                autoAnimate:
+                  enabled: true
+                  duration: 0.8
+                  easing: linear
+                ```
+                <div data-id="box" style="width:240px;height:80px;background:#f472b6;"></div>
+                """
+                try? fixture.write(toFile: path, atomically: true, encoding: .utf8)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { MainActor.assumeIsolated { AppModel.shared.openPath(path) } }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) {
+                    MainActor.assumeIsolated {
+                        guard let ed = AppModel.shared.editorWindow else { return }
+                        let js = """
+                        (function(){
+                          var secs=document.querySelectorAll('#slides > section');
+                          var e1=secs[0]?secs[0].getAttribute('data-auto-animate'):null;
+                          var e2=secs[1]?secs[1].getAttribute('data-auto-animate'):null;
+                          var d2=secs[1]?secs[1].getAttribute('data-auto-animate-duration'):null;
+                          var ea=secs[1]?secs[1].getAttribute('data-auto-animate-easing'):null;
+                          var box0=secs[0]?secs[0].querySelector('[data-id="box"]'):null;
+                          var w0=box0?box0.getBoundingClientRect().width:0;
+                          Reveal.next();
+                          return JSON.stringify({n:secs.length,e1:e1,e2:e2,d2:d2,ea:ea,w0:w0});
+                        })()
+                        """
+                        ed.debugEval(js) { r1 in
+                            MainActor.assumeIsolated {
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+                                    MainActor.assumeIsolated {
+                                        let js2 = """
+                                        (function(){
+                                          var s=Reveal.getCurrentSlide();
+                                          var b=s?s.querySelector('[data-id="box"]'):null;
+                                          var cs=b?getComputedStyle(b):null;
+                                          return JSON.stringify({h:Reveal.getIndices().h||0,exists:!!b,inline:b?b.getAttribute('style'):'',trans:cs?cs.transitionDuration:'',transform:cs?cs.transform:''});
+                                        })()
+                                        """
+                                        ed.debugEval(js2) { r2 in
+                                            MainActor.assumeIsolated {
+                                                var ok = false
+                                                if let d1 = (r1 ?? "").data(using: .utf8), let o1 = try? JSONSerialization.jsonObject(with: d1) as? [String: Any],
+                                                   let d2 = (r2 ?? "").data(using: .utf8), let o2 = try? JSONSerialization.jsonObject(with: d2) as? [String: Any] {
+                                                    let n = (o1["n"] as? NSNumber)?.intValue ?? 0
+                                                    let e1 = o1["e1"] as? String
+                                                    let e2 = o1["e2"] as? String
+                                                    let dur = (o1["d2"] as? String) ?? ""
+                                                    let ease = (o1["ea"] as? String) ?? ""
+                                                    let h = (o2["h"] as? NSNumber)?.intValue ?? -1
+                                                    let exists = (o2["exists"] as? Bool) ?? false
+                                                    let trans = (o2["trans"] as? String) ?? ""
+                                                    let transform = (o2["transform"] as? String) ?? ""
+                                                    ok = n == 2 && e1 != nil && e2 != nil && dur == "0.8" && ease == "linear" && h == 1
+                                                        && exists && trans.contains("0.8s") && transform.contains("matrix") && !transform.contains("matrix(1, 0, 0, 1")
+                                                }
+                                                print("AUTOANIMATE_1: \(r1 ?? "nil")")
+                                                print("AUTOANIMATE_2: \(r2 ?? "nil")")
+                                                print("AUTOANIMATE_OK: \(ok)")
+                                                exit(0)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             if ProcessInfo.processInfo.environment["SD_SMOKE_PAGINATELOCAL"] == "1" {
                 setvbuf(stdout, nil, _IONBF, 0)
                 let path = "/tmp/muyan_paginate_probe.md"
