@@ -69,28 +69,19 @@ final class SlideSettingsBar: NSView {
         let leftGroup = NSStackView(views: [layoutControl, bgControl, transitionControl])
         leftGroup.orientation = .horizontal
         leftGroup.alignment = .centerY
-        leftGroup.spacing = 1
-        let midGroup = NSStackView(views: [newPage, insertButton])
-        midGroup.orientation = .horizontal
-        midGroup.alignment = .centerY
-        midGroup.spacing = 2
+        leftGroup.spacing = 4
         commandButton.isHidden = true
         settingsButton.isHidden = true
-        let rightGroup = NSStackView(views: [commandButton, settingsButton, moreButton])
+        let rightGroup = NSStackView(views: [newPage, insertButton, commandButton, settingsButton, moreButton])
         rightGroup.orientation = .horizontal
         rightGroup.alignment = .centerY
         rightGroup.spacing = 2
-        let spacer1 = NSView()
-        let spacer2 = NSView()
-        for sp in [spacer1, spacer2] {
-            sp.translatesAutoresizingMaskIntoConstraints = false
-            sp.setContentHuggingPriority(.defaultLow, for: .horizontal)
-            sp.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        }
+        let spacer = NSView()
+        spacer.translatesAutoresizingMaskIntoConstraints = false
+        spacer.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        spacer.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         stack.addArrangedSubview(leftGroup)
-        stack.addArrangedSubview(spacer1)
-        stack.addArrangedSubview(midGroup)
-        stack.addArrangedSubview(spacer2)
+        stack.addArrangedSubview(spacer)
         stack.addArrangedSubview(rightGroup)
         stack.distribution = .fill
         capsule.addSubview(stack)
@@ -161,11 +152,11 @@ final class SlideSettingsBar: NSView {
     private func updateResponsiveLayout() {
         let w = bounds.width
         guard w > 1 else { return }
-        let showUtilities = w >= 600
+        let showUtilities = w >= 560
         if commandButton.isHidden == showUtilities { commandButton.isHidden = !showUtilities }
         if settingsButton.isHidden == showUtilities { settingsButton.isHidden = !showUtilities }
         // Keep the essential three settings + new page + ⋯ on very narrow panes.
-        let hideInsert = w < 405
+        let hideInsert = w < 415
         if insertButton.isHidden != hideInsert { insertButton.isHidden = hideInsert }
     }
 
@@ -413,8 +404,8 @@ private final class DockTintView: NSView {
             ]
         } else {
             colors = [
-                NSColor(calibratedWhite: 1.0, alpha: 0.80),
-                NSColor(calibratedRed: 0.93, green: 0.94, blue: 0.96, alpha: 0.78),
+                NSColor(calibratedWhite: 1.0, alpha: 0.94),
+                NSColor(calibratedRed: 0.93, green: 0.94, blue: 0.96, alpha: 0.91),
             ]
         }
         NSGradient(colors: colors)?.draw(in: bounds, angle: -90)
@@ -683,11 +674,21 @@ private final class DockSwatchView: NSView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
     override func layout() { super.layout(); gradient.frame = bounds }
+    private var currentBackground = "clear"
     override func viewDidChangeEffectiveAppearance() {
         super.viewDidChangeEffectiveAppearance()
-        layer?.borderColor = NSColor.labelColor.withAlphaComponent(0.25).cgColor
+        update(background: currentBackground)
     }
     func update(background: String) {
+        currentBackground = background
+        if background.isEmpty || background == "clear" {
+            gradient.isHidden = true
+            layer?.backgroundColor = NSColor.clear.cgColor
+            layer?.borderWidth = 2
+            layer?.borderColor = NSColor.secondaryLabelColor.withAlphaComponent(0.65).cgColor
+            return
+        }
+        layer?.borderWidth = 1
         layer?.borderColor = NSColor.labelColor.withAlphaComponent(0.25).cgColor
         if background.hasPrefix("#"), let c = Self.color(background) {
             gradient.isHidden = true
