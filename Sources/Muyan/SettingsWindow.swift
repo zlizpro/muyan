@@ -531,11 +531,17 @@ final class SettingsWindowController: NSWindowController {
         typewriter.state = SettingsStore.typewriter ? .on : .off
         typewriter.frame = NSRect(x: 172, y: y, width: 420, height: 20)
         v.addSubview(typewriter)
+        y -= 30
+
+        let fold = NSButton(checkboxWithTitle: L10n.t("折叠设置块（简洁视图，光标进入自动展开）", "Fold settings blocks (simple view, expands on cursor)"), target: self, action: #selector(foldDirectiveBlocksChanged(_:)))
+        fold.state = SettingsStore.foldDirectiveBlocks ? .on : .off
+        fold.frame = NSRect(x: 172, y: y, width: 460, height: 20)
+        v.addSubview(fold)
 
         let hint = NSTextField(labelWithString: L10n.t("编辑器是独立的写作面，永不跟随幻灯片主题；字体/字号/行高/外观实时生效。", "The editor is its own writing surface and never follows the deck theme; changes apply instantly."))
         hint.font = .systemFont(ofSize: 11)
         hint.textColor = .secondaryLabelColor
-        hint.frame = NSRect(x: 28, y: 76, width: 620, height: 16)
+        hint.frame = NSRect(x: 28, y: 54, width: 620, height: 16)
         v.addSubview(hint)
         return v
     }
@@ -726,6 +732,12 @@ final class SettingsWindowController: NSWindowController {
     @objc private func typewriterChanged(_ sender: NSButton) {
         SettingsStore.typewriter = (sender.state == .on)
         AppModel.shared.editorWindow?.applyTypewriterSetting()
+    }
+
+    @objc private func foldDirectiveBlocksChanged(_ sender: NSButton) {
+        let on = sender.state == .on
+        SettingsStore.foldDirectiveBlocks = on
+        AppModel.shared.editorWindow?.setDirectiveFoldingEnabled(on)
     }
 
     @objc private func crossfadeChanged(_ sender: NSButton) {
