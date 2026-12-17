@@ -1,5 +1,11 @@
 ## 2026-12-17
 
+### 未发布 · 统一指令规划补充：Markdown 边写边演示硬约束
+- `DIRECTIVES_UNIFICATION_PLAN.md` 增加 1.3 节：Markdown 唯一真源、指令块可省略、行号稳定、输入期间不打断/沿用上一份有效指令、最小插入块、演示实时联动、性能预算
+- 仅文档变更
+
+## 2026-12-17
+
 ### 未发布 · 新增统一指令体系开发线路与技术要求文档
 - 新增 `docs/DIRECTIVES_UNIFICATION_PLAN.md`：Reveal/Marp/Slidev → 幕演统一指令模型（DeckDirectives/SlideDirectives）→ Reveal 核心 + 幕演扩展层的目标架构、别名/优先级/诊断规则、Phase 0–5 开发线路、技术要求 R1–R10、兼容矩阵、风险与待决事项
 - `docs/DIRECTIVES.md` 增加规划文档入口，并同步图标数量 23、17 种布局
