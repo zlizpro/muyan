@@ -302,6 +302,27 @@ extension AppDelegate {
                 }
             }
 
+            if ProcessInfo.processInfo.environment["SD_SMOKE_MOREACTIONS"] == "1" {
+                setvbuf(stdout, nil, _IONBF, 0)
+                let path = "/tmp/muyan_more_probe.md"
+                try? "---\nmuyan:\n  version: 1\n---\n# A\n".write(toFile: path, atomically: true, encoding: .utf8)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { MainActor.assumeIsolated { AppModel.shared.openPath(path) } }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
+                    MainActor.assumeIsolated {
+                        guard let ed = AppModel.shared.editorWindow else { return }
+                        ed.textView.setSelectedRange(NSRange(location: (ed.currentText() as NSString).length, length: 0))
+                        ed.debugPerformPageAction("paginate:true")
+                        ed.debugPerformPageAction("list:steps")
+                        ed.debugPerformPageAction("autoAnimate:true")
+                        let t = ed.currentText()
+                        print("MORE_TEXT: \(t.replacingOccurrences(of: "\n", with: " | ").prefix(180))")
+                        let ok = t.contains("paginate: true") && t.contains("list: steps") && t.contains("autoAnimate: true")
+                        print("MORE_OK: \(ok)")
+                        exit(0)
+                    }
+                }
+            }
+
             if ProcessInfo.processInfo.environment["SD_SMOKE_FOLD"] == "1" {
                 setvbuf(stdout, nil, _IONBF, 0)
                 let path = "/tmp/muyan_fold_probe.md"

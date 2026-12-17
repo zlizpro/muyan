@@ -1,5 +1,11 @@
 ## 2026-12-17
 
+### 未发布 · 页面操作菜单补齐本页选项
+- 「页面操作」新增子菜单：本页页码（跟随文档/显示/隐藏/不计入总数）、列表显示（全部显示/逐条出现）、自动动画（开/关）以及「编辑演讲者备注…」
+- 写入沿用 `muyan > block yaml > .slide` 优先级（legacy 映射 data-paginate / data-auto-animate）；探针 `SD_SMOKE_MOREACTIONS` → MORE_OK: true；本地 App 已重装；未推送
+
+## 2026-12-17
+
 ### 未发布 · 本页背景图片选择器
 - 顶部「本页设置」背景下拉新增「背景：图片…」：选择本地图片 → 自动复制到文档 `assets/`（同名自动编号）→ 写入 `muyan` 块 `background.image`（Slidev block yaml 写 `backgroundImage` + `backgroundSize: cover`）
 - 已有图片背景页面回显为「背景：图片…」；`insertOrUpdateMuyanBackground` 支持 `image:<path>` 自定义路径

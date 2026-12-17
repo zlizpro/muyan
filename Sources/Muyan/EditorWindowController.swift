@@ -2377,6 +2377,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     }
 
     func debugPerformInsertAction(_ id: String) { performInsertAction(id) }
+    func debugPerformPageAction(_ id: String) { performPageAction(id) }
 
     func setDirectiveFoldingEnabled(_ enabled: Bool) {
         textView.foldDirectiveBlocks = enabled
@@ -2473,8 +2474,16 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             jumpToSlide(idx + 1)
         case "cover", "section", "end":
             setSlideLayoutShortcut(id, at: idx)
+        case "notes":
+            insertSpeakerNote()
         default:
-            break
+            if id.hasPrefix("paginate:") {
+                setCurrentSlideScalar(key: "paginate", value: String(id.dropFirst("paginate:".count)))
+            } else if id.hasPrefix("list:") {
+                setCurrentSlideScalar(key: "list", value: String(id.dropFirst("list:".count)))
+            } else if id.hasPrefix("autoAnimate:") {
+                setCurrentSlideScalar(key: "autoAnimate", value: String(id.dropFirst("autoAnimate:".count)))
+            }
         }
     }
 
@@ -2505,6 +2514,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             case "layout": legacyKey = "layout"
             case "transition": legacyKey = "data-transition"
             case "visibility": legacyKey = "data-visibility"
+            case "paginate": legacyKey = "data-paginate"
+            case "autoAnimate": legacyKey = "data-auto-animate"
             default: legacyKey = key
             }
             newText = MarkdownPipeline.updateSlideMeta(slideIndex: idx, updates: [legacyKey: nil], in: text)

@@ -116,6 +116,38 @@ final class SlideSettingsBar: NSView {
         }
         pageMenuButton.target = self
         pageMenuButton.action = #selector(pageMenuSelected(_:))
+        if let menu = pageMenuButton.menu {
+            menu.addItem(.separator())
+            func addSub(_ title: String, items: [(String, String)]) {
+                let root = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+                let sub = NSMenu(title: title)
+                for (id, label) in items {
+                    let it = NSMenuItem(title: label, action: #selector(pageSubAction(_:)), keyEquivalent: "")
+                    it.target = self
+                    it.representedObject = id
+                    sub.addItem(it)
+                }
+                root.submenu = sub
+                menu.addItem(root)
+            }
+            addSub(L10n.t("本页页码 ▸", "Slide number ▸"), items: [
+                ("paginate:", L10n.t("跟随文档", "Follow deck")),
+                ("paginate:true", L10n.t("显示页码", "Show")),
+                ("paginate:false", L10n.t("隐藏页码", "Hide")),
+                ("paginate:skip", L10n.t("不计入总数（skip）", "Skip counting")),
+            ])
+            addSub(L10n.t("列表显示 ▸", "List mode ▸"), items: [
+                ("list:normal", L10n.t("全部显示", "All at once")),
+                ("list:steps", L10n.t("逐条出现", "Step by step")),
+            ])
+            addSub(L10n.t("自动动画 ▸", "Auto-Animate ▸"), items: [
+                ("autoAnimate:true", L10n.t("开启", "On")),
+                ("autoAnimate:false", L10n.t("关闭", "Off")),
+            ])
+            let notes = NSMenuItem(title: L10n.t("编辑演讲者备注…", "Speaker notes…"), action: #selector(notesAction), keyEquivalent: "")
+            notes.target = self
+            menu.addItem(notes)
+        }
 
         insertButton.controlSize = .small
         insertButton.font = .systemFont(ofSize: 11)
@@ -219,4 +251,9 @@ final class SlideSettingsBar: NSView {
         guard let id = sender.selectedItem?.representedObject as? String else { return }
         onPageAction?(id)
     }
+    @objc private func pageSubAction(_ sender: NSMenuItem) {
+        guard let id = sender.representedObject as? String else { return }
+        onPageAction?(id)
+    }
+    @objc private func notesAction() { onPageAction?("notes") }
 }
