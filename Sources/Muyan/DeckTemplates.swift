@@ -403,9 +403,86 @@ enum DeckTemplates {
         """
     }
 
+    private static func noviceTemplate(id: String, title: String, subtitle: String,
+                                       coverTitle: String, coverSub: String,
+                                       agenda: [String], pages: [(String, [String])], closing: String) -> Template {
+        Template(id: id, title: title, subtitle: subtitle) { theme, tr in
+            var out = """
+            ---
+            muyan:
+              version: 1
+              theme: \(theme)
+              transition: \(tr)
+              size: "16:9"
+              slideNumber: c/t
+            ---
+
+            ```muyan
+            layout: cover
+            background:
+              gradient: "linear-gradient(135deg, #0f172a, #1e3a8a)"
+            ```
+
+            # \(coverTitle)
+
+            \(coverSub)
+
+            ---
+
+            ```muyan
+            layout: center
+            ```
+
+            # 目录
+
+            """
+            for (i, item) in agenda.enumerated() {
+                out += "\(i + 1). \(item)\n"
+            }
+            for (pageTitle, bullets) in pages {
+                out += "\n---\n\n```muyan\nlayout: default\nlist: steps\n```\n\n## \(pageTitle)\n\n"
+                for b in bullets { out += "- \(b)\n" }
+            }
+            out += "\n---\n\n```muyan\nlayout: end\n```\n\n# \(closing)\n\n谢谢\n"
+            return out
+        }
+    }
+
+    private static let noviceTemplates: [Template] = [
+        noviceTemplate(id: "novice-report", title: L10n.t("工作汇报", "Work Report"),
+                       subtitle: L10n.t("封面、目录、进展、计划、结束页", "Cover, agenda, progress, plan, closing"),
+                       coverTitle: L10n.t("工作汇报", "Work Report"), coverSub: L10n.t("汇报人 / 日期", "Presenter / Date"),
+                       agenda: [L10n.t("本期进展", "Progress"), L10n.t("关键数据", "Key metrics"), L10n.t("下步计划", "Next steps")],
+                       pages: [(L10n.t("本期进展", "Progress"), [L10n.t("完成事项一", "Done item 1"), L10n.t("完成事项二", "Done item 2")]),
+                               (L10n.t("下步计划", "Next steps"), [L10n.t("计划一", "Plan item 1"), L10n.t("计划二", "Plan item 2")])],
+                       closing: L10n.t("谢谢", "Thank you")),
+        noviceTemplate(id: "novice-course", title: L10n.t("教学课件", "Lesson Deck"),
+                       subtitle: L10n.t("学习目标、知识点、例题、总结", "Objectives, key points, example, summary"),
+                       coverTitle: L10n.t("课程标题", "Lesson title"), coverSub: L10n.t("学科 / 年级", "Subject / Grade"),
+                       agenda: [L10n.t("学习目标", "Objectives"), L10n.t("核心知识点", "Key concepts"), L10n.t("练习与总结", "Practice & summary")],
+                       pages: [(L10n.t("核心知识点", "Key concepts"), [L10n.t("知识点一", "Concept 1"), L10n.t("知识点二", "Concept 2")]),
+                               (L10n.t("练习与总结", "Practice & summary"), [L10n.t("例题", "Example"), L10n.t("小结", "Summary")])],
+                       closing: L10n.t("下课", "End of lesson")),
+        noviceTemplate(id: "novice-talk", title: L10n.t("分享演讲", "Talk"),
+                       subtitle: L10n.t("故事线、观点、案例、结尾", "Story, ideas, cases, ending"),
+                       coverTitle: L10n.t("分享主题", "Talk title"), coverSub: L10n.t("分享人 / 活动", "Speaker / Event"),
+                       agenda: [L10n.t("为什么", "Why"), L10n.t("是什么", "What"), L10n.t("怎么做", "How")],
+                       pages: [(L10n.t("观点", "Ideas"), [L10n.t("观点一", "Idea 1"), L10n.t("观点二", "Idea 2")]),
+                               (L10n.t("案例", "Case study"), [L10n.t("案例一", "Case 1"), L10n.t("启发", "Takeaway")])],
+                       closing: L10n.t("感谢聆听", "Thanks for listening")),
+        noviceTemplate(id: "novice-product", title: L10n.t("产品介绍", "Product Intro"),
+                       subtitle: L10n.t("痛点、方案、亮点、行动", "Pain, solution, highlights, CTA"),
+                       coverTitle: L10n.t("产品名称", "Product name"), coverSub: L10n.t("一句话价值主张", "One-line value proposition"),
+                       agenda: [L10n.t("用户痛点", "Problem"), L10n.t("产品方案", "Solution"), L10n.t("核心亮点", "Highlights")],
+                       pages: [(L10n.t("产品方案", "Solution"), [L10n.t("能力一", "Capability 1"), L10n.t("能力二", "Capability 2")]),
+                               (L10n.t("核心亮点", "Highlights"), [L10n.t("亮点一", "Highlight 1"), L10n.t("亮点二", "Highlight 2")])],
+                       closing: L10n.t("立即体验", "Get started")),
+    ]
+
     private static let builtins: [Template] = [
         revealKitTemplate,
         muyanKitTemplate,
+    ] + noviceTemplates + [
         Template(
             id: "blank",
             title: L10n.t("空白", "Blank"),
