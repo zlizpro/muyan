@@ -1,5 +1,14 @@
 ## 2026-12-17
 
+### 未发布 · 去掉重复文件栏，把浮动 Dock 移到编辑器顶部行
+- 红色框内信息重复：顶部窗口 header 已有文件名/路径，编辑器 frontBar 又显示一次「📄 文件名 / Markdown + 已保存」；底部状态栏也已有保存状态
+- 移除编辑器 frontBar（不再加入左栏布局），文件信息只保留在窗口 header 一处，保存状态只保留在底部状态栏
+- 编辑器正文上移：scrollView top 改为 left.top + 50pt，Dock 放进这 50pt 顶部行（距顶 6pt、高 42pt），不再浮在正文上方，删除 46pt textContainerInset 预留（恢复 14pt）
+- Dock 继续手动 frame 布局（宽 min(列宽-16, 620)、居中），不会影响分栏/窗口拉伸；预览模式隐藏且不占布局
+- 探针 TOP_EDIT: win=1280 dock=447,672,620,42 scroll=236,23,1043,647 insetH=14；未推送
+
+## 2026-12-17
+
 ### 未发布 · 修复浮动 Dock 引起的 NSSplitView 布局连锁问题
 - 根因：Dock 原先用 Auto Layout 约束引用 `scrollView` 宽度/位置，在 NSSplitView 内形成反馈，会限制/改变左栏宽度，导致切换编辑时窗口被缩到 873pt、关闭侧边栏后编辑器不能向右拉伸、预览模式左栏出现空白
 - 修复：Dock 不再使用任何 Auto Layout 约束；改为手动 frame 布局 `layoutEditorDock()`，以 `scrollView.frame` 计算宽度 `min(max(120, scroll.width - 16), 620)` 并居中/贴顶

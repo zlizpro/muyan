@@ -364,26 +364,12 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         front.addSubview(chips)
         front.addSubview(savedPill)
         savedPillLabel = savedPill
-        left.addSubview(front)
+        // The editor breadcrumb row was redundant with the window header
+        // (filename + path) and the bottom status bar (save state). The
+        // floating dock now occupies this row, so the legacy bar is kept
+        // detached for PDF/state bookkeeping but never added to the layout.
         frontBar = front
         frontChips = chips
-        NSLayoutConstraint.activate([
-            front.topAnchor.constraint(equalTo: left.topAnchor),
-            front.leadingAnchor.constraint(equalTo: side.trailingAnchor, constant: 8),
-            front.trailingAnchor.constraint(equalTo: left.trailingAnchor, constant: -8),
-            front.heightAnchor.constraint(equalToConstant: 40),
-            sidebarDivider.leadingAnchor.constraint(equalTo: front.leadingAnchor),
-            sidebarDivider.topAnchor.constraint(equalTo: front.topAnchor),
-            sidebarDivider.bottomAnchor.constraint(equalTo: front.bottomAnchor),
-            sidebarDivider.widthAnchor.constraint(equalToConstant: 1),
-            chips.leadingAnchor.constraint(equalTo: front.leadingAnchor, constant: 12),
-            chips.centerYAnchor.constraint(equalTo: front.centerYAnchor),
-            chips.trailingAnchor.constraint(lessThanOrEqualTo: savedPill.leadingAnchor, constant: -8),
-            savedPill.trailingAnchor.constraint(equalTo: front.trailingAnchor),
-            savedPill.centerYAnchor.constraint(equalTo: front.centerYAnchor),
-            { let c = savedPill.widthAnchor.constraint(greaterThanOrEqualToConstant: 82); savedPillMinWidth = c; return c }(),
-            savedPill.heightAnchor.constraint(equalToConstant: 18),
-        ])
         statusLabel.font = NSFont.monospacedDigitSystemFont(ofSize: 10.5, weight: .regular)
         statusLabel.textColor = .secondaryLabelColor
         statusLabel.translatesAutoresizingMaskIntoConstraints = false
@@ -427,7 +413,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             deckScrollView.bottomAnchor.constraint(equalTo: side.bottomAnchor),
             deckScrollView.leadingAnchor.constraint(equalTo: side.leadingAnchor),
             deckScrollView.trailingAnchor.constraint(equalTo: side.trailingAnchor),
-            scroll.topAnchor.constraint(equalTo: front.bottomAnchor, constant: 2),
+            scroll.topAnchor.constraint(equalTo: left.topAnchor, constant: 50),
             scroll.bottomAnchor.constraint(equalTo: statusLabel.topAnchor, constant: -4),
             scroll.leadingAnchor.constraint(equalTo: side.trailingAnchor),
             scroll.trailingAnchor.constraint(equalTo: left.trailingAnchor),
@@ -2647,9 +2633,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
 
     private func updateEditorDockInset() {
         let base: CGFloat = focusMode ? 28 : 14
-        let dockShown = slideSettingsBar?.isHidden == false && !isPDFMode && !presentationMode && (editorMode == .edit || editorMode == .split)
-        let reserve: CGFloat = dockShown ? 46 : 0
-        textView.textContainerInset = NSSize(width: textView.textContainerInset.width, height: base + reserve)
+        textView.textContainerInset = NSSize(width: textView.textContainerInset.width, height: base)
     }
 
     @objc private func editorScrollFrameChanged() {
@@ -2667,7 +2651,11 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         guard s.width > 1 else { return }
         let w = min(max(120, s.width - 16), 620)
         let x = s.minX + (s.width - w) / 2
-        let y = s.maxY - 6 - 42
+        // The dock now lives in the 50pt editor header strip above the text
+        // pane (where the redundant breadcrumb row used to be), so it never
+        // overlaps the document and needs no extra textContainerInset reserve.
+        let hostH = bar.superview?.bounds.height ?? s.maxY
+        let y = hostH - 6 - 42
         bar.frame = NSRect(x: x, y: y, width: w, height: 42)
     }
 
