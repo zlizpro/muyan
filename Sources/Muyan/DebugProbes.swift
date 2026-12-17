@@ -302,6 +302,42 @@ extension AppDelegate {
                 }
             }
 
+            if ProcessInfo.processInfo.environment["SD_SMOKE_CONTEXTMUYAN"] == "1" {
+                setvbuf(stdout, nil, _IONBF, 0)
+                let path = "/tmp/muyan_context_probe.md"
+                try? "# A\n\nhello\n".write(toFile: path, atomically: true, encoding: .utf8)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { MainActor.assumeIsolated { AppModel.shared.openPath(path) } }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
+                    MainActor.assumeIsolated {
+                        guard let ed = AppModel.shared.editorWindow else { return }
+                        ed.textView.onMuyanCommand?("slide:layout=two-cols")
+                        ed.textView.onMuyanCommand?("bg:gradient")
+                        let text = ed.currentText()
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) {
+                            MainActor.assumeIsolated {
+                                let js = """
+                                (function(){var s=document.querySelector('#slides > section');return JSON.stringify({cls:s?s.className:'',grad:!!(s&&s.querySelector('.muyan-bg-gradient')),bg:s?s.querySelector('.muyan-bg-gradient')?.style.background:''});})()
+                                """
+                                ed.debugEval(js) { r in
+                                    MainActor.assumeIsolated {
+                                        let hasText = text.contains("layout: two-cols") && text.contains("gradient:") && text.contains("background:")
+                                        var previewOK = false
+                                        if let d = (r ?? "").data(using: .utf8), let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any] {
+                                            let cls = (o["cls"] as? String) ?? ""
+                                            let grad = (o["grad"] as? Bool) ?? false
+                                            previewOK = cls.contains("layout-two-cols") && grad
+                                        }
+                                        print("CONTEXTMUYAN_INFO: \(r ?? "nil")")
+                                        print("CONTEXTMUYAN_OK: \(hasText && previewOK)")
+                                        exit(0)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             if ProcessInfo.processInfo.environment["SD_SMOKE_MUYANDECK"] == "1" {
                 setvbuf(stdout, nil, _IONBF, 0)
                 UserDefaults.standard.set(false, forKey: "muyan.crossfade")

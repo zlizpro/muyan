@@ -202,6 +202,16 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         }
         textView.onSmartPaste = { [weak self] in self?.handleSmartPaste() ?? false }
         textView.onFormat = { [weak self] kind in self?.applyFormat(kind) }
+        textView.onMuyanCommand = { [weak self] cmd in
+            if cmd.hasPrefix("bg:") {
+                self?.insertOrUpdateMuyanBackground(kind: String(cmd.dropFirst(3)))
+            } else if cmd.hasPrefix("slide:"),
+                      let eq = cmd.firstIndex(of: "=") {
+                let key = String(cmd[cmd.index(cmd.startIndex, offsetBy: "slide:".count)..<eq])
+                let value = String(cmd[cmd.index(after: eq)...])
+                self?.insertOrUpdateMuyanDirective(key: key, value: value)
+            }
+        }
         textView.onSlashCommand = { [weak self] in self?.startSlashCompletion() }
         textView.onKeyDown = { [weak self] event in self?.handleCompletionKey(event) ?? false }
         preview.onClickAdvance = { [weak self] in

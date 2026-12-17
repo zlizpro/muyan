@@ -15,6 +15,8 @@ final class MarkdownTextView: NSTextView, NSTextViewDelegate {
     var onSmartPaste: (() -> Bool)?
     /// Formatting requested from the context menu / selection pill.
     var onFormat: ((String) -> Void)?
+    /// Muyan directive commands from the right-click menu.
+    var onMuyanCommand: ((String) -> Void)?
     /// Typing "/" asks the controller to start the slash-command session.
     var onSlashCommand: (() -> Void)?
     /// Controller hook for completion popup keys (arrows / Enter / Esc / Tab).
@@ -36,9 +38,47 @@ final class MarkdownTextView: NSTextView, NSTextViewDelegate {
 
     // MARK: - context menu
 
+    private func addMuyanContextMenu(to menu: NSMenu) {
+        if menu.items.last?.isSeparatorItem == false { menu.addItem(.separator()) }
+        let root = NSMenuItem(title: L10n.t("Muyan 指令 ▸", "Muyan Directives ▸"), action: nil, keyEquivalent: "")
+        let sub = NSMenu(title: L10n.t("Muyan 指令", "Muyan Directives"))
+        func addChoice(_ title: String, key: String, values: [String]) {
+            let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+            let m = NSMenu(title: title)
+            for v in values where v != "default" {
+                let it = m.addItem(withTitle: v, action: #selector(contextMuyan(_:)), keyEquivalent: "")
+                it.target = self
+                it.representedObject = "slide:\(key)=\(v)"
+            }
+            item.submenu = m
+            sub.addItem(item)
+        }
+        if let v = DirectiveRegistry.allowedValues("layout", scope: .slide) { addChoice(L10n.t("布局", "Layout"), key: "layout", values: v) }
+        if let v = DirectiveRegistry.allowedValues("transition", scope: .slide) { addChoice(L10n.t("换页", "Transition"), key: "transition", values: v) }
+        if let v = DirectiveRegistry.allowedValues("visibility", scope: .slide) { addChoice(L10n.t("可见性", "Visibility"), key: "visibility", values: v) }
+        if let v = DirectiveRegistry.allowedValues("paginate", scope: .slide) { addChoice(L10n.t("页码", "Paginate"), key: "paginate", values: v) }
+        if let v = DirectiveRegistry.allowedValues("list", scope: .slide) { addChoice(L10n.t("列表", "List"), key: "list", values: v) }
+        let bgItem = NSMenuItem(title: L10n.t("背景", "Background"), action: nil, keyEquivalent: "")
+        let bg = NSMenu(title: L10n.t("背景", "Background"))
+        for (kind, title) in [("gradient", L10n.t("渐变背景", "Gradient background")),
+                              ("color", L10n.t("纯色背景", "Solid color background")),
+                              ("image", L10n.t("图片背景", "Image background"))] {
+            let it = bg.addItem(withTitle: title, action: #selector(contextMuyan(_:)), keyEquivalent: "")
+            it.target = self
+            it.representedObject = "bg:\(kind)"
+        }
+        bgItem.submenu = bg
+        sub.addItem(bgItem)
+        root.submenu = sub
+        menu.addItem(root)
+    }
+
     override func menu(for event: NSEvent) -> NSMenu? {
         let menu = super.menu(for: event) ?? NSMenu()
-        guard selectedRange().length > 0 else { return menu }
+        guard selectedRange().length > 0 else {
+            addMuyanContextMenu(to: menu)
+            return menu
+        }
         let entries: [(kind: String, title: String)] = [
             ("bold", L10n.t("加粗", "Bold")),
             ("italic", L10n.t("斜体", "Italic")),
@@ -90,12 +130,18 @@ final class MarkdownTextView: NSTextView, NSTextViewDelegate {
         fragMenu.addItem(sameStep)
         fragRoot.submenu = fragMenu
         menu.insertItem(fragRoot, at: entries.count + 1)
+        addMuyanContextMenu(to: menu)
         return menu
     }
 
     @objc private func contextFormat(_ sender: NSMenuItem) {
         guard let kind = sender.representedObject as? String else { return }
         onFormat?(kind)
+    }
+
+    @objc private func contextMuyan(_ sender: NSMenuItem) {
+        guard let cmd = sender.representedObject as? String else { return }
+        onMuyanCommand?(cmd)
     }
 
     func textDidChange(_ notification: Notification) {

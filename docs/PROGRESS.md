@@ -4,6 +4,9 @@
 
 ## 快照
 
+> 未发布（v0.34.3 之后）：右键菜单 Muyan 指令接入（布局/换页/可见性/页码/列表/背景）；探针 CONTEXTMUYAN_OK: true。
+
+
 > 未发布（v0.34.3 之后）：局部 paginate:true 语义打通并探针验证（PAGINATELOCAL_OK: true）；单测 58/58+4/4。
 
 

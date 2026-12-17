@@ -1,5 +1,14 @@
 ## 2026-12-17
 
+### 未发布 · 右键菜单接入 Muyan 指令
+- `MarkdownTextView` 右键菜单新增「Muyan 指令 ▸」：布局/换页/可见性/页码/列表 + 渐变/纯色/图片背景（值仍由 DirectiveRegistry 驱动）
+- 无选区时右键也会提供 Muyan 指令子菜单；有选区时在选区格式菜单后追加
+- 新增 `onMuyanCommand` 回调并在编辑器接入 insertOrUpdateMuyanDirective / insertOrUpdateMuyanBackground
+- 探针 `SD_SMOKE_CONTEXTMUYAN`：右键命令写入 layout + 渐变背景 → 预览 layout-two-cols + gradient → CONTEXTMUYAN_OK: true
+- 本地 App 已重装；未推送
+
+## 2026-12-17
+
 ### 未发布 · 局部 paginate 状态语义完善
 - `SlideDirectives.apply` 支持 `paginate: true` 输出 `data-paginate="true"`（之前只处理 false/skip）
 - 当整份 deck 未开启页码但某页 `paginate: true`：自动启用 Reveal slide-number 并设置 `__paginateDefault=false`，仅该页显示页码；全局开启时仍按页面 `data-paginate=false` 隐藏
