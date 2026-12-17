@@ -76,6 +76,7 @@ enum MarkdownHighlighter {
             }
         }
 
+        applyMuyanFenceHighlight(layout: layout, text: fullText, range: fullRange, color: p.frontmatter)
         applyPattern(heading, layout: layout, text: storage.string, range: fullRange,
                      color: p.heading, font: headingFont)
         applyPattern(separator, layout: layout, text: storage.string, range: fullRange, color: p.separator)
@@ -84,6 +85,30 @@ enum MarkdownHighlighter {
             applyPattern(codeFence, layout: layout, text: storage.string, range: fullRange, color: p.fence)
             applyPattern(inlineCode, layout: layout, text: storage.string, range: fullRange, color: p.inline)
             applyPattern(listMarker, layout: layout, text: storage.string, range: fullRange, color: p.inline)
+        }
+    }
+
+    /// Color the YAML body of every ```muyan block like frontmatter while
+    /// leaving the opening/closing fences to the fence pattern.
+    private static func applyMuyanFenceHighlight(layout: NSLayoutManager, text: String, range: NSRange, color: NSColor) {
+        let ns = text as NSString
+        guard ns.length > 0 else { return }
+        var pos = 0
+        var contentStart: Int?
+        while pos < ns.length {
+            let lineRange = ns.lineRange(for: NSRange(location: pos, length: 0))
+            let line = ns.substring(with: lineRange).trimmingCharacters(in: .whitespacesAndNewlines)
+            if line == "```muyan" {
+                contentStart = NSMaxRange(lineRange)
+            } else if line == "```", let start = contentStart {
+                var end = lineRange.location
+                if end > start && ns.character(at: end - 1) == 10 { end -= 1 }
+                if end > start {
+                    layout.addTemporaryAttribute(.foregroundColor, value: color, forCharacterRange: NSRange(location: start, length: end - start))
+                }
+                contentStart = nil
+            }
+            pos = NSMaxRange(lineRange)
         }
     }
 

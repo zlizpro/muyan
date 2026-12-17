@@ -1,5 +1,12 @@
 ## 2026-12-17
 
+### 未发布 · `muyan` 代码块语法高亮
+- `MarkdownHighlighter` 新增 `applyMuyanFenceHighlight`：编辑器里 ` ```muyan ` 块内的 YAML 内容按 frontmatter 配色高亮，fence 行保持 fence 配色
+- 仅做临时属性着色，不改 textStorage、不打断输入/IME；大文件仍沿用 fence 跳过阈值
+- 本地 App 已重装；未推送
+
+## 2026-12-17
+
 ### 未发布 · 独立 HTML 导出一致性测试 + 未加引号 size 预设容错
 - 新增单测 `testStandaloneExportMuyanConsistency`：验证 Muyan deck 导出独立 HTML 带 1024×768 config、layout-center、muyan-has-gradient/muyan-bg-gradient；60/60 + 4/4
 - `muyan.size` 未加引号时 YAML 1.1 会把 `4:3` 解析为 60 进制整数 243：现识别常见预设（4:3/16:9/9:16/3:4/1:1）并给 warning，仍按对应画幅生效；错误提示改为明确说明要加引号
