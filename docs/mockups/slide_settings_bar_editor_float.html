@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>本页工具栏 · 固定在编辑器上方</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #090a0d; color: #eef0f4; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; }
+  .stage { max-width: 1220px; margin: 0 auto; padding: 24px 28px 28px; }
+  .lead { margin: 0 0 16px; font-size: 12px; line-height: 1.65; color: #9fa3af; }
+  .lead b { color: #e8eaf0; }
+  .window { border-radius: 18px; overflow: hidden; background: #15161a; border: 1px solid rgba(255,255,255,.08); box-shadow: 0 28px 75px rgba(0,0,0,.6); }
+  .topbar { height: 54px; display: flex; align-items: center; gap: 10px; padding: 0 16px; background: linear-gradient(180deg, #202127, #1b1c21); border-bottom: 1px solid rgba(255,255,255,.07); }
+  .dots { display: flex; gap: 7px; margin-right: 10px; }
+  .dot { width: 11px; height: 11px; border-radius: 50%; }
+  .r { background: #ff5f57; } .y { background: #febc2e; } .g { background: #28c840; }
+  .hbtn { border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.045); color: #e8eaf0; border-radius: 7px; padding: 5px 10px; font-size: 12px; }
+  .doc { font-size: 13px; font-weight: 600; margin-left: 8px; }
+  .path { font-size: 11px; color: #7c808c; }
+  .seg { margin-left: auto; display: flex; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); border-radius: 8px; padding: 2px; }
+  .seg span { padding: 5px 13px; font-size: 12px; color: #9ea2ae; border-radius: 6px; }
+  .seg .on { background: linear-gradient(180deg, #4d5f80, #3d4d69); color: #fff; }
+  .present { margin-left: 10px; background: linear-gradient(180deg, #4a8cff, #2f6cf0); color: #fff; border-radius: 8px; padding: 7px 14px; font-size: 12px; font-weight: 600; }
+
+  .workspace { height: 470px; display: grid; grid-template-columns: 190px 1fr 1.1fr; background: #141519; }
+  .side { border-right: 1px solid rgba(255,255,255,.06); padding: 12px 9px; }
+  .side-tabs { display: flex; gap: 6px; font-size: 11px; color: #9498a4; margin-bottom: 10px; }
+  .side-tabs b { color: #e8eaf0; background: rgba(255,255,255,.07); padding: 4px 9px; border-radius: 6px; font-weight: 500; }
+  .thumb { height: 54px; border-radius: 7px; margin-bottom: 9px; background: #202228; border: 1px solid rgba(255,255,255,.06); display: flex; align-items: center; padding: 0 9px; font-size: 11px; color: #8f93a0; }
+  .thumb.on { border-color: rgba(92,144,255,.65); background: linear-gradient(180deg, rgba(53,80,132,.55), rgba(35,52,82,.55)); color: #e3ecff; }
+
+  .editor-pane { position: relative; border-right: 1px solid rgba(255,255,255,.06); overflow: hidden; background: #121317; }
+  .editor-head { height: 34px; display: flex; align-items: center; gap: 6px; padding: 0 14px; border-bottom: 1px solid rgba(255,255,255,.05); font-size: 11px; color: #8f93a0; }
+  .editor-head b { color: #d7dae2; font-weight: 500; }
+  .editor { padding: 62px 20px 18px 50px; font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 11px; line-height: 1.9; color: #8d909a; }
+  .editor .ln { color: #4e5360; user-select: none; display: inline-block; width: 20px; margin-left: -28px; text-align: right; }
+  .editor .h { color: #eef0f4; font-weight: 600; }
+  .editor .c { color: #718d71; }
+  .editor .p { color: #6b7a95; }
+
+  .preview { padding: 38px 30px; display: flex; align-items: center; justify-content: center; background: #0f1014; }
+  .slide { width: 100%; aspect-ratio: 16 / 9; border-radius: 10px; background: radial-gradient(120% 150% at 18% 12%, #343a45 0%, #181a20 58%, #0a0b0e 100%); border: 1px solid rgba(255,255,255,.09); display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 20px 45px rgba(0,0,0,.55); }
+  .slide h2 { margin: 0; font-size: 30px; letter-spacing: -.03em; }
+  .slide p { margin: 8px 0 0; font-size: 11px; color: #a7abb5; }
+
+  /* dock inside editor pane */
+  .editor-dock-wrap { position: absolute; top: 8px; left: 0; right: 0; display: flex; justify-content: center; pointer-events: none; z-index: 10; padding: 0 10px; }
+  .dock { pointer-events: auto; display: flex; align-items: center; height: 42px; padding: 4px 6px; border-radius: 21px; max-width: 100%;
+    background: linear-gradient(180deg, rgba(62,65,74,.82), rgba(30,31,37,.88));
+    -webkit-backdrop-filter: blur(26px) saturate(175%); backdrop-filter: blur(26px) saturate(175%);
+    border: 1px solid rgba(255,255,255,.13);
+    box-shadow: 0 1px 0 rgba(255,255,255,.16) inset, 0 -1px 0 rgba(0,0,0,.3) inset, 0 4px 10px rgba(0,0,0,.28), 0 16px 34px rgba(0,0,0,.34);
+  }
+  .cell { height: 32px; display: inline-flex; align-items: center; gap: 6px; padding: 0 8px; border-radius: 11px; color: #f0f1f5; white-space: nowrap; }
+  .cell:hover { background: rgba(255,255,255,.075); }
+  .cell .ic { width: 14px; height: 14px; display: inline-flex; color: #b5b8c2; }
+  .cell .ic svg { width: 14px; height: 14px; }
+  .cell .meta { display: flex; flex-direction: column; line-height: 1.08; }
+  .cell .meta em { font-style: normal; font-size: 8.5px; letter-spacing: .03em; color: #8f93a0; margin-bottom: 2px; }
+  .cell .meta b { font-weight: 560; font-size: 11px; color: #f1f2f6; display: inline-flex; align-items: center; gap: 2px; }
+  .chev { font-size: 7px; color: #7f8390; transform: translateY(-.4px); }
+  .swatch { width: 15px; height: 15px; border-radius: 50%; background: radial-gradient(circle at 32% 28%, #4059a8, #172554 60%, #0f172a 100%); border: 1px solid rgba(255,255,255,.38); box-shadow: inset 0 1px 0 rgba(255,255,255,.25); }
+  .hair { width: 1px; height: 20px; margin: 0 3px; background: linear-gradient(180deg, transparent, rgba(255,255,255,.17) 25%, rgba(255,255,255,.17) 75%, transparent); }
+  .newpage { height: 32px; display: inline-flex; align-items: center; gap: 5px; padding: 0 11px 0 8px; border-radius: 11px; font-size: 11px; font-weight: 600; color: #fff; margin: 0 2px;
+    background: linear-gradient(180deg, #6ea8ff 0%, #4482ed 52%, #3670da 100%);
+    box-shadow: 0 1px 0 rgba(255,255,255,.38) inset, 0 -1px 0 rgba(0,0,0,.16) inset, 0 4px 12px rgba(45,108,255,.28);
+  }
+  .newpage .ic { width: 12px; height: 12px; display: inline-flex; }
+  .newpage .ic svg { width: 12px; height: 12px; }
+  .cell.slim { padding: 0 8px; gap: 4px; font-size: 11px; color: #e1e3ea; }
+  .cell.icon { width: 32px; padding: 0; justify-content: center; }
+
+  .callout-row { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 18px; }
+  .callout { border-radius: 14px; padding: 14px 16px; background: #15161a; border: 1px solid rgba(255,255,255,.08); font-size: 12px; color: #a7abb6; line-height: 1.75; }
+  .callout b { color: #eef0f4; }
+  .callout h4 { margin: 0 0 5px; font-size: 12px; color: #eef0f4; }
+  .callout ul { margin: 4px 0 0; padding-left: 17px; }
+  .callout code { font-family: ui-monospace, monospace; font-size: 11px; background: rgba(255,255,255,.06); border-radius: 4px; padding: 1px 4px; color: #d7dbe5; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <p class="lead">固定在<b>文字编辑器上方</b>的版本：Dock 只占编辑器列宽度，不覆盖预览区；编辑器首行给 Dock 预留 <b>54pt</b> 顶部安全区。因为编辑器列较窄，本版只保留高频项，其余收进「⋯」。</p>
+  <div class="window">
+    <div class="topbar">
+      <div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div>
+      <span class="hbtn">▤ 新建</span><span class="hbtn">▢ 打开</span>
+      <span class="doc">测试.md</span><span class="path">~/Documents/幕演</span>
+      <div class="seg"><span>编辑</span><span class="on">分屏</span><span>预览</span></div>
+      <span class="present">▶ 开始演讲</span>
+    </div>
+    <div class="workspace">
+      <div class="side">
+        <div class="side-tabs"><b>幻灯片</b><span>演示库</span></div>
+        <div class="thumb on">1  Reveal 功能总览</div>
+        <div class="thumb">2  片段动画与顺序</div>
+        <div class="thumb">3  单页背景色</div>
+        <div class="thumb">4  渐变背景 + 单栏</div>
+        <div class="thumb">5  两栏布局</div>
+      </div>
+      <div class="editor-pane">
+        <div class="editor-head"><b>测试.md</b><span>/ Markdown</span></div>
+        <div class="editor-dock-wrap">
+          <div class="dock">
+            <span class="cell">
+              <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M12 4v16"/></svg></span>
+              <span class="meta"><em>布局</em><b>默认 <span class="chev">▾</span></b></span>
+            </span>
+            <span class="cell">
+              <span class="swatch"></span>
+              <span class="meta"><em>背景</em><b>跟随主题 <span class="chev">▾</span></b></span>
+            </span>
+            <span class="cell">
+              <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 12h15M14 7l5 5-5 5"/></svg></span>
+              <span class="meta"><em>换页</em><b>跟随全局 <span class="chev">▾</span></b></span>
+            </span>
+            <div class="hair"></div>
+            <span class="newpage"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></span>新页</span>
+            <span class="cell slim"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14"/></svg></span>插入 ▾</span>
+            <span class="cell icon" title="更多：本页操作 / 文档设置 / 命令"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg></span></span>
+          </div>
+        </div>
+        <div class="editor">
+          <div><span class="ln">7</span><span class="h"># Reveal 功能总览</span></div>
+          <div><span class="ln">8</span></div>
+          <div><span class="ln">9</span>这份模板演示幕演支持的全部 Reveal 写法，</div>
+          <div><span class="ln">10</span>照抄改字即可。</div>
+          <div><span class="ln">11</span></div>
+          <div><span class="ln">12</span><span class="c">&lt;span class="fragment"&gt;</span>这是片段动</div>
+          <div><span class="ln">13</span>画：按方向键才出现<span class="c">&lt;/span&gt;</span></div>
+          <div><span class="ln">14</span></div>
+          <div><span class="ln">15</span>---</div>
+          <div><span class="ln">16</span></div>
+          <div><span class="ln">17</span><span class="h">## 片段动画与顺序</span></div>
+          <div><span class="ln">18</span></div>
+          <div><span class="ln">19</span>- 第一项直接显示</div>
+          <div><span class="ln">20</span>- <span class="c">&lt;span class="fragment"&gt;</span>第二项：点击出现<span class="c">&lt;/span&gt;</span></div>
+        </div>
+      </div>
+      <div class="preview">
+        <div class="slide"><h2>REVEAL 功能总览</h2><p>这份模板演示幕演支持的全部 Reveal 写法</p></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout-row">
+    <div class="callout">
+      <h4>固定在编辑器上方的规则</h4>
+      <ul>
+        <li>只覆盖<b>编辑器列</b>，不跨侧栏/预览；水平居中，距顶部 8pt。</li>
+        <li>编辑器内容区加 <code>54pt</code> 顶部安全区，Dock 不压正文；滚动时正文从 Dock 下方穿过。</li>
+        <li>高度 42pt；窄列优先保留「布局/背景/换页 + 新页 + 插入」。</li>
+        <li>「本页操作 / 文档设置 / 命令」收进 <code>⋯</code>；命令快捷键 ⇧⌘P 和顶部菜单仍然可用。</li>
+        <li>预览模式 / PDF / 演讲模式隐藏；编辑 / 分屏模式显示。</li>
+      </ul>
+    </div>
+    <div class="callout">
+      <h4>为什么适合第一版</h4>
+      <ul>
+        <li>改动范围小：只改编辑器列的顶部 overlay + 文本 inset，不动全局分栏。</li>
+        <li>视觉上像编辑器自己的浮动工具条，和幻灯片预览解耦。</li>
+        <li>窄列不会撑破：<code>⋯</code> 菜单保留所有低频能力。</li>
+        <li>后续可以再加：拖动吸顶、编辑列宽度足够时自动展开工具图标。</li>
+      </ul>
+    </div>
+  </div>
+</div>
+</body>
+</html>

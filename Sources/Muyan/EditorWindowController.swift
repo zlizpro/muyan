@@ -127,7 +127,6 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     private var completionRefreshTask: Task<Void, Never>?
     private var banner: ConflictBanner?
     private var slideSettingsBar: SlideSettingsBar?
-    private var slideSettingsBarHeight: NSLayoutConstraint?
     private var deckSettingsPopover: NSPopover?
     private var deckSettingsCard: DeckSettingsCard?
     private var commandPalette: CommandPaletteController?
@@ -579,6 +578,20 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         let header = makeHeaderBar()
         header.translatesAutoresizingMaskIntoConstraints = false
         headerBar = header
+        splitView.translatesAutoresizingMaskIntoConstraints = false
+        root.addSubview(header)
+        root.addSubview(splitView)
+        NSLayoutConstraint.activate([
+            header.topAnchor.constraint(equalTo: root.topAnchor),
+            header.leadingAnchor.constraint(equalTo: root.leadingAnchor),
+            header.trailingAnchor.constraint(equalTo: root.trailingAnchor),
+            header.heightAnchor.constraint(equalToConstant: 60),
+            splitView.topAnchor.constraint(equalTo: header.bottomAnchor),
+            rootLead,
+            rootTrail,
+            splitView.bottomAnchor.constraint(equalTo: root.bottomAnchor),
+        ])
+        // Floating editor-scope dock: only spans the Markdown editor column.
         let pageBar = SlideSettingsBar()
         pageBar.translatesAutoresizingMaskIntoConstraints = false
         slideSettingsBar = pageBar
@@ -591,25 +604,12 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         pageBar.onPageAction = { [weak self] id in self?.performPageAction(id) }
         pageBar.onInsertAction = { [weak self] id in self?.performInsertAction(id) }
         pageBar.onCommandPalette = { [weak self] in self?.showCommandPalette() }
-        splitView.translatesAutoresizingMaskIntoConstraints = false
-        root.addSubview(header)
-        root.addSubview(pageBar)
-        root.addSubview(splitView)
-        let pageBarH = pageBar.heightAnchor.constraint(equalToConstant: 38)
-        slideSettingsBarHeight = pageBarH
+        left.addSubview(pageBar, positioned: .above, relativeTo: scroll)
         NSLayoutConstraint.activate([
-            header.topAnchor.constraint(equalTo: root.topAnchor),
-            header.leadingAnchor.constraint(equalTo: root.leadingAnchor),
-            header.trailingAnchor.constraint(equalTo: root.trailingAnchor),
-            header.heightAnchor.constraint(equalToConstant: 60),
-            pageBar.topAnchor.constraint(equalTo: header.bottomAnchor),
-            pageBar.leadingAnchor.constraint(equalTo: root.leadingAnchor),
-            pageBar.trailingAnchor.constraint(equalTo: root.trailingAnchor),
-            pageBarH,
-            splitView.topAnchor.constraint(equalTo: pageBar.bottomAnchor),
-            rootLead,
-            rootTrail,
-            splitView.bottomAnchor.constraint(equalTo: root.bottomAnchor),
+            pageBar.topAnchor.constraint(equalTo: scroll.topAnchor, constant: 6),
+            pageBar.centerXAnchor.constraint(equalTo: scroll.centerXAnchor),
+            pageBar.leadingAnchor.constraint(greaterThanOrEqualTo: scroll.leadingAnchor, constant: 8),
+            pageBar.trailingAnchor.constraint(lessThanOrEqualTo: scroll.trailingAnchor, constant: -8),
         ])
         // Autolayout content views let AppKit pick a fitting height; pin a real
         // editing size (and a sane minimum) once the hierarchy exists.
@@ -2640,15 +2640,19 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.45, execute: work)
     }
 
+    private func updateEditorDockInset() {
+        let base: CGFloat = focusMode ? 28 : 14
+        let dockShown = slideSettingsBar?.isHidden == false && !isPDFMode && !presentationMode && (editorMode == .edit || editorMode == .split)
+        let reserve: CGFloat = dockShown ? 46 : 0
+        textView.textContainerInset = NSSize(width: textView.textContainerInset.width, height: base + reserve)
+    }
+
     private func refreshSlideSettingsBar() {
         guard let bar = slideSettingsBar else { return }
-        guard !isPDFMode, !presentationMode, let doc = AppModel.shared.document else {
-            bar.setVisible(false)
-            slideSettingsBarHeight?.constant = 0
-            return
-        }
-        bar.setVisible(true)
-        slideSettingsBarHeight?.constant = 38
+        let shown = !isPDFMode && !presentationMode && (editorMode == .edit || editorMode == .split) && AppModel.shared.document != nil
+        bar.setVisible(shown)
+        updateEditorDockInset()
+        guard shown, let doc = AppModel.shared.document else { return }
         let idx = currentCursorSlideIndex()
         guard doc.deck.slides.indices.contains(idx) else { return }
         let slide = doc.deck.slides[idx]
@@ -4973,10 +4977,12 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             let width = sv.bounds.width
             textView.textContainerInset = NSSize(width: max(40, (width - 760) / 2), height: 28)
             focusMode = true
+            updateEditorDockInset()
         } else {
             sv.setPosition(savedSplitPosition, ofDividerAt: 0)
             textView.textContainerInset = NSSize(width: 12, height: 14)
             focusMode = false
+            updateEditorDockInset()
         }
     }
 

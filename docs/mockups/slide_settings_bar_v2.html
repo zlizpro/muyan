@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>本页设置工具栏 · 优化方案</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #111214; color: #e8e8ea; font-family: -apple-system, "PingFang SC", "Helvetica Neue", sans-serif; }
+  .stage { padding: 26px 28px 24px; max-width: 1180px; margin: 0 auto; }
+  .hint { font-size: 12px; color: #9a9aa2; line-height: 1.55; margin: 0 0 14px; }
+  .mock-window { border-radius: 16px; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,.5); border: 1px solid #2c2d31; background: #18191c; }
+  .topbar { height: 58px; display: flex; align-items: center; gap: 10px; padding: 0 16px; background: #1c1d21; border-bottom: 1px solid #292a2f; }
+  .dots { display: flex; gap: 7px; margin-right: 10px; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; }
+  .dot.r { background: #ff5f57; } .dot.y { background: #febc2e; } .dot.g { background: #28c840; }
+  .header-btn { border: 1px solid #34353b; background: #24252a; color: #e8e8ea; border-radius: 7px; padding: 6px 12px; font-size: 12px; display: flex; gap: 6px; align-items: center; }
+  .docname { font-size: 13px; font-weight: 600; margin-left: 10px; }
+  .docpath { font-size: 11px; color: #7c7d86; }
+  .segmented { margin-left: auto; display: flex; background: #222327; border: 1px solid #323339; border-radius: 8px; padding: 2px; }
+  .seg { padding: 5px 14px; font-size: 12px; color: #9a9aa2; border-radius: 6px; }
+  .seg.on { background: #3a465e; color: #fff; }
+  .present { margin-left: 10px; background: #2d6cff; color: #fff; border-radius: 8px; padding: 8px 15px; font-size: 12px; font-weight: 600; }
+
+  /* proposed toolbar */
+  .toolbar { height: 46px; display: flex; align-items: center; gap: 10px; padding: 0 16px; background: #1f2024; border-bottom: 1px solid #2a2b30; position: relative; }
+  .group { display: flex; align-items: center; gap: 7px; }
+  .group-label { font-size: 11px; font-weight: 600; color: #8f9099; letter-spacing: .02em; margin-right: 2px; }
+  .divider { width: 1px; height: 22px; background: #34353b; margin: 0 5px; }
+  .ctl { height: 30px; display: inline-flex; align-items: center; gap: 6px; border: 1px solid #3a3b42; background: #27282d; color: #e5e6ea; border-radius: 7px; padding: 0 10px; font-size: 12px; white-space: nowrap; }
+  .ctl .chev { color: #8f9099; font-size: 10px; margin-left: 2px; }
+  .ctl .ico { width: 14px; height: 14px; color: #aeb0b8; display: inline-flex; }
+  .ctl .ico svg { width: 14px; height: 14px; }
+  .ctl.primary { background: #263a63; border-color: #3c5c99; color: #dce8ff; font-weight: 600; }
+  .ctl.primary .ico { color: #8fb6ff; }
+  .ctl .swatch { width: 12px; height: 12px; border-radius: 3px; background: linear-gradient(135deg, #0f172a, #1e3a8a); border: 1px solid rgba(255,255,255,.25); }
+  .ctl .value { color: #c9cad2; }
+  .spacer { flex: 1; }
+  .utility { display: flex; align-items: center; gap: 7px; }
+  .kbd { font-size: 10px; color: #8f9099; border: 1px solid #3a3b42; border-radius: 4px; padding: 1px 4px; margin-left: 2px; }
+  .toolbar-note { display: flex; gap: 22px; padding: 16px 18px; font-size: 11px; color: #9a9aa2; line-height: 1.5; border-bottom: 1px solid #292a2f; }
+  .toolbar-note b { color: #d7d8dd; font-weight: 600; }
+  .below { padding: 18px 18px 22px; background: #151619; }
+  .below h3 { margin: 0 0 8px; font-size: 13px; color: #e8e8ea; }
+  .below ol { margin: 0; padding-left: 18px; font-size: 12px; color: #aeb0b8; line-height: 1.8; }
+  .annotation { display: inline-block; vertical-align: middle; font-size: 10px; color: #8fb6ff; background: rgba(45,108,255,.12); border: 1px solid rgba(45,108,255,.3); border-radius: 4px; padding: 1px 5px; margin-left: 4px; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <p class="hint">方案：保留单行结构，但用「分组 + 分隔线 + 统一 30pt 控件 + 右侧工具区」重新组织。工具栏使用动态深色表面（跟随系统外观），不再出现浅底白字。</p>
+  <div class="mock-window">
+    <div class="topbar">
+      <div class="dots"><div class="dot r"></div><div class="dot y"></div><div class="dot g"></div></div>
+      <div class="header-btn">▤ 新建</div>
+      <div class="header-btn">▢ 打开</div>
+      <div class="docname">测试.md</div><div class="docpath">~/Documents/幕演</div>
+      <div class="segmented"><div class="seg">编辑</div><div class="seg on">分屏</div><div class="seg">预览</div></div>
+      <div class="present">▶ 开始演讲</div>
+    </div>
+    <div class="toolbar">
+      <div class="group">
+        <span class="group-label">本页</span>
+        <span class="ctl"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/></svg></span>布局 <span class="value">默认</span><span class="chev">▾</span></span>
+        <span class="ctl"><span class="swatch"></span>背景 <span class="value">跟随主题</span><span class="chev">▾</span></span>
+        <span class="ctl"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h16M14 6l6 6-6 6"/></svg></span>换页 <span class="value">跟随全局</span><span class="chev">▾</span></span>
+      </div>
+      <div class="divider"></div>
+      <div class="group">
+        <span class="ctl primary"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg></span>新页</span>
+        <span class="ctl"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg></span>插入<span class="chev">▾</span></span>
+        <span class="ctl">本页操作<span class="chev">▾</span></span>
+      </div>
+      <div class="spacer"></div>
+      <div class="utility">
+        <span class="ctl"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 9h8M8 13h5"/><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 19l-3 3v-3"/></svg></span>命令 <span class="kbd">⇧⌘P</span></span>
+        <span class="ctl"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span>文档设置<span class="chev">▾</span></span>
+      </div>
+    </div>
+    <div class="toolbar-note">
+      <div><b>① 分组</b><br>本页设置 / 页面动作 / 右侧工具，中间用细竖线分隔。</div>
+      <div><b>② 统一规格</b><br>所有控件 30pt 高、12pt 字、8pt 圆角、图标 + 文字。</div>
+      <div><b>③ 收敛</b><br>可见性/页码/列表/自动动画/备注移入「本页操作」。</div>
+      <div><b>④ 视觉</b><br>跟随深色表面 + 主按钮浅蓝强调，不再浅底白字。</div>
+    </div>
+    <div class="below">
+      <h3>为什么这样更实用</h3>
+      <ol>
+        <li>常用三件事（布局/背景/换页）和动作（新页/插入）在第一眼就能扫到，<b>不用在一排 10 个控件里找</b>。</li>
+        <li>“文档设置”“命令”是低频全局入口，靠右放，和顶部“开始演讲”形成右侧主操作带。</li>
+        <li>控件高度和信息密度降低后，<b>点击更稳、文字更清楚</b>，深色模式下对比度足够。</li>
+        <li>「本页操作」保留全部高级项；不常用设置不用删除，只是收口到一处。</li>
+      </ol>
+    </div>
+  </div>
+</div>
+</body>
+</html>

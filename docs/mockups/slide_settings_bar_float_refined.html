@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>本页工具栏 · 精致浮动方案</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #090a0d; color: #eef0f4; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; }
+  .stage { max-width: 1240px; margin: 0 auto; padding: 24px 28px 30px; }
+  .lead { margin: 0 0 16px; font-size: 12px; line-height: 1.65; color: #9fa3af; }
+  .lead b { color: #e8eaf0; font-weight: 600; }
+  .window { position: relative; border-radius: 18px; overflow: hidden; background: #15161a; border: 1px solid rgba(255,255,255,.08); box-shadow: 0 30px 80px rgba(0,0,0,.65); }
+  .topbar { height: 54px; display: flex; align-items: center; gap: 10px; padding: 0 16px; background: linear-gradient(180deg, #202127, #1b1c21); border-bottom: 1px solid rgba(255,255,255,.07); }
+  .dots { display: flex; gap: 7px; margin-right: 10px; }
+  .dot { width: 11px; height: 11px; border-radius: 50%; }
+  .r { background: #ff5f57; } .y { background: #febc2e; } .g { background: #28c840; }
+  .hbtn { border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.045); color: #e8eaf0; border-radius: 7px; padding: 5px 10px; font-size: 12px; }
+  .doc { font-size: 13px; font-weight: 600; margin-left: 8px; }
+  .path { font-size: 11px; color: #7c808c; }
+  .seg { margin-left: auto; display: flex; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); border-radius: 8px; padding: 2px; }
+  .seg span { padding: 5px 13px; font-size: 12px; color: #9ea2ae; border-radius: 6px; }
+  .seg .on { background: linear-gradient(180deg, #4d5f80, #3d4d69); color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.16); }
+  .present { margin-left: 10px; background: linear-gradient(180deg, #4a8cff, #2f6cf0); color: #fff; border-radius: 8px; padding: 7px 14px; font-size: 12px; font-weight: 600; box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 4px 12px rgba(45,108,255,.25); }
+
+  .workspace { height: 450px; position: relative; display: grid; grid-template-columns: 188px 1fr 1.08fr; background: #141519; }
+  .side { border-right: 1px solid rgba(255,255,255,.06); padding: 12px 9px; }
+  .side-tabs { display: flex; gap: 6px; font-size: 11px; color: #9498a4; margin-bottom: 10px; }
+  .side-tabs b { color: #e8eaf0; background: rgba(255,255,255,.07); padding: 4px 9px; border-radius: 6px; font-weight: 500; }
+  .thumb { height: 54px; border-radius: 7px; margin-bottom: 9px; background: #202228; border: 1px solid rgba(255,255,255,.06); display: flex; align-items: center; padding: 0 9px; font-size: 11px; color: #8f93a0; }
+  .thumb.on { border-color: rgba(92,144,255,.65); background: linear-gradient(180deg, rgba(53,80,132,.55), rgba(35,52,82,.55)); color: #e3ecff; }
+  .editor { border-right: 1px solid rgba(255,255,255,.06); padding: 18px 22px; font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 11px; line-height: 1.85; color: #878b97; }
+  .editor .h { color: #eef0f4; font-weight: 600; }
+  .editor .c { color: #718d71; }
+  .preview { padding: 38px 30px; display: flex; align-items: center; justify-content: center; background: #0f1014; }
+  .slide { width: 100%; aspect-ratio: 16 / 9; border-radius: 10px; background: radial-gradient(120% 150% at 18% 12%, #343a45 0%, #181a20 58%, #0a0b0e 100%); border: 1px solid rgba(255,255,255,.09); display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 20px 45px rgba(0,0,0,.55); }
+  .slide h2 { margin: 0; font-size: 32px; letter-spacing: -.03em; }
+  .slide p { margin: 8px 0 0; font-size: 12px; color: #a7abb5; }
+
+  /* ===== refined single floating dock ===== */
+  .dock { position: absolute; top: 13px; left: 50%; transform: translateX(-50%); z-index: 10; display: flex; align-items: center; gap: 0; height: 46px; padding: 5px 7px 5px 6px; border-radius: 24px;
+    background: linear-gradient(180deg, rgba(58,61,70,.78) 0%, rgba(41,43,50,.82) 48%, rgba(29,30,36,.86) 100%);
+    -webkit-backdrop-filter: blur(28px) saturate(180%); backdrop-filter: blur(28px) saturate(180%);
+    border: 1px solid rgba(255,255,255,.13);
+    box-shadow:
+      0 1px 0 rgba(255,255,255,.16) inset,
+      0 -1px 0 rgba(0,0,0,.32) inset,
+      0 2px 3px rgba(0,0,0,.28),
+      0 14px 32px rgba(0,0,0,.38),
+      0 32px 64px rgba(0,0,0,.36);
+  }
+  .dock::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(180deg, rgba(255,255,255,.10), transparent 38%); pointer-events: none; }
+  .grip { width: 10px; height: 26px; margin: 0 4px 0 1px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 3px; opacity: .28; }
+  .grip i { width: 2.5px; height: 2.5px; border-radius: 50%; background: #fff; box-shadow: 6px 0 0 #fff; }
+  .seg2 { display: flex; align-items: center; }
+  .cell { height: 34px; display: inline-flex; align-items: center; gap: 7px; padding: 0 10px; border-radius: 12px; color: #f0f1f5; background: transparent; border: 0; font: inherit; cursor: default; position: relative; }
+  .cell:hover { background: rgba(255,255,255,.075); }
+  .cell .ic { width: 15px; height: 15px; display: inline-flex; color: #b5b8c2; margin-top: 1px; }
+  .cell .ic svg { width: 15px; height: 15px; }
+  .cell .meta { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.12; }
+  .cell .meta em { font-style: normal; font-size: 9.5px; letter-spacing: .04em; color: #8f93a0; margin-bottom: 2px; }
+  .cell .meta b { font-weight: 560; font-size: 12px; letter-spacing: -.005em; color: #f1f2f6; display: inline-flex; align-items: center; gap: 3px; }
+  .chev { font-size: 8px; color: #7f8390; margin-left: 1px; transform: translateY(-.5px); }
+  .cell .swatch { width: 17px; height: 17px; border-radius: 50%; background: radial-gradient(circle at 32% 28%, #4059a8, #172554 60%, #0f172a 100%); border: 1px solid rgba(255,255,255,.38); box-shadow: 0 1px 3px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.25); margin-top: 1px; }
+  .hair { width: 1px; height: 22px; margin: 0 4px; background: linear-gradient(180deg, transparent, rgba(255,255,255,.17) 25%, rgba(255,255,255,.17) 75%, transparent); }
+  .newpage { height: 34px; display: inline-flex; align-items: center; gap: 6px; padding: 0 13px 0 10px; border-radius: 13px; border: 1px solid rgba(255,255,255,.13); font: inherit; font-size: 12px; font-weight: 600; color: #fff; margin: 0 3px 0 1px;
+    background: linear-gradient(180deg, #6ea8ff 0%, #4482ed 52%, #3670da 100%);
+    box-shadow: 0 1px 0 rgba(255,255,255,.38) inset, 0 -1px 0 rgba(0,0,0,.16) inset, 0 5px 14px rgba(45,108,255,.30);
+  }
+  .newpage .ic { width: 13px; height: 13px; display: inline-flex; color: #fff; }
+  .newpage .ic svg { width: 13px; height: 13px; }
+  .cell.slim { padding: 0 9px; gap: 5px; font-size: 12px; color: #dfe1e8; }
+  .cell.slim .ic { color: #a9adb8; }
+  .cell.icon { width: 34px; padding: 0; justify-content: center; }
+  .kbd { font-size: 9px; color: #8e92a0; border: 1px solid rgba(255,255,255,.12); background: rgba(0,0,0,.16); border-radius: 4px; padding: 1px 4px; margin-left: 2px; }
+
+  /* popover */
+  .pop-wrap { margin-top: 20px; display: grid; grid-template-columns: 356px 1fr; gap: 26px; align-items: start; }
+  .popover { position: relative; border-radius: 16px; padding: 12px; background: linear-gradient(180deg, rgba(60,62,71,.86), rgba(35,37,44,.90)); -webkit-backdrop-filter: blur(30px) saturate(170%); backdrop-filter: blur(30px) saturate(170%); border: 1px solid rgba(255,255,255,.14); box-shadow: 0 1px 0 rgba(255,255,255,.14) inset, 0 18px 44px rgba(0,0,0,.50); }
+  .popover::before { content: ""; position: absolute; top: -6px; left: 52px; width: 12px; height: 12px; transform: rotate(45deg); background: rgba(49,51,59,.95); border-left: 1px solid rgba(255,255,255,.14); border-top: 1px solid rgba(255,255,255,.14); border-radius: 2px 0 0 0; }
+  .pop-head { display: flex; align-items: baseline; justify-content: space-between; padding: 2px 5px 9px; }
+  .pop-head b { font-size: 12px; font-weight: 620; color: #f0f1f5; }
+  .pop-head span { font-size: 10px; color: #8d919e; }
+  .layout-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+  .layout { border: 1px solid rgba(255,255,255,.09); border-radius: 10px; padding: 5px; background: rgba(255,255,255,.025); }
+  .layout.on { border-color: rgba(98,160,255,.85); background: rgba(70,120,220,.16); box-shadow: 0 0 0 1px rgba(98,160,255,.35), 0 4px 12px rgba(45,108,255,.16); }
+  .mini { height: 42px; border-radius: 6px; background: rgba(10,11,14,.68); padding: 8px 8px; display: flex; flex-direction: column; gap: 4px; position: relative; overflow: hidden; }
+  .mini i { display: block; height: 3px; border-radius: 2px; background: rgba(255,255,255,.34); width: 55%; }
+  .mini .r { display: flex; gap: 4px; flex: 1; }
+  .mini .c { flex: 1; border-radius: 3px; background: rgba(255,255,255,.11); }
+  .layout span { display: flex; align-items: center; justify-content: center; gap: 3px; font-size: 10px; color: #b3b6c1; margin-top: 5px; }
+  .layout.on span { color: #dce8ff; }
+  .check { font-size: 9px; color: #8fb8ff; }
+  .notes { font-size: 12px; line-height: 1.85; color: #a5a9b5; }
+  .notes h4 { margin: 0 0 6px; font-size: 12.5px; color: #eef0f4; font-weight: 620; }
+  .notes ul { margin: 0; padding-left: 18px; }
+  .notes li { margin-bottom: 3px; }
+  .notes b { color: #e3e5eb; font-weight: 580; }
+
+  /* light strip */
+  .light { margin-top: 18px; border-radius: 14px; padding: 16px 18px; background: linear-gradient(180deg, #f7f7f9, #eceef3); color: #1d1f24; display: flex; align-items: center; gap: 18px; border: 1px solid rgba(0,0,0,.06); }
+  .light .label { font-size: 11px; color: #6d717d; width: 118px; line-height: 1.5; }
+  .dock.light-mode { position: static; transform: none; height: 42px; padding: 4px 6px; background: linear-gradient(180deg, rgba(255,255,255,.88), rgba(244,245,249,.86)); border-color: rgba(0,0,0,.09); box-shadow: 0 1px 0 rgba(255,255,255,.85) inset, 0 10px 24px rgba(30,40,70,.13), 0 2px 4px rgba(20,30,60,.08); }
+  .dock.light-mode .cell:hover { background: rgba(0,0,0,.055); }
+  .dock.light-mode .cell .ic { color: #666b78; }
+  .dock.light-mode .cell .meta em { color: #7b7f8c; }
+  .dock.light-mode .cell .meta b { color: #1b1e25; }
+  .dock.light-mode .hair { background: linear-gradient(180deg, transparent, rgba(0,0,0,.14), transparent); }
+  .dock.light-mode .grip i { background: #1d1f24; }
+  .dock.light-mode .cell.slim { color: #2c303a; }
+  .dock.light-mode .newpage { background: linear-gradient(180deg, #5a98ff, #2f6cf0); }
+</style>
+</head>
+<body>
+<div class="stage">
+  <p class="lead">更精致的版本：把三块胶囊合并成 <b>一条悬浮玻璃 Dock</b>，每个设置用「小标题 + 当前值」两行呈现；所有按钮无边框、仅 hover 时浮起；强调色只给「新页」。下方配自定义玻璃布局浮层和浅色外观。</p>
+  <div class="window">
+    <div class="topbar">
+      <div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div>
+      <span class="hbtn">▤ 新建</span><span class="hbtn">▢ 打开</span>
+      <span class="doc">测试.md</span><span class="path">~/Documents/幕演</span>
+      <div class="seg"><span>编辑</span><span class="on">分屏</span><span>预览</span></div>
+      <span class="present">▶ 开始演讲</span>
+    </div>
+    <div class="workspace">
+      <div class="side">
+        <div class="side-tabs"><b>幻灯片</b><span>演示库</span></div>
+        <div class="thumb on">1  Reveal 功能总览</div>
+        <div class="thumb">2  片段动画与顺序</div>
+        <div class="thumb">3  单页背景色</div>
+        <div class="thumb">4  渐变背景 + 单栏</div>
+        <div class="thumb">5  两栏布局</div>
+        <div class="thumb">6  公式与图表</div>
+      </div>
+      <div class="editor">
+        <div class="h"># Reveal 功能总览</div>
+        <div>这份模板演示幕演支持的全部 Reveal 写法，</div>
+        <div>照抄改字即可。</div><br>
+        <div><span class="c">&lt;span class="fragment"&gt;</span>这是片段动</div>
+        <div>画：按方向键才出现<span class="c">&lt;/span&gt;</span></div><br>
+        <div>---</div><br>
+        <div class="h">## 片段动画与顺序</div>
+        <div>- 第一项直接显示</div>
+        <div>- 第二项：点击出现</div>
+      </div>
+      <div class="preview">
+        <div class="slide"><h2>REVEAL 功能总览</h2><p>这份模板演示幕演支持的全部 Reveal 写法</p></div>
+      </div>
+
+      <div class="dock">
+        <div class="grip"><i></i><i></i><i></i></div>
+        <div class="seg2">
+          <span class="cell">
+            <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M12 4v16"/></svg></span>
+            <span class="meta"><em>布局</em><b>默认 <span class="chev">▾</span></b></span>
+          </span>
+          <span class="cell">
+            <span class="swatch"></span>
+            <span class="meta"><em>背景</em><b>跟随主题 <span class="chev">▾</span></b></span>
+          </span>
+          <span class="cell">
+            <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 12h15M14 7l5 5-5 5"/></svg></span>
+            <span class="meta"><em>换页</em><b>跟随全局 <span class="chev">▾</span></b></span>
+          </span>
+        </div>
+        <div class="hair"></div>
+        <div class="seg2">
+          <span class="newpage"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></span>新页</span>
+          <span class="cell slim"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14"/></svg></span>插入 <span class="chev">▾</span></span>
+          <span class="cell slim"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg></span>本页 <span class="chev">▾</span></span>
+        </div>
+        <div class="hair"></div>
+        <div class="seg2">
+          <span class="cell icon" title="命令 ⇧⌘P"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 9h6v6H9z"/><path d="M9 15H7a2 2 0 1 1 2-2m0-4V7a2 2 0 1 0-2 2m8-2V7a2 2 0 1 1 2 2m-2 6v2a2 2 0 1 0 2-2"/></svg></span></span>
+          <span class="cell icon" title="文档设置…"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="pop-wrap">
+    <div class="popover">
+      <div class="pop-head"><b>布局</b><span>当前页 · 默认</span></div>
+      <div class="layout-grid">
+        <div class="layout on"><div class="mini"><i></i><div class="r"><div class="c"></div></div></div><span><span class="check">✓</span>默认</span></div>
+        <div class="layout"><div class="mini"><i style="margin:0 auto"></i><div class="r"><div class="c"></div></div></div><span>居中</span></div>
+        <div class="layout"><div class="mini"><i></i><div class="r"><div class="c"></div><div class="c"></div></div></div><span>两栏</span></div>
+        <div class="layout"><div class="mini"><div class="r"><div class="c"></div><div class="c"></div></div></div><span>图文</span></div>
+        <div class="layout"><div class="mini"><i style="width:80%"></i><i style="width:65%"></i></div><span>章节</span></div>
+        <div class="layout"><div class="mini"><i style="margin:auto;width:40%"></i></div><span>结束</span></div>
+      </div>
+    </div>
+    <div class="notes">
+      <h4>这次的精致化重点</h4>
+      <ul>
+        <li><b>一条 Dock，而不是三块胶囊</b>：整体轮廓更干净，靠 1px 渐变竖线和间距分组。</li>
+        <li><b>两行微排版</b>：小标题 9.5pt 灰色 + 当前值 12pt 亮白，扫一眼就知道“布局=默认”“背景=跟随主题”。</li>
+        <li><b>真实玻璃感</b>：顶缘高光、底部内阴影、背景模糊 28px、外侧双层阴影；不是一块纯灰底。</li>
+        <li><b>只强调“新页”</b>：唯一的蓝色渐变按钮；其余按钮无边框，hover 时才出现柔和的圆角底色。</li>
+        <li><b>自定义浮层</b>：布局用可视图标、背景用色卡、换页用动画预览，浮层与 Dock 同一材质。</li>
+        <li><b>浅色外观</b>：同样结构切换为白色玻璃 + 深色文字，见下方。</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="light">
+    <div class="label">浅色外观<br>自动跟随系统</div>
+    <div class="dock light-mode">
+      <div class="grip"><i></i><i></i><i></i></div>
+      <div class="seg2">
+        <span class="cell"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M12 4v16"/></svg></span><span class="meta"><em>布局</em><b>默认 ▾</b></span></span>
+        <span class="cell"><span class="swatch"></span><span class="meta"><em>背景</em><b>跟随主题 ▾</b></span></span>
+        <span class="cell"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 12h15M14 7l5 5-5 5"/></svg></span><span class="meta"><em>换页</em><b>跟随全局 ▾</b></span></span>
+      </div>
+      <div class="hair"></div>
+      <span class="newpage">＋ 新页</span>
+      <span class="cell slim">插入 ▾</span>
+      <span class="cell slim">本页 ▾</span>
+      <div class="hair"></div>
+      <span class="cell icon">⌘</span>
+      <span class="cell icon">⚙</span>
+    </div>
+  </div>
+</div>
+</body>
+</html>
