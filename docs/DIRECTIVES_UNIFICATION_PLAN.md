@@ -2,7 +2,7 @@
 
 > 状态：执行版开发文档（2026-12-17 定稿，v0.34.3 之后）
 > 目标：把 Reveal、Marp、Slidev 三套写法收敛为**幕演唯一的指令模型、渲染管线与原生语法（Muyan Syntax v1）**；Reveal 继续作为唯一的运行时与底层输出目标。
-> 关联：`docs/MUYAN_SYNTAX.md`（原生语法规范，方案定稿）、`docs/DIRECTIVES.md`（兼容写法总表）、`docs/SLIDEV_BORROW_PLAN.md`、`docs/MARP_BORROW_PLAN.md`、`docs/ROADMAP.md`
+> 关联：`docs/NOVICE_EDITING_PLAN.md`（零门槛编辑方案）、`docs/MUYAN_SYNTAX.md`（原生语法规范，方案定稿）、`docs/DIRECTIVES.md`（兼容写法总表）、`docs/SLIDEV_BORROW_PLAN.md`、`docs/MARP_BORROW_PLAN.md`、`docs/ROADMAP.md`
 
 ## 1. 目标与非目标
 
