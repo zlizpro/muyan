@@ -237,8 +237,21 @@ public enum MarkdownPipeline {
                     notes.append(t)
                 }
             }
-            let muyanSlide = MuyanDirectiveParser.extractSlideBlock(from: &slideLines, slideIndex: slidesOut.count,
-                                                                    diagnostics: &diagnostics)
+            let muyanResult = MuyanDirectiveParser.extractSlideBlockResult(from: &slideLines, slideIndex: slidesOut.count,
+                                                                           diagnostics: &diagnostics)
+            var muyanSlide = muyanResult.spec
+            if muyanResult.blockFound, muyanSlide == nil {
+                // Half-edited YAML: keep showing/presenting with the last valid
+                // directives for this slide instead of dropping them abruptly.
+                if let cached = MuyanDirectiveParser.lastValidSlide(baseURL: baseURL, slideIndex: slidesOut.count) {
+                    muyanSlide = cached
+                    diagnostics.append(.init(severity: .info, source: .muyan, key: "muyan",
+                                             slideIndex: slidesOut.count,
+                                             message: "muyan block temporarily invalid; using last valid directives"))
+                }
+            } else if let valid = muyanSlide, muyanResult.blockFound {
+                MuyanDirectiveParser.rememberValidSlide(baseURL: baseURL, slideIndex: slidesOut.count, spec: valid)
+            }
             if let mn = muyanSlide?.notes, !mn.isEmpty { notes.append(mn) }
             var blockFM: [String: String] = [:]
             if let fm = Self.extractBlockFrontmatter(&slideLines) { blockFM = fm }

@@ -1049,6 +1049,35 @@ final class PipelineTests: XCTestCase {
         XCTAssertTrue(bad.diagnostics.contains { $0.severity == .error && $0.key == "version" })
         XCTAssertTrue(bad.diagnostics.contains { $0.severity == .error && $0.key == "bogus" && $0.source == .muyan })
         XCTAssertTrue(bad.diagnostics.contains { $0.severity == .error && $0.key == "transition" })
+        // Registry is the single source for keys/enums/layout values.
+        XCTAssertEqual(Set(DirectiveRegistry.deckKeys), MuyanDirectiveParser.deckKeys)
+        XCTAssertEqual(Set(DirectiveRegistry.slideKeys), MuyanDirectiveParser.slideKeys)
+        XCTAssertEqual(DirectiveRegistry.allowedValues("transition", scope: .slide), ["none", "fade", "slide", "zoom", "convex", "concave"])
+        XCTAssertTrue(DirectiveRegistry.layoutValues.contains("iframe-right"))
+        XCTAssertEqual(DirectiveRegistry.def("class", scope: .slide)?.id, "class")
+        let badLayout = MarkdownPipeline.render(text: "```muyan\nlayout: not-a-layout\n```\n\n# X")
+        XCTAssertTrue(badLayout.diagnostics.contains { $0.severity == .error && $0.key == "layout" })
+        let issues = DeckPreflight.check(text: "```muyan\nlayout: not-a-layout\n```\n\n# X", fileURL: nil)
+        XCTAssertTrue(issues.contains { $0.severity == .error && $0.message.contains("layout") })
+    }
+
+    func testMuyanHalfEditedYAMLFallsBackToLastValid() {
+        MuyanDirectiveParser.clearSlideCache()
+        let url = URL(fileURLWithPath: "/tmp/muyan_fallback_\(UUID().uuidString).md")
+        let valid = "```muyan\nlayout: center\ntransition: zoom\nlist: steps\n```\n\n# A\n\n* a"
+        let d1 = MarkdownPipeline.render(text: valid, baseURL: url)
+        XCTAssertTrue(d1.slides[0].meta["class"]?.contains("layout-center") == true)
+        XCTAssertEqual(d1.slides[0].meta["data-transition"], "zoom")
+        XCTAssertTrue(d1.slides[0].html.contains("<li class=\"fragment"))
+        let broken = "```muyan\nlayout: center\ntransition: [\n```\n\n# A\n\n* a"
+        let d2 = MarkdownPipeline.render(text: broken, baseURL: url)
+        // Invalid YAML keeps last valid directives instead of dropping them.
+        XCTAssertTrue(d2.slides[0].meta["class"]?.contains("layout-center") == true)
+        XCTAssertEqual(d2.slides[0].meta["data-transition"], "zoom")
+        XCTAssertTrue(d2.slides[0].html.contains("<li class=\"fragment"))
+        XCTAssertTrue(d2.diagnostics.contains { $0.severity == .error && $0.key == "muyan" })
+        XCTAssertTrue(d2.diagnostics.contains { $0.severity == .info && $0.key == "muyan" })
+        MuyanDirectiveParser.clearSlideCache()
     }
 
 }

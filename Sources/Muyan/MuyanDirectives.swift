@@ -34,13 +34,18 @@ public struct DirectiveDiagnostic: Codable, Equatable, Sendable {
 /// Parsed slide-level ` ```muyan ` block. `flat` uses canonical SlideDirectives
 /// block keys so the compiler can merge it through the same path as legacy
 /// dialects. `layers`/`notes`/`listMode` need special handling outside meta.
-struct MuyanSlideSpec {
+struct MuyanSlideSpec: Equatable {
     var hasBlock = true
     var flat: [String: String] = [:]
     var layersTop: String?
     var layersBottom: String?
     var notes: String?
     var listMode: String?   // "normal" | "steps"
+}
+
+struct MuyanSlideParseResult {
+    let blockFound: Bool
+    let spec: MuyanSlideSpec?
 }
 
 struct MuyanDeckSpec {
@@ -59,28 +64,11 @@ struct MuyanDeckSpec {
 
 enum MuyanDirectiveParser {
 
-    static let deckKeys: Set<String> = [
-        "version", "theme", "size", "transition", "transitionSpeed", "backgroundTransition",
-        "slideNumber", "showSlideNumber", "autoSlide", "loop", "rtl", "shuffle", "progress",
-        "center", "navigationMode", "arrowMode", "mouseWheel", "autoScaling", "codeTheme",
-        "marpListFragments", "globalLayers", "defaults", "advanced"
-    ]
-
-    static let slideKeys: Set<String> = [
-        "version", "layout", "class", "background", "color", "transition", "visibility",
-        "paginate", "autoScaling", "list", "autoAnimate", "layers", "notes"
-    ]
-
-    static let backgroundKeys: Set<String> = [
-        "color", "image", "gradient", "size", "position", "repeat", "transition",
-        "opacity", "video", "iframe"
-    ]
-
-    static let autoAnimateKeys: Set<String> = [
-        "enabled", "duration", "easing", "unmatched", "id", "restart"
-    ]
-
-    static let layerKeys: Set<String> = ["top", "bottom"]
+    static let deckKeys: Set<String> = DirectiveRegistry.deckKeys
+    static let slideKeys: Set<String> = DirectiveRegistry.slideKeys
+    static let backgroundKeys: Set<String> = DirectiveRegistry.backgroundKeys
+    static let autoAnimateKeys: Set<String> = DirectiveRegistry.autoAnimateKeys
+    static let layerKeys: Set<String> = DirectiveRegistry.layerKeys
 
     static func stringValue(_ value: Any) -> String {
         switch value {
@@ -161,15 +149,15 @@ enum MuyanDirectiveParser {
                 else { diagnostics.append(.init(severity: .error, source: .muyan, key: k, message: "must be boolean")) }
             case "arrowMode":
                 let s = stringValue(v).lowercased()
-                if ["standard", "split"].contains(s) { spec.configFields["arrowMode"] = s }
+                if (DirectiveRegistry.allowedValues("arrowMode", scope: .deck) ?? []).contains(s) { spec.configFields["arrowMode"] = s }
                 else { diagnostics.append(.init(severity: .error, source: .muyan, key: k, message: "arrowMode must be standard or split")) }
             case "codeTheme":
                 let s = stringValue(v).lowercased()
-                if ["monokai", "zenburn"].contains(s) { spec.configFields["codeTheme"] = s }
+                if (DirectiveRegistry.allowedValues("codeTheme", scope: .deck) ?? []).contains(s) { spec.configFields["codeTheme"] = s }
                 else { diagnostics.append(.init(severity: .error, source: .muyan, key: k, message: "codeTheme must be monokai or zenburn")) }
             case "marpListFragments":
                 let s = stringValue(v).lowercased()
-                if ["auto", "always", "off"].contains(s) { spec.marpListFragments = s }
+                if (DirectiveRegistry.allowedValues("marpListFragments", scope: .deck) ?? []).contains(s) { spec.marpListFragments = s }
                 else { diagnostics.append(.init(severity: .error, source: .muyan, key: k, message: "marpListFragments must be auto, always, or off")) }
             case "globalLayers":
                 guard let gl = v as? [String: Any] else {
@@ -236,10 +224,32 @@ enum MuyanDirectiveParser {
 
     // MARK: Slide block ` ```muyan `
 
+    // Last valid slide spec per document, used while a block is mid-edit and
+    // its YAML is temporarily invalid (Markdown 边写边演示).
+    nonisolated(unsafe) private static let cacheLock = NSLock()
+    nonisolated(unsafe) private static var lastValidSlides: [String: [Int: MuyanSlideSpec]] = [:]
+
+    static func rememberValidSlide(baseURL: URL?, slideIndex: Int, spec: MuyanSlideSpec) {
+        guard let key = baseURL?.standardizedFileURL.path else { return }
+        cacheLock.lock(); defer { cacheLock.unlock() }
+        lastValidSlides[key, default: [:]][slideIndex] = spec
+    }
+
+    static func lastValidSlide(baseURL: URL?, slideIndex: Int) -> MuyanSlideSpec? {
+        guard let key = baseURL?.standardizedFileURL.path else { return nil }
+        cacheLock.lock(); defer { cacheLock.unlock() }
+        return lastValidSlides[key]?[slideIndex]
+    }
+
+    static func clearSlideCache() {
+        cacheLock.lock(); defer { cacheLock.unlock() }
+        lastValidSlides = [:]
+    }
+
     /// Extract a leading ```muyan block from slide lines, blanking its lines in
     /// place to keep source line numbers stable.
-    static func extractSlideBlock(from slideLines: inout [String], slideIndex: Int,
-                                  diagnostics: inout [DirectiveDiagnostic]) -> MuyanSlideSpec? {
+    static func extractSlideBlockResult(from slideLines: inout [String], slideIndex: Int,
+                                        diagnostics: inout [DirectiveDiagnostic]) -> MuyanSlideParseResult {
         var start: Int?
         for (i, line) in slideLines.enumerated() {
             let t = line.trimmingCharacters(in: .whitespaces)
@@ -247,7 +257,7 @@ enum MuyanDirectiveParser {
             if t == "```muyan" { start = i }
             break
         }
-        guard let start else { return nil }
+        guard let start else { return MuyanSlideParseResult(blockFound: false, spec: nil) }
         var end: Int?
         for j in (start + 1)..<slideLines.count {
             if slideLines[j].trimmingCharacters(in: .whitespaces) == "```" { end = j; break }
@@ -255,16 +265,24 @@ enum MuyanDirectiveParser {
         guard let end else {
             diagnostics.append(.init(severity: .error, source: .muyan, key: "muyan", slideIndex: slideIndex,
                                      line: start + 1, message: "unclosed ```muyan block"))
-            return nil
+            // Keep the unclosed block in markdown so the author can still see
+            // and finish typing it; do not treat it as directives.
+            return MuyanSlideParseResult(blockFound: true, spec: nil)
         }
         let yaml = Array(slideLines[(start + 1)..<end]).joined(separator: "\n")
         for i in start...end { slideLines[i] = "" }
         guard let parsed = try? Yams.load(yaml: yaml), let dict = parsed as? [String: Any] else {
             diagnostics.append(.init(severity: .error, source: .muyan, key: "muyan", slideIndex: slideIndex,
                                      line: start + 1, message: "invalid YAML in muyan block"))
-            return nil
+            return MuyanSlideParseResult(blockFound: true, spec: nil)
         }
-        return parseSlideMap(dict, slideIndex: slideIndex, keyPrefix: "", diagnostics: &diagnostics)
+        let spec = parseSlideMap(dict, slideIndex: slideIndex, keyPrefix: "", diagnostics: &diagnostics)
+        return MuyanSlideParseResult(blockFound: true, spec: spec)
+    }
+
+    static func extractSlideBlock(from slideLines: inout [String], slideIndex: Int,
+                                  diagnostics: inout [DirectiveDiagnostic]) -> MuyanSlideSpec? {
+        extractSlideBlockResult(from: &slideLines, slideIndex: slideIndex, diagnostics: &diagnostics).spec
     }
 
     static func parseSlideMap(_ dict: [String: Any], slideIndex: Int?, keyPrefix: String,
@@ -284,7 +302,14 @@ enum MuyanDirectiveParser {
                                              message: "unsupported muyan syntax version \(n)"))
                 }
             case "layout":
-                spec.flat["layout"] = stringValue(v)
+                let raw = stringValue(v).trimmingCharacters(in: .whitespacesAndNewlines)
+                let normalized = raw.lowercased().replacingOccurrences(of: "_", with: "-").replacingOccurrences(of: " ", with: "-")
+                if DirectiveRegistry.layoutValues.contains(normalized) {
+                    spec.flat["layout"] = normalized
+                } else {
+                    diagnostics.append(.init(severity: .error, source: .muyan, key: keyName(k), slideIndex: slideIndex,
+                                             message: "unknown layout '\(raw)'"))
+                }
             case "class":
                 spec.flat["class"] = stringValue(v)
             case "color":
@@ -298,7 +323,7 @@ enum MuyanDirectiveParser {
                 } else { spec.flat["transition"] = valid }
             case "visibility":
                 let s = stringValue(v).lowercased()
-                if ["normal", "hidden", "uncounted"].contains(s) { spec.flat["visibility"] = s }
+                if (DirectiveRegistry.allowedValues("visibility", scope: .slide) ?? []).contains(s) { spec.flat["visibility"] = s }
                 else { diagnostics.append(.init(severity: .error, source: .muyan, key: keyName(k), slideIndex: slideIndex,
                                                 message: "visibility must be normal, hidden, or uncounted")) }
             case "paginate":
@@ -315,7 +340,7 @@ enum MuyanDirectiveParser {
                                                 message: "autoScaling must be boolean")) }
             case "list":
                 let s = stringValue(v).lowercased()
-                if ["normal", "steps"].contains(s) { spec.listMode = s }
+                if (DirectiveRegistry.allowedValues("list", scope: .slide) ?? []).contains(s) { spec.listMode = s }
                 else { diagnostics.append(.init(severity: .error, source: .muyan, key: keyName(k), slideIndex: slideIndex,
                                                 message: "list must be normal or steps")) }
             case "notes":

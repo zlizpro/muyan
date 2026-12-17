@@ -163,6 +163,18 @@ enum DeckPreflight {
         if !parsed.slides.isEmpty && parsed.slides.allSatisfy({ $0.notes.allSatisfy { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty } }) {
             issues.append(PreflightIssue(severity: .info, slide: nil, message: "整份演示还没有演讲者备注，可在每页写 <!-- 备注 -->"))
         }
+        // Surface directive diagnostics (muyan strict errors, background conflicts, etc.)
+        for d in parsed.diagnostics {
+            let sev: PreflightIssue.Severity
+            switch d.severity {
+            case .error: sev = .error
+            case .warning: sev = .warning
+            case .info: sev = .info
+            }
+            let prefix = "[\(d.source.rawValue)]"
+            let slide = d.slideIndex.map { $0 + 1 }
+            issues.append(PreflightIssue(severity: sev, slide: slide, message: "\(prefix) \(d.message)（\(d.key)）"))
+        }
         return issues
     }
 

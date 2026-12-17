@@ -1,5 +1,14 @@
 ## 2026-12-17
 
+### 未发布 · Phase 1 继续：注册表 + 半成品 YAML 回退 + 预检诊断
+- 新增 `Sources/Muyan/DirectiveRegistry.swift`：统一来源表（deck/slide/background/autoAnimate/layers 的 key、别名、类型、枚举、本地化标题/说明）；`MuyanDirectiveParser` / `SlideDirectives` 的 key 集合与 transition 枚举改为引用注册表
+- `MuyanDirectiveParser` 新增 `extractSlideBlockResult` + 每文档上次有效 muyan slide spec 缓存：半成品 YAML 解析失败时沿用上一份有效指令并增加 info 诊断，不清空布局/换页/列表行为；未闭合块保留在 Markdown 中供继续编辑
+- `muyan` 页面块校验 layout 是否在注册表允许列表
+- `DeckPreflight` 接入 `MarkdownDeck.diagnostics`：muyan error/warning/info 进入预检输出（含 slide 序号与 key）
+- 单测 52/52 + 4/4；`SD_SMOKE_MUYANSYNTAX` 重新验证 MUYANSYNTAX_OK: true；本地 App 已重装
+
+## 2026-12-17
+
 ### 未发布 · Phase 1 起步：Muyan 原生语法解析器接入
 - 新增 `Sources/Muyan/MuyanDirectives.swift`：`MuyanDirectiveParser` 解析文档 frontmatter `muyan:` 与页面开头 ` ```muyan ` YAML 块
 - 支持文档级：version/theme/size（16:9、4:3、9:16、WxH、[w,h]、{width,height}）/transition/backgroundTransition/slideNumber/slideShow 等 Reveal 配置、arrowMode/codeTheme/autoScaling、globalLayers、defaults、advanced

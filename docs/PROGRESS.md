@@ -4,6 +4,9 @@
 
 ## 快照
 
+> 未发布（v0.34.3 之后）：Phase 1 继续——DirectiveRegistry、半成品 muyan YAML 回退缓存、layout 校验、Preflight 接入 diagnostics；单测 52/52+4/4，MUYANSYNTAX_OK: true。
+
+
 > 未发布（v0.34.3 之后）：Phase 1 起步完成——MuyanDirectiveParser（muyan 文档 frontmatter + slide 块、嵌套 background/autoAnimate、诊断、list 策略）；单测 51/51+4/4，MUYANSYNTAX_OK: true。
 
 

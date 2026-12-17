@@ -4,7 +4,7 @@ import Foundation
 /// (block YAML, Marp comment directives, Reveal `.slide` meta) is normalized
 /// into this struct and rendered to Reveal attributes in one place.
 struct SlideDirectives: Equatable {
-    static let transitionValues: Set<String> = ["none", "fade", "slide", "zoom", "convex", "concave"]
+    static let transitionValues: Set<String> = Set(DirectiveRegistry.transitionValues)
     static func validTransition(_ value: String) -> String {
         let v = value.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         return transitionValues.contains(v) ? v : ""
