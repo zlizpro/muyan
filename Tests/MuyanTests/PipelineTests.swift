@@ -1137,4 +1137,41 @@ final class PipelineTests: XCTestCase {
         XCTAssertEqual(m.slides[0].meta["data-background-color"], "#112233")
     }
 
+    func testScopedStyleAtRules() {
+        let md = """
+        <style scoped>
+        @media (max-width: 600px) {
+          h1 { font-size: 20px; }
+        }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        h2 { color: red; }
+        </style>
+        # T
+        """
+        let d = MarkdownPipeline.render(text: md)
+        let html = d.slides[0].html
+        XCTAssertTrue(html.contains(".reveal section.marp-scope-0 h1"), html)
+        XCTAssertTrue(html.contains("from { opacity: 0; }"), html)
+        XCTAssertFalse(html.contains(".reveal section.marp-scope-0 from"), html)
+        XCTAssertTrue(html.contains(".reveal section.marp-scope-0 h2"), html)
+    }
+
+    func testMuyanFrontmatterCompletions() {
+        func completeFrontmatter(_ prefix: String) -> [String]? {
+            let text = prefix + "\n---\n"
+            return MarkdownEditing.frontmatterCompletions(in: text, caretOffset: (prefix as NSString).length,
+                                                          themeIDs: ["black", "league"], transitionIDs: ["fade", "slide"])
+        }
+        let k = completeFrontmatter("---\nmuyan:\n  ver")
+        XCTAssertTrue(k?.contains("  version: ") == true)
+        let size = completeFrontmatter("---\nmuyan:\n  size: ")
+        XCTAssertTrue(size?.contains("16:9") == true)
+        let trans = completeFrontmatter("---\nmuyan:\n  transition: ")
+        XCTAssertTrue(trans?.contains("zoom") == true)
+        let theme = completeFrontmatter("---\nmuyan:\n  theme: ")
+        XCTAssertTrue(theme?.contains("league") == true)
+        let top = completeFrontmatter("---\nmuy")
+        XCTAssertTrue(top?.contains("muyan: ") == true)
+    }
+
 }

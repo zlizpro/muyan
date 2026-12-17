@@ -1,5 +1,14 @@
 ## 2026-12-17
 
+### 未发布 · scoped CSS @media/@keyframes + muyan 文档 frontmatter 补全
+- `scopeCSS` 改为递归规则解析：`@media/@supports/@container/@layer` 内部选择器正确加作用域前缀；`@keyframes/@font-face/@page/@property` 等保持原样不破坏；`:root` 映射到当前页 section scope
+- 新增单测 `testScopedStyleAtRules`
+- `frontmatterCompletions` 支持 `muyan:` 文档块内补全：key 列表、size 画幅预设、theme/transition 等枚举；顶层支持 `muyan: `
+- 新增单测 `testMuyanFrontmatterCompletions`；56/56 + 4/4 通过
+- 本地 App 已重装；未推送
+
+## 2026-12-17
+
 ### 未发布 · 文档级 `muyan:` 配置入口
 - 新增 `insertOrUpdateMuyanDeckDirective(key:value:)`：在文档 frontmatter 的 `muyan:` 下插入/更新字段；无 frontmatter 自动创建，已有 frontmatter 保留其他键，重复设置不产生重复 key
 - 斜杠菜单 / 插入菜单「Muyan 指令 → 文档配置 Deck」新增：画幅（16:9/4:3/9:16）、全局换页、背景切换、方向键、代码主题、列表策略、自动缩放

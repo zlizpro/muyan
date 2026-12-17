@@ -183,6 +183,54 @@ enum MarkdownEditing {
         let prefixLength = loc - lineRange.location
         let lineUpToCaret = ns.substring(with: NSRange(location: lineRange.location, length: max(0, prefixLength)))
         let line = lineUpToCaret.trimmingCharacters(in: .whitespaces)
+        let indent = lineUpToCaret.prefix { $0 == " " || $0 == "\t" }.count
+
+        // Inside a nested `muyan:` deck block? Walk previous frontmatter lines.
+        var inMuyanDeck = false
+        if lineRange.location > 0 {
+            let before = ns.substring(with: NSRange(location: 0, length: lineRange.location))
+            for prev in before.components(separatedBy: "\n").reversed() {
+                let pt = prev.trimmingCharacters(in: .whitespaces)
+                if pt.isEmpty { continue }
+                let pIndent = prev.prefix { $0 == " " || $0 == "\t" }.count
+                if pIndent == 0 {
+                    inMuyanDeck = (pt == "muyan:")
+                    break
+                }
+            }
+        }
+        if inMuyanDeck {
+            if let colon = line.firstIndex(of: ":") {
+                let key = String(line[..<colon]).trimmingCharacters(in: .whitespaces).lowercased()
+                let valuePrefix = String(line[line.index(after: colon)...]).trimmingCharacters(in: .whitespaces).lowercased()
+                var pool: [String] = []
+                if key == "size" {
+                    pool = ["16:9", "4:3", "9:16", "1280x720"]
+                } else if key == "theme" {
+                    var ids = themeIDs
+                    for extra in ["default", "gaia", "uncover"] where !ids.contains(extra) { ids.append(extra) }
+                    pool = ids
+                } else if key == "slidenumber" {
+                    pool = ["c", "c/t", "true", "false"]
+                } else if key == "autoanimate" {
+                    pool = ["true", "false"]
+                } else if let allowed = DirectiveRegistry.allowedValues(key, scope: .deck) {
+                    pool = allowed
+                } else if let d = DirectiveRegistry.def(key, scope: .deck), d.valueKind == .bool {
+                    pool = ["true", "false"]
+                }
+                let filtered = pool.filter { $0.lowercased().hasPrefix(valuePrefix) }
+                return filtered.isEmpty ? nil : filtered
+            } else {
+                let prefix = line.lowercased()
+                let keys = DirectiveRegistry.defs(for: .deck)
+                    .map { $0.id }
+                    .map { "  \($0): " }
+                    .filter { $0.trimmingCharacters(in: .whitespaces).lowercased().hasPrefix(prefix) }
+                return keys.isEmpty ? nil : keys
+            }
+        }
+        _ = indent
 
         if let colon = line.firstIndex(of: ":") {
             let key = String(line[..<colon]).trimmingCharacters(in: .whitespaces).lowercased()
@@ -210,6 +258,7 @@ enum MarkdownEditing {
             case "codetheme": pool = ["monokai", "zenburn"]
             case "arrowmode": pool = ["standard", "split"]
             case "width", "height": pool = []
+            case "size": pool = ["16:9", "4:3", "9:16", "1280x720"]
             default: pool = []
             }
             let filtered = pool.filter { $0.lowercased().hasPrefix(valuePrefix) }
@@ -222,7 +271,7 @@ enum MarkdownEditing {
                         "loop: ", "progress: ", "showSlideNumber: ",
                         "autoPlayMedia: ", "preloadIframes: ",
                         "autoAnimateDuration: ", "autoAnimateEasing: ", "autoAnimateUnmatched: ",
-                        "codeTheme: ", "width: ", "height: ", "arrowMode: "]
+                        "codeTheme: ", "width: ", "height: ", "arrowMode: ", "muyan: "]
             let filtered = keys.filter { $0.lowercased().hasPrefix(line.lowercased()) }
             return filtered.isEmpty ? nil : filtered
         }

@@ -973,33 +973,91 @@ public enum MarkdownPipeline {
     }
 
     private static func scopeCSS(_ css: String, scope: String) -> String {
-        let pattern = try! NSRegularExpression(pattern: #"([^{}@]+)\{([^{}]*)\}"#)
+        scopeRuleList(css, scope: scope)
+    }
+
+    /// Scope selectors while preserving grouping at-rules (@media/@supports)
+    /// and leaving @keyframes/@font-face bodies untouched.
+    private static func scopeRuleList(_ css: String, scope: String) -> String {
         let ns = css as NSString
-        let matches = pattern.matches(in: css, range: NSRange(location: 0, length: ns.length))
-        guard !matches.isEmpty else { return css }
         var out = ""
-        var last = 0
-        for m in matches {
-            out += ns.substring(with: NSRange(location: last, length: m.range.location - last))
-            let selectors = ns.substring(with: m.range(at: 1))
-                .split(separator: ",")
-                .map { sel -> String in
-                    let t = sel.trimmingCharacters(in: .whitespacesAndNewlines)
-                    if t == "section" { return ".reveal section.\(scope)" }
-                    if t.hasPrefix("section") {
-                        let rest = String(t.dropFirst(7))
-                        if rest.isEmpty || rest.hasPrefix(".") || rest.hasPrefix(":") || rest.hasPrefix("#") || rest.hasPrefix(" ") || rest.hasPrefix(">") {
-                            return ".reveal section.\(scope)" + rest
-                        }
-                    }
-                    return ".reveal section.\(scope) " + t
+        var cursor = 0
+        func nextSpecial(from start: Int) -> (index: Int, char: unichar)? {
+            var i = start
+            while i < ns.length {
+                let c = ns.character(at: i)
+                if c == 123 || c == 59 || c == 125 { return (i, c) } // { ; }
+                if c == 47 && i + 1 < ns.length && ns.character(at: i + 1) == 42 { // /*
+                    let commentEnd = ns.range(of: "*/", options: [], range: NSRange(location: i + 2, length: ns.length - i - 2))
+                    if commentEnd.location != NSNotFound { i = NSMaxRange(commentEnd); continue }
+                    break
                 }
-                .joined(separator: ", ")
-            out += selectors + "{" + ns.substring(with: m.range(at: 2)) + "}"
-            last = NSMaxRange(m.range)
+                i += 1
+            }
+            return nil
         }
-        out += ns.substring(from: last)
+        while cursor < ns.length {
+            guard let hit = nextSpecial(from: cursor) else {
+                out += ns.substring(from: cursor)
+                break
+            }
+            if hit.char == 59 { // declaration / at-rule ending with ;
+                out += ns.substring(with: NSRange(location: cursor, length: hit.index - cursor + 1))
+                cursor = hit.index + 1
+                continue
+            }
+            if hit.char == 125 { // stray }
+                out += ns.substring(with: NSRange(location: cursor, length: hit.index - cursor + 1))
+                cursor = hit.index + 1
+                continue
+            }
+            let prelude = ns.substring(with: NSRange(location: cursor, length: hit.index - cursor))
+            // Find matching }
+            var depth = 1
+            var j = hit.index + 1
+            while j < ns.length && depth > 0 {
+                let c = ns.character(at: j)
+                if c == 123 { depth += 1 }
+                else if c == 125 { depth -= 1 }
+                j += 1
+            }
+            guard depth == 0 else {
+                out += ns.substring(from: cursor)
+                break
+            }
+            let inner = ns.substring(with: NSRange(location: hit.index + 1, length: j - hit.index - 2))
+            let trimmed = prelude.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            if trimmed.hasPrefix("@media") || trimmed.hasPrefix("@supports") || trimmed.hasPrefix("@container") || trimmed.hasPrefix("@layer") {
+                out += prelude + "{" + scopeRuleList(inner, scope: scope) + "}"
+            } else if trimmed.hasPrefix("@keyframes") || trimmed.hasPrefix("@-webkit-keyframes")
+                        || trimmed.hasPrefix("@font-face") || trimmed.hasPrefix("@page")
+                        || trimmed.hasPrefix("@property") || trimmed.hasPrefix("@import")
+                        || trimmed.hasPrefix("@charset") {
+                out += prelude + "{" + inner + "}"
+            } else {
+                out += scopeSelectors(prelude, scope: scope) + "{" + inner + "}"
+            }
+            cursor = j
+        }
         return out
+    }
+
+    private static func scopeSelectors(_ prelude: String, scope: String) -> String {
+        return prelude
+            .split(separator: ",")
+            .map { sel -> String in
+                let t = sel.trimmingCharacters(in: .whitespacesAndNewlines)
+                if t == "section" { return ".reveal section.\(scope)" }
+                if t == ":root" { return ".reveal section.\(scope)" }
+                if t.hasPrefix("section") {
+                    let rest = String(t.dropFirst(7))
+                    if rest.isEmpty || rest.hasPrefix(".") || rest.hasPrefix(":") || rest.hasPrefix("#") || rest.hasPrefix(" ") || rest.hasPrefix(">") {
+                        return ".reveal section.\(scope)" + rest
+                    }
+                }
+                return ".reveal section.\(scope) " + t
+            }
+            .joined(separator: ", ")
     }
 
     /// Parse a Marp directive comment body (YAML) into string values. Returns

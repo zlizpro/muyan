@@ -305,7 +305,7 @@ struct DirectiveDiagnostic {
   - [x] 渐变 CSS 排除 `.muyan-layer` / `.marp-bg-pane` / `.marp-header` / `.marp-footer`，不改变图层定位（GRADLAYER_OK: true）
   - [ ] `.slide: data-background` 与 image/color 的冗余属性归一清理
   - [ ] `data-paginate` 跨页及全局/local true/false 状态清理
-  - [ ] `style scoped` 对 `@media` / `@keyframes` 的支持或文档明确限制
+  - [x] `style scoped` 支持 `@media` / `@supports` / `@keyframes`（递归作用域，keyframes 不加前缀）
   - [ ] 背景冲突固定优先级 `gradient > image > color`
   - [ ] `muyan.defaults` 与 `deck` 覆盖关系
 - [ ] 扩展层 CSS/JS 在 App 模板与 standalone exporter 双端同步

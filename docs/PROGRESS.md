@@ -4,6 +4,9 @@
 
 ## 快照
 
+> 未发布（v0.34.3 之后）：scoped CSS 支持 @media/@keyframes 正确作用域 + muyan 文档 frontmatter 补全；单测 56/56+4/4。
+
+
 > 未发布（v0.34.3 之后）：文档级 `muyan:` 配置入口上线（斜杠/插入菜单/速查表，插入+更新不重复）；探针 MUYANDECK_OK: true。
 
 
