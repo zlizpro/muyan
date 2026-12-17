@@ -1,5 +1,12 @@
 ## 2026-12-17
 
+### 未发布 · 本页背景图片选择器
+- 顶部「本页设置」背景下拉新增「背景：图片…」：选择本地图片 → 自动复制到文档 `assets/`（同名自动编号）→ 写入 `muyan` 块 `background.image`（Slidev block yaml 写 `backgroundImage` + `backgroundSize: cover`）
+- 已有图片背景页面回显为「背景：图片…」；`insertOrUpdateMuyanBackground` 支持 `image:<path>` 自定义路径
+- 本地 App 已重装；未推送
+
+## 2026-12-17
+
 ### 未发布 · 设置中心加入简洁视图开关
 - 设置 → 编辑 新增「折叠设置块（简洁视图，光标进入自动展开）」复选框，与「显示 → 折叠设置块」共用 `muyan.foldDirectiveBlocks`，切换立即生效
 - 本地 App 已重装；未推送

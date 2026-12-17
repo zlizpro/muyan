@@ -67,6 +67,8 @@ final class SlideSettingsBar: NSView {
         }
         bgPopup.addItem(withTitle: L10n.t("背景：渐变", "Bg: gradient"))
         bgPopup.lastItem?.representedObject = "gradient"
+        bgPopup.addItem(withTitle: L10n.t("背景：图片…", "Bg: Image…"))
+        bgPopup.lastItem?.representedObject = "pick-image"
 
         transPopup.addItem(withTitle: L10n.t("换页：跟随全局", "Transition: deck"))
         transPopup.lastItem?.representedObject = ""

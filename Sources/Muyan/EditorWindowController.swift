@@ -1591,9 +1591,13 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         guard let anchor = muyanSlideAnchor() else { return }
         var actualKind = kind
         var customHex: String?
+        var customImage: String?
         if kind.hasPrefix("color:") {
             actualKind = "color"
             customHex = String(kind.dropFirst("color:".count))
+        } else if kind.hasPrefix("image:") {
+            actualKind = "image"
+            customImage = String(kind.dropFirst("image:".count))
         }
         let templateLines: [String]
         switch actualKind {
@@ -1602,7 +1606,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         case "color":
             templateLines = ["background: \"\(customHex ?? "#111827")\""]
         case "image":
-            templateLines = ["background:", "  image: ./assets/bg.jpg", "  size: cover"]
+            templateLines = ["background:", "  image: \(customImage ?? "./assets/bg.jpg")", "  size: cover"]
         case "clear":
             templateLines = []
         default:
@@ -2511,9 +2515,60 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         applySlideMetaText(newText)
     }
 
+    private func copyImageToAssets(_ url: URL) -> String? {
+        guard let doc = AppModel.shared.document else { return nil }
+        if url.path.hasPrefix(doc.folderURL.path + "/assets/") {
+            return "assets/" + url.lastPathComponent
+        }
+        let fm = FileManager.default
+        let assets = doc.folderURL.appendingPathComponent("assets", isDirectory: true)
+        try? fm.createDirectory(at: assets, withIntermediateDirectories: true)
+        let base = url.deletingPathExtension().lastPathComponent
+        let ext = url.pathExtension
+        var name = url.lastPathComponent
+        var dest = assets.appendingPathComponent(name)
+        var i = 1
+        while fm.fileExists(atPath: dest.path) {
+            name = "\(base)-\(i).\(ext)"
+            dest = assets.appendingPathComponent(name)
+            i += 1
+        }
+        do { try fm.copyItem(at: url, to: dest) } catch { return nil }
+        return "assets/" + name
+    }
+
+    private func presentImageBackgroundPicker() {
+        let panel = NSOpenPanel()
+        panel.title = L10n.t("选择背景图片", "Choose Background Image")
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = false
+        panel.allowedContentTypes = [.png, .jpeg, .image, .gif].compactMap { $0 }
+        guard let window else { panel.begin { _ in }; return }
+        panel.beginSheetModal(for: window) { [weak self] resp in
+            guard resp == .OK, let url = panel.url, let self else { return }
+            guard let rel = self.copyImageToAssets(url) else { NSSound.beep(); return }
+            let idx = self.currentCursorSlideIndex()
+            let text = self.textView.string
+            if MarkdownPipeline.slideHasMuyanBlock(idx, in: text) {
+                self.insertOrUpdateMuyanBackground(kind: "image:\(rel)")
+            } else if MarkdownPipeline.slideHasBlockYaml(idx, in: text) {
+                var t = MarkdownPipeline.updateBlockYamlField(slideIndex: idx, key: "backgroundImage", value: rel, in: text)
+                t = MarkdownPipeline.updateBlockYamlField(slideIndex: idx, key: "backgroundSize", value: "cover", in: t)
+                self.applySlideMetaText(t)
+            } else {
+                self.insertOrUpdateMuyanBackground(kind: "image:\(rel)")
+            }
+        }
+    }
+
     private func setCurrentSlideBackgroundChoice(_ value: String) {
         let idx = currentCursorSlideIndex()
         let text = textView.string
+        if value == "pick-image" {
+            presentImageBackgroundPicker()
+            return
+        }
         if MarkdownPipeline.slideHasMuyanBlock(idx, in: text) {
             insertOrUpdateMuyanBackground(kind: value == "clear" ? "clear" : (value == "gradient" ? "gradient" : "color:\(value)"))
         } else if MarkdownPipeline.slideHasBlockYaml(idx, in: text) {
@@ -2578,6 +2633,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         var bg = "clear"
         if classes.contains("muyan-has-gradient") { bg = "gradient" }
         else if let c = slide.meta["data-background-color"] ?? slide.meta["data-background"], c.hasPrefix("#") { bg = c.lowercased() }
+        else if let im = slide.meta["data-background-image"] ?? (slide.meta["data-background"].flatMap { $0.hasPrefix("#") ? nil : $0 }), !im.isEmpty { bg = "pick-image" }
         let tr = slide.meta["data-transition"] ?? ""
         let vis = slide.meta["data-visibility"] ?? "normal"
         bar.update(layout: layout, background: bg, transition: tr, visibility: vis)
