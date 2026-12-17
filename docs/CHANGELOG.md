@@ -1,5 +1,13 @@
 ## 2026-12-17
 
+### 未发布 · 合并 3 个子 Agent 成果
+- 文档设置卡片：顶部「文档设置…」弹出紧凑卡片（主题/画幅/全局换页/页码/自动播放，支持「更多设置…」进完整设置）；写回 frontmatter 并重渲染；探针 `DECKSETTINGS_OK: true`
+- 选区工具条新增「两栏」「两栏+标题」布局按钮；侧栏行↔预览/光标双向联动修复；探针 `SELBAR_OK: true`、`THUMB_OK: row=true click=true`
+- Preflight 纯函数 `PreflightRepair.fixInvalidEnums` 接入一键修复（移除 muyan frontmatter/块内非法枚举/布尔行）；新增 10 个单测
+- 单测 84/84 + 4/4；本地 App 已重装；未推送
+
+## 2026-12-17
+
 ### 未发布 · 修复新建演示版面混乱（Muyan 指令集审查）
 - 渐变背景改由 Reveal 的真实 slide-background 绘制（通过 `Reveal.getSlideBackground` 复制背景图），不再用 section 内绝对定位 div（其高度仅为内容高度且会撑大 scrollHeight，导致版面居中偏移、渐变成为中间条带）；DOM 里仍保留 `.muyan-bg-gradient` 供兼容/预检读取
 - `layout: center` 下的 `ul/ol` 改为 `display: table` 居中对齐，避免有序列表编号贴左/文字居中错位

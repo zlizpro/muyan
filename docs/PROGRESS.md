@@ -4,6 +4,9 @@
 
 ## 快照
 
+> 未发布（v0.34.3 之后）：合并 3 个子 Agent 成果（文档设置卡片、选区两栏按钮、缩略图联动、Preflight 非法枚举修复）；84/84+4/4。
+
+
 > 未发布（v0.34.3 之后）：修复新建演示版面混乱：渐变背景走 Reveal slide-background、list: steps 支持 -/+/1.、layout:default 清空、center 列表居中、globalLayers 防重叠、默认模板修正。单测 72/72+4/4。
 
 
