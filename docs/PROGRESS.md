@@ -4,6 +4,9 @@
 
 ## 快照
 
+> 未发布（v0.34.3 之后）：muyan slideTop/slideBottom 兼容映射；单测 61/61+4/4。
+
+
 > 未发布（v0.34.3 之后）：已完成 Muyan 统一阶段源码备份（~/Backups/Muyan/）。
 
 

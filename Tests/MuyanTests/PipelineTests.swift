@@ -1281,6 +1281,10 @@ final class PipelineTests: XCTestCase {
         XCTAssertTrue(s.html.contains("GLOBAL-BOTTOM"))
         let trimmedNotes = s.notes.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
         XCTAssertEqual(trimmedNotes, ["开头备注", "块备注", "行内备注"])
+        // Slide-level slideTop/slideBottom aliases are mapped to layers.
+        let layerAlias = MarkdownPipeline.render(text: "```muyan\nslideTop: \"ALIAS-TOP\"\nslideBottom: \"ALIAS-BOT\"\n```\n# L")
+        XCTAssertTrue(layerAlias.slides[0].html.contains("ALIAS-TOP"))
+        XCTAssertTrue(layerAlias.slides[0].html.contains("ALIAS-BOT"))
     }
 
     func testStandaloneExportMuyanConsistency() throws {

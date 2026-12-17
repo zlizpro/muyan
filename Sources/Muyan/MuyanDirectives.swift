@@ -456,6 +456,10 @@ enum MuyanDirectiveParser {
                                                 message: "list must be normal or steps")) }
             case "notes":
                 spec.notes = stringValue(v)
+            case "slideTop":
+                spec.layersTop = stringValue(v)
+            case "slideBottom":
+                spec.layersBottom = stringValue(v)
             case "layers":
                 guard let lm = v as? [String: Any] else {
                     diagnostics.append(.init(severity: .error, source: .muyan, key: keyName(k), slideIndex: slideIndex,

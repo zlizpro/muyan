@@ -1,5 +1,11 @@
 ## 2026-12-17
 
+### 未发布 · muyan slideTop/slideBottom 兼容映射
+- `muyan` 页面块/默认值中的 `slideTop`/`slideBottom` 别名映射到 layers（避免被静默忽略）
+- 单测补充断言；61/61 + 4/4 通过；本地 App 已重装；未推送
+
+## 2026-12-17
+
 ### 未发布 · 阶段备份与计划勾选
 - 已创建重构阶段备份 `~/Backups/Muyan/Muyan-backup-<timestamp>/`（排除 build/.build/.git）
 - 同步计划 Phase 0 备份项；仅文档变更
