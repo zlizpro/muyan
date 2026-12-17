@@ -213,17 +213,31 @@ final class RevealHelpWindowController: NSWindowController, NSTableViewDataSourc
             ("autoAnimate", "true", "自动动画 Auto animate", "同 id 元素自动补间", "autoAnimate: true"),
             ("notes", "\"演讲者备注\"", "演讲者备注 Notes", "本页备注", "notes: \"演讲者备注\""),
         ]
-        return rows.map { key, value, title, detail, line in
+        let bgRows: [(String, String, String, String)] = [
+            ("gradient", "渐变背景 Gradient background", "嵌套 background.gradient", "background:\n  gradient: \"linear-gradient(135deg, #0f172a, #1e3a8a)\""),
+            ("color", "纯色背景 Solid color background", "background 简写颜色", "background: \"#111827\""),
+            ("image", "图片背景 Image background", "嵌套 background.image/size", "background:\n  image: ./assets/bg.jpg\n  size: cover"),
+        ]
+        var out = rows.map { key, value, title, detail, line in
             RevealEntry(id: "muyan:\(key)=\(value)", category: cat,
                         title: L10n.t(title, title),
                         detail: detail,
                         snippet: "```muyan\n\(line)\n```")
         }
+        out += bgRows.map { kind, title, detail, line in
+            RevealEntry(id: "muyanbg:\(kind)", category: cat,
+                        title: L10n.t(title, title),
+                        detail: detail,
+                        snippet: "```muyan\n\(line)\n```")
+        }
+        return out
     }
 
     @objc private func insertSelected() {
         guard let e = currentEntry() else { return }
-        if e.id.hasPrefix("muyan:"), let eq = e.id.firstIndex(of: "=") {
+        if e.id.hasPrefix("muyanbg:") {
+            AppModel.shared.editorWindow?.insertOrUpdateMuyanBackground(kind: String(e.id.dropFirst("muyanbg:".count)))
+        } else if e.id.hasPrefix("muyan:"), let eq = e.id.firstIndex(of: "=") {
             let key = String(e.id[e.id.index(e.id.startIndex, offsetBy: 6)..<eq])
             let value = String(e.id[e.id.index(after: eq)...])
             AppModel.shared.editorWindow?.insertOrUpdateMuyanDirective(key: key, value: value)

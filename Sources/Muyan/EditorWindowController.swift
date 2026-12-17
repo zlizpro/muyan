@@ -1280,6 +1280,18 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             item.submenu = m
             sub.addItem(item)
         }
+        // Background presets (nested YAML template handled separately).
+        let bgItem = NSMenuItem(title: L10n.t("背景 Background", "Background"), action: nil, keyEquivalent: "")
+        let bgMenu = NSMenu(title: L10n.t("背景", "Background"))
+        for (kind, title) in [("gradient", L10n.t("渐变背景", "Gradient background")),
+                              ("color", L10n.t("纯色背景", "Solid color background")),
+                              ("image", L10n.t("图片背景", "Image background"))] {
+            let it = bgMenu.addItem(withTitle: title, action: #selector(slashMuyanBackground(_:)), keyEquivalent: "")
+            it.target = self
+            it.representedObject = kind
+        }
+        bgItem.submenu = bgMenu
+        sub.addItem(bgItem)
         root.submenu = sub
         menu.addItem(root)
     }
@@ -1401,6 +1413,68 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             let endLoc = offset + (newLine as NSString).length + ("```muyan\n" as NSString).length
             textView.setSelectedRange(NSRange(location: endLoc, length: 0))
         }
+        textView.scrollRangeToVisible(textView.selectedRange())
+        window?.makeFirstResponder(textView)
+    }
+
+    @objc func slashMuyanBackground(_ sender: NSMenuItem) {
+        guard let kind = sender.representedObject as? String else { return }
+        insertOrUpdateMuyanBackground(kind: kind)
+    }
+
+    /// Insert or replace a nested background template in the current slide's
+    /// ```muyan block (gradient / color / image).
+    func insertOrUpdateMuyanBackground(kind: String) {
+        guard let anchor = muyanSlideAnchor() else { return }
+        let templateLines: [String]
+        switch kind {
+        case "gradient":
+            templateLines = ["background:", "  gradient: \"linear-gradient(135deg, #0f172a, #1e3a8a)\""]
+        case "color":
+            templateLines = ["background: \"#111827\""]
+        case "image":
+            templateLines = ["background:", "  image: ./assets/bg.jpg", "  size: cover"]
+        default:
+            return
+        }
+        let text = currentText()
+        let ns = text as NSString
+        let offset = anchor.offset
+        let tail = offset < ns.length ? ns.substring(from: offset) : ""
+        if tail.hasPrefix("```muyan") {
+            let openerEnd = ns.range(of: "\n", options: [], range: NSRange(location: offset, length: ns.length - offset)).location
+            guard openerEnd != NSNotFound else { return }
+            let closeRange = ns.range(of: "\n```", options: [], range: NSRange(location: openerEnd + 1, length: ns.length - (openerEnd + 1)))
+            let closeLineStart = closeRange.location == NSNotFound ? ns.length : closeRange.location + 1
+            let bodyRange = NSRange(location: openerEnd + 1, length: closeLineStart - (openerEnd + 1))
+            let body = ns.substring(with: bodyRange)
+            let lines = body.components(separatedBy: "\n")
+            var out: [String] = []
+            var skipping = false
+            for line in lines {
+                let trimmed = line.trimmingCharacters(in: .whitespaces)
+                if trimmed.hasPrefix("background:") { skipping = true; continue }
+                if skipping {
+                    if line.hasPrefix(" ") || line.hasPrefix("\t") || trimmed.isEmpty { continue }
+                    skipping = false
+                }
+                out.append(line)
+            }
+            var trailingEmpty = false
+            if out.last == "" { out.removeLast(); trailingEmpty = true }
+            out = templateLines + out
+            if trailingEmpty { out.append("") }
+            var newBody = out.joined(separator: "\n")
+            if body.hasSuffix("\n") && !newBody.hasSuffix("\n") { newBody += "\n" }
+            textView.insertText(newBody, replacementRange: bodyRange)
+        } else {
+            let template = "```muyan\n" + templateLines.joined(separator: "\n") + "\n```\n\n"
+            textView.insertText(template, replacementRange: NSRange(location: offset, length: 0))
+        }
+        let inserted = currentText() as NSString
+        let boundary = anchor.offset + ((tail.hasPrefix("```muyan") ? 0 : 0))
+        // Put caret near the top of the modified block.
+        textView.setSelectedRange(NSRange(location: min(boundary, inserted.length), length: 0))
         textView.scrollRangeToVisible(textView.selectedRange())
         window?.makeFirstResponder(textView)
     }

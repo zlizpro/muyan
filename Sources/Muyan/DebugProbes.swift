@@ -302,6 +302,55 @@ extension AppDelegate {
                 }
             }
 
+            if ProcessInfo.processInfo.environment["SD_SMOKE_MUYANBG"] == "1" {
+                setvbuf(stdout, nil, _IONBF, 0)
+                let path = "/tmp/muyan_bg_probe.md"
+                try? "# A\n\nhello\n".write(toFile: path, atomically: true, encoding: .utf8)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { MainActor.assumeIsolated { AppModel.shared.openPath(path) } }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
+                    MainActor.assumeIsolated {
+                        guard let ed = AppModel.shared.editorWindow else { return }
+                        let ns = ed.currentText() as NSString
+                        ed.textView.setSelectedRange(NSRange(location: ns.range(of: "hello").location, length: 0))
+                        ed.insertOrUpdateMuyanBackground(kind: "gradient")
+                        let afterGrad = ed.currentText()
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+                            MainActor.assumeIsolated {
+                                let js = """
+                                (function(){var s=document.querySelector('#slides > section');return JSON.stringify({grad:!!(s&&s.querySelector('.muyan-bg-gradient')),cls:s?s.className:''});})()
+                                """
+                                ed.debugEval(js) { r1 in
+                                    MainActor.assumeIsolated {
+                                        ed.insertOrUpdateMuyanBackground(kind: "color")
+                                        let afterColor = ed.currentText()
+                                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+                                            MainActor.assumeIsolated {
+                                                ed.debugEval(js) { r2 in
+                                                    MainActor.assumeIsolated {
+                                                        let dupe = afterColor.components(separatedBy: "background:").count - 1
+                                                        var gradOK = false
+                                                        var colorOK = false
+                                                        if let d1 = (r1 ?? "").data(using: .utf8), let o1 = try? JSONSerialization.jsonObject(with: d1) as? [String: Any] {
+                                                            gradOK = (o1["grad"] as? Bool) == true && afterGrad.contains("gradient:")
+                                                        }
+                                                        if let d2 = (r2 ?? "").data(using: .utf8), let o2 = try? JSONSerialization.jsonObject(with: d2) as? [String: Any] {
+                                                            colorOK = (o2["grad"] as? Bool) == false && afterColor.contains("background: \"#111827\"")
+                                                        }
+                                                        print("MUYANBG_GRAD: \(r1 ?? "nil") AFTER: \(r2 ?? "nil") DUPE: \(dupe)")
+                                                        print("MUYANBG_OK: \(gradOK && colorOK && dupe == 1)")
+                                                        exit(0)
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             if ProcessInfo.processInfo.environment["SD_SMOKE_MUYANUPDATE"] == "1" {
                 setvbuf(stdout, nil, _IONBF, 0)
                 let path = "/tmp/muyan_update_probe.md"

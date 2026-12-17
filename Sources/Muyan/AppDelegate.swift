@@ -496,6 +496,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
             item.submenu = m
             muyanMenu.addItem(item)
         }
+        let bgItem = NSMenuItem(title: L10n.t("背景 Background", "Background"), action: nil, keyEquivalent: "")
+        let bgMenu = NSMenu(title: L10n.t("背景", "Background"))
+        for (kind, title) in [("gradient", L10n.t("渐变背景", "Gradient background")),
+                              ("color", L10n.t("纯色背景", "Solid color background")),
+                              ("image", L10n.t("图片背景", "Image background"))] {
+            let it = bgMenu.addItem(withTitle: title, action: #selector(insertMuyanBackgroundAction(_:)), keyEquivalent: "")
+            it.target = self
+            it.representedObject = kind
+        }
+        bgItem.submenu = bgMenu
+        muyanMenu.addItem(bgItem)
         muyanRoot.submenu = muyanMenu
         insertMenu.addItem(.separator())
         let revealRoot = insertMenu.addItem(withTitle: L10n.t("Reveal 组件", "Reveal Components"), action: nil, keyEquivalent: "")
@@ -909,6 +920,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     }
     @objc func insertSpeakerNoteAction() { AppModel.shared.editorWindow?.insertSpeakerNote() }
     @objc func insertMuyanBlockAction() { AppModel.shared.editorWindow?.insertMuyanBlock() }
+    @objc func insertMuyanBackgroundAction(_ sender: NSMenuItem) {
+        guard let kind = sender.representedObject as? String else { return }
+        AppModel.shared.editorWindow?.insertOrUpdateMuyanBackground(kind: kind)
+    }
     @objc func insertMuyanDirectiveAction(_ sender: NSMenuItem) {
         guard let spec = sender.representedObject as? String, let eq = spec.firstIndex(of: "=") else { return }
         AppModel.shared.editorWindow?.insertOrUpdateMuyanDirective(key: String(spec[..<eq]), value: String(spec[spec.index(after: eq)...]))

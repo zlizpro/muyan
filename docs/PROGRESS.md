@@ -4,6 +4,9 @@
 
 ## 快照
 
+> 未发布（v0.34.3 之后）：背景模板入口（渐变/纯色/图片）上线 + 旧的 applyBlockFrontmatter/applyMarpDirectives 死代码清理；单测 54/54+4/4，MUYANBG_OK: true。
+
+
 > 未发布（v0.34.3 之后）：muyan defaults.list 生效 + 渐变页图层 CSS 修复（GRADLAYER_OK: true）；单测 53/53+4/4。
 
 

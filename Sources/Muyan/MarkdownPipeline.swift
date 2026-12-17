@@ -849,29 +849,6 @@ public enum MarkdownPipeline {
         return out
     }
 
-    private static func applyBlockFrontmatter(_ fm: [String: String], to meta: inout [String: String]) {
-        for (key, value) in fm where !value.isEmpty {
-            switch key {
-            case "layout":
-                let slug = value.lowercased().replacingOccurrences(of: "_", with: "-").replacingOccurrences(of: " ", with: "-")
-                if !slug.isEmpty { addClass("layout-\(slug)", to: &meta) }
-            case "class":
-                meta["class"] = meta["class"]?.isEmpty == false ? (meta["class"]! + " " + value) : value
-            case "backgroundColor", "background":
-                meta["data-background-color"] = value
-            case "backgroundImage":
-                meta["data-background-image"] = cleanCSSURL(value)
-            case "backgroundSize": meta["data-background-size"] = value
-            case "backgroundPosition": meta["data-background-position"] = value
-            case "backgroundRepeat": meta["data-background-repeat"] = value
-            case "transition": meta["data-transition"] = value
-            case "visibility": meta["data-visibility"] = value.lowercased()
-            case "autoScaling": meta["data-auto-scaling"] = value.lowercased() == "true" ? "true" : "false"
-            default: break
-            }
-        }
-    }
-
     private static func addClass(_ cls: String, to meta: inout [String: String]) {
         let existing = meta["class"] ?? ""
         if existing.split(separator: " ").map(String.init).contains(cls) { return }
@@ -1063,36 +1040,6 @@ public enum MarkdownPipeline {
         if let arr = value as? [Any] { return arr.map { directiveString($0) }.joined(separator: ", ") }
         if value is NSNull { return "" }
         return "\(value)"
-    }
-
-    private static func applyMarpDirectives(_ dirs: [String: String], to meta: inout [String: String]) {
-        for (key, value) in dirs {
-            switch key {
-            case "class":
-                if !value.isEmpty { meta["class"] = value }
-            case "layout":
-                let slug = value.lowercased()
-                    .replacingOccurrences(of: "_", with: "-")
-                    .replacingOccurrences(of: " ", with: "-")
-                if !slug.isEmpty { addClass("layout-\(slug)", to: &meta) }
-            case "backgroundColor":
-                meta["data-background-color"] = value
-            case "backgroundImage":
-                meta["data-background-image"] = cleanCSSURL(value)
-            case "backgroundSize":
-                meta["data-background-size"] = value
-            case "backgroundPosition":
-                meta["data-background-position"] = value
-            case "backgroundRepeat":
-                meta["data-background-repeat"] = value
-            case "transition":
-                meta["data-transition"] = value
-            case "autoScaling":
-                meta["data-auto-scaling"] = value.lowercased() == "true" ? "true" : "false"
-            default:
-                break
-            }
-        }
     }
 
     private static func cleanCSSURL(_ value: String) -> String {

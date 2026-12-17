@@ -295,7 +295,7 @@ struct DirectiveDiagnostic {
 - [x] 固化优先级：muyan 页面块 > Slidev yaml 块 > .slide > Marp spot > Marp carried > muyan 文档显式 > muyan.defaults > 顶层 config/Marp 全局/headmatter > defaultConfig
 - [x] `muyan` 严格校验：未知 key / 错误类型 / 非法枚举 → error；背景冲突 → warning
 - [x] 列表策略：含 `muyan` 块页面默认 `list: normal`；`list: steps` 显式启用；旧稿无 `muyan` 保留 auto 兼容；Deck `marpListFragments`
-- [ ] 旧方言适配器只产出原始条目，不直接写 `Slide.meta`
+- [~] 旧方言适配器只产出原始条目，不直接写 `Slide.meta`（已删除不再调用的 applyBlockFrontmatter/applyMarpDirectives 写 meta 死代码；剩余路径继续收口）
 - [x] 新增单测：`testMuyanSyntaxV1`（muyan deck/slide 解析、嵌套 background/autoAnimate、优先级、严格校验、列表策略）；旧稿单测全通过
 - 验收：旧单测 51/51+4/4 通过 + `SD_SMOKE_MUYANSYNTAX` MUYANSYNTAX_OK: true；golden/缓存/注册表待下一批
 

@@ -1,5 +1,15 @@
 ## 2026-12-17
 
+### 未发布 · 背景模板入口 + 旧代码清理
+- 斜杠菜单 / 插入菜单「Muyan 指令」新增「背景 Background」：渐变背景、纯色背景、图片背景；自动在页首创建或替换 `background:` 嵌套模板（不重复）
+- 速查表 Muyan 分类新增 3 条背景模板（gradient/color/image），双击即可写入当前页
+- 清理 `MarkdownPipeline` 中不再调用的旧 `applyBlockFrontmatter` / `applyMarpDirectives` 直接写 meta 代码
+- 新增单测 `testLegacyDialectCompatAfterMuyan`（旧 Reveal/Marp 写法 + muyan 混合优先级）；54/54 + 4/4
+- 探针 `SD_SMOKE_MUYANBG`：gradient 生效 → color 替换且无重复 background → MUYANBG_OK: true
+- 本地 App 已重装；未推送
+
+## 2026-12-17
+
 ### 未发布 · muyan defaults.list + 渐变页图层 CSS 修复
 - `muyan.deck.defaults.list` 现在会作为页面默认列表策略生效（`normal`/`steps`），优先级：页面显式 `list` > defaults.list > marpListFragments
 - 修复渐变背景 CSS 选择器误改 `.muyan-layer` / `.marp-bg-pane` / `.marp-header` / `.marp-footer` 定位的问题；排除这些层，只对正文内容设 relative/z-index

@@ -1103,4 +1103,38 @@ final class PipelineTests: XCTestCase {
         XCTAssertNil(complete("# outside\nlay"))
     }
 
+    func testLegacyDialectCompatAfterMuyan() {
+        let md = """
+        ---
+        theme: black
+        transition: fade
+        ---
+        <!-- .slide: data-transition="zoom", class="rev" -->
+        <!-- _backgroundColor: #112233 -->
+        # A
+        """
+        let d = MarkdownPipeline.render(text: md)
+        XCTAssertEqual(d.slides[0].meta["data-transition"], "zoom")
+        XCTAssertEqual(d.slides[0].meta["data-background-color"], "#112233")
+        XCTAssertTrue(d.slides[0].meta["class"]?.contains("rev") == true)
+        XCTAssertTrue(d.diagnostics.isEmpty)
+        let mixed = """
+        ---
+        muyan:
+          version: 1
+          defaults:
+            transition: slide
+        ---
+        <!-- .slide: data-transition="zoom" -->
+        <!-- _backgroundColor: #112233 -->
+        ```muyan
+        transition: convex
+        ```
+        # A
+        """
+        let m = MarkdownPipeline.render(text: mixed)
+        XCTAssertEqual(m.slides[0].meta["data-transition"], "convex")
+        XCTAssertEqual(m.slides[0].meta["data-background-color"], "#112233")
+    }
+
 }
