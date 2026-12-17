@@ -566,6 +566,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         pageBar.onTransition = { [weak self] v in self?.setCurrentSlideScalar(key: "transition", value: v) }
         pageBar.onVisibility = { [weak self] v in self?.setCurrentSlideScalar(key: "visibility", value: v) }
         pageBar.onNewPage = { [weak self] in self?.insertSlideBreak() }
+        pageBar.onDeckSettings = { AppModel.shared.showPresentationSettings() }
         splitView.translatesAutoresizingMaskIntoConstraints = false
         root.addSubview(header)
         root.addSubview(pageBar)

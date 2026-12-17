@@ -16,6 +16,7 @@ final class NewDeckSheet: NSObject {
     private var templatePopup = NSPopUpButton()
     private let transitionPopup = NSPopUpButton()
     private let nameField = NSTextField()
+    private let titleField = NSTextField()
     private var onCreated: ((URL) -> Void)?
 
     func present(from parent: NSWindow, onCreated: @escaping (URL) -> Void) {
@@ -102,7 +103,10 @@ final class NewDeckSheet: NSObject {
         content.addSubview(preview)
         refreshPreview()
 
-        // Bottom: filename + buttons
+        // Bottom: optional presentation title + filename + buttons
+        titleField.placeholderString = L10n.t("演示标题（可选，写入封面标题）", "Presentation title (optional, fills cover heading)")
+        titleField.frame = NSRect(x: 24, y: 60, width: 420, height: 26)
+        content.addSubview(titleField)
         nameField.placeholderString = L10n.t("文件名，如 我的演示（自动加 .md）", "File name, e.g. My Deck (adds .md)")
         nameField.frame = NSRect(x: 24, y: 24, width: 420, height: 26)
         content.addSubview(nameField)
@@ -161,7 +165,14 @@ final class NewDeckSheet: NSObject {
     @objc private func createPressed() {
         guard let sheet else { return }
         let template = DeckTemplates.all[templateIndex]
-        let content = template.build(themeID, transitionID)
+        var content = template.build(themeID, transitionID)
+        let customTitle = titleField.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !customTitle.isEmpty {
+            let safeTitle = customTitle.replacingOccurrences(of: "\n", with: " ")
+            if let r = content.range(of: "^# .*$", options: .regularExpression) {
+                content = content.replacingCharacters(in: r, with: "# \(safeTitle)")
+            }
+        }
 
         let panel = NSSavePanel()
         panel.allowedContentTypes = [UTType(filenameExtension: "md") ?? .plainText]
@@ -183,7 +194,8 @@ final class NewDeckSheet: NSObject {
     }
 
     private func sanitizedName() -> String {
-        let raw = nameField.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        var raw = nameField.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        if raw.isEmpty { raw = titleField.stringValue.trimmingCharacters(in: .whitespacesAndNewlines) }
         let base = raw.isEmpty ? L10n.t("新幻灯片", "Untitled") : raw
         return base.hasSuffix(".md") ? String(base.dropLast(3)) : base
     }

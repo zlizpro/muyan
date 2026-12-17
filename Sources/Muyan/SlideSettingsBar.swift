@@ -9,12 +9,14 @@ final class SlideSettingsBar: NSView {
     var onTransition: ((String) -> Void)?
     var onVisibility: ((String) -> Void)?
     var onNewPage: (() -> Void)?
+    var onDeckSettings: (() -> Void)?
 
     private let layoutPopup = NSPopUpButton()
     private let bgPopup = NSPopUpButton()
     private let transPopup = NSPopUpButton()
     private let visPopup = NSPopUpButton()
     private let newPageButton = NSButton(title: "", target: nil, action: nil)
+    private let deckSettingsButton = NSButton(title: "", target: nil, action: nil)
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
@@ -79,7 +81,15 @@ final class SlideSettingsBar: NSView {
         newPageButton.target = self
         newPageButton.action = #selector(newPagePressed)
 
-        let stack = NSStackView(views: [title, layoutPopup, bgPopup, transPopup, visPopup, newPageButton])
+        deckSettingsButton.title = L10n.t("文档设置…", "Deck settings…")
+        deckSettingsButton.bezelStyle = .rounded
+        deckSettingsButton.controlSize = .small
+        deckSettingsButton.font = .systemFont(ofSize: 11)
+        deckSettingsButton.target = self
+        deckSettingsButton.action = #selector(deckSettingsPressed)
+        deckSettingsButton.toolTip = L10n.t("主题、画幅、全局换页、页码等", "Theme, size, global transition, slide numbers…")
+
+        let stack = NSStackView(views: [title, layoutPopup, bgPopup, transPopup, visPopup, newPageButton, deckSettingsButton])
         stack.orientation = .horizontal
         stack.alignment = .centerY
         stack.spacing = 8
@@ -136,4 +146,5 @@ final class SlideSettingsBar: NSView {
         onVisibility?(v)
     }
     @objc private func newPagePressed() { onNewPage?() }
+    @objc private func deckSettingsPressed() { onDeckSettings?() }
 }
