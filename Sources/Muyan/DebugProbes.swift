@@ -302,6 +302,50 @@ extension AppDelegate {
                 }
             }
 
+            if ProcessInfo.processInfo.environment["SD_SMOKE_MUYANINSERT"] == "1" {
+                setvbuf(stdout, nil, _IONBF, 0)
+                let path = "/tmp/muyan_insert_probe.md"
+                try? "# A\n\n---\n\n# B\n\nhello\n".write(toFile: path, atomically: true, encoding: .utf8)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { MainActor.assumeIsolated { AppModel.shared.openPath(path) } }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
+                    MainActor.assumeIsolated {
+                        guard let ed = AppModel.shared.editorWindow else { return }
+                        let text = ed.currentText()
+                        let ns = text as NSString
+                        let r = ns.range(of: "hello")
+                        ed.textView.setSelectedRange(NSRange(location: r.location, length: 0))
+                        ed.insertMuyanBlock()
+                        let inserted = ed.currentText()
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) {
+                            MainActor.assumeIsolated {
+                                let js = """
+                                (function(){
+                                  var c=Reveal.getConfig();
+                                  var secs=document.querySelectorAll('#slides > section');
+                                  var s=secs[1];
+                                  return JSON.stringify({n:secs.length,w:c.width,cls:s?s.className:''});
+                                })()
+                                """
+                                ed.debugEval(js) { res in
+                                    MainActor.assumeIsolated {
+                                        let hasBlock = inserted.contains("---\n\n```muyan\nlayout: center\n```")
+                                        var previewOK = false
+                                        if let data = (res ?? "").data(using: .utf8), let o = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+                                            let n = (o["n"] as? NSNumber)?.intValue ?? 0
+                                            let cls = (o["cls"] as? String) ?? ""
+                                            previewOK = n == 2 && cls.contains("layout-center")
+                                        }
+                                        print("MUYANINSERT_HASBLOCK: \(hasBlock) PREVIEW: \(res ?? "nil")")
+                                        print("MUYANINSERT_OK: \(hasBlock && previewOK)")
+                                        exit(0)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             if ProcessInfo.processInfo.environment["SD_SMOKE_MUYANSYNTAX"] == "1" {
                 setvbuf(stdout, nil, _IONBF, 0)
                 UserDefaults.standard.set(false, forKey: "muyan.crossfade")

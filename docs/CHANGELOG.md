@@ -1,5 +1,13 @@
 ## 2026-12-17
 
+### 未发布 · Muyan 指令块插入入口（斜杠 + 插入菜单）
+- 编辑器新增 `insertMuyanBlock()`：在当前 slide 开头（跳过开头空行/HTML 注释）插入最小 canonical 块 ` ```muyan\nlayout: center\n``` `，并选中 `center` 便于直接改；若该页已有 muyan 块则光标跳到块内
+- 斜杠菜单新增「Muyan 指令块（页面开头）」；菜单栏「插入」新增「Muyan 指令块」
+- 探针 `SD_SMOKE_MUYANINSERT` 验证：第二页正文前正确插入块，预览出现 `layout-center`，MUYANINSERT_OK: true
+- 本地 App 已重装；未推送
+
+## 2026-12-17
+
 ### 未发布 · Phase 1 继续：注册表 + 半成品 YAML 回退 + 预检诊断
 - 新增 `Sources/Muyan/DirectiveRegistry.swift`：统一来源表（deck/slide/background/autoAnimate/layers 的 key、别名、类型、枚举、本地化标题/说明）；`MuyanDirectiveParser` / `SlideDirectives` 的 key 集合与 transition 枚举改为引用注册表
 - `MuyanDirectiveParser` 新增 `extractSlideBlockResult` + 每文档上次有效 muyan slide spec 缓存：半成品 YAML 解析失败时沿用上一份有效指令并增加 info 诊断，不清空布局/换页/列表行为；未闭合块保留在 Markdown 中供继续编辑

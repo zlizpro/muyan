@@ -1249,6 +1249,60 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         textView.setSelectedRange(NSRange(location: inside, length: 0))
     }
 
+    /// Insert a minimal canonical ```muyan block at the top of the current slide
+    /// (after leading comments/blank lines). Existing muyan block: jump inside it.
+    @objc func insertMuyanBlock() {
+        let text = currentText()
+        let ns = text as NSString
+        let slideIdx = MarkdownPipeline.slideIndex(forUTF16Offset: textView.selectedRange().location, in: text)
+        guard let slideStart = MarkdownPipeline.slideStartOffset(slideIdx, in: text) else { return }
+        // Skip leading blank lines and HTML comments at slide start.
+        var offset = slideStart
+        var inComment = false
+        while offset < ns.length {
+            let lineRange = ns.lineRange(for: NSRange(location: offset, length: 0))
+            let rawLine = ns.substring(with: lineRange)
+            let line = rawLine.trimmingCharacters(in: .whitespacesAndNewlines)
+            if inComment {
+                if line.contains("-->") { inComment = false }
+                offset = NSMaxRange(lineRange)
+                continue
+            }
+            if line.isEmpty { offset = NSMaxRange(lineRange); continue }
+            if line.hasPrefix("<!--") {
+                if !line.contains("-->") { inComment = true }
+                offset = NSMaxRange(lineRange)
+                continue
+            }
+            break
+        }
+        let tail = offset < ns.length ? ns.substring(from: offset) : ""
+        if tail.hasPrefix("```muyan") {
+            // Already has a block: place caret after the opening fence.
+            let openerLen = ("```muyan" as NSString).length
+            let afterOpener = offset + openerLen
+            let newline = ns.range(of: "\n", options: [], range: NSRange(location: afterOpener, length: max(0, ns.length - afterOpener)))
+            let caret = newline.location == NSNotFound ? ns.length : newline.location + 1
+            textView.setSelectedRange(NSRange(location: caret, length: 0))
+            textView.scrollRangeToVisible(textView.selectedRange())
+            window?.makeFirstResponder(textView)
+            return
+        }
+        let template = "```muyan\nlayout: center\n```\n\n"
+        let insertRange = NSRange(location: offset, length: 0)
+        textView.insertText(template, replacementRange: insertRange)
+        // Select "center" so the user can immediately type the layout name.
+        let afterInsert = currentText() as NSString
+        let centerRange = afterInsert.range(of: "center", options: [], range: NSRange(location: offset, length: min(afterInsert.length - offset, (template as NSString).length)))
+        if centerRange.location != NSNotFound {
+            textView.setSelectedRange(centerRange)
+        } else {
+            textView.setSelectedRange(NSRange(location: offset + (template as NSString).length, length: 0))
+        }
+        textView.scrollRangeToVisible(textView.selectedRange())
+        window?.makeFirstResponder(textView)
+    }
+
     /// Insert a catalog snippet at the caret (cheat sheet / slash / Insert menu).
     func insertRevealSnippet(_ id: String) {
         guard let entry = RevealCatalog.entry(id: id) else { return }
@@ -1282,6 +1336,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             target.addItem(it)
         }
         // --- everyday markdown ---
+        add(menu, L10n.t("Muyan 指令块（页面开头）", "Muyan Directive Block (slide top)"), #selector(insertMuyanBlock))
         add(menu, L10n.t("表格", "Table"), #selector(insertTable))
         add(menu, L10n.t("图片…", "Image…"), #selector(insertImage))
         add(menu, L10n.t("公式块", "Math Block"), #selector(insertMathBlock))

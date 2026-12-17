@@ -453,6 +453,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
             (L10n.t("垂直子页 --", "Vertical Sub-slide --"), #selector(insertVerticalSlideBreakAction), ""),
             (L10n.t("格式化表格", "Format Table"), #selector(formatTableAction), ""),
             (L10n.t("演讲者备注", "Speaker Note"), #selector(insertSpeakerNoteAction), ""),
+            (L10n.t("Muyan 指令块", "Muyan Directive Block"), #selector(insertMuyanBlockAction), ""),
             ("-", Selector(("noop")), ""),
             (L10n.t("图片…", "Image…"), #selector(insertImageAction), ""),
             (L10n.t("表格", "Table"), #selector(insertTableAction), ""),
@@ -875,6 +876,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         AppModel.shared.editorWindow?.insertRevealSnippet(id)
     }
     @objc func insertSpeakerNoteAction() { AppModel.shared.editorWindow?.insertSpeakerNote() }
+    @objc func insertMuyanBlockAction() { AppModel.shared.editorWindow?.insertMuyanBlock() }
     @objc func insertImageAction() { AppModel.shared.editorWindow?.insertImage() }
     @objc func insertTableAction() { AppModel.shared.editorWindow?.insertTable() }
     @objc func insertMathBlockAction() { AppModel.shared.editorWindow?.insertMathBlock() }

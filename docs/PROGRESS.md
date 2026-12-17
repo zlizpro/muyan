@@ -4,6 +4,9 @@
 
 ## 快照
 
+> 未发布（v0.34.3 之后）：Muyan 指令块插入入口上线（斜杠 + 插入菜单，最小块 + 预览联动验证）；待继续旧方言适配器、DeckDirectives、完整注册表驱动菜单。
+
+
 > 未发布（v0.34.3 之后）：Phase 1 继续——DirectiveRegistry、半成品 muyan YAML 回退缓存、layout 校验、Preflight 接入 diagnostics；单测 52/52+4/4，MUYANSYNTAX_OK: true。
 
 
