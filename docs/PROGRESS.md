@@ -4,6 +4,9 @@
 
 ## 快照
 
+> 未发布（v0.34.3 之后）：跟随系统外观切换修复（监听 AppleInterfaceThemeChanged + effectiveAppearance KVO，刷新 editorDark 与自绘界面），SYSTEMAPPEAR_OK: true，本地 App 已重装。
+
+
 > v0.34.2：演讲者顶部栏侧栏开关（sidebar.left），演讲中自由收起/展开 + presentationSidebarVisible 持久化。
 
 

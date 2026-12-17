@@ -302,6 +302,45 @@ extension AppDelegate {
                 }
             }
 
+            if ProcessInfo.processInfo.environment["SD_SMOKE_SYSTEMAPPEAR"] == "1" {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                    MainActor.assumeIsolated {
+                        SettingsStore.appearance = "system"
+                        AppModel.shared.applyAppearance("system", save: false)
+                    }
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) {
+                    MainActor.assumeIsolated {
+                        let initLight = !(EditorStyle.currentPalette.bg.brightnessComponent < 0.5)
+                        NSApp.appearance = NSAppearance(named: .darkAqua)   // simulate system -> dark
+                        print("SYSTEMAPPEAR_INIT: mode=\(SettingsStore.appearance) lightPaper=\(initLight)")
+                    }
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
+                    MainActor.assumeIsolated {
+                        let dark = EditorStyle.currentPalette.bg.brightnessComponent < 0.5
+                        let flag = SettingsStore.editorDark
+                        NSApp.appearance = NSAppearance(named: .aqua)   // simulate system -> light
+                        print("SYSTEMAPPEAR_SIM_DARK: darkPaper=\(dark) flag=\(flag) nativeDark=\(NSApp.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua)")
+                    }
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2.6) {
+                    MainActor.assumeIsolated {
+                        let light = !(EditorStyle.currentPalette.bg.brightnessComponent < 0.5)
+                        let flag = !SettingsStore.editorDark
+                        NSApp.appearance = nil
+                        print("SYSTEMAPPEAR_SIM_LIGHT: lightPaper=\(light) flag=\(flag)")
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                            MainActor.assumeIsolated {
+                                let ok = light && flag
+                                print("SYSTEMAPPEAR_OK: \(ok)")
+                                exit(0)
+                            }
+                        }
+                    }
+                }
+            }
+
             if ProcessInfo.processInfo.environment["SD_SMOKE_P1"] == "1" {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
                     MainActor.assumeIsolated { AppModel.shared.openPath(URL(fileURLWithPath: "sample/slides.md").path) }

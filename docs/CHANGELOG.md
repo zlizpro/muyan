@@ -1,3 +1,13 @@
+## 2026-12-17
+
+### 未发布 · 修复「跟随系统」在系统切换浅/深色后自绘界面不刷新
+- AppModel 监听系统外观变化：DistributedNotificationCenter `AppleInterfaceThemeChangedNotification` + KVO `NSApp.effectiveAppearance`
+- 仅当 `muyan.appearance == system` 时重算 `SettingsStore.editorDark` 并重新发布 `.muyanEditorStyleChanged` / `MuyanAppearanceChanged`，驱动编辑器纸张/高亮/行号/顶部栏/舞台背景同步刷新
+- `applyAppearance("system")` 下一轮 runloop 再校正一次，避免 NSApp.appearance=nil 异步生效导致读旧值
+- 编辑器样式刷新时补 `verticalRulerView.needsDisplay` / `textView.needsDisplay`
+- 新增探针 `SD_SMOKE_SYSTEMAPPEAR`：SYSTEMAPPEAR_INIT lightPaper=true / SIM_DARK darkPaper=true / SIM_LIGHT lightPaper=true / SYSTEMAPPEAR_OK: true
+- 本地验证 APPEARANCE_INIT/LIGHT/DARK 正常；实际 App 启动后 muyan.editorDark 从 1 校正为 0；已重装本地 App，未推送
+
 # 更新日志
 
 格式：按日期倒序；每条写「做了什么 + 如何验证」。完成即记录，不做事后补写。

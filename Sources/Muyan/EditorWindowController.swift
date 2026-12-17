@@ -172,6 +172,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
                 guard let self else { return }
                 EditorStyle.applySurface(to: self.textView)
                 MarkdownHighlighter.apply(to: self.textView)
+                self.scrollView.verticalRulerView?.needsDisplay = true
+                self.textView.needsDisplay = true
             }
         }
         // Editor is its own surface (paper / dark), driven by EditorStyle —

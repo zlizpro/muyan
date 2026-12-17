@@ -72,7 +72,43 @@ enum StageState: String, Equatable {
 @MainActor
 final class AppModel {
     static let shared = AppModel()
-    private init() {}
+    private var systemThemeObserver: NSObjectProtocol?
+    private var effectiveAppearanceObservation: NSKeyValueObservation?
+
+    private init() {
+        // macOS posts this distributed notification when System Settings
+        // switches Light/Dark while the app is running.
+        systemThemeObserver = DistributedNotificationCenter.default().addObserver(
+            forName: Notification.Name("AppleInterfaceThemeChangedNotification"),
+            object: nil, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.syncSystemEditorDarkIfChanged()
+            }
+        }
+        effectiveAppearanceObservation = NSApp.observe(\.effectiveAppearance, options: [.new]) { [weak self] _, _ in
+            Task { @MainActor [weak self] in
+                self?.syncSystemEditorDarkIfChanged()
+            }
+        }
+    }
+
+    /// Re-derive the editor palette when macOS changes appearance while the
+    /// app is set to "follow system". Native AppKit controls switch on their
+    /// own (NSApp.appearance == nil), so custom-painted surfaces must follow
+    /// the same effectiveAppearance instead of a stale cached flag.
+    func currentSystemIsDark() -> Bool {
+        NSApp.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+    }
+
+    func syncSystemEditorDarkIfChanged(forceNotify: Bool = false) {
+        guard SettingsStore.appearance == "system" else { return }
+        let dark = currentSystemIsDark()
+        if SettingsStore.editorDark == dark && !forceNotify { return }
+        SettingsStore.editorDark = dark
+        NotificationCenter.default.post(name: .muyanEditorStyleChanged, object: nil)
+        NotificationCenter.default.post(name: Notification.Name("MuyanAppearanceChanged"), object: nil)
+    }
 
     var document: Document?
     var editorWindow: EditorWindowController?
@@ -860,8 +896,11 @@ final class AppModel {
         let name: NSAppearance.Name? = mode == "light" ? .aqua : (mode == "dark" ? .darkAqua : nil)
         if let name { NSApp.appearance = NSAppearance(named: name) } else { NSApp.appearance = nil }
         if mode == "system" {
-            let dark = NSApp.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-            SettingsStore.editorDark = dark
+            SettingsStore.editorDark = currentSystemIsDark()
+            // Setting NSApp.appearance = nil can settle on the next runloop tick.
+            DispatchQueue.main.async { [weak self] in
+                self?.syncSystemEditorDarkIfChanged()
+            }
         } else {
             SettingsStore.editorDark = (mode == "dark")
         }
