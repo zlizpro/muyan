@@ -1594,6 +1594,37 @@ public enum MarkdownPipeline {
         return replaceSlide(slideIndex, with: lines.joined(separator: "\n"), in: text)
     }
 
+    /// Duplicate a slide's source block right after itself (frontmatter untouched).
+    public static func duplicateSlide(at index: Int, in text: String) -> String {
+        let (lines, bodyStart) = splitForEdit(text)
+        let groups = slideGroups(in: lines, bodyStart: bodyStart)
+        guard groups.indices.contains(index) else { return text }
+        let src = Array(lines[groups[index]])
+        guard !src.isEmpty else { return text }
+        var out = lines
+        let insertAt = groups[index].upperBound
+        out.insert(contentsOf: ["", "---", ""] + src, at: insertAt)
+        return out.joined(separator: "\n")
+    }
+
+    /// Delete one slide (and its adjacent separator); never deletes the last slide.
+    public static func deleteSlide(at index: Int, in text: String) -> String {
+        let (lines, bodyStart) = splitForEdit(text)
+        let groups = slideGroups(in: lines, bodyStart: bodyStart)
+        guard groups.count > 1, groups.indices.contains(index) else { return text }
+        var out = lines
+        if index < groups.count - 1 {
+            let start = groups[index].lowerBound
+            let end = groups[index + 1].lowerBound
+            out.removeSubrange(start..<end)
+        } else {
+            let start = groups[index - 1].upperBound
+            let end = groups[index].upperBound
+            out.removeSubrange(start..<end)
+        }
+        return out.joined(separator: "\n")
+    }
+
     /// Merge per-slide Reveal attributes (`<!-- .slide: key="value" -->`)
     /// for one slide. Passing nil/empty for a key removes it. Other comments
     /// (speaker notes) and the rest of the deck stay untouched.

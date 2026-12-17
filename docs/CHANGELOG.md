@@ -1,5 +1,13 @@
 ## 2026-12-17
 
+### 未发布 · 零门槛编辑 P0：页面操作菜单
+- 新增 `MarkdownPipeline.duplicateSlide(at:in:)` / `deleteSlide(at:in:)`：保留 frontmatter、正文不动；至少保留一页
+- `SlideSettingsBar` 新增「页面操作」下拉：复制本页、删除本页…（确认）、上移、下移、设为封面/章节/结束页
+- 编辑器 `performPageAction` 接入并跳转到操作后的页面；设为封面/章节/结束页优先写 muyan > block yaml > .slide
+- 单测 `testSlideDuplicateDeleteMove`；66/66 + 4/4；本地 App 已重装；未推送
+
+## 2026-12-17
+
 ### 未发布 · 零门槛编辑 P0：新建标题输入 + 文档设置入口
 - 新建幻灯片面板新增「演示标题（可选）」输入：创建时替换首个 `#` 标题，文件名留空时使用标题作为默认文件名
 - 本页设置工具条新增「文档设置…」按钮，直达演示设置窗口（主题/画幅/全局换页/页码等）

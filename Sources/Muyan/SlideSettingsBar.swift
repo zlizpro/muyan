@@ -10,6 +10,7 @@ final class SlideSettingsBar: NSView {
     var onVisibility: ((String) -> Void)?
     var onNewPage: (() -> Void)?
     var onDeckSettings: (() -> Void)?
+    var onPageAction: ((String) -> Void)?
 
     private let layoutPopup = NSPopUpButton()
     private let bgPopup = NSPopUpButton()
@@ -17,6 +18,7 @@ final class SlideSettingsBar: NSView {
     private let visPopup = NSPopUpButton()
     private let newPageButton = NSButton(title: "", target: nil, action: nil)
     private let deckSettingsButton = NSButton(title: "", target: nil, action: nil)
+    private let pageMenuButton = NSPopUpButton(frame: .zero, pullsDown: true)
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
@@ -89,7 +91,27 @@ final class SlideSettingsBar: NSView {
         deckSettingsButton.action = #selector(deckSettingsPressed)
         deckSettingsButton.toolTip = L10n.t("主题、画幅、全局换页、页码等", "Theme, size, global transition, slide numbers…")
 
-        let stack = NSStackView(views: [title, layoutPopup, bgPopup, transPopup, visPopup, newPageButton, deckSettingsButton])
+        pageMenuButton.controlSize = .small
+        pageMenuButton.font = .systemFont(ofSize: 11)
+        pageMenuButton.translatesAutoresizingMaskIntoConstraints = false
+        pageMenuButton.addItem(withTitle: L10n.t("页面操作 ▾", "Page actions ▾"))
+        let actions: [(String, String)] = [
+            ("duplicate", L10n.t("复制本页", "Duplicate slide")),
+            ("delete", L10n.t("删除本页…", "Delete slide…")),
+            ("up", L10n.t("上移本页", "Move slide up")),
+            ("down", L10n.t("下移本页", "Move slide down")),
+            ("cover", L10n.t("设为封面", "Set as cover")),
+            ("section", L10n.t("设为章节", "Set as section")),
+            ("end", L10n.t("设为结束页", "Set as end slide")),
+        ]
+        for (id, title) in actions {
+            pageMenuButton.addItem(withTitle: title)
+            pageMenuButton.lastItem?.representedObject = id
+        }
+        pageMenuButton.target = self
+        pageMenuButton.action = #selector(pageMenuSelected(_:))
+
+        let stack = NSStackView(views: [title, layoutPopup, bgPopup, transPopup, visPopup, newPageButton, pageMenuButton, deckSettingsButton])
         stack.orientation = .horizontal
         stack.alignment = .centerY
         stack.spacing = 8
@@ -147,4 +169,8 @@ final class SlideSettingsBar: NSView {
     }
     @objc private func newPagePressed() { onNewPage?() }
     @objc private func deckSettingsPressed() { onDeckSettings?() }
+    @objc private func pageMenuSelected(_ sender: NSPopUpButton) {
+        guard let id = sender.selectedItem?.representedObject as? String else { return }
+        onPageAction?(id)
+    }
 }

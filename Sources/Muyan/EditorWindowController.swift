@@ -567,6 +567,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         pageBar.onVisibility = { [weak self] v in self?.setCurrentSlideScalar(key: "visibility", value: v) }
         pageBar.onNewPage = { [weak self] in self?.insertSlideBreak() }
         pageBar.onDeckSettings = { AppModel.shared.showPresentationSettings() }
+        pageBar.onPageAction = { [weak self] id in self?.performPageAction(id) }
         splitView.translatesAutoresizingMaskIntoConstraints = false
         root.addSubview(header)
         root.addSubview(pageBar)
@@ -2266,6 +2267,68 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         case nil: kind = "none"
         }
         return "session=\(kind) visible=\(completionPopup.isVisible) count=\(completionPopup.count) selected=\(completionPopup.selectedIndex)"
+    }
+
+    private func performPageAction(_ id: String) {
+        let idx = currentCursorSlideIndex()
+        let text = textView.string
+        switch id {
+        case "duplicate":
+            let newText = MarkdownPipeline.duplicateSlide(at: idx, in: text)
+            guard newText != text else { return }
+            applySlideMetaText(newText)
+            jumpOverride = idx + 1
+            renderToPreview()
+            jumpToSlide(idx + 1)
+        case "delete":
+            let count = AppModel.shared.document?.deck.slides.count ?? 0
+            guard count > 1 else {
+                NSSound.beep(); return
+            }
+            let alert = NSAlert()
+            alert.messageText = L10n.t("删除这一页？", "Delete this slide?")
+            alert.informativeText = L10n.t("删除后可以用撤销恢复。", "You can undo this action.")
+            alert.addButton(withTitle: L10n.t("删除", "Delete"))
+            alert.addButton(withTitle: L10n.t("取消", "Cancel"))
+            guard alert.runModal() == .alertFirstButtonReturn else { return }
+            let newText = MarkdownPipeline.deleteSlide(at: idx, in: text)
+            guard newText != text else { return }
+            jumpOverride = max(0, idx - 1)
+            applySlideMetaText(newText)
+            renderToPreview()
+        case "up":
+            guard idx > 0 else { NSSound.beep(); return }
+            let newText = MarkdownPipeline.moveSlide(from: idx, to: idx - 1, in: text)
+            guard newText != text else { return }
+            jumpOverride = idx - 1
+            applySlideMetaText(newText)
+            jumpToSlide(idx - 1)
+        case "down":
+            let count = AppModel.shared.document?.deck.slides.count ?? 0
+            guard idx < count - 1 else { NSSound.beep(); return }
+            let newText = MarkdownPipeline.moveSlide(from: idx, to: idx + 1, in: text)
+            guard newText != text else { return }
+            jumpOverride = idx + 1
+            applySlideMetaText(newText)
+            jumpToSlide(idx + 1)
+        case "cover", "section", "end":
+            setSlideLayoutShortcut(id, at: idx)
+        default:
+            break
+        }
+    }
+
+    private func setSlideLayoutShortcut(_ value: String, at idx: Int) {
+        let text = textView.string
+        let newText: String
+        if MarkdownPipeline.slideHasMuyanBlock(idx, in: text) {
+            newText = MarkdownPipeline.updateMuyanSlideField(slideIndex: idx, key: "layout", value: value, in: text)
+        } else if MarkdownPipeline.slideHasBlockYaml(idx, in: text) {
+            newText = MarkdownPipeline.updateBlockYamlField(slideIndex: idx, key: "layout", value: value, in: text)
+        } else {
+            newText = MarkdownPipeline.updateSlideMeta(slideIndex: idx, updates: ["layout": value], in: text)
+        }
+        applySlideMetaText(newText)
     }
 
     private func setCurrentSlideScalar(key: String, value: String) {

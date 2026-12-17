@@ -1405,4 +1405,26 @@ final class PipelineTests: XCTestCase {
         XCTAssertNil(d.slides[0].meta["data-background-color"])
     }
 
+    func testSlideDuplicateDeleteMove() {
+        let src = "---\nmuyan:\n  version: 1\n---\n# A\n\n---\n\n# B\n\n---\n\n# C\n"
+        let dup = MarkdownPipeline.duplicateSlide(at: 1, in: src)
+        let d1 = MarkdownPipeline.render(text: dup)
+        XCTAssertEqual(d1.slides.count, 4)
+        XCTAssertTrue(d1.slides[1].html.contains("B") && d1.slides[2].html.contains("B"))
+        let del = MarkdownPipeline.deleteSlide(at: 1, in: src)
+        let d2 = MarkdownPipeline.render(text: del)
+        XCTAssertEqual(d2.slides.count, 2)
+        XCTAssertTrue(d2.slides[0].html.contains("A") && d2.slides[1].html.contains("C"))
+        let delLast = MarkdownPipeline.deleteSlide(at: 2, in: src)
+        let d3 = MarkdownPipeline.render(text: delLast)
+        XCTAssertEqual(d3.slides.count, 2)
+        XCTAssertTrue(d3.slides[1].html.contains("B"))
+        let only = "# Only\n"
+        XCTAssertEqual(MarkdownPipeline.deleteSlide(at: 0, in: only), only)
+        let moved = MarkdownPipeline.moveSlide(from: 2, to: 0, in: src)
+        let d4 = MarkdownPipeline.render(text: moved)
+        XCTAssertEqual(d4.slides.count, 3)
+        XCTAssertTrue(d4.slides[0].html.contains("C"))
+    }
+
 }

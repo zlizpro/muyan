@@ -231,7 +231,7 @@ updateMuyanSlideBackground / updateBlockYamlField / updateSlideMeta …）
 ### P0：零门槛编辑最小闭环
 目标：不懂 Markdown 的用户能新建、加页、改布局/背景/动画、插图片、看预览、开始演示。
 - [ ] `PageThumbnailSidebar`：缩略图渲染（缓存/懒加载）+ 当前页高亮
-- [~] 页面操作：顶部设置条已含 `＋ 新页`；复制/删除/上移/下移/设为封面待补
+- [~] 页面操作：顶部设置条已含 `＋ 新页` + 「页面操作」菜单（复制/删除确认/上移/下移/设为封面/章节/结束页）；缩略图右键与拖动排序待补
 - [~] `SlideSettingsBar`（顶部可见设置条）：已实现布局/背景（色板/渐变/清除）/换页/可见性 + `＋ 新页` + `文档设置…` 入口；图片背景/页码/列表/自动动画/备注待补
 - [ ] `DeckSettingsCardView`：主题/画幅/全局换页/页码等，写回 `updateDeckConfig`
 - [ ] 可见 `InsertToolbar`：新页、标题、列表、图片（拖拽/粘贴）、表格、公式、代码、Mermaid、备注
