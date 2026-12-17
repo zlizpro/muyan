@@ -1389,6 +1389,117 @@ public enum MarkdownPipeline {
         return hadTrailingNewline ? out + "\n" : out
     }
 
+    /// True when a slide starts (after blank lines / HTML comments) with a
+    /// closed ```muyan block.
+    static func slideHasMuyanBlock(_ index: Int, in text: String) -> Bool {
+        guard let src = slideSource(index, in: text) else { return false }
+        let lines = src.components(separatedBy: "\n")
+        var i = 0
+        var inComment = false
+        while i < lines.count {
+            let t = lines[i].trimmingCharacters(in: .whitespaces)
+            if inComment {
+                if t.contains("-->") { inComment = false }
+                i += 1; continue
+            }
+            if t.isEmpty { i += 1; continue }
+            if t.hasPrefix("<!--") {
+                if !t.contains("-->") { inComment = true }
+                i += 1; continue
+            }
+            return t == "```muyan"
+        }
+        return false
+    }
+
+    private static func muyanBlockLineRange(in lines: [String]) -> (open: Int, close: Int)? {
+        var i = 0
+        var inComment = false
+        while i < lines.count {
+            let t = lines[i].trimmingCharacters(in: .whitespaces)
+            if inComment {
+                if t.contains("-->") { inComment = false }
+                i += 1; continue
+            }
+            if t.isEmpty { i += 1; continue }
+            if t.hasPrefix("<!--") {
+                if !t.contains("-->") { inComment = true }
+                i += 1; continue
+            }
+            guard t == "```muyan" else { return nil }
+            var j = i + 1
+            while j < lines.count {
+                if lines[j].trimmingCharacters(in: .whitespaces) == "```" { return (i, j) }
+                j += 1
+            }
+            return nil
+        }
+        return nil
+    }
+
+    /// Update/remove one scalar field in the target slide's ```muyan block.
+    static func updateMuyanSlideField(slideIndex: Int, key: String, value: String?, in text: String) -> String {
+        guard let src = slideSource(slideIndex, in: text) else { return text }
+        var lines = src.components(separatedBy: "\n")
+        guard let r = muyanBlockLineRange(in: lines) else { return text }
+        var body = Array(lines[(r.open + 1)..<r.close])
+        var replaced = false
+        var kept: [String] = []
+        for line in body {
+            let t = line.trimmingCharacters(in: .whitespaces)
+            if t.hasPrefix("\(key):") || t == "\(key):" {
+                if let value, !replaced {
+                    let needsQuote = value.hasPrefix("#") || value.contains(":") || value.contains(",") || value.contains("[") || value.contains("{")
+                    let rendered = needsQuote ? "\"\(value.replacingOccurrences(of: "\"", with: "\\\""))\"" : value
+                    kept.append("\(key): \(rendered)")
+                    replaced = true
+                }
+                // skip old line(s) for this scalar key
+                continue
+            }
+            kept.append(line)
+        }
+        if !replaced, let value {
+            let needsQuote = value.hasPrefix("#") || value.contains(":") || value.contains(",") || value.contains("[") || value.contains("{")
+            let rendered = needsQuote ? "\"\(value.replacingOccurrences(of: "\"", with: "\\\""))\"" : value
+            kept.insert("\(key): \(rendered)", at: 0)
+        }
+        body = kept
+        lines = Array(lines[0...(r.open)]) + body + Array(lines[r.close...])
+        return replaceSlide(slideIndex, with: lines.joined(separator: "\n"), in: text)
+    }
+
+    /// Replace the slide's `background:` template with a color or gradient
+    /// (nil/empty clears it). Works on canonical ```muyan blocks.
+    static func updateMuyanSlideBackground(slideIndex: Int, colorHex: String?, gradient: String?, in text: String) -> String {
+        guard let src = slideSource(slideIndex, in: text) else { return text }
+        var lines = src.components(separatedBy: "\n")
+        guard let r = muyanBlockLineRange(in: lines) else { return text }
+        let body = Array(lines[(r.open + 1)..<r.close])
+        var kept: [String] = []
+        var skipping = false
+        for line in body {
+            let t = line.trimmingCharacters(in: .whitespaces)
+            if t.hasPrefix("background:") { skipping = true; continue }
+            if skipping {
+                if line.hasPrefix(" ") || line.hasPrefix("\t") { continue }
+                if t.isEmpty { continue }
+                skipping = false
+            }
+            kept.append(line)
+        }
+        var newBg: [String] = []
+        if let gradient, !gradient.isEmpty {
+            let safe = gradient.replacingOccurrences(of: "\"", with: "\\\"")
+            newBg = ["background:", "  gradient: \"\(safe)\""]
+        } else if let colorHex, !colorHex.isEmpty {
+            newBg = ["background: \"\(colorHex.replacingOccurrences(of: "\"", with: "\\\""))\""]
+        }
+        let newBody = newBg + kept
+        lines = Array(lines[0...(r.open)]) + newBody + Array(lines[r.close...])
+        return replaceSlide(slideIndex, with: lines.joined(separator: "\n"), in: text)
+    }
+
     /// Merge per-slide Reveal attributes (`<!-- .slide: key="value" -->`)
     /// for one slide. Passing nil/empty for a key removes it. Other comments
     /// (speaker notes) and the rest of the deck stay untouched.

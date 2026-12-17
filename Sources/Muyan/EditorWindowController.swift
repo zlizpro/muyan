@@ -2276,30 +2276,46 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
 
     @objc private func slashSetSlideTransition(_ sender: NSMenuItem) {
         let id = (sender.representedObject as? String) ?? ""
-        let newText = MarkdownPipeline.updateSlideMeta(
-            slideIndex: currentCursorSlideIndex(),
-            updates: ["data-transition": id.isEmpty ? nil : id],
-            in: textView.string)
+        let idx = currentCursorSlideIndex()
+        let text = textView.string
+        let newText: String
+        if MarkdownPipeline.slideHasMuyanBlock(idx, in: text) {
+            newText = MarkdownPipeline.updateMuyanSlideField(slideIndex: idx, key: "transition", value: id.isEmpty ? nil : id, in: text)
+        } else {
+            newText = MarkdownPipeline.updateSlideMeta(slideIndex: idx, updates: ["data-transition": id.isEmpty ? nil : id], in: text)
+        }
         applySlideMetaText(newText)
     }
 
     @objc private func slashSetSlideBackground(_ sender: NSMenuItem) {
         let hex = (sender.representedObject as? String) ?? ""
-        let newText = MarkdownPipeline.updateSlideMeta(
-            slideIndex: currentCursorSlideIndex(),
-            updates: ["data-background": hex.isEmpty ? nil : hex,
-                      "data-background-gradient": nil],
-            in: textView.string)
+        let idx = currentCursorSlideIndex()
+        let text = textView.string
+        let newText: String
+        if MarkdownPipeline.slideHasMuyanBlock(idx, in: text) {
+            newText = MarkdownPipeline.updateMuyanSlideBackground(slideIndex: idx, colorHex: hex.isEmpty ? nil : hex, gradient: nil, in: text)
+        } else {
+            newText = MarkdownPipeline.updateSlideMeta(
+                slideIndex: idx,
+                updates: ["data-background": hex.isEmpty ? nil : hex, "data-background-gradient": nil],
+                in: text)
+        }
         applySlideMetaText(newText)
     }
 
     @objc private func slashSetSlideGradient(_ sender: NSMenuItem) {
         let value = (sender.representedObject as? String) ?? ""
-        let newText = MarkdownPipeline.updateSlideMeta(
-            slideIndex: currentCursorSlideIndex(),
-            updates: ["data-background": nil,
-                      "data-background-gradient": value.isEmpty ? nil : value],
-            in: textView.string)
+        let idx = currentCursorSlideIndex()
+        let text = textView.string
+        let newText: String
+        if MarkdownPipeline.slideHasMuyanBlock(idx, in: text) {
+            newText = MarkdownPipeline.updateMuyanSlideBackground(slideIndex: idx, colorHex: nil, gradient: value.isEmpty ? nil : value, in: text)
+        } else {
+            newText = MarkdownPipeline.updateSlideMeta(
+                slideIndex: idx,
+                updates: ["data-background": nil, "data-background-gradient": value.isEmpty ? nil : value],
+                in: text)
+        }
         applySlideMetaText(newText)
     }
 
@@ -2960,13 +2976,22 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
                 let i = autoPopup.indexOfSelectedItem - 2
                 autoSlide = autoChoices.indices.contains(i) ? String(autoChoices[i]) : nil
             }
-            let newText = MarkdownPipeline.updateSlideMeta(
-                slideIndex: index,
-                updates: ["data-transition": transition,
-                          "data-background": background,
-                          "data-background-gradient": nil,
-                          "data-autoslide": autoSlide],
-                in: self.textView.string)
+            let text = self.textView.string
+            let newText: String
+            if MarkdownPipeline.slideHasMuyanBlock(index, in: text) {
+                var t = MarkdownPipeline.updateMuyanSlideField(slideIndex: index, key: "transition", value: transition, in: text)
+                t = MarkdownPipeline.updateMuyanSlideBackground(slideIndex: index, colorHex: background, gradient: nil, in: t)
+                t = MarkdownPipeline.updateSlideMeta(slideIndex: index, updates: ["data-autoslide": autoSlide], in: t)
+                newText = t
+            } else {
+                newText = MarkdownPipeline.updateSlideMeta(
+                    slideIndex: index,
+                    updates: ["data-transition": transition,
+                              "data-background": background,
+                              "data-background-gradient": nil,
+                              "data-autoslide": autoSlide],
+                    in: text)
+            }
             guard newText != self.textView.string else { return }
             self.applyTextReplacementPreservingCaret(newText)
             self.renderToPreview()

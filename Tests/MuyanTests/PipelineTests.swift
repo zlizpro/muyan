@@ -1364,4 +1364,25 @@ final class PipelineTests: XCTestCase {
         XCTAssertTrue(legacy.contains("width: 1024") && legacy.contains("height: 768"))
     }
 
+    func testUpdateMuyanSlideFieldsAndBackground() {
+        let src = "---\nmuyan:\n  version: 1\n---\n```muyan\nlayout: center\ntransition: zoom\nbackground:\n  gradient: \"linear-gradient(#000, #fff)\"\n```\n\n# A\n\n---\n\n# B\n"
+        XCTAssertTrue(MarkdownPipeline.slideHasMuyanBlock(0, in: src))
+        XCTAssertFalse(MarkdownPipeline.slideHasMuyanBlock(1, in: src))
+        let t1 = MarkdownPipeline.updateMuyanSlideField(slideIndex: 0, key: "transition", value: "fade", in: src)
+        var d = MarkdownPipeline.render(text: t1)
+        XCTAssertEqual(d.slides[0].meta["data-transition"], "fade")
+        XCTAssertTrue(t1.contains("transition: fade") && !t1.contains("transition: zoom"))
+        let t2 = MarkdownPipeline.updateMuyanSlideBackground(slideIndex: 0, colorHex: "#112233", gradient: nil, in: src)
+        d = MarkdownPipeline.render(text: t2)
+        XCTAssertEqual(d.slides[0].meta["data-background-color"], "#112233")
+        XCTAssertNil(d.slides[0].meta["data-background-gradient"])
+        XCTAssertFalse(d.slides[0].html.contains("muyan-bg-gradient"))
+        let t3 = MarkdownPipeline.updateMuyanSlideBackground(slideIndex: 0, colorHex: nil, gradient: "linear-gradient(#111, #222)", in: t2)
+        d = MarkdownPipeline.render(text: t3)
+        XCTAssertNil(d.slides[0].meta["data-background-color"])
+        XCTAssertTrue(d.slides[0].html.contains("muyan-bg-gradient"))
+        // Legacy slide without muyan block is untouched by these helpers.
+        XCTAssertEqual(MarkdownPipeline.updateMuyanSlideField(slideIndex: 1, key: "transition", value: "fade", in: src), src)
+    }
+
 }
