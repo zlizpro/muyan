@@ -8,10 +8,10 @@ import WebKit
 /// transition dropdowns 3) title & filename. Right: large live preview.
 /// All layout uses Auto Layout so controls never overlap at any window size.
 @MainActor
-final class NewDeckSheet: NSObject {
+final class NewDeckSheet: NSObject, NSTextFieldDelegate {
     private var sheet: NSWindow?
     private let preview = PreviewWebView()
-    private var templateIndex = 1
+    private var templateIndex = DeckTemplates.all.firstIndex(where: { $0.id == "novice-report" }) ?? 0
     private var themeID = SettingsStore.defaultTheme
     private var transitionID = SettingsStore.defaultTransition
     private var templateCards: [TemplateCardView] = []
@@ -19,6 +19,8 @@ final class NewDeckSheet: NSObject {
     private let themePopup = NSPopUpButton(frame: .zero, pullsDown: false)
     private let transitionPopup = NSPopUpButton(frame: .zero, pullsDown: false)
     private let previewSummaryLabel = NSTextField(labelWithString: "")
+    private let moreTemplateHintLabel = NSTextField(labelWithString: "")
+    private var previewWorkItem: DispatchWorkItem?
     private let nameField = NSTextField()
     private let titleField = NSTextField()
     private var moreTemplateIndices: [Int] = []
@@ -27,7 +29,7 @@ final class NewDeckSheet: NSObject {
 
     func present(from parent: NSWindow, onCreated: @escaping (URL) -> Void) {
         self.onCreated = onCreated
-        let rect = NSRect(x: 0, y: 0, width: 1000, height: 600)
+        let rect = NSRect(x: 0, y: 0, width: 1000, height: 580)
         let win = NSWindow(contentRect: rect, styleMask: [.titled], backing: .buffered, defer: false)
         win.title = L10n.t("新建幻灯片", "New Presentation")
         sheet = win
@@ -37,11 +39,13 @@ final class NewDeckSheet: NSObject {
         // Header
         let header = NSTextField(labelWithString: L10n.t("新建演示", "New Presentation"))
         header.font = .systemFont(ofSize: 20, weight: .semibold)
-        let subtitle = NSTextField(wrappingLabelWithString: L10n.t(
+        let subtitle = NSTextField(labelWithString: L10n.t(
             "选一个起步模板，再挑主题和换页；创建后所有设置都可以在编辑器里继续修改。",
             "Pick a starter, theme and transition; everything stays editable in the editor."))
         subtitle.font = .systemFont(ofSize: 12)
         subtitle.textColor = .secondaryLabelColor
+        subtitle.lineBreakMode = .byTruncatingTail
+        subtitle.maximumNumberOfLines = 1
         let headerStack = NSStackView(views: [header, subtitle])
         headerStack.orientation = .vertical
         headerStack.alignment = .leading
@@ -95,7 +99,7 @@ final class NewDeckSheet: NSObject {
         moreTemplatesPopup.addItem(withTitle: L10n.t("其他模板…", "Other templates…"))
         moreTemplatesPopup.lastItem?.representedObject = ""
         for (i, t) in DeckTemplates.all.enumerated() where !quickIndices.contains(i) {
-            moreTemplatesPopup.addItem(withTitle: "\(t.title) — \(t.subtitle)")
+            moreTemplatesPopup.addItem(withTitle: t.title)
             moreTemplatesPopup.lastItem?.representedObject = "\(i)"
             moreTemplateIndices.append(i)
         }
@@ -105,7 +109,12 @@ final class NewDeckSheet: NSObject {
         moreRow.orientation = .horizontal
         moreRow.spacing = 8
         moreRow.alignment = .centerY
-        let section1 = NSStackView(views: [step1, templateGrid, moreRow])
+        moreTemplateHintLabel.font = .systemFont(ofSize: 11)
+        moreTemplateHintLabel.textColor = .secondaryLabelColor
+        moreTemplateHintLabel.lineBreakMode = .byTruncatingTail
+        moreTemplateHintLabel.maximumNumberOfLines = 1
+        moreTemplateHintLabel.widthAnchor.constraint(equalToConstant: 516).isActive = true
+        let section1 = NSStackView(views: [step1, templateGrid, moreRow, moreTemplateHintLabel])
         section1.orientation = .vertical
         section1.alignment = .leading
         section1.spacing = 8
@@ -164,6 +173,7 @@ final class NewDeckSheet: NSObject {
         titleField.placeholderString = L10n.t("如：季度工作汇报", "e.g. Quarterly Review")
         titleField.font = .systemFont(ofSize: 12)
         titleField.controlSize = .regular
+        titleField.delegate = self
         nameField.placeholderString = L10n.t("留空则使用标题", "Uses title if empty")
         nameField.font = .systemFont(ofSize: 12)
         nameField.controlSize = .regular
@@ -226,8 +236,7 @@ final class NewDeckSheet: NSObject {
         footerDivider.boxType = .separator
         footerDivider.translatesAutoresizingMaskIntoConstraints = false
         content.addSubview(footerDivider)
-        let tip = NSTextField(labelWithString: L10n.t("所有选项创建后都能在编辑器修改，不会锁死。",
-                                                     "Everything stays editable after creation."))
+        let tip = NSTextField(labelWithString: L10n.t("创建后所有选项仍可修改。", "Everything stays editable after creation."))
         tip.font = .systemFont(ofSize: 11)
         tip.textColor = .secondaryLabelColor
         let cancel = NSButton(title: L10n.t("取消", "Cancel"), target: self, action: #selector(cancelPressed))
@@ -275,7 +284,7 @@ final class NewDeckSheet: NSObject {
         // Sync current selection (default may be a "more" template).
         selectTemplate(templateIndex, updatePopup: true)
         parent.beginSheet(win)
-        win.makeFirstResponder(nameField)
+        win.makeFirstResponder(titleField)
     }
 
     private func sectionTitle(_ title: String, step: Int) -> NSView {
@@ -315,12 +324,20 @@ final class NewDeckSheet: NSObject {
                 }
             }
         }
+        let tpl = DeckTemplates.all[index]
+        moreTemplateHintLabel.stringValue = L10n.t("当前模板：", "Selected: ") + tpl.title + " · " + tpl.subtitle
         refreshPreview()
     }
 
     @objc private func moreTemplateChanged(_ sender: NSPopUpButton) {
         guard let s = sender.selectedItem?.representedObject as? String, let idx = Int(s) else { return }
         selectTemplate(idx, updatePopup: false)
+    }
+
+    func controlTextDidChange(_ obj: Notification) {
+        if let field = obj.object as? NSTextField, field === titleField {
+            refreshPreview()
+        }
     }
 
     @objc private func themeChanged(_ sender: NSPopUpButton) {
@@ -400,8 +417,25 @@ final class NewDeckSheet: NSObject {
     // MARK: - refresh
 
     private func refreshPreview() {
-        let text = DeckTemplates.previewText(theme: themeID, transition: transitionID)
-        preview.push(deck: MarkdownPipeline.render(text: text), jumpTo: 0)
+        previewWorkItem?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, let sheet = self.sheet, let window = sheet.contentView?.window else { return }
+            // Only render while the sheet is still on screen.
+            _ = window
+            let tpl = DeckTemplates.all[self.templateIndex]
+            var text = tpl.build(self.themeID, self.transitionID)
+            let title = self.titleField.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !title.isEmpty {
+                let safeTitle = title.replacingOccurrences(of: "\n", with: " ")
+                if let r = text.range(of: "^# .*$", options: .regularExpression) {
+                    text = text.replacingCharacters(in: r, with: "# \(safeTitle)")
+                }
+            }
+            self.preview.push(deck: MarkdownPipeline.render(text: text), jumpTo: 0)
+        }
+        previewWorkItem = work
+        let delay: TimeInterval = titleField.currentEditor() != nil ? 0.12 : 0
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
         let themeTitle = DeckTemplates.themes().first(where: { $0.id == themeID }).map { DeckTemplates.label(for: $0) } ?? themeID
         let trTitle = DeckTemplates.transitions.first(where: { $0.id == transitionID })?.title ?? transitionID
         previewSummaryLabel.stringValue = "\(themeTitle) · \(trTitle)"
