@@ -127,6 +127,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     private var completionRefreshTask: Task<Void, Never>?
     private var banner: ConflictBanner?
     private var slideSettingsBar: SlideSettingsBar?
+    private var slideSettingsBarConstraints: [NSLayoutConstraint] = []
     private var deckSettingsPopover: NSPopover?
     private var deckSettingsCard: DeckSettingsCard?
     private var commandPalette: CommandPaletteController?
@@ -607,14 +608,15 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         left.addSubview(pageBar, positioned: .above, relativeTo: scroll)
         let dockWidth = pageBar.widthAnchor.constraint(equalTo: scroll.widthAnchor, constant: -16)
         dockWidth.priority = .defaultHigh
-        NSLayoutConstraint.activate([
+        slideSettingsBarConstraints = [
             pageBar.topAnchor.constraint(equalTo: scroll.topAnchor, constant: 6),
             pageBar.centerXAnchor.constraint(equalTo: scroll.centerXAnchor),
             pageBar.leadingAnchor.constraint(greaterThanOrEqualTo: scroll.leadingAnchor, constant: 8),
             pageBar.trailingAnchor.constraint(lessThanOrEqualTo: scroll.trailingAnchor, constant: -8),
             pageBar.widthAnchor.constraint(lessThanOrEqualToConstant: 620),
             dockWidth,
-        ])
+        ]
+        NSLayoutConstraint.activate(slideSettingsBarConstraints)
         // Autolayout content views let AppKit pick a fitting height; pin a real
         // editing size (and a sane minimum) once the hierarchy exists.
         window?.contentMinSize = NSSize(width: 960, height: 620)
@@ -2654,6 +2656,11 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     private func refreshSlideSettingsBar() {
         guard let bar = slideSettingsBar else { return }
         let shown = !isPDFMode && !presentationMode && (editorMode == .edit || editorMode == .split) && AppModel.shared.document != nil
+        let wasShown = !bar.isHidden
+        if shown != wasShown {
+            if shown { NSLayoutConstraint.activate(slideSettingsBarConstraints) }
+            else { NSLayoutConstraint.deactivate(slideSettingsBarConstraints) }
+        }
         bar.setVisible(shown)
         updateEditorDockInset()
         guard shown, let doc = AppModel.shared.document else { return }
@@ -3633,6 +3640,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             }
         }
         if persist { UserDefaults.standard.set(mode.rawValue, forKey: "muyan.editorMode") }
+        refreshSlideSettingsBar()
     }
 
     private func setHorizontalCompression(_ view: NSView?, _ priority: NSLayoutConstraint.Priority) {
@@ -3668,6 +3676,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             outlineWidth?.constant = 236
             diagButton?.isHidden = true
         }
+        refreshSlideSettingsBar()
     }
 
     private func updatePreviewInfo(page: Int) {
