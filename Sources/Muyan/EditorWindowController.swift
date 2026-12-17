@@ -2281,6 +2281,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         let newText: String
         if MarkdownPipeline.slideHasMuyanBlock(idx, in: text) {
             newText = MarkdownPipeline.updateMuyanSlideField(slideIndex: idx, key: "transition", value: id.isEmpty ? nil : id, in: text)
+        } else if MarkdownPipeline.slideHasBlockYaml(idx, in: text) {
+            newText = MarkdownPipeline.updateBlockYamlField(slideIndex: idx, key: "transition", value: id.isEmpty ? nil : id, in: text)
         } else {
             newText = MarkdownPipeline.updateSlideMeta(slideIndex: idx, updates: ["data-transition": id.isEmpty ? nil : id], in: text)
         }
@@ -2294,6 +2296,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         let newText: String
         if MarkdownPipeline.slideHasMuyanBlock(idx, in: text) {
             newText = MarkdownPipeline.updateMuyanSlideBackground(slideIndex: idx, colorHex: hex.isEmpty ? nil : hex, gradient: nil, in: text)
+        } else if MarkdownPipeline.slideHasBlockYaml(idx, in: text) {
+            newText = MarkdownPipeline.updateBlockYamlBackground(slideIndex: idx, colorHex: hex.isEmpty ? nil : hex, gradient: nil, in: text)
         } else {
             newText = MarkdownPipeline.updateSlideMeta(
                 slideIndex: idx,
@@ -2310,6 +2314,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         let newText: String
         if MarkdownPipeline.slideHasMuyanBlock(idx, in: text) {
             newText = MarkdownPipeline.updateMuyanSlideBackground(slideIndex: idx, colorHex: nil, gradient: value.isEmpty ? nil : value, in: text)
+        } else if MarkdownPipeline.slideHasBlockYaml(idx, in: text) {
+            newText = MarkdownPipeline.updateBlockYamlBackground(slideIndex: idx, colorHex: nil, gradient: value.isEmpty ? nil : value, in: text)
         } else {
             newText = MarkdownPipeline.updateSlideMeta(
                 slideIndex: idx,
@@ -2981,6 +2987,11 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             if MarkdownPipeline.slideHasMuyanBlock(index, in: text) {
                 var t = MarkdownPipeline.updateMuyanSlideField(slideIndex: index, key: "transition", value: transition, in: text)
                 t = MarkdownPipeline.updateMuyanSlideBackground(slideIndex: index, colorHex: background, gradient: nil, in: t)
+                t = MarkdownPipeline.updateSlideMeta(slideIndex: index, updates: ["data-autoslide": autoSlide], in: t)
+                newText = t
+            } else if MarkdownPipeline.slideHasBlockYaml(index, in: text) {
+                var t = MarkdownPipeline.updateBlockYamlField(slideIndex: index, key: "transition", value: transition, in: text)
+                t = MarkdownPipeline.updateBlockYamlBackground(slideIndex: index, colorHex: background, gradient: nil, in: t)
                 t = MarkdownPipeline.updateSlideMeta(slideIndex: index, updates: ["data-autoslide": autoSlide], in: t)
                 newText = t
             } else {

@@ -1387,4 +1387,22 @@ final class PipelineTests: XCTestCase {
         XCTAssertEqual(MarkdownPipeline.updateMuyanSlideField(slideIndex: 1, key: "transition", value: "fade", in: src), src)
     }
 
+    func testUpdateBlockYamlFieldsAndBackground() {
+        let src = "```yaml\ntransition: zoom\nbackgroundGradient: \"linear-gradient(#000, #fff)\"\n```\n\n# A\n\n---\n\n```muyan\nlayout: center\n```\n\n# B\n"
+        XCTAssertTrue(MarkdownPipeline.slideHasBlockYaml(0, in: src))
+        XCTAssertFalse(MarkdownPipeline.slideHasBlockYaml(1, in: src))
+        let t1 = MarkdownPipeline.updateBlockYamlField(slideIndex: 0, key: "transition", value: "fade", in: src)
+        var d = MarkdownPipeline.render(text: t1)
+        XCTAssertEqual(d.slides[0].meta["data-transition"], "fade")
+        XCTAssertFalse(t1.contains("transition: zoom"))
+        let t2 = MarkdownPipeline.updateBlockYamlBackground(slideIndex: 0, colorHex: "#112233", gradient: nil, in: src)
+        d = MarkdownPipeline.render(text: t2)
+        XCTAssertEqual(d.slides[0].meta["data-background-color"], "#112233")
+        XCTAssertFalse(d.slides[0].html.contains("muyan-bg-gradient"))
+        let t3 = MarkdownPipeline.updateBlockYamlBackground(slideIndex: 0, colorHex: nil, gradient: "linear-gradient(#111, #222)", in: t2)
+        d = MarkdownPipeline.render(text: t3)
+        XCTAssertTrue(d.slides[0].html.contains("muyan-bg-gradient"))
+        XCTAssertNil(d.slides[0].meta["data-background-color"])
+    }
+
 }

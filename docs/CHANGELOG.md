@@ -1,5 +1,12 @@
 ## 2026-12-17
 
+### 未发布 · 页面级设置对齐 Slidev block yaml
+- 新增 `slideHasBlockYaml` / `updateBlockYamlField` / `updateBlockYamlBackground`：识别页首 ` ```yaml ` / ` ```yml ` 块并更新 transition / backgroundGradient / background
+- 编辑器斜杠本页换页/背景色/渐变背景、侧栏单页设置面板在重优先级上走：muyan 块 > block yaml > 旧 `.slide` 注释
+- 新单测 `testUpdateBlockYamlFieldsAndBackground`；65/65 + 4/4 通过；本地 App 已重装；未推送
+
+## 2026-12-17
+
 ### 未发布 · 关闭页码统一写 false
 - `updateDeckConfig` 对 `slideNumber: ""`（设置中心关闭页码）统一归一为 `false`，muyan 文档与旧稿都写有效布尔值而不是空值
 - 单测补充旧稿关闭页码断言；64/64 + 4/4
