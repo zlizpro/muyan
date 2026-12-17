@@ -128,6 +128,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     private var banner: ConflictBanner?
     private var slideSettingsBar: SlideSettingsBar?
     private var slideSettingsBarHeight: NSLayoutConstraint?
+    private var commandPalette: CommandPaletteController?
 
     init() {
         let window = NSWindow(
@@ -585,6 +586,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         pageBar.onDeckSettings = { AppModel.shared.showPresentationSettings() }
         pageBar.onPageAction = { [weak self] id in self?.performPageAction(id) }
         pageBar.onInsertAction = { [weak self] id in self?.performInsertAction(id) }
+        pageBar.onCommandPalette = { [weak self] in self?.showCommandPalette() }
         splitView.translatesAutoresizingMaskIntoConstraints = false
         root.addSubview(header)
         root.addSubview(pageBar)
@@ -2335,6 +2337,22 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     }
 
     func debugPerformInsertAction(_ id: String) { performInsertAction(id) }
+
+    @objc func showCommandPalette() {
+        let entries = slashEntries().map { e in
+            CommandPaletteController.Entry(title: e.title, detail: e.detail, keywords: e.keywords) { [weak self] in
+                self?.runSlashEntry(e)
+            }
+        }
+        let palette = CommandPaletteController(entries: entries)
+        commandPalette = palette
+        palette.showWindow(nil)
+    }
+
+    private func runSlashEntry(_ entry: SlashEntry) {
+        guard let action = entry.item.action else { return }
+        NSApp.sendAction(action, to: entry.item.target ?? self, from: entry.item)
+    }
 
     private func performPageAction(_ id: String) {
         let idx = currentCursorSlideIndex()

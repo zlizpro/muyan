@@ -12,6 +12,7 @@ final class SlideSettingsBar: NSView {
     var onDeckSettings: (() -> Void)?
     var onPageAction: ((String) -> Void)?
     var onInsertAction: ((String) -> Void)?
+    var onCommandPalette: (() -> Void)?
 
     private let layoutPopup = NSPopUpButton()
     private let bgPopup = NSPopUpButton()
@@ -21,6 +22,7 @@ final class SlideSettingsBar: NSView {
     private let deckSettingsButton = NSButton(title: "", target: nil, action: nil)
     private let pageMenuButton = NSPopUpButton(frame: .zero, pullsDown: true)
     private let insertButton = NSPopUpButton(frame: .zero, pullsDown: true)
+    private let commandButton = NSButton(title: "", target: nil, action: nil)
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
@@ -139,7 +141,15 @@ final class SlideSettingsBar: NSView {
         insertButton.target = self
         insertButton.action = #selector(insertMenuSelected(_:))
 
-        let stack = NSStackView(views: [title, layoutPopup, bgPopup, transPopup, visPopup, insertButton, newPageButton, pageMenuButton, deckSettingsButton])
+        commandButton.title = L10n.t("命令…", "Commands…")
+        commandButton.bezelStyle = .rounded
+        commandButton.controlSize = .small
+        commandButton.font = .systemFont(ofSize: 11)
+        commandButton.target = self
+        commandButton.action = #selector(commandPressed)
+        commandButton.toolTip = L10n.t("搜索命令：例如「两栏」「隐藏本页」「深蓝背景」", "Search commands, e.g. two columns, hide slide, navy background")
+
+        let stack = NSStackView(views: [title, layoutPopup, bgPopup, transPopup, visPopup, insertButton, newPageButton, pageMenuButton, commandButton, deckSettingsButton])
         stack.orientation = .horizontal
         stack.alignment = .centerY
         stack.spacing = 8
@@ -197,6 +207,7 @@ final class SlideSettingsBar: NSView {
     }
     @objc private func newPagePressed() { onNewPage?() }
     @objc private func deckSettingsPressed() { onDeckSettings?() }
+    @objc private func commandPressed() { onCommandPalette?() }
     @objc private func insertMenuSelected(_ sender: NSPopUpButton) {
         guard let id = sender.selectedItem?.representedObject as? String else { return }
         onInsertAction?(id)

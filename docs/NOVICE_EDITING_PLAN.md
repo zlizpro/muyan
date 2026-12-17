@@ -243,7 +243,7 @@ updateMuyanSlideBackground / updateBlockYamlField / updateSlideMeta …）
 
 ### P1：更顺滑的编辑体验
 - [ ] `muyan` 块/ frontmatter 在简洁视图中折叠成卡片（光标进入展开）
-- [ ] 命令面板（中文/英文自然语言关键词）
+- [x] 命令面板（顶部「命令…」按钮，中文/英文关键词过滤；复用斜杠菜单动作）
 - [ ] 页面缩略图拖动排序、右键菜单
 - [ ] 拖拽/粘贴图片自动入 `assets/`；背景图片选择器
 - [ ] Preflight 修复按钮（冲突背景/非法枚举/半成品诊断）

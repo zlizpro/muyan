@@ -1427,4 +1427,16 @@ final class PipelineTests: XCTestCase {
         XCTAssertTrue(d4.slides[0].html.contains("C"))
     }
 
+    func testCommandPaletteFilter() {
+        let entries: [CommandPaletteController.Entry] = [
+            .init(title: "本页布局 › 双栏", detail: "Muyan 指令", keywords: ["两栏", "two columns"], run: {}),
+            .init(title: "清除本页换页覆盖", detail: "本页动画", run: {}),
+            .init(title: "隐藏本页", detail: "本页可见性", run: {}),
+        ]
+        XCTAssertEqual(CommandPaletteController.filter(entries, query: "两栏").count, 1)
+        XCTAssertEqual(CommandPaletteController.filter(entries, query: "双栏").count, 1)
+        XCTAssertEqual(CommandPaletteController.filter(entries, query: "本页 隐藏").count, 1)
+        XCTAssertEqual(CommandPaletteController.filter(entries, query: "").count, 3)
+    }
+
 }
