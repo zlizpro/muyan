@@ -838,4 +838,60 @@ final class PipelineTests: XCTestCase {
         XCTAssertTrue(MarkdownEditing.friendlyCompletionTitle("c/t").contains("总页数"))
         XCTAssertTrue(MarkdownEditing.friendlyCompletionTitle("transition: fade").contains("淡入"))
     }
+    func testDirectiveRuntimeFixes() {
+        // Default config is actually merged into the JS payload.
+        let baseDeck = MarkdownPipeline.render(text: "# A\n\n---\n\n# B")
+        let call = RevealJSBridge.loadCall(deck: baseDeck)
+        XCTAssertTrue(call.contains("1280") && call.contains("720"), "default canvas should be 1280x720")
+        XCTAssertTrue(call.contains("backgroundTransition"))
+        // Gradient is rendered as our own layer (Reveal 4.3.1 has no data-background-gradient).
+        let grad = MarkdownPipeline.render(text: "<!-- .slide: data-background-gradient=\"linear-gradient(135deg, #000, #fff)\" -->\n\n# G").slides[0]
+        XCTAssertNil(grad.meta["data-background-gradient"])
+        XCTAssertTrue(grad.meta["class"]?.contains("muyan-has-gradient") == true)
+        XCTAssertTrue(grad.html.contains("muyan-bg-gradient"))
+        XCTAssertTrue(grad.html.contains("linear-gradient(135deg, #000, #fff)"))
+        // Code fence attrs stay attached to the right block after a plain block.
+        let fences = """
+        ```swift
+        let plain = 1
+        ```
+
+        ```swift lineNumbers maxHeight=120
+        let attr = 2
+        ```
+        """
+        let fdeck = MarkdownPipeline.render(text: fences)
+        let fhtml = fdeck.slides[0].html
+        let tags = fhtml.components(separatedBy: "<pre")
+        XCTAssertGreaterThanOrEqual(tags.count, 3)
+        XCTAssertFalse(tags[1].contains("data-line-numbers"))
+        XCTAssertTrue(tags[2].contains("data-line-numbers"))
+        XCTAssertTrue(tags[2].contains("max-height:120px"))
+        // Marp color / local style / paginate.
+        let marp = MarkdownPipeline.render(text: "<!-- _color: #ff0000 -->\n<!-- _paginate: skip -->\n<!-- style: \"section { color: red; }\" -->\n\n# T").slides[0]
+        XCTAssertTrue(marp.meta["style"]?.contains("color:#ff0000") == true)
+        XCTAssertEqual(marp.meta["data-paginate"], "false")
+        XCTAssertTrue(marp.html.contains("<style>section { color: red; }</style>"))
+        // Multi-background respects per-image fit/contain.
+        let bg = MarkdownPipeline.render(text: "![bg](a.jpg)\n![bg fit](b.jpg)\n\n# B").slides[0].html
+        XCTAssertTrue(bg.contains("background-size:contain"))
+        // Inline notes are kept even when a leading note exists.
+        let notes = MarkdownPipeline.render(text: "<!-- leading -->\n\n# T\n\nBody\n\n<!-- [click] inline -->").slides[0].notes
+        XCTAssertEqual(notes.count, 2)
+        XCTAssertTrue(notes.contains { $0.contains("inline") })
+        // Explicit false Auto-Animate attributes are removed.
+        let noAnim = MarkdownPipeline.render(text: "<!-- .slide: data-auto-animate=\"false\", data-auto-animate-restart=\"false\" -->\n\n# T").slides[0]
+        XCTAssertNil(noAnim.meta["data-auto-animate"])
+        XCTAssertNil(noAnim.meta["data-auto-animate-restart"])
+        // Vertical sub-slides share the parent's page number.
+        let vdeck = MarkdownPipeline.render(text: "# A\n\n--\n\n## Sub\n\n---\n\n# C")
+        XCTAssertEqual(vdeck.countedPageInfo(for: 0).current, 1)
+        XCTAssertEqual(vdeck.countedPageInfo(for: 0).total, 2)
+        XCTAssertEqual(vdeck.countedPageInfo(for: 1).current, 1)
+        XCTAssertEqual(vdeck.countedPageInfo(for: 1).total, 2)
+        XCTAssertEqual(vdeck.countedPageInfo(for: 2).current, 2)
+        XCTAssertEqual(EditorWindowController.aspectLabel(4.0 / 3.0), "4:3")
+        XCTAssertEqual(EditorWindowController.aspectLabel(9.0 / 16.0), "9:16")
+    }
+
 }

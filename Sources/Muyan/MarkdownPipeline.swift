@@ -67,7 +67,15 @@ public struct MarkdownDeck: Encodable, Sendable, Equatable {
         var total = 0
         var current = 0
         for (i, slide) in slides.enumerated() {
-            guard !slide.isUncounted, !slide.isHidden else { continue }
+            guard !slide.isUncounted, !slide.isHidden else {
+                // Vertical sub-slides share their parent page's number.
+                if i <= index && slide.vertical && current == 0 { current = max(1, total) }
+                continue
+            }
+            if slide.vertical {
+                if i <= index { current = max(current, total) }
+                continue
+            }
             total += 1
             if i <= index { current = total }
         }
@@ -94,6 +102,7 @@ public enum MarkdownPipeline {
     ]
     static let marpGlobalDirectiveKeys: Set<String> = [
         "marp", "layout", "paginate", "header", "footer", "headingDivider", "style", "math",
+        "backgroundColor", "color", "backgroundGradient",
     ]
     private static let marpThemeMap = ["default": "default", "gaia": "gaia", "uncover": "uncover"]
     static let marpTransitionSet: Set<String> = ["none", "fade", "slide", "convex", "concave", "zoom"]
@@ -176,6 +185,9 @@ public enum MarkdownPipeline {
         var slidesOut: [Slide] = []
         var carriedLocal: [String: String] = [:]
         if let gl = marpGlobal["layout"], !gl.isEmpty { carriedLocal["layout"] = gl }
+        if let gc = marpGlobal["backgroundColor"], !gc.isEmpty { carriedLocal["backgroundColor"] = gc }
+        if let gcol = marpGlobal["color"], !gcol.isEmpty { carriedLocal["color"] = gcol }
+        if let gg = marpGlobal["backgroundGradient"], !gg.isEmpty { carriedLocal["backgroundGradient"] = gg }
         let globalHeader = marpGlobal["header"] ?? ""
         let globalFooter = marpGlobal["footer"] ?? ""
         let globalStyle = marpGlobal["style"] ?? ""
@@ -226,6 +238,15 @@ public enum MarkdownPipeline {
             directives.mergeReveal(explicitMeta)
             directives.mergeBlock(blockFM)
             directives.apply(to: &meta)
+            // Drop invalid per-slide transition values inherited raw from .slide.
+            for key in ["data-transition", "data-background-transition"] {
+                if let raw = meta[key], SlideDirectives.validTransition(raw).isEmpty {
+                    meta.removeValue(forKey: key)
+                }
+            }
+            // data-background-gradient is not implemented by Reveal 4.3.1;
+            // render it as our own full-bleed layer instead.
+            let gradientSpec = meta.removeValue(forKey: "data-background-gradient") ?? ""
             let layerTopHTML = Self.inlineMarkdownHTML(blockFM["slideTop"] ?? globalTopLayer)
             let layerBottomHTML = Self.inlineMarkdownHTML(blockFM["slideBottom"] ?? globalBottomLayer)
             Self.transformIconShortcodes(&markdown)
@@ -237,6 +258,14 @@ public enum MarkdownPipeline {
             let bgPaneHTML = Self.applyBackgroundImages(bgSpecs, to: &meta)
 
             var html = Self.cmarkToHTML(markdown)
+            if !gradientSpec.isEmpty {
+                Self.addClass("muyan-has-gradient", to: &meta)
+                let safe = gradientSpec
+                    .replacingOccurrences(of: "&", with: "&amp;")
+                    .replacingOccurrences(of: "\"", with: "&quot;")
+                    .replacingOccurrences(of: "<", with: "&lt;")
+                html = "<div class=\"muyan-bg-gradient\" style=\"background:\(safe)\"></div>" + html
+            }
             if !codeBlockAttrs.isEmpty {
                 html = Self.applyCodeBlockAttrs(codeBlockAttrs, to: html)
                 html = Self.applyCodeGroups(to: html)
@@ -245,12 +274,14 @@ public enum MarkdownPipeline {
                 let css = scopedStyles.map { Self.scopeCSS($0, scope: scopeClass) }.joined(separator: "\n")
                 html = "<style>\(css)</style>" + html
             }
+            if let localStyle = effective["style"], !localStyle.isEmpty, localStyle != globalStyle {
+                html = "<style>\(localStyle)</style>" + html
+            }
             if !bgPaneHTML.isEmpty {
                 html = bgPaneHTML + html
             }
-            if notes.isEmpty {
-                notes = Self.extractNoteComments(from: markdown)
-            }
+            let inlineNotes = Self.extractNoteComments(from: markdown)
+            if !inlineNotes.isEmpty { notes.append(contentsOf: inlineNotes) }
             let header = effective["header"] ?? globalHeader
             let footer = effective["footer"] ?? globalFooter
             if !header.isEmpty {
@@ -602,6 +633,9 @@ public enum MarkdownPipeline {
             }
             if attrs.isEmpty {
                 out.append(contentsOf: lines[i...(closed ? j : lines.count - 1)])
+                // Keep one queue entry per code fence so applyCodeBlockAttrs
+                // indexes match even when plain blocks precede attributed ones.
+                attrsQueue.append([:])
                 i = closed ? j + 1 : lines.count
                 continue
             }
@@ -881,7 +915,8 @@ public enum MarkdownPipeline {
             var images = ""
             for spec in chosen {
                 let bgURL = escapedCSSURL(spec.url)
-                images += "<div class=\"marp-bg-image\" style=\"background-image:url('" + bgURL + "')\"></div>"
+                let size = spec.size ?? "cover"
+                images += "<div class=\"marp-bg-image\" style=\"background-image:url('" + bgURL + "');background-size:\(size)\"></div>"
             }
             return "<div class=\"marp-bg-pane\">\(images)</div>"
         }
@@ -890,7 +925,8 @@ public enum MarkdownPipeline {
         var images = ""
         for spec in specs {
             let bgURL = escapedCSSURL(spec.url)
-            images += "<div class=\"marp-bg-image\" style=\"background-image:url('" + bgURL + "')\"></div>"
+            let size = spec.size ?? "cover"
+            images += "<div class=\"marp-bg-image\" style=\"background-image:url('" + bgURL + "');background-size:\(size)\"></div>"
         }
         return "<div class=\"marp-bg-pane marp-bg-full\">\(images)</div>"
     }
@@ -1498,7 +1534,27 @@ public enum MarkdownPipeline {
     /// `<!-- .slide: data-background="#000" -->` key/value pairs.
     static func parseSlideMeta(_ text: String) -> [String: String] {
         var out: [String: String] = [:]
-        for pair in text.components(separatedBy: ",") {
+        // Split key="a, b" pairs on commas outside quotes so CSS gradients and
+        // multi-source media URLs keep their commas.
+        var pairs: [String] = []
+        var cur = ""
+        var quote: Character?
+        for ch in text {
+            if let q = quote {
+                cur.append(ch)
+                if ch == q { quote = nil }
+            } else if ch == "\"" || ch == "'" {
+                quote = ch
+                cur.append(ch)
+            } else if ch == "," {
+                pairs.append(cur)
+                cur = ""
+            } else {
+                cur.append(ch)
+            }
+        }
+        pairs.append(cur)
+        for pair in pairs {
             let token = pair.trimmingCharacters(in: .whitespaces)
             guard !token.isEmpty else { continue }
             guard let eq = token.firstIndex(of: "=") else {

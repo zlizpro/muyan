@@ -11,7 +11,9 @@ struct SlideDirectives: Equatable {
     }
     var layout: String = ""
     var classNames: String = ""
+    var color: String = ""
     var backgroundColor: String = ""
+    var backgroundGradient: String = ""
     var backgroundImage: String = ""
     var backgroundSize: String = ""
     var backgroundPosition: String = ""
@@ -26,6 +28,7 @@ struct SlideDirectives: Equatable {
     var autoAnimateUnmatched: String = ""
     var autoAnimateId: String = ""
     var autoAnimateRestart: Bool = false
+    var paginate: String = ""
 
     private mutating func appendClass(_ value: String) {
         let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -50,6 +53,13 @@ struct SlideDirectives: Equatable {
         ["true", "1", "yes", "on"].contains(v.lowercased())
     }
 
+    /// Valueless HTML attributes (e.g. `data-auto-animate`) mean true;
+    /// explicit "false"/"0"/"no"/"off" must turn the flag off.
+    private static func flagTruthy(_ v: String) -> Bool {
+        let t = v.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return t.isEmpty || truthy(t)
+    }
+
     private static func cleanURL(_ value: String) -> String {
         var v = value.trimmingCharacters(in: .whitespacesAndNewlines)
         if v.hasPrefix("url("), v.hasSuffix(")") {
@@ -67,8 +77,11 @@ struct SlideDirectives: Equatable {
             switch key {
             case "class": classNames = value
             case "layout": setLayout(value)
+            case "color": color = value
             case "backgroundColor": backgroundColor = value
+            case "backgroundGradient": backgroundGradient = value
             case "backgroundImage": backgroundImage = Self.cleanURL(value)
+            case "paginate": paginate = value
             case "backgroundSize": backgroundSize = value
             case "backgroundPosition": backgroundPosition = value
             case "backgroundRepeat": backgroundRepeat = value
@@ -85,8 +98,11 @@ struct SlideDirectives: Equatable {
             switch key {
             case "layout": setLayout(value)
             case "class": appendClass(value)
+            case "color": color = value
             case "backgroundColor", "background": backgroundColor = value
+            case "backgroundGradient": backgroundGradient = value
             case "backgroundImage": backgroundImage = Self.cleanURL(value)
+            case "paginate": paginate = value
             case "backgroundSize": backgroundSize = value
             case "backgroundPosition": backgroundPosition = value
             case "backgroundRepeat": backgroundRepeat = value
@@ -109,10 +125,12 @@ struct SlideDirectives: Equatable {
     mutating func mergeReveal(_ meta: [String: String]) {
         for (key, value) in meta {
             switch key {
-            case "class": classNames = value
+            case "class": appendClass(value)
             case "layout": setLayout(value)
             case "data-background": if value.hasPrefix("#") || value.lowercased().hasPrefix("rgb") { backgroundColor = value } else { backgroundImage = Self.cleanURL(value) }
+            case "data-color": color = value
             case "data-background-color": backgroundColor = value
+            case "data-background-gradient": backgroundGradient = value
             case "data-background-image": backgroundImage = Self.cleanURL(value)
             case "data-background-size": backgroundSize = value
             case "data-background-position": backgroundPosition = value
@@ -121,12 +139,12 @@ struct SlideDirectives: Equatable {
             case "data-transition": transition = Self.validTransition(value)
             case "data-visibility": visibility = value.lowercased()
             case "data-auto-scaling": autoScaling = Self.truthy(value) ? "true" : "false"
-            case "data-auto-animate": autoAnimate = true
+            case "data-auto-animate": autoAnimate = Self.flagTruthy(value)
             case "data-auto-animate-duration": autoAnimateDuration = value
             case "data-auto-animate-easing": autoAnimateEasing = value
             case "data-auto-animate-unmatched": autoAnimateUnmatched = value
             case "data-auto-animate-id": autoAnimateId = value
-            case "data-auto-animate-restart": autoAnimateRestart = true
+            case "data-auto-animate-restart": autoAnimateRestart = Self.flagTruthy(value)
             default: break
             }
         }
@@ -141,10 +159,16 @@ struct SlideDirectives: Equatable {
             classes.append(token)
         }
         if !classes.isEmpty { meta["class"] = classes.joined(separator: " ") }
+        if !color.isEmpty {
+            let existing = meta["style"] ?? ""
+            let part = "color:\(color)"
+            meta["style"] = existing.isEmpty ? part : existing + ";" + part
+        }
         if !backgroundColor.isEmpty {
             if meta["data-background"] != nil { meta["data-background"] = backgroundColor }
             else { meta["data-background-color"] = backgroundColor }
         }
+        if !backgroundGradient.isEmpty { meta["data-background-gradient"] = backgroundGradient }
         if !backgroundImage.isEmpty { meta["data-background-image"] = backgroundImage }
         if !backgroundSize.isEmpty { meta["data-background-size"] = backgroundSize }
         if !backgroundPosition.isEmpty { meta["data-background-position"] = backgroundPosition }
@@ -154,10 +178,24 @@ struct SlideDirectives: Equatable {
         if !visibility.isEmpty { meta["data-visibility"] = visibility }
         if !autoScaling.isEmpty { meta["data-auto-scaling"] = autoScaling }
         if autoAnimate { meta["data-auto-animate"] = "" }
+        else if let raw = meta["data-auto-animate"]?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(),
+                ["false", "0", "no", "off"].contains(raw) {
+            meta.removeValue(forKey: "data-auto-animate")
+        }
         if !autoAnimateDuration.isEmpty { meta["data-auto-animate-duration"] = autoAnimateDuration }
         if !autoAnimateEasing.isEmpty { meta["data-auto-animate-easing"] = autoAnimateEasing }
         if !autoAnimateUnmatched.isEmpty { meta["data-auto-animate-unmatched"] = autoAnimateUnmatched }
         if !autoAnimateId.isEmpty { meta["data-auto-animate-id"] = autoAnimateId }
         if autoAnimateRestart { meta["data-auto-animate-restart"] = "" }
+        else if let raw = meta["data-auto-animate-restart"]?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(),
+                ["false", "0", "no", "off"].contains(raw) {
+            meta.removeValue(forKey: "data-auto-animate-restart")
+        }
+        if !paginate.isEmpty {
+            let p = paginate.lowercased()
+            if p == "false" || p == "skip" || p == "0" || p == "no" {
+                meta["data-paginate"] = "false"
+            }
+        }
     }
 }

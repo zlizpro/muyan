@@ -116,6 +116,8 @@ enum RevealJSBridge {
           .reveal .slides section.layout-full { padding: 0 !important; }
           .reveal .slides section.layout-intro > h1 { font-size: 2.6em; }
           .reveal .slides section.layout-end { text-align: center; }
+          .reveal .muyan-bg-gradient { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+          .reveal section.muyan-has-gradient > *:not(.muyan-bg-gradient):not(style) { position: relative; z-index: 1; }
           .muyan-code-tabs { width: 100%; margin: 8px 0; }
           .muyan-code-tab-bar { display: flex; gap: 6px; margin-bottom: 6px; flex-wrap: wrap; }
           .reveal .slides .muyan-code-tab-btn { font: inherit; font-size: .55em; padding: 4px 12px; border-radius: 6px; border: 1px solid rgba(128,128,128,.45); background: transparent; color: inherit; cursor: pointer; opacity: .65; }
@@ -151,6 +153,7 @@ enum RevealJSBridge {
         window.addEventListener('resize', function () {
           if (window.Muyan && window.Muyan.layoutPDFOverlays) window.Muyan.layoutPDFOverlays();
           if (window.Muyan && window.Muyan.fitHeadings) window.Muyan.fitHeadings();
+          if (window.Muyan && window.Muyan.reapplyAutoScaling) window.Muyan.reapplyAutoScaling();
         });
         window.MuyanCodeTabs = {
           select: function(btn, idx) {
@@ -159,6 +162,7 @@ enum RevealJSBridge {
             wrap.querySelectorAll('.muyan-code-tab-btn').forEach(function(b, i){ b.classList.toggle('active', i === idx); });
             wrap.querySelectorAll('.muyan-code-tab-panel').forEach(function(p, i){ p.classList.toggle('active', i === idx); });
             if (window.Reveal && Reveal.layout) { try { Reveal.layout(); } catch(e){} }
+            if (window.Muyan && window.Muyan.reapplyAutoScaling) { try { window.Muyan.reapplyAutoScaling(); } catch(e){} }
           }
         };
         document.addEventListener('click', function (ev) {
@@ -225,7 +229,17 @@ enum RevealJSBridge {
           setClickAdvance: function(on) {
             window.Muyan.clickAdvance = !!on;
           },
+          _autoScalingDefault: false,
+          _autoScaleTimer: null,
+          reapplyAutoScaling: function() {
+            if (this._autoScaleTimer) clearTimeout(this._autoScaleTimer);
+            this._autoScaleTimer = setTimeout(function() {
+              window.Muyan._autoScaleTimer = null;
+              try { window.Muyan.applyAutoScaling(!!window.Muyan._autoScalingDefault); } catch(e) {}
+            }, 60);
+          },
           applyAutoScaling: function(defaultOn) {
+            this._autoScalingDefault = !!defaultOn;
             var slides = document.querySelectorAll('.reveal .slides section');
             var cfg = (window.Reveal && Reveal.getConfig) ? Reveal.getConfig() : { width: 1280, height: 720 };
             var maxW = (cfg.width || 1280) * 0.94;
@@ -241,7 +255,8 @@ enum RevealJSBridge {
                 var skip = function(n) {
                   if (n.nodeType !== 1) return true;
                   return n.classList.contains('marp-bg-pane') || n.classList.contains('marp-header') ||
-                    n.classList.contains('marp-footer') || n.tagName === 'ASIDE' || n.tagName === 'STYLE';
+                    n.classList.contains('marp-footer') || n.classList.contains('muyan-layer') ||
+                    n.classList.contains('muyan-bg-gradient') || n.tagName === 'ASIDE' || n.tagName === 'STYLE';
                 };
                 var kids = Array.prototype.filter.call(sec.children, function(n) { return !skip(n); });
                 if (!kids.length) return;
@@ -1063,7 +1078,16 @@ enum RevealJSBridge {
               // Reveal 4.3 has no single "fragmentschanged" event; mirror both.
               Reveal.on('fragmentshown', postFragmentState);
               Reveal.on('fragmenthidden', postFragmentState);
+              const syncPaginate = (slide) => {
+                try {
+                  const sn = document.querySelector('.reveal .slide-number');
+                  if (!sn) return;
+                  const sec = slide || Reveal.getCurrentSlide();
+                  sn.style.display = (sec && sec.getAttribute('data-paginate') === 'false') ? 'none' : '';
+                } catch (e) {}
+              };
               Reveal.on('slidechanged', (event) => {
+                syncPaginate(event.currentSlide);
                 this.current = [event.indexh, event.indexv || 0];
                 const flatH = window.Muyan.flatIndex(event.indexh, event.indexv || 0);
                 if (window.webkit && window.webkit.messageHandlers &&
@@ -1175,6 +1199,7 @@ enum RevealJSBridge {
               requestAnimationFrame(() => {
                 try { window.Muyan.applyAutoScaling(config && (config.autoScaling === true || config.autoScaling === 'true')); } catch (e) {}
                 try { window.Muyan.fitHeadings(); } catch (e) {}
+                try { const sn = document.querySelector('.reveal .slide-number'); const sec = Reveal.getCurrentSlide(); if (sn && sec) sn.style.display = (sec.getAttribute('data-paginate') === 'false') ? 'none' : ''; } catch (e) {}
                 deck.style.visibility = 'visible';
                 window.Muyan.layoutPDFOverlays();
                 if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.probe) {
@@ -1210,7 +1235,12 @@ enum RevealJSBridge {
     /// `window.Muyan.load(slides, config)` — JSON payloads are escaped
     /// for embedding in a single-quoted JS string literal.
     static func loadCall(deck: MarkdownDeck, jumpTo: Int? = nil, demo: Bool = false, clean: Bool = false) -> String {
-        var config = deck.config
+        var config: [String: EncodableAny] = [:]
+        if let data = defaultConfigJSON.data(using: .utf8),
+           let defaults = try? JSONDecoder().decode([String: AnyValue].self, from: data) {
+            config = defaults
+        }
+        for (k, v) in deck.config { config[k] = v }
         if UserDefaults.standard.bool(forKey: "muyan.crossfade"),
            let fade = MarkdownPipeline.toEncodable(["transition": "fade"])["transition"] {
             config["transition"] = fade

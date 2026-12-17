@@ -302,6 +302,71 @@ extension AppDelegate {
                 }
             }
 
+            if ProcessInfo.processInfo.environment["SD_SMOKE_RDFIX"] == "1" {
+                setvbuf(stdout, nil, _IONBF, 0)
+                let path = "/tmp/muyan_rd_fix.md"
+                let fixture = """
+                ---
+                theme: black
+                slideNumber: c/t
+                ---
+                <!-- .slide: data-background-gradient="linear-gradient(135deg, #000, #fff)" -->
+                <!-- _paginate: skip -->
+                <!-- _color: #ff0000 -->
+                # G
+
+                ```swift
+                let plain = 1
+                ```
+
+                ```swift lineNumbers maxHeight=120
+                let attr = 2
+                ```
+                """
+                try? fixture.write(toFile: path, atomically: true, encoding: .utf8)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { MainActor.assumeIsolated { AppModel.shared.openPath(path) } }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) {
+                    MainActor.assumeIsolated {
+                        guard let ed = AppModel.shared.editorWindow else { return }
+                        let js = """
+                        (function(){
+                          var cfg=Reveal.getConfig();
+                          var sec=Reveal.getCurrentSlide();
+                          var pre=Array.prototype.slice.call(sec.querySelectorAll('pre code'));
+                          var grad=sec.querySelector('.muyan-bg-gradient');
+                          var sn=document.querySelector('.reveal .slide-number');
+                          return JSON.stringify({w:cfg.width,h:cfg.height,grad:!!grad,gradBg:grad?grad.style.background:'',plainLN:pre[0]?pre[0].hasAttribute('data-line-numbers'):null,attrLN:pre[1]?pre[1].hasAttribute('data-line-numbers'):null,attrStyle:pre[1]?pre[1].getAttribute('style'):'',color:sec?sec.style.color:'',paginate:sec?sec.getAttribute('data-paginate'):'',sn:sn ? sn.style.display : ''});
+                        })()
+                        """
+                        ed.debugEval(js) { r in
+                            MainActor.assumeIsolated {
+                                let info = r ?? "nil"
+                                var ok = false
+                                if let data = info.data(using: .utf8),
+                                   let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+                                    let w = (obj["w"] as? NSNumber)?.intValue ?? 0
+                                    let h = (obj["h"] as? NSNumber)?.intValue ?? 0
+                                    let grad = (obj["grad"] as? Bool) ?? false
+                                    let gradBg = (obj["gradBg"] as? String) ?? ""
+                                    let plainLN = (obj["plainLN"] as? Bool) ?? true
+                                    let attrLN = (obj["attrLN"] as? Bool) ?? false
+                                    let attrStyle = (obj["attrStyle"] as? String) ?? ""
+                                    let color = (obj["color"] as? String) ?? ""
+                                    let pag = (obj["paginate"] as? String) ?? ""
+                                    let sn = (obj["sn"] as? String) ?? ""
+                                    ok = w == 1280 && h == 720 && grad && gradBg.contains("linear-gradient") && gradBg.contains("255")
+                                        && !plainLN && attrLN && attrStyle.contains("max-height") && color.contains("255")
+                                        && pag == "false" && sn == "none"
+                                }
+                                print("RDFIX_INFO: \(info)")
+                                print("RDFIX_OK: \(ok)")
+                                exit(0)
+                            }
+                        }
+                    }
+                }
+            }
+
             if ProcessInfo.processInfo.environment["SD_SMOKE_SYSTEMAPPEAR"] == "1" {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
                     MainActor.assumeIsolated {

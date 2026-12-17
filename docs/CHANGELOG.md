@@ -1,5 +1,18 @@
 ## 2026-12-17
 
+### 未发布 · Reveal/Marp/Slidev 参数链路逐项修复（第一批）
+- 默认 Reveal 配置接入：`loadCall` 合并 `defaultConfigJSON`（width 1280×720 / margin 0.06 / transition slide / backgroundTransition none 等）；独立 HTML 导出同步 backgroundTransition none；预览栏 16:9 标签改为按 deck aspectRatio 动态显示（16:9/4:3/9:16/3:4/1:1）
+- 代码 fence 属性队列对齐：`transformCodeFences` 为每个代码 fence 都入队（含无属性/ mermaid），避免普通代码块在前时 `lineNumbers/maxHeight/group/title` 套错块
+- 梯度背景实现：新增 `.muyan-bg-gradient` 图层与模板 CSS；`.slide: data-background-gradient="linear-gradient(...)"` 不再依赖 Reveal 4.3.1；`parseSlideMeta` 改为引号感知逗号切分，修复渐变/多源视频 URL 被逗号截断
+- Marp 指令补齐：`color/_color` 写入 section style；局部 `style` 注入本页 `<style>`；`_paginate: skip/false` 写入 `data-paginate="false"` 并在 Reveal JS 中隐藏本页页码；全局 `backgroundColor/color/backgroundGradient` 延续到所有页；多图/分屏背景逐张应用 `fit/contain/cover` 尺寸
+- 其他修正：`.slide` 非法 transition 清理；`.slide: data-auto-animate="false"` / `restart="false"` 正确关闭并移除属性；class 从 Marp + Reveal 合并追加不覆盖；正文内备注（含 [click]）即使已有页首备注也合并进 slide.notes；垂直子页 `countedPageInfo` 共享父页页码
+- `autoScaling` 改进：resize / 代码分组切换 tab 后重新计算（60ms 防抖）；包装时跳过 `.muyan-layer` 与 `.muyan-bg-gradient`（独立 HTML 同步）
+- 背景 iframe 目录移除非 Reveal 4.3.1 支持的 `data-background-interactive` 并标注仅展示
+- 新增单测 `testDirectiveRuntimeFixes`（50/50 + 4/4）；新增运行时探针 `SD_SMOKE_RDFIX` → RDFIX_OK: true（验证默认 1280×720、渐变、代码块属性对齐、Marp color/paginate、页码隐藏）
+- 已重装本地 App；未推送
+
+## 2026-12-17
+
 ### 未发布 · 修复「跟随系统」在系统切换浅/深色后自绘界面不刷新
 - AppModel 监听系统外观变化：DistributedNotificationCenter `AppleInterfaceThemeChangedNotification` + KVO `NSApp.effectiveAppearance`
 - 仅当 `muyan.appearance == system` 时重算 `SettingsStore.editorDark` 并重新发布 `.muyanEditorStyleChanged` / `MuyanAppearanceChanged`，驱动编辑器纸张/高亮/行号/顶部栏/舞台背景同步刷新

@@ -4,6 +4,9 @@
 
 ## 快照
 
+> 未发布（v0.34.3 之后）：Reveal/Marp/Slidev 参数链路第一批修复（defaultConfig 接入、代码 fence 对齐、渐变背景、Marp color/style/paginate/多图尺寸、备注合并、垂直页码、autoScaling 重算）；单测 50/50+4/4，RDFIX_OK: true，本地 App 已重装。
+
+
 > 未发布（v0.34.3 之后）：跟随系统外观切换修复（监听 AppleInterfaceThemeChanged + effectiveAppearance KVO，刷新 editorDark 与自绘界面），SYSTEMAPPEAR_OK: true，本地 App 已重装。
 
 

@@ -113,7 +113,7 @@ enum StandaloneHTMLExporter {
             width: 1280, height: 720, margin: 0.06, center: true,
             hash: true, history: false, controls: true, progress: true,
             transition: 'slide', transitionSpeed: 'default',
-            backgroundTransition: 'fade', slideNumber: false
+            backgroundTransition: 'none', slideNumber: false
           }, config || {});
           cfg.keyboard = Object.assign({}, cfg.keyboard || {}, { 83: null });
           const plugins = [];
@@ -158,7 +158,8 @@ enum StandaloneHTMLExporter {
                   var skip = function(n) {
                     if (n.nodeType !== 1) return true;
                     return n.classList.contains('marp-bg-pane') || n.classList.contains('marp-header') ||
-                      n.classList.contains('marp-footer') || n.tagName === 'ASIDE' || n.tagName === 'STYLE';
+                      n.classList.contains('marp-footer') || n.classList.contains('muyan-layer') ||
+                      n.classList.contains('muyan-bg-gradient') || n.tagName === 'ASIDE' || n.tagName === 'STYLE';
                   };
                   var kids = Array.prototype.filter.call(sec.children, function(n) { return !skip(n); });
                   if (!kids.length) return;
@@ -188,7 +189,15 @@ enum StandaloneHTMLExporter {
             }
             applyAutoScaling();
             fitHeadings();
-            window.addEventListener('resize', fitHeadings);
+            window.addEventListener('resize', function(){ applyAutoScaling(); fitHeadings(); });
+            function syncPaginate() {
+              try {
+                var sn = document.querySelector('.reveal .slide-number');
+                var sec = Reveal.getCurrentSlide();
+                if (sn && sec) sn.style.display = (sec.getAttribute('data-paginate') === 'false') ? 'none' : '';
+              } catch (e) {}
+            }
+            try { Reveal.on('slidechanged', syncPaginate); syncPaginate(); } catch (e) {}
           });
         })();
         </script>

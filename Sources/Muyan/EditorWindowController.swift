@@ -2788,8 +2788,16 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             previewInfo?.stringValue = ocr.isEmpty ? info : info + " · " + ocr
             return
         }
-        previewInfo?.stringValue = L10n.t("16:9 · 第 \(min(page, total))/\(total) 页 · ● 实时",
-                                           "16:9 · Slide \(min(page, total))/\(total) · ● Live")
+        let ratio = AppModel.shared.document?.deck.aspectRatio ?? (16.0 / 9.0)
+        let aspect = Self.aspectLabel(ratio)
+        previewInfo?.stringValue = L10n.t("\(aspect) · 第 \(min(page, total))/\(total) 页 · ● 实时",
+                                           "\(aspect) · Slide \(min(page, total))/\(total) · ● Live")
+    }
+
+    nonisolated static func aspectLabel(_ ratio: Double) -> String {
+        let known: [(String, Double)] = [("16:9", 16.0 / 9.0), ("4:3", 4.0 / 3.0), ("9:16", 9.0 / 16.0), ("3:4", 3.0 / 4.0), ("1:1", 1.0)]
+        for (label, r) in known where abs(ratio - r) < 0.02 { return label }
+        return String(format: "%.2f:1", ratio)
     }
 
     private func updateHeader() {
