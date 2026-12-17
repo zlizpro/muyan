@@ -127,7 +127,6 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     private var completionRefreshTask: Task<Void, Never>?
     private var banner: ConflictBanner?
     private var slideSettingsBar: SlideSettingsBar?
-    private var slideSettingsBarConstraints: [NSLayoutConstraint] = []
     private var deckSettingsPopover: NSPopover?
     private var deckSettingsCard: DeckSettingsCard?
     private var commandPalette: CommandPaletteController?
@@ -593,8 +592,14 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             splitView.bottomAnchor.constraint(equalTo: root.bottomAnchor),
         ])
         // Floating editor-scope dock: only spans the Markdown editor column.
+        // Its frame is managed manually in layoutEditorDock() rather than with
+        // Auto Layout constraints tied to scrollView — constraints referencing
+        // the split view's text pane can fight NSSplitView resizing and even
+        // shrink the window / stop the editor from expanding when the sidebar
+        // is collapsed or preview is hidden.
         let pageBar = SlideSettingsBar()
-        pageBar.translatesAutoresizingMaskIntoConstraints = false
+        pageBar.translatesAutoresizingMaskIntoConstraints = true
+        pageBar.autoresizingMask = []
         slideSettingsBar = pageBar
         pageBar.onLayout = { [weak self] v in self?.setCurrentSlideScalar(key: "layout", value: v) }
         pageBar.onBackground = { [weak self] v in self?.setCurrentSlideBackgroundChoice(v) }
@@ -606,17 +611,10 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         pageBar.onInsertAction = { [weak self] id in self?.performInsertAction(id) }
         pageBar.onCommandPalette = { [weak self] in self?.showCommandPalette() }
         left.addSubview(pageBar, positioned: .above, relativeTo: scroll)
-        let dockWidth = pageBar.widthAnchor.constraint(equalTo: scroll.widthAnchor, constant: -16)
-        dockWidth.priority = .defaultHigh
-        slideSettingsBarConstraints = [
-            pageBar.topAnchor.constraint(equalTo: scroll.topAnchor, constant: 6),
-            pageBar.centerXAnchor.constraint(equalTo: scroll.centerXAnchor),
-            pageBar.leadingAnchor.constraint(greaterThanOrEqualTo: scroll.leadingAnchor, constant: 8),
-            pageBar.trailingAnchor.constraint(lessThanOrEqualTo: scroll.trailingAnchor, constant: -8),
-            pageBar.widthAnchor.constraint(lessThanOrEqualToConstant: 620),
-            dockWidth,
-        ]
-        NSLayoutConstraint.activate(slideSettingsBarConstraints)
+        scroll.postsFrameChangedNotifications = true
+        NotificationCenter.default.addObserver(self, selector: #selector(editorScrollFrameChanged),
+                                               name: NSView.frameDidChangeNotification, object: scroll)
+        DispatchQueue.main.async { [weak self] in self?.layoutEditorDock() }
         // Autolayout content views let AppKit pick a fitting height; pin a real
         // editing size (and a sane minimum) once the hierarchy exists.
         window?.contentMinSize = NSSize(width: 960, height: 620)
@@ -893,6 +891,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     @objc private func presentationSplitPreferenceChanged() { applyPresentationSplitLayout() }
 
     func splitViewDidResizeSubviews(_ notification: Notification) {
+        layoutEditorDock()
         guard presentationMode, presentationVerticalActive, let sv = splitView,
               sv.bounds.height > 0, let first = sv.subviews.first else { return }
         let ratio = first.frame.height / sv.bounds.height
@@ -2653,15 +2652,30 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         textView.textContainerInset = NSSize(width: textView.textContainerInset.width, height: base + reserve)
     }
 
+    @objc private func editorScrollFrameChanged() {
+        layoutEditorDock()
+    }
+
+    /// Manually position the floating dock over the editor column. Using
+    /// frames keeps it completely independent of NSSplitView/Auto Layout
+    /// sizing, so hiding the sidebar or switching modes can never shrink or
+    /// pin the editor pane.
+    private func layoutEditorDock() {
+        guard let bar = slideSettingsBar, !bar.isHidden else { return }
+        guard !isPDFMode, !presentationMode, editorMode == .edit || editorMode == .split else { return }
+        let s = scrollView.frame
+        guard s.width > 1 else { return }
+        let w = min(max(120, s.width - 16), 620)
+        let x = s.minX + (s.width - w) / 2
+        let y = s.maxY - 6 - 42
+        bar.frame = NSRect(x: x, y: y, width: w, height: 42)
+    }
+
     private func refreshSlideSettingsBar() {
         guard let bar = slideSettingsBar else { return }
         let shown = !isPDFMode && !presentationMode && (editorMode == .edit || editorMode == .split) && AppModel.shared.document != nil
-        let wasShown = !bar.isHidden
-        if shown != wasShown {
-            if shown { NSLayoutConstraint.activate(slideSettingsBarConstraints) }
-            else { NSLayoutConstraint.deactivate(slideSettingsBarConstraints) }
-        }
         bar.setVisible(shown)
+        if shown { layoutEditorDock() }
         updateEditorDockInset()
         guard shown, let doc = AppModel.shared.document else { return }
         let idx = currentCursorSlideIndex()
@@ -4991,11 +5005,13 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             textView.textContainerInset = NSSize(width: max(40, (width - 760) / 2), height: 28)
             focusMode = true
             updateEditorDockInset()
+            layoutEditorDock()
         } else {
             sv.setPosition(savedSplitPosition, ofDividerAt: 0)
             textView.textContainerInset = NSSize(width: 12, height: 14)
             focusMode = false
             updateEditorDockInset()
+            layoutEditorDock()
         }
     }
 

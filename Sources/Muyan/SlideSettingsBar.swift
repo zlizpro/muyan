@@ -39,10 +39,8 @@ final class SlideSettingsBar: NSView {
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
-        translatesAutoresizingMaskIntoConstraints = false
         wantsLayer = true
         layer?.masksToBounds = false
-        heightAnchor.constraint(equalToConstant: 42).isActive = true
 
         capsule.translatesAutoresizingMaskIntoConstraints = false
         capsule.wantsLayer = true

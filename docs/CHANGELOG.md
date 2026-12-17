@@ -1,5 +1,13 @@
 ## 2026-12-17
 
+### 未发布 · 修复浮动 Dock 引起的 NSSplitView 布局连锁问题
+- 根因：Dock 原先用 Auto Layout 约束引用 `scrollView` 宽度/位置，在 NSSplitView 内形成反馈，会限制/改变左栏宽度，导致切换编辑时窗口被缩到 873pt、关闭侧边栏后编辑器不能向右拉伸、预览模式左栏出现空白
+- 修复：Dock 不再使用任何 Auto Layout 约束；改为手动 frame 布局 `layoutEditorDock()`，以 `scrollView.frame` 计算宽度 `min(max(120, scroll.width - 16), 620)` 并居中/贴顶
+- 通过 `scrollView` frame 变化通知 + `splitViewDidResizeSubviews` + 模式/侧栏切换时重排；预览/PDF/演讲模式隐藏 Dock 且不参与布局
+- 探针验证：split→edit 窗口保持 1280px，toggleOutline 后仍 1280px，inset=(12,60)；85/85+4/4 通过；未推送
+
+## 2026-12-17
+
 ### 未发布 · 修复预览模式仍显示编辑器浮动 Dock
 - `setEditorMode` / `setPreviewOutlineSidebar` 现在同步刷新 Dock：预览模式隐藏并**停用 Dock 约束**（仅隐藏仍会因约束撑大左栏），切回编辑/分屏重新启用
 - 预览模式下 Dock 约束不再撑宽左栏；编辑器 inset 恢复 14pt
