@@ -904,6 +904,14 @@ final class PipelineTests: XCTestCase {
         XCTAssertEqual(bgUrl.meta["data-background-image"], "/images/bg.jpg")
         XCTAssertNil(bgUrl.meta["data-background-color"])
         XCTAssertEqual(bgUrl.meta["data-visibility"], "hidden")
+        // Notes inside fenced code are ignored; header/footer offset classes exist.
+        let noteFence = "<!-- lead -->\n\n```md\n<!-- not a note -->\n```\n\n<!-- real inline -->"
+        let nf = MarkdownPipeline.render(text: noteFence).slides[0].notes
+        XCTAssertEqual(nf, ["lead", "real inline"])
+        let hf = MarkdownPipeline.render(text: "---\nheader: H\nfooter: F\n---\n\n# A")
+        XCTAssertTrue(hf.slides[0].html.contains("marp-header"))
+        XCTAssertTrue(hf.slides[0].html.contains("marp-footer"))
+        XCTAssertTrue(RevealJSBridge.templateHTML().contains(":has(> .marp-header) .muyan-layer-top"))
     }
 
 }

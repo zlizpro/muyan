@@ -1578,11 +1578,27 @@ public enum MarkdownPipeline {
     }
 
     static func extractNoteComments(from markdown: String) -> [String] {
+        // Mask fenced code blocks so `<!-- -->` examples inside code are not notes.
+        var maskedLines: [String] = []
+        var inFence = false
+        var fenceMarker = ""
+        for line in markdown.components(separatedBy: "\n") {
+            let t = line.trimmingCharacters(in: .whitespaces)
+            if t.hasPrefix("```") || t.hasPrefix("~~~") {
+                let marker = String(t.prefix(3))
+                if !inFence { inFence = true; fenceMarker = marker }
+                else if marker == fenceMarker { inFence = false }
+                maskedLines.append("")
+            } else {
+                maskedLines.append(inFence ? "" : line)
+            }
+        }
+        let masked = maskedLines.joined(separator: "\n")
         var notes: [String] = []
-        var scan = markdown.startIndex
-        while let open = markdown[scan...].firstRange(of: "<!--") {
-            guard let close = markdown[open.upperBound...].firstRange(of: "-->") else { break }
-            let inner = markdown[open.upperBound..<close.lowerBound]
+        var scan = masked.startIndex
+        while let open = masked[scan...].firstRange(of: "<!--") {
+            guard let close = masked[open.upperBound...].firstRange(of: "-->") else { break }
+            let inner = masked[open.upperBound..<close.lowerBound]
                 .trimmingCharacters(in: .whitespacesAndNewlines)
             if !inner.isEmpty && !inner.hasPrefix(".slide:") {
                 notes.append(inner)

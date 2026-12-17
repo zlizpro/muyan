@@ -17,8 +17,8 @@
 - 验收：单测 + 探针；斜杠/速查/右键菜单同步
 
 ## 节点 M3：交互编辑与录制（P2）
-- [ ] Draggable：`dragPos` frontmatter + `data-id`，布局编辑模式拖动/缩放写回
-- [ ] 录制 + 摄像头小窗（ScreenCaptureKit/AVFoundation，独立子系统先评审）
+- [—] Draggable：`dragPos` 拖拽编辑 — 用户决定不做
+- [—] 录制 + 摄像头小窗 — 用户决定不做
 - [ ] Magic Move 高级代码变形（独立评审）
 - [x] 全局层（globalTop/globalBottom，支持 {{page}}/{{total}}）+ 块级 frontmatter（页首 yaml 代码块 + slideTop/slideBottom）；按哥指示 M3 仅做此项，其他不做
 

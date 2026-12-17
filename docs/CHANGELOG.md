@@ -1,5 +1,13 @@
 ## 2026-12-17
 
+### 未发布 · 备注代码围栏隔离 + Marp 页眉页脚与全局层避让
+- extractNoteComments 先屏蔽 fenced code block，代码示例里的 `<!-- -->` 不再被当成演讲者备注
+- Marp header/footer 存在时通过 `:has(> .marp-header/.marp-footer)` 将 globalTop/globalBottom 图层上下避让 44pt
+- 用户决定不做：Slidev dragPos 拖拽编辑、录制 + 摄像头小窗（已在 SLIDEV_BORROW_PLAN 标注）
+- 单测 50/50 + 4/4；本地 App 已重装
+
+## 2026-12-17
+
 ### 未发布 · Slidev 兼容第二批：布局/魔法行高亮/背景 URL/hide
 - 布局新增 5 种：big-points、two-cols-header、iframe、iframe-left、iframe-right（模板 CSS + RevealCatalog + 斜杠「本页布局」）
 - 代码 fence 支持 Slidev 魔法行高亮：```ts {1-2|3} 自动转为 Reveal data-line-numbers="1-2|3"

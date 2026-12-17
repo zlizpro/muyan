@@ -4,6 +4,9 @@
 
 ## 快照
 
+> 未发布（v0.34.3 之后）：备注围栏隔离 + Marp header/footer 与图层避让完成；用户确认不做 Slidev dragPos 与录制/摄像头。
+
+
 > 未发布（v0.34.3 之后）：Slidev 第二批（5 个布局、魔法行高亮、background URL、hide:true）完成；单测 50/50+4/4，本地 App 重装。
 
 
