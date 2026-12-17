@@ -929,6 +929,34 @@ public enum MarkdownPipeline {
         }
         let hasSplit = specs.contains { $0.side != nil }
         let vertical = specs.contains { $0.vertical }
+        let distinctSides = Set(specs.compactMap { $0.side })
+        if hasSplit && distinctSides.count > 1 {
+            // Both left and right panes (Marp split backgrounds).
+            addClass("marp-has-bg", to: &meta)
+            if vertical { addClass("marp-bg-vertical", to: &meta) }
+            var paneHTML = ""
+            var styles: [String] = []
+            for side in ["left", "right"] {
+                let group = specs.filter { $0.side == side }
+                guard !group.isEmpty else { continue }
+                let pct = group.compactMap { $0.percent }.last ?? 50
+                let varName = side == "left" ? "--marp-split-left" : "--marp-split-right"
+                styles.append("\(varName):\(pct)%")
+                var images = ""
+                for spec in group {
+                    let bgURL = escapedCSSURL(spec.url)
+                    let size = spec.size ?? "cover"
+                    images += "<div class=\"marp-bg-image\" style=\"background-image:url('\(bgURL)');background-size:\(size)\"></div>"
+                }
+                paneHTML += "<div class=\"marp-bg-pane marp-bg-pane-\(side)\" style=\"top:0;bottom:0;\(side == "left" ? "left:0" : "right:0");width:var(\(varName));\">\(images)</div>"
+            }
+            if !styles.isEmpty {
+                let existingStyle = meta["style"] ?? ""
+                let varPart = styles.joined(separator: ";")
+                meta["style"] = existingStyle.isEmpty ? varPart : existingStyle + ";" + varPart
+            }
+            return paneHTML
+        }
         if hasSplit {
             let side = specs.reversed().compactMap { $0.side }.first ?? "left"
             let pct = specs.reversed().compactMap { $0.percent }.first ?? 50

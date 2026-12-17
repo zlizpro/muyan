@@ -309,7 +309,7 @@ struct DirectiveDiagnostic {
   - [x] 背景冲突固定优先级 `gradient > image > color`
   - [x] `muyan.defaults` 与 `deck` 覆盖关系（含 defaults.list / layers）
 - [~] 扩展层 CSS/JS 在 App 模板与 standalone exporter 双端同步（paginate/autoScaling 等已同步，继续核对）
-- [~] 运行时探针：默认 1280×720、gradient+layers、code fence 混合、Marp color/paginate、Slidev layout/魔法高亮、Auto-Animate 真实 morph、standalone 一致性均已覆盖；背景视频/分屏待补
+- [x] 运行时探针：默认 1280×720、gradient+layers、code fence 混合、Marp color/paginate、Slidev layout/魔法高亮、Auto-Animate 真实 morph、standalone 一致性、背景视频/双分屏均已覆盖
 - 验收：单测 + 定向探针通过；视觉截图核对关键组合。
 
 ### Phase 3：入口与诊断统一

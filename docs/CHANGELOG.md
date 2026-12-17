@@ -1,5 +1,13 @@
 ## 2026-12-17
 
+### 未发布 · 修复 Marp 左右双分屏背景 + 背景视频/iframe 探针
+- 修复 Marp `![bg left:..]` + `![bg right:..]` 同时存在时只渲染一侧的问题：现在生成两个 pane（`marp-bg-pane-left/right`），各自变量 `--marp-split-left/right`，两侧图片都保留
+- 新增单测 `testMarpBothSideBackgrounds`；61/61 + 4/4
+- 新探针 `SD_SMOKE_BGVIDEO`：`background.video` 由 Reveal 创建 `<video><source src="./bg.mp4">`；双分屏两个 pane；`background.iframe` 属性输出 → BGVIDEO_OK: true
+- 本地 App 已重装；未推送
+
+## 2026-12-17
+
 ### 未发布 · AI 写作指南 + 设置说明对齐
 - 新增 `docs/AGENTS.md`：AI/自动化生成幕演 Markdown 的 canonical 语法、允许 key/枚举、常见映射、禁止事项、自检清单
 - 设置中心演示设置提示补充「等价于 muyan: 文档配置」

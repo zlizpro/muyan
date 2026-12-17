@@ -1314,4 +1314,21 @@ final class PipelineTests: XCTestCase {
         try? FileManager.default.removeItem(at: url)
     }
 
+    func testMarpBothSideBackgrounds() {
+        let md = """
+        ![bg left:40%](./left.jpg)
+        ![bg right:60%](./right.jpg)
+
+        # Split
+        """
+        let d = MarkdownPipeline.render(text: md)
+        let s = d.slides[0]
+        XCTAssertTrue(s.html.contains("./left.jpg"), s.html)
+        XCTAssertTrue(s.html.contains("./right.jpg"), s.html)
+        XCTAssertTrue(s.html.contains("marp-bg-pane-left"))
+        XCTAssertTrue(s.html.contains("marp-bg-pane-right"))
+        XCTAssertTrue(s.meta["style"]?.contains("--marp-split-left:40%") == true)
+        XCTAssertTrue(s.meta["style"]?.contains("--marp-split-right:60%") == true)
+    }
+
 }

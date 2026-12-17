@@ -517,6 +517,79 @@ extension AppDelegate {
                 }
             }
 
+            if ProcessInfo.processInfo.environment["SD_SMOKE_BGVIDEO"] == "1" {
+                setvbuf(stdout, nil, _IONBF, 0)
+                let path = "/tmp/muyan_bgvideo_probe.md"
+                let fixture = """
+                ```muyan
+                background:
+                  video: ./bg.mp4
+                ```
+
+                # Video
+
+                ---
+
+                ![bg left:50%](./left.jpg)
+                ![bg right:50%](./right.jpg)
+
+                # Split
+
+                ---
+
+                ```muyan
+                layout: center
+                background:
+                  iframe: https://example.com
+                ```
+
+                # Iframe
+                """
+                try? fixture.write(toFile: path, atomically: true, encoding: .utf8)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { MainActor.assumeIsolated { AppModel.shared.openPath(path) } }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2.4) {
+                    MainActor.assumeIsolated {
+                        guard let ed = AppModel.shared.editorWindow else { return }
+                        let js = """
+                        (function(){
+                          var secs=document.querySelectorAll('#slides > section');
+                          var s0=secs[0], s1=secs[1], s2=secs[2];
+                          var vids=document.querySelectorAll('.reveal .backgrounds video, .reveal video');
+                          var panes=s1?s1.querySelectorAll('.marp-bg-pane'):[];
+                          return JSON.stringify({n:secs.length,
+                            vattr:s0?s0.getAttribute('data-background-video'):'',
+                            vcount:vids.length,
+                            vsrc:vids[0]?(vids[0].getAttribute('src')||(vids[0].querySelector('source')?vids[0].querySelector('source').getAttribute('src'):'')||vids[0].currentSrc||''):'',
+                            panes:panes.length,
+                            paneImgs:s1?s1.querySelectorAll('.marp-bg-pane [style*="background-image"]').length:0,
+                            leftPane:!!(s1&&s1.querySelector('.marp-bg-pane-left')),
+                            rightPane:!!(s1&&s1.querySelector('.marp-bg-pane-right')),
+                            iframeAttr:s2?s2.getAttribute('data-background-iframe'):''});
+                        })()
+                        """
+                        ed.debugEval(js) { r in
+                            MainActor.assumeIsolated {
+                                var ok = false
+                                if let d = (r ?? "").data(using: .utf8), let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any] {
+                                    let n = (o["n"] as? NSNumber)?.intValue ?? 0
+                                    let vattr = (o["vattr"] as? String) ?? ""
+                                    let vcount = (o["vcount"] as? NSNumber)?.intValue ?? 0
+                                    let panes = (o["panes"] as? NSNumber)?.intValue ?? 0
+                                    let paneImgs = (o["paneImgs"] as? NSNumber)?.intValue ?? 0
+                                    let left = (o["leftPane"] as? Bool) ?? false
+                                    let right = (o["rightPane"] as? Bool) ?? false
+                                    let iframe = (o["iframeAttr"] as? String) ?? ""
+                                    ok = n == 3 && vattr == "./bg.mp4" && vcount >= 1 && panes >= 2 && paneImgs == 2 && left && right && iframe == "https://example.com"
+                                }
+                                print("BGVIDEO_INFO: \(r ?? "nil")")
+                                print("BGVIDEO_OK: \(ok)")
+                                exit(0)
+                            }
+                        }
+                    }
+                }
+            }
+
             if ProcessInfo.processInfo.environment["SD_SMOKE_AUTOANIMATE"] == "1" {
                 setvbuf(stdout, nil, _IONBF, 0)
                 let path = "/tmp/muyan_autoanimate_probe.md"

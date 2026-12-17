@@ -98,12 +98,13 @@
 | `SD_SMOKE_PAGINATELOCAL` | 局部 paginate:true 仅该页显示 | PAGINATELOCAL_OK: true |
 | `SD_SMOKE_CONTEXTMUYAN` | 右键菜单指令/背景写入 | CONTEXTMUYAN_OK: true |
 | `SD_SMOKE_AUTOANIMATE` | 真实补间（0.8s / 非单位 matrix） | AUTOANIMATE_OK: true |
+| `SD_SMOKE_BGVIDEO` | background.video 创建 video/source、左右双 pane 背景、iframe 属性 | BGVIDEO_OK: true |
 | 单测 | `MuyanTests` / `MuyanCoreTests` | 60/60 + 4/4 |
 
 ## 7. 待补缺口
 
 - `style scoped` 复杂 CSS（grid/伪元素/嵌套函数）仍为子集
-- 背景视频/分屏背景真实渲染探针
+- 背景视频/分屏背景探针已补（BGVIDEO_OK: true）
 - Slidev 部分高级块字段（`hideInToc`、`routeAlias` 等）未实现
 - 设置中心尚未逐项展示 Muyan 注册表说明
 - 旧稿一键迁移工具（当前为迁移指南手动对照）
