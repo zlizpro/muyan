@@ -193,6 +193,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         typewriterItem.target = self
         typewriterItem.state = SettingsStore.typewriter ? .on : .off
         viewMenu.addItem(.separator())
+        let paletteItem = viewMenu.addItem(withTitle: L10n.t("命令…", "Commands…"), action: #selector(showCommandPaletteAction), keyEquivalent: "p")
+        paletteItem.keyEquivalentModifierMask = [.command, .shift]
+        paletteItem.target = self
         let slideSettingsItem = viewMenu.addItem(withTitle: L10n.t("本页设置…", "Slide Settings…"), action: #selector(showSlideSettingsAction), keyEquivalent: "")
         slideSettingsItem.target = self
         let themeCenterItem = viewMenu.addItem(withTitle: L10n.t("主题中心…", "Theme Center…"), action: #selector(themeCenterAction), keyEquivalent: "")
@@ -777,6 +780,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     }
 
     @objc func showSlideSettingsAction() { AppModel.shared.editorWindow?.showCurrentSlideSettings() }
+    @objc func showCommandPaletteAction() { AppModel.shared.editorWindow?.showCommandPalette() }
 
     @objc func toggleBlackoutAction() { AppModel.shared.toggleBlackout() }
 
