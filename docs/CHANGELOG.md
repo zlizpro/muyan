@@ -1,5 +1,11 @@
 ## 2026-12-17
 
+### 未发布 · 速查表统一「兼容语法」分类
+- 速查表分类「兼容语法（Marp）」合并为「兼容语法」：筛选所有 `legacy: true` 条目（不再只限 Marp 分组），All 仍只显示 canonical；各旧条目原分类仍可浏览
+- 本地 App 已重装；未推送
+
+## 2026-12-17
+
 ### 未发布 · 设置中心工具提示 + Preflight 行号显示
 - 设置 → 演示：各下拉/复选框补充 tooltip「对应 muyan: key / 顶层 key」，画幅 tooltip 说明对应 `muyan.size`（如 `"4:3"`）/ width+height
 - Preflight 指令诊断消息在存在行号时追加「第 N 行 / line N」

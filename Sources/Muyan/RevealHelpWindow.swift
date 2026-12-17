@@ -11,7 +11,13 @@ final class RevealHelpWindowController: NSWindowController, NSTableViewDataSourc
     private let preview = NSTextView()
     private let detailLabel = NSTextField(labelWithString: "")
     private let insertButton = NSButton(title: "", target: nil, action: nil)
-    private let categoryList: [String] = RevealCatalog.categories + [L10n.t("Muyan 原生", "Muyan Native")]
+    private let categoryList: [String] = {
+        var list = RevealCatalog.categories.map { cat -> String in
+            cat == L10n.t("兼容语法（Marp）", "Compatibility (Marp)") ? L10n.t("兼容语法", "Compatibility") : cat
+        }
+        list.append(L10n.t("Muyan 原生", "Muyan Native"))
+        return list
+    }()
     private var allEntries: [RevealEntry] = RevealCatalog.entries + RevealHelpWindowController.muyanEntries
     private var rows: [RevealEntry] = []
 
@@ -141,8 +147,12 @@ final class RevealHelpWindowController: NSWindowController, NSTableViewDataSourc
         let categoryIndex = categoryPopup.indexOfSelectedItem
         let category = categoryIndex > 0 && categoryIndex < categoryList.count
             ? categoryList[categoryIndex] : nil
+        let compatCategory = L10n.t("兼容语法", "Compatibility")
         rows = allEntries.filter { e in
-            if let c = category { if e.category != c { return false } }
+            if let c = category {
+                if c == compatCategory { return e.legacy }
+                if e.category != c { return false }
+            }
             else if e.legacy { return false } // "All" shows canonical entries; compatibility has its own category
             if q.isEmpty { return true }
             if q.isEmpty { return true }
