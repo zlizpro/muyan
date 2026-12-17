@@ -95,6 +95,7 @@ final class SettingsWindowController: NSWindowController {
             p.target = self
             p.action = #selector(deckPopupChanged(_:))
             p.identifier = NSUserInterfaceItemIdentifier(key)
+            p.toolTip = L10n.t("对应 muyan: \(key) / 顶层 \(key)", "Equivalent to muyan: \(key) / top-level \(key)")
             return p
         }
         func opts(_ key: String) -> [(title: String, value: String)] {
@@ -121,6 +122,7 @@ final class SettingsWindowController: NSWindowController {
         }
         aspect.target = self
         aspect.action = #selector(deckAspectChanged(_:))
+        aspect.toolTip = L10n.t("对应 muyan.size（如 \"4:3\"）/ width + height", "Equivalent to muyan.size (e.g. \"4:3\") / width + height")
         row(L10n.t("画幅比例", "Aspect ratio"), aspect)
         row(L10n.t("方向键模式", "Arrow key mode"), popup("arrowMode", opts("arrowMode"), "standard"), width: 180)
 
@@ -129,6 +131,7 @@ final class SettingsWindowController: NSWindowController {
             b.identifier = NSUserInterfaceItemIdentifier(key)
             let cur = ed?.deckConfigString(key, default: fallback ? "true" : "false") ?? (fallback ? "true" : "false")
             b.state = cur.lowercased() == "true" ? .on : .off
+            b.toolTip = L10n.t("对应 muyan: \(key) / 顶层 \(key)", "Equivalent to muyan: \(key) / top-level \(key)")
             return b
         }
         let c1 = check(L10n.t("鼠标滚轮翻页", "Mouse wheel navigation"), "mouseWheel", false)

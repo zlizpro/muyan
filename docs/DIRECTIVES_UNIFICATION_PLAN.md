@@ -315,7 +315,7 @@ struct DirectiveDiagnostic {
 ### Phase 3：入口与诊断统一
 - [~] Muyan 指令子菜单由 `DirectiveRegistry` 生成；整体斜杠菜单仍保留旧手写分类
 - [~] 新建「Muyan 指令」入口：已实现斜杠 + 插入菜单插入最小 ` ```muyan ` 块（layout: center 并选中值，已有块跳转块内）；已接入背景模板与文档级 `muyan:` frontmatter 配置（画幅/换页/背景切换/方向键/代码主题/列表策略/自动缩放）；与已有块合并/更多模板继续补
-- [~] 斜杠「Muyan 指令 ▸」/ 插入菜单「Muyan 指令」子菜单已由 `DirectiveRegistry` 生成；` ```muyan ` 块内补全已接入注册表（key/枚举/嵌套上下文）；速查表新增「Muyan 原生」分类（8 条 canonical 条目）；右键菜单已接入 Muyan 指令/背景（注册表驱动），设置同步待补
+- [~] 斜杠「Muyan 指令 ▸」/ 插入菜单「Muyan 指令」子菜单已由 `DirectiveRegistry` 生成；` ```muyan ` 块内补全已接入注册表（key/枚举/嵌套上下文）；速查表新增「Muyan 原生」分类（8 条 canonical 条目）；右键菜单已接入 Muyan 指令/背景（注册表驱动），设置同步已补工具提示/提示说明（逐项详细说明可继续扩展）
 - [x] `muyan` fence 语法高亮 + key/value 自动补全 + 嵌套 background 补全（补全含 autoAnimate/layers；高亮按 frontmatter 配色）
 - [x] `DeckPreflight` 接入 `DirectiveDiagnostic`，定位 slide index/行号（key+slide；行号字段已保留）
 - [~] 旧 Marp 写法有兼容分组；Reveal/Slidev 旧写法的统一 legacy 分组待收尾

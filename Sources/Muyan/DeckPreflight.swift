@@ -173,7 +173,8 @@ enum DeckPreflight {
             }
             let prefix = "[\(d.source.rawValue)]"
             let slide = d.slideIndex.map { $0 + 1 }
-            issues.append(PreflightIssue(severity: sev, slide: slide, message: "\(prefix) \(d.message)（\(d.key)）"))
+            let linePart = d.line.map { L10n.t(" 第\($0)行", " line \($0)") } ?? ""
+            issues.append(PreflightIssue(severity: sev, slide: slide, message: "\(prefix) \(d.message)（\(d.key)\(linePart)）"))
         }
         return issues
     }
