@@ -1,0 +1,335 @@
+# 幕演统一指令体系开发线路与技术需求
+
+> 状态：规划文档（2026-12-17，v0.34.3 之后）
+> 目标：把 Reveal、Marp、Slidev 三套写法收敛为**幕演唯一的指令模型与渲染管线**；Reveal 继续作为唯一的运行时与底层输出目标。
+> 关联：`docs/DIRECTIVES.md`（当前指令总表）、`docs/SLIDEV_BORROW_PLAN.md`、`docs/MARP_BORROW_PLAN.md`、`docs/ROADMAP.md`
+
+## 1. 目标与非目标
+
+### 1.1 目标
+1. **唯一真源（Single Source of Truth）**：所有页面/文档级参数只有一个内部模型 `DeckDirectives` / `SlideDirectives`，三种输入语法只是方言前端。
+2. **唯一编译出口**：所有方言 → 内部模型 → Reveal 配置/属性 + 幕演扩展层（HTML/CSS/JS），不再由解析函数各自修改 `meta`。
+3. **可预测的优先级与覆盖规则**：冲突时顺序固定、可解释、可输出诊断。
+4. **入口一致**：斜杠菜单、速查表、插入菜单、自动补全、右键、设置、预检都由同一份指令注册表生成。
+5. **不静默失效**：不支持的字段、非法值、冲突组合统一进 diagnostics/preflight。
+6. **兼容旧稿**：已有 Reveal / Marp / Slidev 写法继续可用；新写法（canonical）由文档和菜单优先推荐。
+7. **保持离线与安全边界**：不引入 CDN、不引入 Vue/Vite 运行时；`src=` 文件读取仍限制在文档目录内。
+
+### 1.2 非目标
+- 不做 100% 复刻 Marp/Slidev 的全部内部机制（Vue 组件、MDC 任意嵌入、Monaco/twoslash 等）。
+- 不做 Slidev `dragPos` 拖拽编辑（已确认不做）。
+- 不做录制 + 摄像头小窗（已确认不做）。
+- 不改变默认画布、主题渲染与离线资源打包方式。
+- 不把 Reveal.js 换掉；Reveal 继续负责放映运行时和核心配置。
+
+## 2. 目标架构
+
+```text
+输入方言层（只负责解析，不做业务合并）
+  ├─ Reveal frontmatter / `.slide` 注释
+  ├─ Marp frontmatter / `<!-- _key: value -->` 指令 / `![bg]` 语法
+  └─ Slidev 块级 frontmatter / headmatter / 代码 fence 属性
+
+              ↓ 解析为带来源（source）的原始条目
+
+统一指令模型层（唯一真源）
+  ├─ DeckDirectives
+  ├─ SlideDirectives
+  ├─ 别名归一化 + 枚举校验 + 默认值 + 优先级合并
+  └─ DirectiveDiagnostic（error / warning / info）
+
+              ↓ 编译
+
+渲染后端层
+  ├─ Reveal 核心：config / section data-* / fragment / transition / auto-animate / plugins
+  └─ 幕演扩展层：gradient / 分屏背景 / layouts / code tabs / icons / global layers / autoScaling / paginate / arrowMode
+
+              ↓
+
+消费者
+  ├─ MarkdownPipeline（预览、导出、独立 HTML）
+  ├─ 编辑器菜单 / 斜杠 / 补全 / 速查表 / 右键
+  ├─ Preflight / Diagnostics
+  └─ HUD / 手机遥控 / 导出 PDF/PNG
+```
+
+### 2.1 关键分层职责
+- **方言前端**：不决定优先级，不直接写 `Slide.meta`；只产出 `RawDirectiveEntry(key,value,source,line,scope)`。
+- **指令模型/合并器**：集中处理别名、类型、枚举、默认值、覆盖规则、冲突检测。
+- **编译器**：把合并结果输出成 `CompiledSlide`：
+  - Reveal 原生 `meta` 属性（只输出 Reveal 支持的 `data-*` / `class` / `style`）
+  - 幕演扩展产物（如 `.muyan-bg-gradient`、`.marp-bg-pane`、`.muyan-code-tabs` 等）
+  - `notes`
+  - `diagnostics`
+- **渲染后端**：Reveal 原生能力优先；扩展层只补 Reveal 4.3.1 没有的能力。
+
+## 3. 统一指令模型
+
+### 3.1 Deck 级 `DeckDirectives`
+| 字段 | 类型/取值 | 说明 |
+|---|---|---|
+| `theme` | String | 映射到 Reveal 内置主题 |
+| `width` / `height` / `margin` | Number | 画布 |
+| `transition` | enum 6 值 | 全局换页 |
+| `transitionSpeed` | String | Reveal 配置 |
+| `backgroundTransition` | enum 6 值 | 全局背景切换 |
+| `slideNumber` | Bool/String | `c/t`、`true`、`false` |
+| `showSlideNumber` | String | Reveal 配置 |
+| `navigationMode` / `arrowMode` | String | `arrowMode` 为幕演扩展 |
+| `autoSlide` / `loop` / `rtl` / `shuffle` / `mouseWheel` / `progress` / `center` | Mixed | Reveal 配置透传 |
+| `autoScaling` | Bool | 幕演扩展 |
+| `codeTheme` | enum | monokai / zenburn |
+| `globalTop` / `globalBottom` | String | 幕演全局层（`globalLayers.top/bottom` 归一） |
+| `autoAnimate*` | Mixed | Reveal 配置 |
+| `marp` | Bool | 兼容标记（是否启用 Marp 方言或仅影响警告策略待定） |
+| `headingDivider` | Number / `[Number]` | Marp 兼容；解析后转成 `---` 分页 |
+
+### 3.2 Slide 级 `SlideDirectives`
+| 字段 | 类型/取值 | 来源示例 |
+|---|---|---|
+| `layout` | enum | `layout: two-cols` / `_layout` / `.slide layout=` |
+| `classNames` | String（追加合并） | `class` / `_class` / `.slide class=` |
+| `color` | CSS color | `color` / `_color` / `data-color` |
+| `backgroundColor` | CSS color | `backgroundColor` / `background`(color) / `data-background-color` |
+| `backgroundImage` | URL | `backgroundImage` / `background`(URL) / `data-background-image` / `![bg]` |
+| `backgroundGradient` | CSS gradient | `backgroundGradient` / `data-background-gradient` |
+| `backgroundSize` / `Position` / `Repeat` | String | 同名 / `data-background-*` |
+| `backgroundTransition` | enum 6 值 | 同名 / `data-background-transition` |
+| `backgroundOpacity` / `backgroundVideo` / `backgroundIframe` | Mixed | Reveal 原生属性透传 |
+| `transition` | enum 6 值 | `transition` / `_transition` / `data-transition` |
+| `visibility` | `normal` / `hidden` / `uncounted` | `visibility` / `hide: true` / `data-visibility` |
+| `paginate` | `true` / `false` / `skip` | `_paginate` / `paginate` / `data-paginate` |
+| `autoScaling` | Bool | 同名 / `data-auto-scaling` |
+| `autoAnimate` + Duration/Easing/Unmatched/Id/Restart | Mixed | 同名 / `data-auto-animate*` |
+| `slideTop` / `slideBottom` | Markdown string | 块级 frontmatter（Muyan 扩展） |
+| `layerTop` / `layerBottom` | 渲染结果 | 模型自动补齐，不直接由用户填 |
+| `dataState` | String | `.slide data-state` 透传 |
+
+### 3.3 Element 级（保持 Reveal 原生）
+- fragment：`class="fragment ..."` + `data-fragment-index`
+- Auto-Animate 元素：`data-id` / `data-auto-animate-*`
+- 代码块行高亮：`data-line-numbers`
+- 媒体：`<video controls ...>` / `<audio ...>` / `<iframe>`
+- 不把元素级语法收进 SlideDirectives（仍由 HTML/Reveal 处理），但注册表需要记录文档入口。
+
+## 4. 别名归一化表（必须集中定义）
+
+| 语义 | 标准内部字段 | 兼容别名 |
+|---|---|---|
+| 布局 | `layout` | `_layout`, `.slide layout=`, block `layout` |
+| 类名 | `classNames`（追加） | `class`, `_class`, `.slide class=` |
+| 背景色 | `backgroundColor` | `background`（颜色值）, `_backgroundColor`, `data-background-color`, `data-background`（颜色） |
+| 背景图 | `backgroundImage` | `background`（URL/路径）, `_backgroundImage`, `data-background-image`, `data-background`（URL）, Marp `![bg]` |
+| 渐进渐变 | `backgroundGradient` | `backgroundGradient`, `data-background-gradient` |
+| 换页 | `transition` | `_transition`, block `transition`, `data-transition` |
+| 背景切换 | `backgroundTransition` | block `backgroundTransition`, `data-background-transition` |
+| 显示页码 | `slideNumber`（Deck） / `paginate`（Slide） | Marp 全局 `paginate`, `_paginate: skip/false` |
+| 可见性 | `visibility` | `hide: true` → hidden, `data-visibility`, `visibility` |
+| 自动缩放 | `autoScaling` | `data-auto-scaling` |
+| 自动动画 | `autoAnimate` + 子字段 | `.slide data-auto-animate*`, block `autoAnimate*` |
+| 全局层 | `globalTop`/`globalBottom` | `globalLayers.top/bottom` |
+| 代码 fence | 元素级属性 | `maxHeight=`/`lineNumbers`/`src=`/`group=`/`title=`/`{1-2|3}` |
+
+别名表是**唯一**的；解析器、补全、文档、preflight、插入模板都从注册表读取，禁止在 `MarkdownPipeline` 里再写第二套 switch。
+
+## 5. 优先级与冲突规则
+
+### 5.1 固定优先级（高 → 低）
+```text
+1. 幕演显式语法（如未来 `<muyan>` / `muyan:` 配置块存在）
+2. 块级 Slidev frontmatter（页首 ```yaml）
+3. Reveal `.slide` 注释属性
+4. Marp 单页指令（下划线 `_xxx`）
+5. Marp 延续指令（非下划线 `xxx`）
+6. Deck 全局配置（frontmatter / Slidev headmatter / Marp 全局 directives）
+7. 幕演默认配置（defaultConfigJSON）
+```
+
+### 5.2 合并语义
+- **追加**：`classNames`（去重后拼接）
+- **逐字段覆盖**：背景子字段、transition、visibility、paginate、autoAnimate 子字段、color、autoScaling
+- **背景约束**：`backgroundColor` 与 `backgroundImage` / `backgroundGradient` 可同时存在时必须给出 warning + 明确优先级（建议显式冲突时以 gradient/image 优先，或报错二选一；需拍板）
+- **布尔解析**：valueless 属性 = true；`"false"/"0"/"no"/"off"` = false；其他非法布尔值 → diagnostic
+- **非法枚举**：`transition` / `backgroundTransition` 仅允许 6 值；非法值丢弃并 warning（不再静默残留 raw 属性）
+
+### 5.3 诊断规则
+```swift
+struct DirectiveDiagnostic {
+    enum Severity { case error, warning, info }
+    let severity: Severity
+    let source: DirectiveSource   // .reveal / .marp / .slidev / .muyan
+    let key: String
+    let slideIndex: Int?
+    let line: Int?
+    let message: String
+    let suggestion: String?
+}
+```
+- 未知 key：warning（保留 raw 属性策略仅限 Reveal 扩展属性白名单外？需统一）
+- 不支持组合：warning/error
+- 兼容字段成功映射：info（可关闭）
+- Preflight 显示 error/warning；演示不因 warning 阻断。
+
+## 6. 技术要求（Engineering Requirements）
+
+### R1 单一注册表
+- 新增 `DirectiveRegistry`（Swift 数据表）：每个指令定义 `id / aliases / scope / valueKind / allowedValues / default / mergePolicy / revealOutput / extensionHook / slashTemplate / docKey / preflightRule`。
+- 禁止在多个文件手写同一指令的 key 列表；现有 `RevealCatalog` 的条目可作为 UI 展示层，但必须引用注册表数据。
+- 新增指令只改注册表 + 编译器/扩展钩子 + 文档生成。
+
+### R2 解析/编译 API
+- 统一入口：`DirectiveCompiler.compile(markdown:baseURL:settings:) -> CompiledDeck`
+- `CompiledDeck` 至少包含：`DeckDirectives`、`[CompiledSlide]`、`[DirectiveDiagnostic]`。
+- `MarkdownPipeline.render` 变为薄包装：调用编译器后转成现有 `MarkdownDeck`，保持现有 public API 与 `Slide` 结构兼容。
+- 删除/合并重复的 `applyBlockFrontmatter` / `applyMarpDirectives` 等遗留路径（当前存在死代码/多套映射）。
+
+### R3 渲染输出契约
+- Reveal 原生只接受白名单属性（`class`, `style`, `data-background*`, `data-transition`, `data-visibility`, `data-auto-animate*`, `data-auto-scaling`, `data-state` 等）。
+- 幕演扩展输出必须使用自有 class 前缀/命名空间（`muyan-*`），并附带 CSS/JS 钩子；不得伪造 Reveal 不认识的 `data-*` 期望其自动工作。
+- 已知需由扩展层实现：`backgroundGradient`、Marp split/multi background、17 个 Slidev layouts、code tabs、icons、global layers、`autoScaling`、`paginate: skip`、`arrowMode`、`codeTheme`。
+- 扩展层输出必须考虑样式隔离，不能覆盖 `.muyan-layer`、`.marp-bg-pane` 等既有层级（见风险项）。
+
+### R4 解析鲁棒性
+- `.slide` 属性 quote-aware 切分（逗号、引号、转义）。
+- Marp directive YAML：`#hex` 颜色自动引用、未知键处理、多行 `style` 值。
+- 代码 fence 属性与 HTML 代码块必须一一对应（含普通代码块、mermaid、raw HTML code block 边界）。
+- notes 提取必须跳过 fenced code；页首 + 正文备注合并；`.slide`/Marp 指令注释不能当备注。
+- 所有扩展输出对 HTML 做转义，URL 只允许本地文档目录内相对路径/白名单。
+
+### R5 兼容与回归约束
+- 既有 `DIRECTIVES.md` 中兼容写法必须保留。
+- 修改解析器不得破坏 50+4 单测；每新增/修改一条统一规则必须补单测。
+- 关键运行时路径必须补 `SD_SMOKE_*` 探针：
+  - 默认配置 1280×720
+  - gradient + layers 不冲突
+  - code fence 混合块属性对齐
+  - Marp color/style/paginate/多图尺寸
+  - Slidev layout / magic line highlight
+  - Auto-Animate 真实 morph（待补）
+  - 背景视频 / 分屏背景真实渲染（待补）
+  - standalone HTML 与 App 预览默认配置一致性
+- 默认不跑全量回归；仅在哥明确要求时运行 `Scripts/regression.sh`。
+
+### R6 入口一致性
+- 斜杠菜单不再手写列表，由 `DirectiveRegistry` + `DirectiveCatalogEntry` 生成。
+- 速查表 / 插入菜单 / 自动补全 / 右键 / 设置面板共享同一份枚举与本地化。
+- 菜单默认插入 canonical 写法；兼容写法归入「兼容语法」并标注 `legacy`。
+- 中英双语必须由 L10n 统一，不写死中文/英文。
+
+### R7 Preflight / 诊断
+- `DeckPreflight` 接入 `DirectiveDiagnostic`：
+  - 非法 transition/backgroundTransition
+  - 未知 layout / 未实现 frontmatter key
+  - 冲突背景组合
+  - 不可用属性（如 `data-background-interactive`）
+  - code fence 属性配对异常（应无法再出现，但保留防御）
+- Diagnostics 要能定位到 slide index / 源行号（可点击跳转可选）。
+
+### R8 性能与线程
+- 解析/合并保持纯函数、无 I/O（`src=` 读取除外，需缓存按 mtime/内容 hash）。
+- 不增加 300ms 防抖渲染负担；大 deck（100+ 页）解析耗时应不显著高于现版本。
+- 所有 UI 操作在主线程；解析可在后台的边界保持现状。
+
+### R9 安全与离线
+- 禁止 CDN 脚本与远程字体默认加载。
+- `src=` 必须路径规范化后校验仍在文档目录内；拒绝 `..` 逃逸。
+- 扩展层 JS 不 eval 用户输入；渐变/颜色/URL 输出必须转义。
+- 独立 HTML 导出不引入新的外部依赖。
+
+### R10 文档与状态管理
+- 统一文档：
+  - `docs/DIRECTIVES.md`：canonical 指令总表（生成/人工校对）
+  - 本文件：路线 + 技术要求
+  - `docs/COMPATIBILITY_MATRIX.md`（Phase 2 产出）：Reveal / Marp / Slidev 每项状态
+- 每次改动同步 `docs/CHANGELOG.md`、`docs/PROGRESS.md`、`docs/ROADMAP.md`。
+- 版本号冻结在 v0.34.3，直到哥明确说发布；不自动 push/tag/Release。
+- 重大重构前备份到 `~/Backups/Muyan/Muyan-backup-<timestamp>/`。
+
+## 7. 开发线路（Phases）
+
+### Phase 0：规范冻结与安全网（0.5 天）
+- [ ] 固化本文件 + `DIRECTIVES.md` 为规格基线
+- [ ] 备份当前代码
+- [ ] 建 `docs/COMPATIBILITY_MATRIX.md`：三方言逐项 ✅/⚠️/❌/不做
+- [ ] 记录当前基线：单测 50/50+4/4、`SD_SMOKE_RDFIX`、关键探针
+- 验收：文档评审通过；不改行为。
+
+### Phase 1：模型与注册表收口（1–2 天）
+- [ ] 定义完整 `DeckDirectives` / `SlideDirectives` / `DirectiveDiagnostic` / `DirectiveRegistry`
+- [ ] 把 `SlideDirectives` 扩展为唯一合并器；移除重复 switch
+- [ ] 固化优先级与合并策略（第 5 节），补所有别名单测
+- [ ] `MarkdownPipeline.render` 改为调用编译器，输出与旧版逐字等价（golden test）
+- 验收：现有 50 个单测全部通过 + 新增 golden 测试；示例 deck HTML/meta 无回归。
+
+### Phase 2：渲染与扩展层统一（2–3 天）
+- [ ] 所有 `meta` 输出只由编译器产生；清理遗留 `applyBlockFrontmatter` / `applyMarpDirectives` 死代码
+- [ ] 修复剩余已知缺陷（按优先级）：
+  - [ ] 渐变 CSS 不覆盖 `.muyan-layer` / `.marp-bg-pane`
+  - [ ] `data-background` 与 `backgroundImage/color` 冗余属性清理
+  - [ ] `data-paginate` 跨页状态清理与真实页码同步
+  - [ ] `style scoped` 支持 `@media`/`@keyframes` 或明确文档限制
+  - [ ] 代码分组/行号与 autoScaling 交互
+- [ ] 扩展层 CSS/JS 统一到模板与 standalone exporter 同步
+- 验收：单测 + 新增运行时探针（gradient+layers、autoAnimate morph、背景视频/分屏、standalone 一致性）。
+
+### Phase 3：入口与诊断统一（1–2 天）
+- [ ] 斜杠菜单改由注册表生成
+- [ ] 速查表 / 插入菜单 / 补全 / 右键共享枚举与本地化
+- [ ] Preflight 接入诊断
+- [ ] `docs/DIRECTIVES.md` 更新为与注册表一致
+- 验收：同一指令在三处入口名称/说明/插入模板一致；新增指令只改一处即可出现。
+
+### Phase 4：可选原生语法与迁移（按需）
+- [ ] 评审是否增加幕演原生 `muyan:` 块（优先级最高）
+- [ ] 若增加：转换器/提示、旧语法兼容层、AI authoring guide
+- [ ] 决策：`*` / `1)` 列表是否仅 `marp: true` 时转 fragment
+- 验收：旧稿不破坏；新语法有独立文档与示例。
+
+### Phase 5：验证、文档与发布准备（按需）
+- [ ] 补全运行时探针与回归
+- [ ] 更新 CHANGELOG / PROGRESS / ROADMAP / README
+- [ ] 仅在哥明确指示时跑全量回归、升版本、push/tag/Release
+
+## 8. 兼容矩阵（当前基线快照）
+
+| 能力 | Reveal | Marp | Slidev | 当前状态 |
+|---|---|---|---|---|
+| 全局 config | ✅ | 部分 | 部分 | Reveal 透传 + Marp/Slidev 别名 |
+| `.slide` 属性 | ✅ | — | — | 已支持 |
+| 背景色/图/渐变/视频/iframe | ✅ | ✅/部分 | ✅ | 渐变/多图尺寸已修；交互 iframe 不支持 |
+| transition / backgroundTransition | ✅ | ✅ | 部分 | 6 值白名单 |
+| fragment 19 效果 | ✅ | — | — | 三处入口对齐 |
+| Auto-Animate | ✅ | — | — | 属性/配置支持；真实 morph 探针待补 |
+| Slidev layouts | — | — | 17 种 | CSS 近似；无可视槽位/MDC |
+| 代码 fence 属性 | ✅（元素） | 部分 | ✅ | 错位 bug 已修；px 限制 |
+| 魔法行高亮 | — | — | ✅ | `{1-2|3}` 已支持 |
+| Click Markers | — | — | ✅ | HUD/手机同步 |
+| `hideInToc` / MDC / twoslash | — | — | ❌ | 未做 |
+| dragPos / 录制+摄像头 | — | — | ❌ | 用户决定不做 |
+
+## 9. 风险与对策
+
+| 风险 | 影响 | 对策 |
+|---|---|---|
+| 重构改变旧稿渲染 | 用户已有 Markdown 突变 | golden 测试 + 逐字段旧/新对照 + 保留旧路径直到等价 |
+| 扩展层 CSS 互相覆盖 | 渐变页/背景页/图层错位 | 统一命名空间 + 明确层级规则 + 组合探针 |
+| 方言语义冲突（Slidev headmatter vs Marp carry） | 用户预期不一致 | 优先级表 + diagnostic + 迁移说明 |
+| 范围膨胀（想 100% 兼容 Slidev） | 长期无法收口 | 明确“兼容子集”边界；MDC/dragPos/录制不做或单独立项 |
+| 文档与实现漂移 | 用户找不到/写了没效果 | 注册表生成文档，CI/测试检查文档 key 覆盖 |
+| 版本/发布混乱 | 未授权推送 | 保持 v0.34.3 本地迭代，仅按指示发布 |
+
+## 10. 待哥拍板的开放问题
+1. **是否新增幕演原生语法**：是优先用块级 YAML 作为 canonical，还是新增 `muyan:` 命名空间块？
+2. **`*` / `1)` 列表**：是否改为仅 `marp: true` 时自动转 fragment？还是保留无条件兼容？
+3. **未知 key 策略**：warning（放行 raw）还是 error（阻止）？
+4. **背景冲突策略**：颜色 + 图片/渐变同时写时，是 warning + 优先级，还是直接报错？
+5. **Slidev 兼容深度**：是否把 MDC 语法正式列为“不做/不承诺”，避免后续反复？
+
+## 11. Definition of Done（整体完成标准）
+- [ ] 只有一套解析/合并/编译路径，无重复 key switch
+- [ ] 三方言全部走 `DirectiveRegistry` + `DirectiveCompiler`
+- [ ] 所有 UI 入口由注册表生成，且中英双语
+- [ ] 诊断可定位非法/冲突/不支持项
+- [ ] 单测 + 关键运行时探针通过
+- [ ] `DIRECTIVES.md` 与实现一致，兼容矩阵明确
+- [ ] 无未授权的 push/tag/Release

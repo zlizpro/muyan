@@ -1,6 +1,7 @@
 # 幕演指令总表（Canonical Directives）
 
-> 原则：以 Reveal 为唯一底层模型；以下为推荐写法（canonical）。旧 Marp/Reveal 写法保留兼容，但菜单默认只生成推荐写法。
+> 原则：以 Reveal 为唯一底层模型；以下为推荐写法（canonical）。旧 Marp/Reveal/Slidev 写法保留兼容，但菜单默认只生成推荐写法。
+> 统一改造路线与技术要求见 `docs/DIRECTIVES_UNIFICATION_PLAN.md`。
 
 ## 1. 文档 frontmatter（全局）
 ```yaml
@@ -60,10 +61,10 @@ slideBottom: "本页底部"
 - `lineNumbers` / `lineNumbers=1-2|3`
 - `src=` 仅限文档目录内相对路径
 - `group=` + `title=` 合并为标签页
-- 行内图标：`:check:` / `:rocket:`（22 个离线图标）
+- 行内图标：`:check:` / `:rocket:`（23 个离线图标）
 
 ## 5. 布局
-`layout:` 值：cover / center / two-cols / image-right / image-left / quote / section / fact / statement / full / intro / end
+`layout:` 值：cover / center / two-cols / image-right / image-left / quote / section / fact / statement / full / intro / end / big-points / two-cols-header / iframe / iframe-left / iframe-right
 
 ## 6. 兼容写法（保留，不主推）
 | 能力 | 推荐 | 兼容 |

@@ -1,5 +1,12 @@
 ## 2026-12-17
 
+### 未发布 · 新增统一指令体系开发线路与技术要求文档
+- 新增 `docs/DIRECTIVES_UNIFICATION_PLAN.md`：Reveal/Marp/Slidev → 幕演统一指令模型（DeckDirectives/SlideDirectives）→ Reveal 核心 + 幕演扩展层的目标架构、别名/优先级/诊断规则、Phase 0–5 开发线路、技术要求 R1–R10、兼容矩阵、风险与待决事项
+- `docs/DIRECTIVES.md` 增加规划文档入口，并同步图标数量 23、17 种布局
+- 仅文档变更，未改代码、未跑测试
+
+## 2026-12-17
+
 ### 未发布 · 备注代码围栏隔离 + Marp 页眉页脚与全局层避让
 - extractNoteComments 先屏蔽 fenced code block，代码示例里的 `<!-- -->` 不再被当成演讲者备注
 - Marp header/footer 存在时通过 `:has(> .marp-header/.marp-footer)` 将 globalTop/globalBottom 图层上下避让 44pt

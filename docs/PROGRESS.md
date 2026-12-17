@@ -4,6 +4,9 @@
 
 ## 快照
 
+> 未发布（v0.34.3 之后）：新增 `docs/DIRECTIVES_UNIFICATION_PLAN.md`（统一指令体系路线 + 技术要求）；仅文档变更。
+
+
 > 未发布（v0.34.3 之后）：备注围栏隔离 + Marp header/footer 与图层避让完成；用户确认不做 Slidev dragPos 与录制/摄像头。
 
 
