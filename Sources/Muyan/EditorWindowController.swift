@@ -1274,12 +1274,12 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             item.submenu = m
             sub.addItem(item)
         }
-        if let layouts = DirectiveRegistry.allowedValues("layout", scope: .slide) { addChoice(L10n.t("布局 Layout", "Layout"), key: "layout", values: layouts) }
-        if let transitions = DirectiveRegistry.allowedValues("transition", scope: .slide) { addChoice(L10n.t("换页 Transition", "Transition"), key: "transition", values: transitions) }
-        if let vis = DirectiveRegistry.allowedValues("visibility", scope: .slide) { addChoice(L10n.t("可见性 Visibility", "Visibility"), key: "visibility", values: vis) }
-        if let pg = DirectiveRegistry.allowedValues("paginate", scope: .slide) { addChoice(L10n.t("页码 Paginate", "Paginate"), key: "paginate", values: pg) }
-        if let list = DirectiveRegistry.allowedValues("list", scope: .slide) { addChoice(L10n.t("列表 List", "List"), key: "list", values: list) }
-        for (key, label) in [("autoScaling", L10n.t("自动缩放", "Auto scaling")), ("autoAnimate", L10n.t("自动动画", "Auto animate"))] {
+        if let layouts = DirectiveRegistry.allowedValues("layout", scope: .slide) { addChoice(L10n.t("本页布局", "Slide layout"), key: "layout", values: layouts) }
+        if let transitions = DirectiveRegistry.allowedValues("transition", scope: .slide) { addChoice(L10n.t("本页换页", "Slide transition"), key: "transition", values: transitions) }
+        if let vis = DirectiveRegistry.allowedValues("visibility", scope: .slide) { addChoice(L10n.t("本页可见性", "Slide visibility"), key: "visibility", values: vis) }
+        if let pg = DirectiveRegistry.allowedValues("paginate", scope: .slide) { addChoice(L10n.t("本页页码", "Slide number"), key: "paginate", values: pg) }
+        if let list = DirectiveRegistry.allowedValues("list", scope: .slide) { addChoice(L10n.t("本页列表", "Slide list"), key: "list", values: list) }
+        for (key, label) in [("autoScaling", L10n.t("本页自动缩放", "Slide auto scaling")), ("autoAnimate", L10n.t("本页自动动画", "Slide auto animate"))] {
             let item = NSMenuItem(title: label, action: nil, keyEquivalent: "")
             let m = NSMenu(title: label)
             for (v, title) in [("true", L10n.t("开启", "On")), ("false", L10n.t("关闭", "Off"))] {
@@ -1290,9 +1290,9 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             item.submenu = m
             sub.addItem(item)
         }
-        // Background presets (nested YAML template handled separately).
-        let bgItem = NSMenuItem(title: L10n.t("背景 Background", "Background"), action: nil, keyEquivalent: "")
-        let bgMenu = NSMenu(title: L10n.t("背景", "Background"))
+        // Slide background presets + clear, plus nested templates.
+        let bgItem = NSMenuItem(title: L10n.t("本页背景", "Slide background"), action: nil, keyEquivalent: "")
+        let bgMenu = NSMenu(title: L10n.t("本页背景", "Slide background"))
         for (kind, title) in [("gradient", L10n.t("渐变背景", "Gradient background")),
                               ("color", L10n.t("纯色背景", "Solid color background")),
                               ("image", L10n.t("图片背景", "Image background"))] {
@@ -1300,11 +1300,26 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             it.target = self
             it.representedObject = kind
         }
+        bgMenu.addItem(.separator())
+        let colors: [(String, String, String, String)] = [
+            ("深蓝", "Navy", "navy", "#0f172a"), ("暖白", "Warm White", "warm-white", "#f8fafc"),
+            ("浅灰", "Light Gray", "light-gray", "#f3f4f6"), ("纯黑", "Black", "black", "#111111"),
+            ("暗红", "Dark Red", "dark-red", "#7f1d1d"), ("墨绿", "Dark Green", "dark-green", "#064e3b"),
+            ("紫色", "Purple", "purple", "#4c1d95")
+        ]
+        for (zh, en, _, hex) in colors {
+            let it = bgMenu.addItem(withTitle: L10n.t("背景色：\(zh)", "Color: \(en)"), action: #selector(slashMuyanBackground(_:)), keyEquivalent: "")
+            it.target = self
+            it.representedObject = "color:\(hex)"
+        }
+        let clear = bgMenu.addItem(withTitle: L10n.t("清除本页背景", "Clear slide background"), action: #selector(slashMuyanBackground(_:)), keyEquivalent: "")
+        clear.target = self
+        clear.representedObject = "clear"
         bgItem.submenu = bgMenu
         sub.addItem(bgItem)
         // Deck-level muyan frontmatter shortcuts.
-        let deckItem = NSMenuItem(title: L10n.t("文档配置 Deck ▸", "Deck Config ▸"), action: nil, keyEquivalent: "")
-        let deckMenu = NSMenu(title: L10n.t("文档配置", "Deck Config"))
+        let deckItem = NSMenuItem(title: L10n.t("文档配置 ▸", "Deck config ▸"), action: nil, keyEquivalent: "")
+        let deckMenu = NSMenu(title: L10n.t("文档配置", "Deck config"))
         func addDeckChoice(_ title: String, key: String, values: [String]) {
             let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
             let m = NSMenu(title: title)
@@ -1316,14 +1331,14 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             item.submenu = m
             deckMenu.addItem(item)
         }
-        addDeckChoice(L10n.t("画幅 Size", "Size"), key: "size", values: ["16:9", "4:3", "9:16"])
-        if let t = DirectiveRegistry.allowedValues("transition", scope: .deck) { addDeckChoice(L10n.t("换页 Transition", "Transition"), key: "transition", values: t) }
-        if let t = DirectiveRegistry.allowedValues("backgroundTransition", scope: .deck) { addDeckChoice(L10n.t("背景切换 Background transition", "Background transition"), key: "backgroundTransition", values: t) }
-        if let a = DirectiveRegistry.allowedValues("arrowMode", scope: .deck) { addDeckChoice(L10n.t("方向键 Arrow mode", "Arrow mode"), key: "arrowMode", values: a) }
-        if let c = DirectiveRegistry.allowedValues("codeTheme", scope: .deck) { addDeckChoice(L10n.t("代码主题 Code theme", "Code theme"), key: "codeTheme", values: c) }
-        if let m = DirectiveRegistry.allowedValues("marpListFragments", scope: .deck) { addDeckChoice(L10n.t("列表策略 List policy", "List policy"), key: "marpListFragments", values: m) }
-        let scaling = NSMenuItem(title: L10n.t("自动缩放 Auto scaling", "Auto scaling"), action: nil, keyEquivalent: "")
-        let sm = NSMenu(title: L10n.t("自动缩放", "Auto scaling"))
+        addDeckChoice(L10n.t("文档画幅", "Deck size"), key: "size", values: ["16:9", "4:3", "9:16"])
+        if let t = DirectiveRegistry.allowedValues("transition", scope: .deck) { addDeckChoice(L10n.t("文档换页", "Deck transition"), key: "transition", values: t) }
+        if let t = DirectiveRegistry.allowedValues("backgroundTransition", scope: .deck) { addDeckChoice(L10n.t("文档背景切换", "Deck background transition"), key: "backgroundTransition", values: t) }
+        if let a = DirectiveRegistry.allowedValues("arrowMode", scope: .deck) { addDeckChoice(L10n.t("文档方向键", "Deck arrow mode"), key: "arrowMode", values: a) }
+        if let c = DirectiveRegistry.allowedValues("codeTheme", scope: .deck) { addDeckChoice(L10n.t("文档代码主题", "Deck code theme"), key: "codeTheme", values: c) }
+        if let m = DirectiveRegistry.allowedValues("marpListFragments", scope: .deck) { addDeckChoice(L10n.t("文档列表策略", "Deck list policy"), key: "marpListFragments", values: m) }
+        let scaling = NSMenuItem(title: L10n.t("文档自动缩放", "Deck auto scaling"), action: nil, keyEquivalent: "")
+        let sm = NSMenu(title: L10n.t("文档自动缩放", "Deck auto scaling"))
         for (v, title) in [("true", L10n.t("开启", "On")), ("false", L10n.t("关闭", "Off"))] {
             let it = sm.addItem(withTitle: title, action: #selector(slashMuyanDeckDirective(_:)), keyEquivalent: "")
             it.target = self
@@ -1531,14 +1546,22 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     /// ```muyan block (gradient / color / image).
     func insertOrUpdateMuyanBackground(kind: String) {
         guard let anchor = muyanSlideAnchor() else { return }
+        var actualKind = kind
+        var customHex: String?
+        if kind.hasPrefix("color:") {
+            actualKind = "color"
+            customHex = String(kind.dropFirst("color:".count))
+        }
         let templateLines: [String]
-        switch kind {
+        switch actualKind {
         case "gradient":
             templateLines = ["background:", "  gradient: \"linear-gradient(135deg, #0f172a, #1e3a8a)\""]
         case "color":
-            templateLines = ["background: \"#111827\""]
+            templateLines = ["background: \"\(customHex ?? "#111827")\""]
         case "image":
             templateLines = ["background:", "  image: ./assets/bg.jpg", "  size: cover"]
+        case "clear":
+            templateLines = []
         default:
             return
         }
@@ -1573,6 +1596,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             if body.hasSuffix("\n") && !newBody.hasSuffix("\n") { newBody += "\n" }
             textView.insertText(newBody, replacementRange: bodyRange)
         } else {
+            guard !templateLines.isEmpty else { return }
             let template = "```muyan\n" + templateLines.joined(separator: "\n") + "\n```\n\n"
             textView.insertText(template, replacementRange: NSRange(location: offset, length: 0))
         }
@@ -1626,21 +1650,6 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         add(menu, L10n.t("代码块：限制高度并滚动", "Code block: max height + scroll"), #selector(slashRevealById(_:)), "code-max-height")
         add(menu, L10n.t("代码块：从本地文件导入", "Code block: import from local file"), #selector(slashRevealById(_:)), "code-src")
         add(menu, L10n.t("代码分组（标签页切换）", "Code group (tabbed)"), #selector(slashRevealById(_:)), "code-group")
-        let layoutPresetRoot = NSMenuItem(title: L10n.t("本页布局 ▸", "Slide Layout ▸"), action: nil, keyEquivalent: "")
-        let layoutPresetMenu = NSMenu(title: L10n.t("本页布局", "Slide Layout"))
-        let layouts: [(String, String, String)] = [
-            ("封面", "Cover", "layout-cover"), ("居中", "Center", "layout-center"), ("双栏", "Two columns", "layout-two-cols"),
-            ("左文右图", "Image right", "layout-image-right"), ("左图右文", "Image left", "layout-image-left"),
-            ("引用", "Quote", "layout-quote"), ("章节", "Section", "layout-section"), ("数据", "Fact", "layout-fact"),
-            ("声明", "Statement", "layout-statement"), ("全屏", "Full", "layout-full"), ("介绍", "Intro", "layout-intro"), ("结束", "End", "layout-end"),
-            ("大要点", "Big points", "layout-big-points"), ("双栏+页标题", "Two cols header", "layout-two-cols-header"),
-            ("全屏 iframe", "Full iframe", "layout-iframe"), ("左 iframe 右文字", "Iframe left, text right", "layout-iframe-left"), ("左文字右 iframe", "Text left, iframe right", "layout-iframe-right"),
-        ]
-        for (zh, en, id) in layouts {
-            add(layoutPresetMenu, L10n.t(zh, en), #selector(slashRevealById(_:)), id)
-        }
-        layoutPresetRoot.submenu = layoutPresetMenu
-        menu.addItem(layoutPresetRoot)
         let iconRoot = NSMenuItem(title: L10n.t("图标 ▸", "Icon ▸"), action: nil, keyEquivalent: "")
         let iconMenu = NSMenu(title: L10n.t("图标", "Icon"))
         for item in MuyanIcons.all {
@@ -1659,8 +1668,6 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         add(menu, L10n.t("Mermaid 图", "Mermaid Diagram"), #selector(insertMermaid))
         add(menu, L10n.t("分页（新的一页）", "New Slide"), #selector(insertSlideBreak))
         add(menu, L10n.t("垂直子页（当前页下方）", "Vertical Sub-slide"), #selector(insertVerticalSlideBreak))
-        add(menu, L10n.t("本页不计数（uncounted）", "Uncounted slide"), #selector(slashRevealById(_:)), "visibility-uncounted")
-        add(menu, L10n.t("本页隐藏（hidden）", "Hidden slide"), #selector(slashRevealById(_:)), "visibility-hidden")
         add(menu, L10n.t("演讲者备注", "Speaker Note"), #selector(insertSpeakerNote))
 
         // --- Reveal animations (natural language; apply directly to this slide) ---
@@ -1706,32 +1713,13 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         add(anim, L10n.t("自动动画：分组 ID", "Auto-Animate: group ID"), #selector(slashRevealById(_:)), "auto-animate-id")
         add(anim, L10n.t("自动动画：重新开始匹配", "Auto-Animate: restart"), #selector(slashRevealById(_:)), "auto-animate-restart")
         anim.addItem(.separator())
-        for t in DeckTemplates.transitions {
-            add(anim, L10n.t("本页换页：\(t.title)", "Slide transition: \(t.title)"), #selector(slashSetSlideTransition(_:)), t.id)
-        }
-        add(anim, L10n.t("本页换页：跟随全局设置", "Slide transition: follow deck"), #selector(slashSetSlideTransition(_:)), "")
+        add(anim, L10n.t("清除本页换页覆盖（恢复全局）", "Clear slide transition override (follow deck)"), #selector(slashSetSlideTransition(_:)), "")
         animRoot.submenu = anim
         menu.addItem(animRoot)
 
         // --- Reveal backgrounds (presets by human color name) ---
-        let bgRoot = NSMenuItem(title: L10n.t("本页背景 ▸", "Slide Background ▸"), action: nil, keyEquivalent: "")
-        let bg = NSMenu(title: L10n.t("本页背景", "Slide Background"))
-        let colors: [(String, String, String)] = [
-            (L10n.t("深蓝", "Navy"), "navy-bg", "navy"),
-            (L10n.t("暖白", "Warm White"), "white-bg", "white"),
-            (L10n.t("浅灰", "Light Gray"), "gray-bg", "gray"),
-            (L10n.t("纯黑", "Black"), "black-bg", "black"),
-            (L10n.t("暗红", "Dark Red"), "red-bg", "red"),
-            (L10n.t("墨绿", "Dark Green"), "green-bg", "green"),
-            (L10n.t("紫色", "Purple"), "purple-bg", "purple"),
-        ]
-        // (title, menu id, hex) — kept as a small explicit table for clarity.
-        let hexes = ["#0f172a", "#f8fafc", "#f3f4f6", "#111111", "#7f1d1d", "#064e3b", "#4c1d95"]
-        for (i, c) in colors.enumerated() {
-            let colorName = L10n.isZh ? c.0 : c.1
-            add(bg, L10n.t("背景色：\(colorName)", "Background: \(colorName)"), #selector(slashSetSlideBackground(_:)), hexes[i])
-        }
-        add(bg, L10n.t("渐变背景（深蓝 → 蓝）", "Gradient background (navy → blue)"), #selector(slashSetSlideGradient(_:)), "linear-gradient(135deg, #0f172a, #1e3a8a)")
+        let bgRoot = NSMenuItem(title: L10n.t("背景（高级兼容） ▸", "Background (Legacy/Advanced) ▸"), action: nil, keyEquivalent: "")
+        let bg = NSMenu(title: L10n.t("背景（高级兼容）", "Background (Legacy/Advanced)"))
         add(bg, L10n.t("背景图片…", "Background Image…"), #selector(slashRevealById(_:)), "bg-image")
         add(bg, L10n.t("背景视频（本地文件）", "Background Video (local)"), #selector(slashRevealById(_:)), "bg-video")
         add(bg, L10n.t("背景网页 / iframe（需联网）", "Background iframe (online)"), #selector(slashRevealById(_:)), "bg-iframe")
@@ -1750,7 +1738,6 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         add(bg, L10n.t("背景位置对齐", "Background position"), #selector(slashRevealById(_:)), "bg-position")
         add(bg, L10n.t("背景平铺", "Background repeat"), #selector(slashRevealById(_:)), "bg-repeat")
         add(bg, L10n.t("背景视频多格式（mp4/webm）", "Background video multi-source"), #selector(slashRevealById(_:)), "bg-video-multi")
-        add(bg, L10n.t("清除本页背景（跟随主题）", "Clear background (follow theme)"), #selector(slashSetSlideBackground(_:)), "")
         bgRoot.submenu = bg
         menu.addItem(bgRoot)
 
@@ -1779,7 +1766,6 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         // --- Reveal layout ---
         let layoutRoot = NSMenuItem(title: L10n.t("排版与提示 ▸", "Layout & Callouts ▸"), action: nil, keyEquivalent: "")
         let layout = NSMenu(title: L10n.t("排版与提示", "Layout & Callouts"))
-        add(layout, L10n.t("左右两栏", "Two columns"), #selector(slashRevealById(_:)), "columns")
         add(layout, L10n.t("三栏", "Three columns"), #selector(slashRevealById(_:)), "columns-3")
         add(layout, L10n.t("提示框", "Callout box"), #selector(slashRevealById(_:)), "callout")
         layoutRoot.submenu = layout
@@ -1788,23 +1774,18 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         // --- deck configuration shortcuts ---
         let cfgRoot = NSMenuItem(title: L10n.t("演示配置 ▸", "Deck Config ▸"), action: nil, keyEquivalent: "")
         let cfg = NSMenu(title: L10n.t("演示配置", "Deck Config"))
-        add(cfg, L10n.t("代码高亮主题（monokai / zenburn）", "Code highlight theme"), #selector(slashRevealById(_:)), "config-code-theme")
-        add(cfg, L10n.t("画幅：4:3", "Aspect: 4:3"), #selector(slashRevealById(_:)), "config-aspect-4x3")
-        add(cfg, L10n.t("画幅：竖屏 9:16", "Aspect: portrait 9:16"), #selector(slashRevealById(_:)), "config-aspect-portrait")
-        add(cfg, L10n.t("方向键模式：split", "Arrow mode: split"), #selector(slashRevealById(_:)), "config-arrow-mode")
         add(cfg, L10n.t("高级配置模板", "Advanced config template"), #selector(slashRevealById(_:)), "config-advanced")
         add(cfg, L10n.t("视差背景", "Parallax background"), #selector(slashRevealById(_:)), "config-parallax")
         add(cfg, L10n.t("RTL / shuffle / loop", "RTL / shuffle / loop"), #selector(slashRevealById(_:)), "config-misc")
         add(cfg, L10n.t("自定义页面状态（data-state）", "Custom slide state (data-state)"), #selector(slashRevealById(_:)), "data-state")
-        add(cfg, L10n.t("本页开启自动动画", "Enable Auto-Animate on slide"), #selector(slashRevealById(_:)), "auto-animate-flag")
         cfg.addItem(.separator())
         add(cfg, L10n.t("打开演示设置…", "Open Presentation Settings…"), #selector(openPresentationSettingsFromSlash))
         cfgRoot.submenu = cfg
         menu.addItem(cfgRoot)
 
         // --- Marp syntax (directives / bg / fragments / fit / scoped) ---
-        let marpRoot = NSMenuItem(title: L10n.t("兼容语法（Marp） ▸", "Compatibility (Marp) ▸"), action: nil, keyEquivalent: "")
-        let marp = NSMenu(title: L10n.t("兼容语法（Marp）", "Compatibility (Marp)"))
+        let marpRoot = NSMenuItem(title: L10n.t("兼容语法（旧写法） ▸", "Compatibility (Legacy) ▸"), action: nil, keyEquivalent: "")
+        let marp = NSMenu(title: L10n.t("兼容语法（旧写法）", "Compatibility (Legacy)"))
         add(marp, L10n.t("左侧分屏背景（左图右文）", "Split background: left 40%"), #selector(slashRevealById(_:)), "marp-bg-split")
         add(marp, L10n.t("右侧分屏背景（左文右图）", "Split background: right 40%"), #selector(slashRevealById(_:)), "marp-bg-right")
         add(marp, L10n.t("整页背景图", "Full background image (![bg])"), #selector(slashRevealById(_:)), "marp-bg-full")
@@ -1813,12 +1794,9 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         add(marp, L10n.t("分步列表（逐条出现）", "Fragment list (* items)"), #selector(slashRevealById(_:)), "marp-fragment-ul")
         add(marp, L10n.t("编号分步列表（逐条出现）", "Ordered fragment list (1) items)"), #selector(slashRevealById(_:)), "marp-fragment-ol")
         add(marp, L10n.t("标题自动适配（一行内缩小）", "Fitting header (fit)"), #selector(slashRevealById(_:)), "marp-fit-heading")
-        add(marp, L10n.t("仅本页内容自动缩放", "Auto-scaling (autoScaling)"), #selector(slashRevealById(_:)), "marp-autoscale")
         add(marp, L10n.t("仅本页专属样式", "Scoped style (<style scoped>)"), #selector(slashRevealById(_:)), "marp-scoped-style")
         marp.addItem(.separator())
         add(marp, L10n.t("本页内容居中", "Slide class lead (_class)"), #selector(slashRevealById(_:)), "marp-class-lead")
-        add(marp, L10n.t("仅本页背景色", "Slide background (_backgroundColor)"), #selector(slashRevealById(_:)), "marp-bg-color")
-        add(marp, L10n.t("仅本页换页动画", "Slide transition (_transition)"), #selector(slashRevealById(_:)), "marp-transition")
         add(marp, L10n.t("页眉与页脚（显示在页面上）", "Header/footer directives"), #selector(slashRevealById(_:)), "marp-header-footer")
         marpRoot.submenu = marp
         menu.addItem(marpRoot)
@@ -2046,6 +2024,10 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         walk(menu, path: [])
         slashEntriesCache = out
         return out
+    }
+
+    func debugSlashTitleDetailPairs() -> [String] {
+        slashEntries().map { "\($0.detail) › \($0.title)" }
     }
 
     private func slashAliases(for title: String) -> [String] {

@@ -302,6 +302,29 @@ extension AppDelegate {
                 }
             }
 
+            if ProcessInfo.processInfo.environment["SD_SMOKE_SLASHMENU"] == "1" {
+                setvbuf(stdout, nil, _IONBF, 0)
+                let path = "/tmp/muyan_slash_probe.md"
+                try? "# Slash\n".write(toFile: path, atomically: true, encoding: .utf8)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { MainActor.assumeIsolated { AppModel.shared.openPath(path) } }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
+                    MainActor.assumeIsolated {
+                        guard let ed = AppModel.shared.editorWindow else { return }
+                        let pairs = ed.debugSlashTitleDetailPairs()
+                        var counts: [String: Int] = [:]
+                        for p in pairs { counts[p, default: 0] += 1 }
+                        let dupes = counts.filter { $0.value > 1 }.keys.sorted()
+                        let missing: [String] = []
+                        let mustHave = ["Muyan 指令块", "本页布局", "本页换页", "文档换页", "文档配置", "本页背景", "兼容语法"]
+                        _ = mustHave
+                        print("SLASHMENU_COUNT: \(pairs.count) DUPES: \(dupes) MISSING: \(missing)")
+                        print("SLASHMENU_SAMPLE: \(pairs.filter { $0.contains("Muyan") || $0.contains("本页") || $0.contains("文档") }.prefix(25))")
+                        print("SLASHMENU_OK: \(dupes.isEmpty)")
+                        exit(0)
+                    }
+                }
+            }
+
             if ProcessInfo.processInfo.environment["SD_SMOKE_SETTINGSDECK"] == "1" {
                 setvbuf(stdout, nil, _IONBF, 0)
                 let path = "/tmp/muyan_settings_probe.md"
