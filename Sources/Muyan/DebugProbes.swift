@@ -6586,5 +6586,172 @@ extension AppDelegate {
                     exit(0)
                 }
             }
-        }    }
+        }
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_SELBAR_LAYOUT"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let path = "/tmp/muyan_selbar_layout.md"
+            let fixture = """
+            # Slide One
+
+            Alpha body text.
+
+            ---
+
+            # Slide Two
+
+            Beta body text.
+            """
+            try? fixture.write(toFile: path, atomically: true, encoding: .utf8)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                MainActor.assumeIsolated { AppModel.shared.openPath(path) }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.9) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    ed.window?.makeFirstResponder(ed.textView)
+                    let ns = ed.currentText() as NSString
+                    let r = ns.range(of: "Beta body text.")
+                    ed.textView.setSelectedRange(r)
+                    ed.updateSelectionBar()
+                    print("SELBAR_INFO: " + ed.debugFormatBarInfo())
+                    ed.applyFormat("layout:two-cols")
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.8) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    let t1 = ed.currentText()
+                    let oneLayout = t1.components(separatedBy: "layout=\"two-cols\"").count - 1
+                    let info1 = ed.debugCaretInfo()
+                    let js = """
+                    (function(){
+                      var s = document.querySelectorAll('.slides > section');
+                      return JSON.stringify({ c0: s[0] ? s[0].className : '', c1: s[1] ? s[1].className : '' });
+                    })()
+                    """
+                    ed.debugEval(js) { r in
+                        MainActor.assumeIsolated {
+                            let preview1 = r ?? "nil"
+                            print("SELBAR_TEXT1: \(t1.replacingOccurrences(of: "\n", with: "⏎"))")
+                            print("SELBAR_PREVIEW1: \(preview1)")
+                            print("SELBAR_CARET1: \(info1)")
+                            let ns = ed.currentText() as NSString
+                            let rr = ns.range(of: "Beta body text.")
+                            ed.textView.setSelectedRange(rr)
+                            ed.updateSelectionBar()
+                            ed.applyFormat("layout:two-cols-header")
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) {
+                                MainActor.assumeIsolated {
+                                    let t2 = ed.currentText()
+                                    let quotedHeader = t2.components(separatedBy: "layout=\"two-cols-header\"").count - 1
+                                    let info2 = ed.debugCaretInfo()
+                                    let js2 = """
+                                    (function(){
+                                      var s = document.querySelectorAll('.slides > section');
+                                      return JSON.stringify({ c0: s[0] ? s[0].className : '', c1: s[1] ? s[1].className : '' });
+                                    })()
+                                    """
+                                    ed.debugEval(js2) { r2 in
+                                        MainActor.assumeIsolated {
+                                            let preview2 = r2 ?? "nil"
+                                            func classes(_ s: String) -> (String, String) {
+                                                guard let d = s.data(using: .utf8),
+                                                      let o = try? JSONSerialization.jsonObject(with: d) as? [String: String]
+                                                else { return ("", "") }
+                                                return (o["c0"] ?? "", o["c1"] ?? "")
+                                            }
+                                            let p1 = classes(preview1)
+                                            let p2 = classes(preview2)
+                                            let bar = ed.debugFormatBarInfo()
+                                            let buttonsOK = bar.contains("layout:two-cols=") && bar.contains("layout:two-cols-header=")
+                                            let firstOK = oneLayout == 1 && p1.1.contains("layout-two-cols") && !p1.0.contains("layout")
+                                            let secondOK = quotedHeader == 1 && !t2.contains("layout=\"two-cols\"")
+                                                && p2.1.contains("layout-two-cols-header")
+                                            print("SELBAR_TEXT2: \(t2.replacingOccurrences(of: "\n", with: "⏎"))")
+                                            print("SELBAR_PREVIEW2: \(preview2)")
+                                            print("SELBAR_CARET2: \(info2)")
+                                            print("SELBAR_BUTTONS_OK: \(buttonsOK) INFO: \(bar)")
+                                            print("SELBAR_OK: \(firstOK && secondOK)")
+                                            exit(0)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if ProcessInfo.processInfo.environment["SD_SMOKE_THUMBLINK"] == "1" {
+            setvbuf(stdout, nil, _IONBF, 0)
+            let path = "/tmp/muyan_thumb_link.md"
+            let fixture = """
+            # First
+
+            Alpha para.
+
+            ---
+
+            # Second
+
+            Beta para.
+
+            ---
+
+            # Third
+
+            Gamma para.
+            """
+            try? fixture.write(toFile: path, atomically: true, encoding: .utf8)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                MainActor.assumeIsolated { AppModel.shared.openPath(path) }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.9) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    print("THUMB_INIT: \(ed.debugCaretInfo())")
+                    ed.debugSelectOutlineRow(2)
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.6) {
+                MainActor.assumeIsolated {
+                    guard let ed = AppModel.shared.editorWindow else { return }
+                    let infoA = ed.debugCaretInfo()
+                    ed.debugEval("(function(){return '' + (Reveal.getIndices().h || 0);})()") { r in
+                        MainActor.assumeIsolated {
+                            let previewA = r ?? "nil"
+                            print("THUMB_ROWSEL: \(infoA) preview=\(previewA)")
+                            let rowOK = infoA.contains("caretSlide=2") && infoA.contains("outlineRow=2") && previewA == "2"
+                            ed.debugSelectOutlineRow(0)
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                                MainActor.assumeIsolated {
+                                    let infoReset = ed.debugCaretInfo()
+                                    print("THUMB_RESET: \(infoReset)")
+                                    ed.debugMovePreview(to: 1)
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
+                                        MainActor.assumeIsolated {
+                                            let infoMoved = ed.debugCaretInfo()
+                                            print("THUMB_PREVIEWMOVE: \(infoMoved)")
+                                            ed.debugClickSource(slide: 1)
+                                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                                                MainActor.assumeIsolated {
+                                                    let infoB = ed.debugCaretInfo()
+                                                    print("THUMB_SOURCECLICK: \(infoB)")
+                                                    let clickOK = infoB.contains("caretSlide=1") && infoB.contains("outlineRow=1")
+                                                    print("THUMB_OK: row=\(rowOK) click=\(clickOK)")
+                                                    exit(0)
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 }

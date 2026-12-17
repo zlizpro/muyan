@@ -1168,6 +1168,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             fragmentSelection(effect: "fade-up", fragmentIndex: idx)
         case let k where k.hasPrefix("fragment:"):
             fragmentSelection(effect: String(k.dropFirst("fragment:".count)))
+        case let k where k.hasPrefix("layout:"):
+            applySlideLayout(String(k.dropFirst("layout:".count)))
         case "h1": applyWrap(MarkdownEditing.toggleLinePrefix(textView.string, range: textView.selectedRange(), prefix: "# "))
         case "h2": applyWrap(MarkdownEditing.toggleLinePrefix(textView.string, range: textView.selectedRange(), prefix: "## "))
         case "h3": applyWrap(MarkdownEditing.toggleLinePrefix(textView.string, range: textView.selectedRange(), prefix: "### "))
@@ -1176,6 +1178,15 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         case "quote": applyWrap(MarkdownEditing.toggleLinePrefix(textView.string, range: textView.selectedRange(), prefix: "> "))
         default: break
         }
+    }
+
+    /// Apply a canonical slide layout to the slide containing the caret or
+    /// selection. Reuses the same writer as the page-actions menu so muyan
+    /// blocks, block YAML and `.slide` comments all stay in sync.
+    private func applySlideLayout(_ raw: String) {
+        let value = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard DirectiveRegistry.layoutValues.contains(value) else { return }
+        setSlideLayoutShortcut(value, at: currentCursorSlideIndex())
     }
 
     private func ensureFormatBar() -> SelectionFormatBar {
@@ -2620,6 +2631,9 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
                 guard let current = AppModel.shared.document?.deck, current.slides.count == deck.slides.count else { return }
                 self.slideThumbnails = images
                 self.outlineTable?.reloadData()
+                // Thumbnails arrive asynchronously; reloading rows must not
+                // drop the current slide's sidebar selection.
+                self.selectOutlineRow(self.currentCursorSlideIndex())
             }
         }
         thumbWorkItem = work
@@ -3989,7 +4003,10 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         textView.setSelectedRange(NSRange(location: offset, length: 0))
         textView.scrollRangeToVisible(NSRange(location: offset, length: 1))
         jumpOverride = index
+        previewSlideIndex = index
         renderToPreview()
+        selectOutlineRow(index)
+        updateStatusBar()
         window?.makeFirstResponder(textView)
     }
 
@@ -4010,6 +4027,12 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         }
         textView.setSelectedRange(NSRange(location: offset, length: 0))
         textView.scrollRangeToVisible(NSRange(location: offset, length: 1))
+        // Keep the sidebar outline and status bar locked to the clicked slide,
+        // even before the debounced selectionMoved task runs.
+        previewSlideIndex = slide
+        selectOutlineRow(slide)
+        updateStatusBar()
+        refreshSlideSettingsBar()
         window?.makeFirstResponder(textView)
     }
 
@@ -4029,6 +4052,35 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
           return true;
         })()
         """, completionHandler: nil)
+    }
+
+    /// Smoke hook: click the first source-mapped element inside one slide.
+    func debugClickSource(slide: Int) {
+        let js = """
+        (function(){
+          var sections = document.querySelectorAll('.slides > section');
+          var sec = sections[\(slide)];
+          if (!sec) return false;
+          var el = sec.querySelector('[data-sourcepos]');
+          if (!el) return false;
+          el.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+          return true;
+        })()
+        """
+        preview.evaluateJavaScript(js, completionHandler: nil)
+    }
+
+    /// Smoke hook: select a sidebar slide row through the table's own
+    /// selection delegate path.
+    func debugSelectOutlineRow(_ row: Int) {
+        guard let table = outlineTable, outlineItems.indices.contains(row) else { return }
+        table.selectRowIndexes(IndexSet(integer: row), byExtendingSelection: false)
+        table.scrollRowToVisible(row)
+    }
+
+    /// Smoke hook: inspect the selection pill (hidden state + entries).
+    func debugFormatBarInfo() -> String {
+        "hidden=\(formatBar?.isHidden ?? true) titles=[\(formatBar?.debugButtonTitles() ?? "")]"
     }
 
     func debugCaretSlide() -> Int { currentCursorSlideIndex() }
@@ -6175,8 +6227,16 @@ extension EditorWindowController: NSTableViewDataSource, NSTableViewDelegate {
             jumpToSlide(slide)
             return
         }
+        let slide = MarkdownPipeline.slideIndex(forUTF16Offset: item.offset, in: textView.string)
         textView.setSelectedRange(NSRange(location: item.offset, length: 0))
         textView.scrollRangeToVisible(NSRange(location: item.offset, length: 1))
+        if !presentationMode {
+            previewSlideIndex = slide
+            preview.goToSlide(slide)
+            updatePreviewInfo(page: slide + 1)
+            updateStatusBar()
+            refreshSlideSettingsBar()
+        }
         window?.makeFirstResponder(textView)
     }
 }

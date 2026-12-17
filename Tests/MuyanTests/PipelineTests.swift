@@ -1541,4 +1541,31 @@ final class PipelineTests: XCTestCase {
         XCTAssertEqual(html.components(separatedBy: "<li class=\"fragment\">").count - 1, 4)
     }
 
+    func testSelectionBarLayoutFormatsAreSupported() {
+        let values = SelectionFormatBar.layoutFormats.map(\.value)
+        XCTAssertTrue(values.contains("two-cols"))
+        XCTAssertTrue(values.contains("two-cols-header"))
+        for f in SelectionFormatBar.layoutFormats {
+            XCTAssertTrue(DirectiveRegistry.layoutValues.contains(f.value), "unsupported layout: \(f.value)")
+            XCTAssertFalse(f.zh.isEmpty)
+            XCTAssertFalse(f.en.isEmpty)
+        }
+        // Plain slides without a muyan/yaml block get a .slide comment whose
+        // layout directive renders to the canonical layout-* class.
+        let plain = "# A\n\nBody\n\n---\n\n# B\n"
+        let updated = MarkdownPipeline.updateSlideMeta(slideIndex: 1, updates: ["layout": "two-cols"], in: plain)
+        XCTAssertTrue(updated.contains("layout=\"two-cols\""))
+        let deck = MarkdownPipeline.render(text: updated)
+        XCTAssertTrue(deck.slides[1].meta["class"]?.contains("layout-two-cols") == true)
+        XCTAssertFalse(deck.slides[0].meta["class"]?.contains("layout-two-cols") == true)
+        // Existing ```muyan blocks are updated in place, not duplicated.
+        let blocked = "---\nmuyan:\n  version: 1\n---\n```muyan\nlayout: center\ntransition: fade\n```\n\n# A\n"
+        let updatedBlock = MarkdownPipeline.updateMuyanSlideField(slideIndex: 0, key: "layout", value: "two-cols-header", in: blocked)
+        XCTAssertTrue(updatedBlock.contains("layout: two-cols-header"))
+        XCTAssertFalse(updatedBlock.contains("layout: center"))
+        XCTAssertEqual(updatedBlock.components(separatedBy: "layout:").count - 1, 1)
+        let blockedDeck = MarkdownPipeline.render(text: updatedBlock)
+        XCTAssertTrue(blockedDeck.slides[0].meta["class"]?.contains("layout-two-cols-header") == true)
+    }
+
 }
