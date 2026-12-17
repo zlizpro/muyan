@@ -1,5 +1,11 @@
 ## 2026-12-17
 
+### 未发布 · 回归探针复验
+- 本次页面级设置对齐后复跑关键探针：RDFIX_OK: true、MUYANSYNTAX_OK: true、SETTINGSDECK_OK: true；单测 65/65 + 4/4
+- App 已重装；未推送
+
+## 2026-12-17
+
 ### 未发布 · 页面级设置对齐 Slidev block yaml
 - 新增 `slideHasBlockYaml` / `updateBlockYamlField` / `updateBlockYamlBackground`：识别页首 ` ```yaml ` / ` ```yml ` 块并更新 transition / backgroundGradient / background
 - 编辑器斜杠本页换页/背景色/渐变背景、侧栏单页设置面板在重优先级上走：muyan 块 > block yaml > 旧 `.slide` 注释

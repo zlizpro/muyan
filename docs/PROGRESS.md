@@ -4,6 +4,9 @@
 
 ## 快照
 
+> 未发布（v0.34.3 之后）：页面设置写入优先级对齐后，RDFIX / MUYANSYNTAX / SETTINGSDECK 探针复验通过。
+
+
 > 未发布（v0.34.3 之后）：页面级设置写入优先级对齐 muyan > block yaml > .slide；单测 65/65+4/4。
 
 
