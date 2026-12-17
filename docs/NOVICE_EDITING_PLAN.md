@@ -246,7 +246,7 @@ updateMuyanSlideBackground / updateBlockYamlField / updateSlideMeta …）
 - [x] 命令面板（顶部「命令…」按钮，中文/英文关键词过滤；复用斜杠菜单动作）
 - [ ] 页面缩略图拖动排序、右键菜单
 - [ ] 拖拽/粘贴图片自动入 `assets/`；背景图片选择器
-- [~] Preflight 修复按钮：溢出页可一键添加 `autoScaling: true`（无 muyan 块时自动创建），其余问题修复待补（冲突背景/非法枚举/半成品诊断）
+- [~] Preflight 修复按钮：一键修复溢出页 `autoScaling` + `muyan.size` 未加引号；其余问题修复待补（冲突背景/非法枚举/半成品诊断）
 - [ ] 缩略图/预览联动（点预览定位页；点缩略图跳到当前页）
 - 验收：连续操作 100 次编辑无卡顿/不丢焦点；IME 输入正常；缩略图不阻塞输入。
 

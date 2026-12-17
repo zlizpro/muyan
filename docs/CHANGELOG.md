@@ -1,5 +1,12 @@
 ## 2026-12-17
 
+### 未发布 · Preflight 一键修复扩展：画幅引号
+- 新增 `MarkdownPipeline.fixMuyanSizeQuotes(in:)`：把 `muyan:` frontmatter 里未加引号的 `size: 16:9` / `size: 1280x720` 自动补成引号形式（保留注释/缩进）
+- 导出前体检弹窗合并为「一键修复 N 项」：同时处理溢出页 `autoScaling: true` 与未加引号画幅
+- 单测 `testFixUnquotedMuyanSize`；69/69 + 4/4；本地 App 已重装；未推送
+
+## 2026-12-17
+
 ### 未发布 · Preflight 溢出页一键自动缩放
 - 新增 `MarkdownPipeline.setAutoScaling(slideIndex:enabled:in:)`：已有 muyan 块就地改 `autoScaling`；block yaml 改对应字段；无块时自动插入最小 muyan 块
 - 导出前体检弹窗：存在溢出页时新增「为 N 页开启自动缩放」按钮，点击后写入并重新渲染

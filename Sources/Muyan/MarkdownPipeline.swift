@@ -1470,6 +1470,45 @@ public enum MarkdownPipeline {
         return replaceSlide(slideIndex, with: lines.joined(separator: "\n"), in: text)
     }
 
+    /// Quote unquoted `size: 16:9` / `size: 1280x720` lines inside the deck
+    /// `muyan:` frontmatter block. Returns the same string when nothing changes.
+    static func fixMuyanSizeQuotes(in text: String) -> String {
+        var lines = text.components(separatedBy: "\n")
+        guard lines.first?.trimmingCharacters(in: .whitespaces) == "---" else { return text }
+        var end = -1
+        for i in 1..<lines.count where lines[i].trimmingCharacters(in: .whitespaces) == "---" { end = i; break }
+        guard end > 0 else { return text }
+        var muyanStart = -1
+        for i in 1..<end where lines[i].trimmingCharacters(in: .whitespaces) == "muyan:" { muyanStart = i; break }
+        guard muyanStart >= 0 else { return text }
+        var changed = false
+        var i = muyanStart + 1
+        while i < end {
+            let line = lines[i]
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            if !trimmed.isEmpty && !line.hasPrefix(" ") && !line.hasPrefix("\t") { break }
+            if let colon = trimmed.firstIndex(of: ":") {
+                let key = trimmed[..<colon].trimmingCharacters(in: .whitespaces)
+                if key == "size" {
+                    var raw = trimmed[trimmed.index(after: colon)...].trimmingCharacters(in: .whitespaces)
+                    var comment = ""
+                    if let hash = raw.firstIndex(of: "#"), !raw.hasPrefix("\"") && !raw.hasPrefix("'") {
+                        comment = " " + raw[hash...].trimmingCharacters(in: .whitespaces)
+                        raw = raw[..<hash].trimmingCharacters(in: .whitespaces)
+                    }
+                    let quoted = raw.hasPrefix("\"") || raw.hasPrefix("'") || raw.hasPrefix("[") || raw.hasPrefix("{")
+                    if !quoted, raw.range(of: #"^[0-9]+([:xX])[0-9]+$"#, options: .regularExpression) != nil {
+                        let indent = line.prefix { $0 == " " || $0 == "\t" }
+                        lines[i] = "\(indent)size: \"\(raw)\"\(comment)"
+                        changed = true
+                    }
+                }
+            }
+            i += 1
+        }
+        return changed ? lines.joined(separator: "\n") : text
+    }
+
     /// Enable Muyan autoScaling on a slide, inserting a minimal `muyan` block
     /// when the slide has no directive block yet. Used by preflight's one-click fix.
     static func setAutoScaling(slideIndex: Int, enabled: Bool = true, in text: String) -> String {

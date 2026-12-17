@@ -1453,4 +1453,13 @@ final class PipelineTests: XCTestCase {
         XCTAssertFalse(deckC.diagnostics.contains { $0.key == "autoScaling" })
     }
 
+    func testFixUnquotedMuyanSize() {
+        let src = "---\nmuyan:\n  version: 1\n  size: 16:9\n---\n# A\n"
+        let fixed = MarkdownPipeline.fixMuyanSizeQuotes(in: src)
+        XCTAssertTrue(fixed.contains("size: \"16:9\""))
+        let deck = MarkdownPipeline.render(text: fixed)
+        XCTAssertFalse(deck.diagnostics.contains { $0.key == "size" && $0.severity == .warning })
+        XCTAssertEqual(MarkdownPipeline.fixMuyanSizeQuotes(in: fixed), fixed)
+    }
+
 }

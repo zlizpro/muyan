@@ -4,6 +4,9 @@
 
 ## 快照
 
+> 未发布（v0.34.3 之后）：Preflight 一键修复扩展（溢出 autoScaling + size 引号）；单测 69/69+4/4。
+
+
 > 未发布（v0.34.3 之后）：Preflight 溢出页一键开启 autoScaling；单测 68/68+4/4。
 
 

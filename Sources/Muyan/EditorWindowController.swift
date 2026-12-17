@@ -4841,21 +4841,23 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             : L10n.t("发现 \(issues.count) 项问题", "\(issues.count) issues found")
         alert.informativeText = DeckPreflight.reportText(issues)
         let overflowCount = overflowSlides.count
-        if overflowCount > 0 {
-            alert.addButton(withTitle: L10n.t("为 \(overflowCount) 页开启自动缩放", "Enable autoScaling on \(overflowCount) slides"))
+        let hasSizeFix = MarkdownPipeline.fixMuyanSizeQuotes(in: textView.string) != textView.string
+        let fixCount = overflowCount + (hasSizeFix ? 1 : 0)
+        if fixCount > 0 {
+            alert.addButton(withTitle: L10n.t("一键修复 \(fixCount) 项", "Fix \(fixCount) automatically"))
         }
         guard let window else { return }
         alert.beginSheetModal(for: window) { [weak self] response in
             guard let self else { return }
-            let fixButton: NSApplication.ModalResponse = overflowCount > 0 ? .alertSecondButtonReturn : .alertFirstButtonReturn
-            if overflowCount > 0, response == fixButton {
-                self.applyOverflowAutoScalingFix()
+            let fixButton: NSApplication.ModalResponse = fixCount > 0 ? .alertSecondButtonReturn : .alertFirstButtonReturn
+            if fixCount > 0, response == fixButton {
+                self.applyAutoFixes()
             }
         }
     }
 
-    private func applyOverflowAutoScalingFix() {
-        var text = textView.string
+    private func applyAutoFixes() {
+        var text = MarkdownPipeline.fixMuyanSizeQuotes(in: textView.string)
         for idx in overflowSlides.sorted() {
             text = MarkdownPipeline.setAutoScaling(slideIndex: idx, enabled: true, in: text)
         }
