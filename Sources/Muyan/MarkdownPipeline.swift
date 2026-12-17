@@ -1232,6 +1232,95 @@ public enum MarkdownPipeline {
         return lines.joined(separator: "\n")
     }
 
+    static func hasMuyanDeckBlock(in text: String) -> Bool {
+        let normalized = text.replacingOccurrences(of: "\r\n", with: "\n")
+        let lines = normalized.components(separatedBy: "\n")
+        guard lines.first == "---", let close = lines.indices.dropFirst().first(where: { lines[$0] == "---" }) else { return false }
+        return (1..<close).contains { lines[$0].trimmingCharacters(in: .whitespaces) == "muyan:" }
+    }
+
+    /// Update fields inside the document's `muyan:` frontmatter block.
+    static func updateMuyanDeckFields(in text: String, updates: [String: String]) -> String {
+        guard !updates.isEmpty else { return text }
+        let normalized = text.replacingOccurrences(of: "\r\n", with: "\n")
+        var lines = normalized.components(separatedBy: "\n")
+        guard lines.first == "---", let close = lines.indices.dropFirst().first(where: { lines[$0] == "---" }) else {
+            return text
+        }
+        guard let mi = (1..<close).first(where: { lines[$0].trimmingCharacters(in: .whitespaces) == "muyan:" }) else {
+            return text
+        }
+        var end = mi + 1
+        while end < close {
+            let l = lines[end]
+            if l.hasPrefix(" ") || l.hasPrefix("\t") || l.trimmingCharacters(in: .whitespaces).isEmpty { end += 1 }
+            else { break }
+        }
+        for key in updates.keys.sorted() {
+            let value = updates[key]!
+            let needsQuote = key == "size" || value.hasPrefix("#") || value.contains(":") || value.contains(",") || value.contains("[") || value.contains("{")
+            let rendered = needsQuote ? "\"\(value.replacingOccurrences(of: "\"", with: "\\\""))\"" : value
+            let newLine = "  \(key): \(rendered)"
+            var replaced = false
+            if end > mi + 1 {
+                for i in (mi + 1)..<end {
+                    let trimmed = lines[i].trimmingCharacters(in: .whitespaces)
+                    if trimmed.hasPrefix("\(key):") || trimmed == "\(key):" {
+                        lines[i] = newLine
+                        replaced = true
+                    }
+                }
+            }
+            if !replaced {
+                var insertAt = end
+                while insertAt > mi + 1 && lines[insertAt - 1].trimmingCharacters(in: .whitespaces).isEmpty { insertAt -= 1 }
+                lines.insert(newLine, at: insertAt)
+                end += 1
+                let hasVersion = (mi + 1) < end && lines[(mi + 1)..<end].contains { $0.trimmingCharacters(in: .whitespaces).hasPrefix("version:") }
+                if !hasVersion {
+                    lines.insert("  version: 1", at: mi + 1)
+                    end += 1
+                }
+            }
+        }
+        return lines.joined(separator: "\n")
+    }
+
+    /// Update deck config preferring the canonical `muyan:` block when present,
+    /// falling back to top-level frontmatter for legacy documents / keys.
+    static func updateDeckConfig(in text: String, updates: [String: String]) -> String {
+        guard hasMuyanDeckBlock(in: text) else {
+            return updateFrontmatter(in: text, updates: updates)
+        }
+        var upd = updates
+        if upd["width"] != nil || upd["height"] != nil {
+            // Derive current size from the document if caller changes only one axis.
+            let normalized = text.replacingOccurrences(of: "\r\n", with: "\n")
+            let lines = normalized.components(separatedBy: "\n")
+            var w = 1280, h = 720
+            for line in lines.dropFirst() {
+                let t = line.trimmingCharacters(in: .whitespaces)
+                if t.hasPrefix("width:") { if let v = Int(t.dropFirst(6).trimmingCharacters(in: .whitespaces)) { w = v } }
+                if t.hasPrefix("height:") { if let v = Int(t.dropFirst(7).trimmingCharacters(in: .whitespaces)) { h = v } }
+            }
+            if let sw = upd["width"], let v = Int(sw) { w = v }
+            if let sh = upd["height"], let v = Int(sh) { h = v }
+            upd.removeValue(forKey: "width"); upd.removeValue(forKey: "height")
+            upd["size"] = "\(w)x\(h)"
+        }
+        if upd["slideNumber"] == "" { upd["slideNumber"] = "false" }
+        let supported: Set<String> = MuyanDirectiveParser.deckKeys.subtracting(["version", "globalLayers", "defaults", "advanced"])
+        var inside: [String: String] = [:]
+        var outside: [String: String] = [:]
+        for (k, v) in upd {
+            if supported.contains(k) { inside[k] = v } else { outside[k] = v }
+        }
+        var out = text
+        if !outside.isEmpty { out = updateFrontmatter(in: out, updates: outside) }
+        if !inside.isEmpty { out = updateMuyanDeckFields(in: out, updates: inside) }
+        return out
+    }
+
     /// Slide content ranges (first..last content line, separators excluded).
     private static func slideGroups(in lines: [String], bodyStart: Int) -> [Range<Int>] {
         func isSep(_ line: String) -> Bool {

@@ -2431,7 +2431,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
 
     func applyDeckConfig(_ updates: [String: String]) {
         guard !isPDFMode else { return }
-        let newText = MarkdownPipeline.updateFrontmatter(in: textView.string, updates: updates)
+        let newText = MarkdownPipeline.updateDeckConfig(in: textView.string, updates: updates)
         guard newText != textView.string else { return }
         applyTextReplacementPreservingCaret(newText)
         renderToPreview()
@@ -2439,8 +2439,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
 
     /// Global auto-advance (frontmatter autoSlide). 0 turns it off.
     func setDeckAutoSlide(seconds: Int) {
-        let newText = MarkdownPipeline.updateFrontmatter(in: textView.string,
-                                                          updates: ["autoSlide": String(seconds)])
+        let newText = MarkdownPipeline.updateDeckConfig(in: textView.string,
+                                                        updates: ["autoSlide": String(seconds)])
         guard newText != textView.string else { return }
         applyTextReplacementPreservingCaret(newText)
         renderToPreview()
@@ -3544,7 +3544,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         // Only a *changed* transition gets the flip demo; a theme swap is
         // already visible and shouldn't animate away what you're looking at.
         demoNextRender = (transition != currentTransitionID())
-        let newText = MarkdownPipeline.updateFrontmatter(
+        let newText = MarkdownPipeline.updateDeckConfig(
             in: textView.string,
             updates: ["theme": theme, "transition": transition])
         guard newText != textView.string else { return }

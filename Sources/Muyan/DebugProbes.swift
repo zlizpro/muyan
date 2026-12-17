@@ -302,6 +302,37 @@ extension AppDelegate {
                 }
             }
 
+            if ProcessInfo.processInfo.environment["SD_SMOKE_SETTINGSDECK"] == "1" {
+                setvbuf(stdout, nil, _IONBF, 0)
+                let path = "/tmp/muyan_settings_probe.md"
+                try? "---\nmuyan:\n  version: 1\n  theme: league\n---\n\n# A\n".write(toFile: path, atomically: true, encoding: .utf8)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { MainActor.assumeIsolated { AppModel.shared.openPath(path) } }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
+                    MainActor.assumeIsolated {
+                        guard let ed = AppModel.shared.editorWindow else { return }
+                        ed.applyDeckConfig(["theme": "gaia", "width": "1024", "height": "768"])
+                        let updated = ed.currentText()
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) {
+                            MainActor.assumeIsolated {
+                                ed.debugEval("(function(){var c=Reveal.getConfig();return JSON.stringify({w:c.width,h:c.height});})()") { r in
+                                    MainActor.assumeIsolated {
+                                        var previewOK = false
+                                        if let d = (r ?? "").data(using: .utf8), let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any] {
+                                            previewOK = (o["w"] as? NSNumber)?.intValue == 1024 && (o["h"] as? NSNumber)?.intValue == 768
+                                        }
+                                        let has = updated.contains("  theme: gaia") && updated.contains("  size: \"1024x768\"")
+                                        let topWrong = updated.contains("\ntheme: gaia\n---")
+                                        print("SETTINGSDECK_TEXT: \(updated.prefix(120)) PREVIEW: \(r ?? "nil")")
+                                        print("SETTINGSDECK_OK: \(has && !topWrong && previewOK)")
+                                        exit(0)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             if ProcessInfo.processInfo.environment["SD_SMOKE_CONTEXTMUYAN"] == "1" {
                 setvbuf(stdout, nil, _IONBF, 0)
                 let path = "/tmp/muyan_context_probe.md"

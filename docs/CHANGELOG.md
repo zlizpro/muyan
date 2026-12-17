@@ -1,5 +1,14 @@
 ## 2026-12-17
 
+### 未发布 · 设置中心/主题切换写入 `muyan:` 块（修复配置无效问题）
+- 新增 `MarkdownPipeline.updateDeckConfig`：文档含 `muyan:` 块时，设置中心改主题/换页/画幅/页码等写入 `muyan:` 显式字段；不支持的旧 key 仍写顶层；无 `muyan:` 旧稿保持原行为
+- `width/height` → 合并为 `muyan.size: "1024x768"`；`slideNumber: ""`（关闭）→ `false`；旧稿仍用顶层宽高
+- 编辑器 `applyDeckConfig` / `applyTheme` / `setDeckAutoSlide` 统一走新路径，避免出现「设置改了但 muyan 块覆盖导致不生效」
+- 新单测 `testUpdateDeckConfigPrefersMuyanBlock`；探针 `SD_SMOKE_SETTINGSDECK` → SETTINGSDECK_OK: true；63/63 + 4/4 通过
+- 本地 App 已重装；未推送
+
+## 2026-12-17
+
 ### 未发布 · 速查表统一「兼容语法」分类
 - 速查表分类「兼容语法（Marp）」合并为「兼容语法」：筛选所有 `legacy: true` 条目（不再只限 Marp 分组），All 仍只显示 canonical；各旧条目原分类仍可浏览
 - 本地 App 已重装；未推送

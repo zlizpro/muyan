@@ -1346,4 +1346,22 @@ final class PipelineTests: XCTestCase {
         XCTAssertFalse(deck.diagnostics.contains { $0.severity == .error })
     }
 
+    func testUpdateDeckConfigPrefersMuyanBlock() {
+        let src = "---\nmuyan:\n  version: 1\n  theme: league\n---\n\n# A\n"
+        let updated = MarkdownPipeline.updateDeckConfig(in: src, updates: ["theme": "gaia", "width": "1024", "height": "768", "slideNumber": ""])
+        XCTAssertTrue(updated.contains("  theme: gaia"), updated)
+        XCTAssertTrue(updated.contains("  size: \"1024x768\""), updated)
+        XCTAssertTrue(updated.contains("  slideNumber: false"), updated)
+        XCTAssertFalse(updated.contains("theme: gaia\n---"), updated)
+        let deck = MarkdownPipeline.render(text: updated)
+        XCTAssertTrue(deck.config["theme"]?.value as? String == "gaia")
+        XCTAssertTrue(deck.config["width"]?.value as? Int == 1024)
+        // Unsupported old-frontmatter keys still go to top-level.
+        let mixed = MarkdownPipeline.updateDeckConfig(in: src, updates: ["autoPlayMedia": "true"])
+        XCTAssertTrue(mixed.contains("autoPlayMedia: true"))
+        // Legacy document without muyan keeps top-level behavior.
+        let legacy = MarkdownPipeline.updateDeckConfig(in: "---\ntheme: black\n---\n# A", updates: ["width": "1024", "height": "768"])
+        XCTAssertTrue(legacy.contains("width: 1024") && legacy.contains("height: 768"))
+    }
+
 }
