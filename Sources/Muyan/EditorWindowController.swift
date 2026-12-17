@@ -4220,6 +4220,12 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             index?.pointee = -1
             return candidates
         }
+        if let candidates = MarkdownEditing.muyanCompletions(
+            in: textView.string,
+            caretOffset: charRange.location + charRange.length) {
+            index?.pointee = -1
+            return candidates
+        }
         return words
     }
 

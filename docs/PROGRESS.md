@@ -4,6 +4,9 @@
 
 ## 快照
 
+> 未发布（v0.34.3 之后）：`muyan` 块内 key/枚举/嵌套补全完成（注册表驱动）；单测 53/53+4/4；下一批旧方言适配器、DeckDirectives、速查表联动。
+
+
 > 未发布（v0.34.3 之后）：斜杠「Muyan 指令 ▸」子菜单（由 DirectiveRegistry 生成）+ insertOrUpdateMuyanDirective 已完成并探针验证；下一批旧方言适配器/补全/DeckDirectives。
 
 

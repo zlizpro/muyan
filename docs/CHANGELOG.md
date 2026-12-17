@@ -1,5 +1,13 @@
 ## 2026-12-17
 
+### 未发布 · `muyan` 块内补全（注册表驱动）
+- 新增 `MarkdownEditing.muyanCompletions`：在 ` ```muyan ` 块内按光标行提供 key / 枚举 / 布尔补全；支持嵌套 `background` / `autoAnimate` / `layers` 上下文
+- 补全候选值来自 `DirectiveRegistry`（layout/transition/visibility/paginate/list 等），friendlyCompletionTitle 增加注册表本地化说明回退
+- `EditorWindowController` 补全代理接入：frontmatter 未命中时调用 muyan 补全
+- 新增单测 `testMuyanCompletions`，53/53 + 4/4 通过；本地 App 已重装；未推送
+
+## 2026-12-17
+
 ### 未发布 · 斜杠菜单 Muyan 指令子菜单（注册表驱动）
 - 斜杠菜单新增「Muyan 指令 ▸」子菜单：布局/换页/可见性/页码/列表/自动缩放/自动动画，选项值直接来自 `DirectiveRegistry`
 - 新增 `insertOrUpdateMuyanDirective(key:value:)`：在当前页 muyan 块插入或替换同名 key（不重复）；无块则自动在页首创建最小块；值自动按需加引号

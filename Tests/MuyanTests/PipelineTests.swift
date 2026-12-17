@@ -1080,4 +1080,22 @@ final class PipelineTests: XCTestCase {
         MuyanDirectiveParser.clearSlideCache()
     }
 
+    func testMuyanCompletions() {
+        func complete(_ text: String) -> [String]? {
+            MarkdownEditing.muyanCompletions(in: text, caretOffset: (text as NSString).length)
+        }
+        let k = complete("```muyan\nlay")
+        XCTAssertTrue(k?.contains("layout: ") == true)
+        XCTAssertTrue(k?.contains("layers: ") == true)
+        let v = complete("```muyan\nlayout: ")
+        XCTAssertTrue(v?.contains("cover") == true && v?.contains("two-cols") == true)
+        let nested = complete("```muyan\nbackground:\n  im")
+        XCTAssertEqual(nested, ["image: "])
+        let nestedVal = complete("```muyan\nbackground:\n  transition: ")
+        XCTAssertTrue(nestedVal?.contains("zoom") == true)
+        let aa = complete("```muyan\nautoAnimate:\n  dur")
+        XCTAssertEqual(aa, ["duration: "])
+        XCTAssertNil(complete("# outside\nlay"))
+    }
+
 }

@@ -228,6 +228,81 @@ enum MarkdownEditing {
         }
     }
 
+    /// Completions inside a ```muyan fenced block (keys, enum values, nested
+    /// background/autoAnimate/layers keys) driven by DirectiveRegistry.
+    static func muyanCompletions(in text: String, caretOffset: Int) -> [String]? {
+        let ns = text as NSString
+        let loc = min(max(0, caretOffset), ns.length)
+        var pos = 0
+        var inMuyan = false
+        var blockLines: [String] = []
+        var currentLine = ""
+        var currentLineStart = 0
+        while pos <= loc && pos < ns.length {
+            let lineRange = ns.lineRange(for: NSRange(location: pos, length: 0))
+            let line = ns.substring(with: lineRange)
+            let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !inMuyan {
+                if trimmed == "```muyan" { inMuyan = true; blockLines = [] }
+            } else if trimmed == "```" {
+                inMuyan = false; blockLines = []
+            } else {
+                if loc >= lineRange.location && loc <= NSMaxRange(lineRange) {
+                    let prefixLen = min(loc - lineRange.location, lineRange.length)
+                    currentLine = (line as NSString).substring(to: prefixLen)
+                    currentLineStart = lineRange.location
+                    break
+                }
+                blockLines.append(line)
+            }
+            pos = NSMaxRange(lineRange)
+        }
+        guard inMuyan else { return nil }
+        _ = currentLineStart
+
+        // Find indentation / parent mapping for nested scopes.
+        let rawLine = currentLine.trimmingCharacters(in: .newlines)
+        let indent = rawLine.prefix { $0 == " " || $0 == "\t" }.count
+        var scope: DirectiveScope = .slide
+        if indent > 0 {
+            // Walk back to the nearest less-indented key ending in ":".
+            for prev in blockLines.reversed() {
+                let p = prev.trimmingCharacters(in: .newlines)
+                if p.trimmingCharacters(in: .whitespaces).isEmpty { continue }
+                let pi = p.prefix { $0 == " " || $0 == "\t" }.count
+                if pi < indent {
+                    let pk = p.trimmingCharacters(in: .whitespaces).lowercased()
+                    if pk.hasPrefix("background:") { scope = .background }
+                    else if pk.hasPrefix("autoanimate:") { scope = .autoAnimate }
+                    else if pk.hasPrefix("layers:") { scope = .layers }
+                    break
+                }
+            }
+        }
+        let content = String(rawLine.dropFirst(indent))
+        if let colon = content.firstIndex(of: ":") {
+            let key = String(content[..<colon]).trimmingCharacters(in: .whitespaces).lowercased()
+            let valuePrefix = String(content[content.index(after: colon)...]).trimmingCharacters(in: .whitespaces).lowercased()
+            var pool: [String] = []
+            if let allowed = DirectiveRegistry.allowedValues(key, scope: scope) {
+                pool = allowed
+            } else if let d = DirectiveRegistry.def(key, scope: scope), d.valueKind == .bool {
+                pool = ["true", "false"]
+            } else if key == "enabled" || key == "unmatched" || key == "restart" {
+                pool = ["true", "false"]
+            }
+            let filtered = pool.filter { $0.lowercased().hasPrefix(valuePrefix) }
+            return filtered.isEmpty ? nil : filtered
+        } else {
+            let prefix = content.lowercased()
+            let keys = DirectiveRegistry.defs(for: scope).map { $0.id }
+                .filter { $0 != "version" || scope == .slide }
+                .map { "\($0): " }
+                .filter { $0.lowercased().hasPrefix(prefix) }
+            return keys.isEmpty ? nil : keys
+        }
+    }
+
     /// Friendly display label for completion candidates, keeping the literal
     /// syntax visible in parentheses for discoverability.
     static func friendlyCompletionTitle(_ candidate: String) -> String {
@@ -300,6 +375,13 @@ enum MarkdownEditing {
             "math: katex": ("公式：KaTeX · math: katex", "Math: KaTeX · math: katex"),
         ]
         if let pair = map[t] { return L10n.t(pair.0, pair.1) }
+        let bareKey = t.hasSuffix(":") ? String(t.dropLast()).trimmingCharacters(in: .whitespaces) : t
+        for scope in [DirectiveScope.slide, .deck, .background, .autoAnimate, .layers] {
+            if let d = DirectiveRegistry.def(bareKey, scope: scope) {
+                let base = d.localizedDetail.isEmpty ? d.localizedTitle : "\(d.localizedTitle) · \(d.localizedDetail)"
+                return L10n.isZh ? "\(base)（\(d.id)）" : "\(base) (\(d.id))"
+            }
+        }
         let themes: [String: (String, String)] = [
             "black": ("Black · 深色", "Black · dark"),
             "white": ("White · 浅色", "White · light"),
