@@ -1335,4 +1335,15 @@ final class PipelineTests: XCTestCase {
         XCTAssertTrue(s.meta["style"]?.contains("--marp-split-right:60%") == true)
     }
 
+    func testRevealKitTemplateStillRenders() {
+        guard let tpl = DeckTemplates.all.first(where: { $0.id == "reveal-kit" }) else {
+            XCTFail("reveal-kit template missing"); return
+        }
+        let md = tpl.build("black", "slide")
+        let deck = MarkdownPipeline.render(text: md)
+        XCTAssertGreaterThanOrEqual(deck.slides.count, 8)
+        XCTAssertFalse(deck.slides.contains { $0.html.isEmpty })
+        XCTAssertFalse(deck.diagnostics.contains { $0.severity == .error })
+    }
+
 }

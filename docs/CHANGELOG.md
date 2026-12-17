@@ -1,5 +1,11 @@
 ## 2026-12-17
 
+### 未发布 · 旧模板回归保护
+- 新增单测 `testRevealKitTemplateStillRenders`：旧 `reveal-kit` 模板 8 页全部正常渲染、无 error 诊断，防止 Muyan 改动回归旧模板
+- 单测 62/62 + 4/4 通过；未推送
+
+## 2026-12-17
+
 ### 未发布 · muyan slideTop/slideBottom 兼容映射
 - `muyan` 页面块/默认值中的 `slideTop`/`slideBottom` 别名映射到 layers（避免被静默忽略）
 - 单测补充断言；61/61 + 4/4 通过；本地 App 已重装；未推送
