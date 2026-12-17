@@ -4,6 +4,9 @@
 
 ## 快照
 
+> 未发布（v0.34.3 之后）：`MUYAN_SYNTAX.md` + 执行版统一指令开发计划定稿；下一步 Phase 1（muyan 解析器 + 统一模型 + 注册表）。
+
+
 > 未发布（v0.34.3 之后）：新增 `docs/DIRECTIVES_UNIFICATION_PLAN.md`（统一指令体系路线 + 技术要求）；仅文档变更。
 
 

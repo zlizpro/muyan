@@ -1,5 +1,13 @@
 ## 2026-12-17
 
+### 未发布 · 生成幕演原生指令规范与执行版开发计划
+- 新增 `docs/MUYAN_SYNTAX.md`：Muyan Syntax v1 定稿（文档级 `muyan:` frontmatter、页面级 ` ```muyan ` 块、字段表、优先级、诊断、兼容映射、边界与明确不做项）
+- `docs/DIRECTIVES_UNIFICATION_PLAN.md` 更新为执行版：定稿 8 项决策、Phase 0–5 任务与验收标准、风险补充、DoD 更新
+- `docs/DIRECTIVES.md` 标注为兼容写法参考，canonical 指向 `MUYAN_SYNTAX.md`
+- 仅文档变更，未改代码、未跑测试
+
+## 2026-12-17
+
 ### 未发布 · 统一指令规划补充：Markdown 边写边演示硬约束
 - `DIRECTIVES_UNIFICATION_PLAN.md` 增加 1.3 节：Markdown 唯一真源、指令块可省略、行号稳定、输入期间不打断/沿用上一份有效指令、最小插入块、演示实时联动、性能预算
 - 仅文档变更
