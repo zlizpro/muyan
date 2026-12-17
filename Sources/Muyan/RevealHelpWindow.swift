@@ -213,6 +213,13 @@ final class RevealHelpWindowController: NSWindowController, NSTableViewDataSourc
             ("autoAnimate", "true", "自动动画 Auto animate", "同 id 元素自动补间", "autoAnimate: true"),
             ("notes", "\"演讲者备注\"", "演讲者备注 Notes", "本页备注", "notes: \"演讲者备注\""),
         ]
+        let deckRows: [(String, String, String, String, String)] = [
+            ("size", "16:9", "文档画幅 Size", "写入 muyan.size 画幅", "size: \"16:9\""),
+            ("theme", "league", "文档主题 Theme", "写入 muyan.theme", "theme: league"),
+            ("transition", "slide", "全局换页 Transition", "写入 muyan.transition", "transition: slide"),
+            ("arrowMode", "split", "方向键模式 Arrow mode", "写入 muyan.arrowMode", "arrowMode: split"),
+            ("codeTheme", "monokai", "代码高亮主题 Code theme", "写入 muyan.codeTheme", "codeTheme: monokai"),
+        ]
         let bgRows: [(String, String, String, String)] = [
             ("gradient", "渐变背景 Gradient background", "嵌套 background.gradient", "background:\n  gradient: \"linear-gradient(135deg, #0f172a, #1e3a8a)\""),
             ("color", "纯色背景 Solid color background", "background 简写颜色", "background: \"#111827\""),
@@ -230,6 +237,12 @@ final class RevealHelpWindowController: NSWindowController, NSTableViewDataSourc
                         detail: detail,
                         snippet: "```muyan\n\(line)\n```")
         }
+        out += deckRows.map { key, value, title, detail, line in
+            RevealEntry(id: "muyandeck:\(key)=\(value)", category: cat,
+                        title: L10n.t(title, title),
+                        detail: detail,
+                        snippet: "---\nmuyan:\n  version: 1\n  \(line)\n---")
+        }
         return out
     }
 
@@ -237,6 +250,10 @@ final class RevealHelpWindowController: NSWindowController, NSTableViewDataSourc
         guard let e = currentEntry() else { return }
         if e.id.hasPrefix("muyanbg:") {
             AppModel.shared.editorWindow?.insertOrUpdateMuyanBackground(kind: String(e.id.dropFirst("muyanbg:".count)))
+        } else if e.id.hasPrefix("muyandeck:"), let eq = e.id.firstIndex(of: "=") {
+            let key = String(e.id[e.id.index(e.id.startIndex, offsetBy: "muyandeck:".count)..<eq])
+            let value = String(e.id[e.id.index(after: eq)...])
+            AppModel.shared.editorWindow?.insertOrUpdateMuyanDeckDirective(key: key, value: value)
         } else if e.id.hasPrefix("muyan:"), let eq = e.id.firstIndex(of: "=") {
             let key = String(e.id[e.id.index(e.id.startIndex, offsetBy: 6)..<eq])
             let value = String(e.id[e.id.index(after: eq)...])

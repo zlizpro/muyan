@@ -302,6 +302,48 @@ extension AppDelegate {
                 }
             }
 
+            if ProcessInfo.processInfo.environment["SD_SMOKE_MUYANDECK"] == "1" {
+                setvbuf(stdout, nil, _IONBF, 0)
+                UserDefaults.standard.set(false, forKey: "muyan.crossfade")
+                let path = "/tmp/muyan_deck_probe.md"
+                try? "---\ntheme: black\n---\n\n# A\n\nhello\n".write(toFile: path, atomically: true, encoding: .utf8)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { MainActor.assumeIsolated { AppModel.shared.openPath(path) } }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
+                    MainActor.assumeIsolated {
+                        guard let ed = AppModel.shared.editorWindow else { return }
+                        ed.insertOrUpdateMuyanDeckDirective(key: "size", value: "4:3")
+                        ed.insertOrUpdateMuyanDeckDirective(key: "transition", value: "zoom")
+                        ed.insertOrUpdateMuyanDeckDirective(key: "transition", value: "convex")
+                        let updated = ed.currentText()
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) {
+                            MainActor.assumeIsolated {
+                                let js = """
+                                (function(){var c=Reveal.getConfig();return JSON.stringify({w:c.width,h:c.height,transition:c.transition});})()
+                                """
+                                ed.debugEval(js) { r in
+                                    MainActor.assumeIsolated {
+                                        let muyanCount = updated.components(separatedBy: "muyan:").count - 1
+                                        let transCount = updated.components(separatedBy: "transition:").count - 1
+                                        let has = updated.contains("theme: black") && updated.contains("size: \"4:3\"") && updated.contains("transition: convex") && updated.contains("version: 1")
+                                        var previewOK = false
+                                        if let d = (r ?? "").data(using: .utf8), let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any] {
+                                            let w = (o["w"] as? NSNumber)?.intValue ?? 0
+                                            let h = (o["h"] as? NSNumber)?.intValue ?? 0
+                                            let tr = (o["transition"] as? String) ?? ""
+                                            previewOK = w == 1024 && h == 768 && tr == "convex"
+                                        }
+                                        print("MUYANDECK_TEXT: \(updated.prefix(120))")
+                                        print("MUYANDECK_INFO: \(r ?? "nil")")
+                                        print("MUYANDECK_OK: \(has && muyanCount == 1 && transCount == 1 && previewOK)")
+                                        exit(0)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             if ProcessInfo.processInfo.environment["SD_SMOKE_MUYANBG"] == "1" {
                 setvbuf(stdout, nil, _IONBF, 0)
                 let path = "/tmp/muyan_bg_probe.md"

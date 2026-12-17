@@ -507,6 +507,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         }
         bgItem.submenu = bgMenu
         muyanMenu.addItem(bgItem)
+        let deckItem = NSMenuItem(title: L10n.t("文档配置 Deck ▸", "Deck Config ▸"), action: nil, keyEquivalent: "")
+        let deckMenu = NSMenu(title: L10n.t("文档配置", "Deck Config"))
+        func addDeckChoice(_ title: String, key: String, values: [String]) {
+            let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+            let m = NSMenu(title: title)
+            for v in values {
+                let it = m.addItem(withTitle: v, action: #selector(insertMuyanDeckDirectiveAction(_:)), keyEquivalent: "")
+                it.target = self
+                it.representedObject = "\(key)=\(v)"
+            }
+            item.submenu = m
+            deckMenu.addItem(item)
+        }
+        addDeckChoice(L10n.t("画幅 Size", "Size"), key: "size", values: ["16:9", "4:3", "9:16"])
+        if let t = DirectiveRegistry.allowedValues("transition", scope: .deck) { addDeckChoice(L10n.t("换页 Transition", "Transition"), key: "transition", values: t) }
+        if let t = DirectiveRegistry.allowedValues("backgroundTransition", scope: .deck) { addDeckChoice(L10n.t("背景切换 Background transition", "Background transition"), key: "backgroundTransition", values: t) }
+        if let a = DirectiveRegistry.allowedValues("arrowMode", scope: .deck) { addDeckChoice(L10n.t("方向键 Arrow mode", "Arrow mode"), key: "arrowMode", values: a) }
+        if let c = DirectiveRegistry.allowedValues("codeTheme", scope: .deck) { addDeckChoice(L10n.t("代码主题 Code theme", "Code theme"), key: "codeTheme", values: c) }
+        if let m = DirectiveRegistry.allowedValues("marpListFragments", scope: .deck) { addDeckChoice(L10n.t("列表策略 List policy", "List policy"), key: "marpListFragments", values: m) }
+        let scaling = NSMenuItem(title: L10n.t("自动缩放 Auto scaling", "Auto scaling"), action: nil, keyEquivalent: "")
+        let sm = NSMenu(title: L10n.t("自动缩放", "Auto scaling"))
+        for (v, title) in [("true", L10n.t("开启", "On")), ("false", L10n.t("关闭", "Off"))] {
+            let it = sm.addItem(withTitle: title, action: #selector(insertMuyanDeckDirectiveAction(_:)), keyEquivalent: "")
+            it.target = self
+            it.representedObject = "autoScaling=\(v)"
+        }
+        scaling.submenu = sm
+        deckMenu.addItem(scaling)
+        deckItem.submenu = deckMenu
+        muyanMenu.addItem(deckItem)
         muyanRoot.submenu = muyanMenu
         insertMenu.addItem(.separator())
         let revealRoot = insertMenu.addItem(withTitle: L10n.t("Reveal 组件", "Reveal Components"), action: nil, keyEquivalent: "")
@@ -920,6 +950,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     }
     @objc func insertSpeakerNoteAction() { AppModel.shared.editorWindow?.insertSpeakerNote() }
     @objc func insertMuyanBlockAction() { AppModel.shared.editorWindow?.insertMuyanBlock() }
+    @objc func insertMuyanDeckDirectiveAction(_ sender: NSMenuItem) {
+        guard let spec = sender.representedObject as? String, let eq = spec.firstIndex(of: "=") else { return }
+        AppModel.shared.editorWindow?.insertOrUpdateMuyanDeckDirective(key: String(spec[..<eq]), value: String(spec[spec.index(after: eq)...]))
+    }
     @objc func insertMuyanBackgroundAction(_ sender: NSMenuItem) {
         guard let kind = sender.representedObject as? String else { return }
         AppModel.shared.editorWindow?.insertOrUpdateMuyanBackground(kind: kind)

@@ -4,6 +4,9 @@
 
 ## 快照
 
+> 未发布（v0.34.3 之后）：文档级 `muyan:` 配置入口上线（斜杠/插入菜单/速查表，插入+更新不重复）；探针 MUYANDECK_OK: true。
+
+
 > 未发布（v0.34.3 之后）：背景模板入口（渐变/纯色/图片）上线 + 旧的 applyBlockFrontmatter/applyMarpDirectives 死代码清理；单测 54/54+4/4，MUYANBG_OK: true。
 
 

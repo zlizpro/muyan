@@ -1292,6 +1292,37 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         }
         bgItem.submenu = bgMenu
         sub.addItem(bgItem)
+        // Deck-level muyan frontmatter shortcuts.
+        let deckItem = NSMenuItem(title: L10n.t("文档配置 Deck ▸", "Deck Config ▸"), action: nil, keyEquivalent: "")
+        let deckMenu = NSMenu(title: L10n.t("文档配置", "Deck Config"))
+        func addDeckChoice(_ title: String, key: String, values: [String]) {
+            let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+            let m = NSMenu(title: title)
+            for v in values {
+                let it = m.addItem(withTitle: v, action: #selector(slashMuyanDeckDirective(_:)), keyEquivalent: "")
+                it.target = self
+                it.representedObject = "\(key)=\(v)"
+            }
+            item.submenu = m
+            deckMenu.addItem(item)
+        }
+        addDeckChoice(L10n.t("画幅 Size", "Size"), key: "size", values: ["16:9", "4:3", "9:16"])
+        if let t = DirectiveRegistry.allowedValues("transition", scope: .deck) { addDeckChoice(L10n.t("换页 Transition", "Transition"), key: "transition", values: t) }
+        if let t = DirectiveRegistry.allowedValues("backgroundTransition", scope: .deck) { addDeckChoice(L10n.t("背景切换 Background transition", "Background transition"), key: "backgroundTransition", values: t) }
+        if let a = DirectiveRegistry.allowedValues("arrowMode", scope: .deck) { addDeckChoice(L10n.t("方向键 Arrow mode", "Arrow mode"), key: "arrowMode", values: a) }
+        if let c = DirectiveRegistry.allowedValues("codeTheme", scope: .deck) { addDeckChoice(L10n.t("代码主题 Code theme", "Code theme"), key: "codeTheme", values: c) }
+        if let m = DirectiveRegistry.allowedValues("marpListFragments", scope: .deck) { addDeckChoice(L10n.t("列表策略 List policy", "List policy"), key: "marpListFragments", values: m) }
+        let scaling = NSMenuItem(title: L10n.t("自动缩放 Auto scaling", "Auto scaling"), action: nil, keyEquivalent: "")
+        let sm = NSMenu(title: L10n.t("自动缩放", "Auto scaling"))
+        for (v, title) in [("true", L10n.t("开启", "On")), ("false", L10n.t("关闭", "Off"))] {
+            let it = sm.addItem(withTitle: title, action: #selector(slashMuyanDeckDirective(_:)), keyEquivalent: "")
+            it.target = self
+            it.representedObject = "autoScaling=\(v)"
+        }
+        scaling.submenu = sm
+        deckMenu.addItem(scaling)
+        deckItem.submenu = deckMenu
+        sub.addItem(deckItem)
         root.submenu = sub
         menu.addItem(root)
     }
@@ -1412,6 +1443,70 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             textView.insertText(template, replacementRange: NSRange(location: offset, length: 0))
             let endLoc = offset + (newLine as NSString).length + ("```muyan\n" as NSString).length
             textView.setSelectedRange(NSRange(location: endLoc, length: 0))
+        }
+        textView.scrollRangeToVisible(textView.selectedRange())
+        window?.makeFirstResponder(textView)
+    }
+
+    @objc func slashMuyanDeckDirective(_ sender: NSMenuItem) {
+        guard let spec = sender.representedObject as? String, let eq = spec.firstIndex(of: "=") else { return }
+        insertOrUpdateMuyanDeckDirective(key: String(spec[..<eq]), value: String(spec[spec.index(after: eq)...]))
+    }
+
+    /// Insert or update a field in the document's `muyan:` frontmatter block.
+    func insertOrUpdateMuyanDeckDirective(key: String, value: String) {
+        let text = currentText()
+        let ns = text as NSString
+        let needsQuote = value.hasPrefix("#") || value.contains(":") || value.contains(",") || value.contains("[") || value.contains("{")
+        let rendered = needsQuote ? "\"\(value.replacingOccurrences(of: "\"", with: "\\\""))\"" : value
+        let newLine = "\(key): \(rendered)"
+        let rawLines = text.components(separatedBy: "\n")
+        let firstTrimmed = rawLines.first?.trimmingCharacters(in: .whitespaces) ?? ""
+        let closeIdx = rawLines.dropFirst().firstIndex { $0.trimmingCharacters(in: .whitespaces) == "---" }
+        if firstTrimmed == "---", let closeIdx {
+            var fmLines = Array(rawLines[1..<closeIdx])
+            if let mi = fmLines.firstIndex(where: { $0.trimmingCharacters(in: .whitespaces) == "muyan:" }) {
+                // Find the end of the muyan block (indented / blank lines).
+                var end = mi + 1
+                while end < fmLines.count {
+                    let l = fmLines[end]
+                    if l.hasPrefix(" ") || l.hasPrefix("\t") || l.trimmingCharacters(in: .whitespaces).isEmpty { end += 1 }
+                    else { break }
+                }
+                var replaced = false
+                for i in (mi + 1)..<max(mi + 1, end) {
+                    let trimmed = fmLines[i].trimmingCharacters(in: .whitespaces)
+                    if trimmed.hasPrefix("\(key):") || trimmed == "\(key):" {
+                        fmLines[i] = "  \(newLine)"
+                        replaced = true
+                    }
+                }
+                if !replaced {
+                    // Insert before trailing empty lines of the block so the next top-level key stays clean.
+                    var insertAt = end
+                    while insertAt > mi + 1 && fmLines[insertAt - 1].trimmingCharacters(in: .whitespaces).isEmpty { insertAt -= 1 }
+                    fmLines.insert("  \(newLine)", at: insertAt)
+                    if !fmLines[(mi + 1)..<max(mi + 1, insertAt)].contains(where: { $0.trimmingCharacters(in: .whitespaces).hasPrefix("version:") }) {
+                        fmLines.insert("  version: 1", at: mi + 1)
+                    }
+                }
+            } else {
+                if !fmLines.isEmpty && fmLines.last?.trimmingCharacters(in: .whitespaces).isEmpty == false { }
+                fmLines.append("muyan:")
+                fmLines.append("  version: 1")
+                fmLines.append("  \(newLine)")
+            }
+            let newFM = "---\n" + fmLines.joined(separator: "\n") + "\n---"
+            let prefixLines = Array(rawLines[0...closeIdx])
+            let endOffset = (prefixLines.joined(separator: "\n") as NSString).length
+            textView.insertText(newFM, replacementRange: NSRange(location: 0, length: endOffset))
+        } else {
+            let block = "---\nmuyan:\n  version: 1\n  \(newLine)\n---\n\n"
+            textView.insertText(block, replacementRange: NSRange(location: 0, length: 0))
+        }
+        let updated = currentText() as NSString
+        if let r = updated.range(of: newLine, options: [], range: NSRange(location: 0, length: min(updated.length, 500))) as NSRange? {
+            textView.setSelectedRange(NSRange(location: r.location + r.length, length: 0))
         }
         textView.scrollRangeToVisible(textView.selectedRange())
         window?.makeFirstResponder(textView)

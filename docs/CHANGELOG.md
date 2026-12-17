@@ -1,5 +1,14 @@
 ## 2026-12-17
 
+### 未发布 · 文档级 `muyan:` 配置入口
+- 新增 `insertOrUpdateMuyanDeckDirective(key:value:)`：在文档 frontmatter 的 `muyan:` 下插入/更新字段；无 frontmatter 自动创建，已有 frontmatter 保留其他键，重复设置不产生重复 key
+- 斜杠菜单 / 插入菜单「Muyan 指令 → 文档配置 Deck」新增：画幅（16:9/4:3/9:16）、全局换页、背景切换、方向键、代码主题、列表策略、自动缩放
+- 速查表新增 5 条文档级条目（size/theme/transition/arrowMode/codeTheme）
+- 探针 `SD_SMOKE_MUYANDECK`：保留 theme: black，写入 size "4:3" + transition 更新为 convex，不重复；预览 1024×768 / convex → MUYANDECK_OK: true
+- 本地 App 已重装；未推送
+
+## 2026-12-17
+
 ### 未发布 · 背景模板入口 + 旧代码清理
 - 斜杠菜单 / 插入菜单「Muyan 指令」新增「背景 Background」：渐变背景、纯色背景、图片背景；自动在页首创建或替换 `background:` 嵌套模板（不重复）
 - 速查表 Muyan 分类新增 3 条背景模板（gradient/color/image），双击即可写入当前页
