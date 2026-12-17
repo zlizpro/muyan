@@ -607,9 +607,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         left.addSubview(pageBar, positioned: .above, relativeTo: scroll)
         NSLayoutConstraint.activate([
             pageBar.topAnchor.constraint(equalTo: scroll.topAnchor, constant: 6),
-            pageBar.centerXAnchor.constraint(equalTo: scroll.centerXAnchor),
-            pageBar.leadingAnchor.constraint(greaterThanOrEqualTo: scroll.leadingAnchor, constant: 8),
-            pageBar.trailingAnchor.constraint(lessThanOrEqualTo: scroll.trailingAnchor, constant: -8),
+            pageBar.leadingAnchor.constraint(equalTo: scroll.leadingAnchor, constant: 8),
+            pageBar.trailingAnchor.constraint(equalTo: scroll.trailingAnchor, constant: -8),
         ])
         // Autolayout content views let AppKit pick a fitting height; pin a real
         // editing size (and a sane minimum) once the hierarchy exists.

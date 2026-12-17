@@ -27,6 +27,8 @@ final class SlideSettingsBar: NSView {
     private let newPage = DockPillControl(title: L10n.t("新页", "New slide"), icon: "plus", accent: true)
     private let insertButton = DockPillControl(title: L10n.t("插入", "Insert"), icon: "plus", showChevron: true)
     private let moreButton = DockIconControl(icon: "ellipsis")
+    private let commandButton = DockPillControl(title: L10n.t("命令", "Commands"), icon: "command")
+    private let settingsButton = DockPillControl(title: L10n.t("文档设置", "Deck"), icon: "gearshape")
 
     private var layoutValue = "default"
     private var backgroundValue = "clear"
@@ -64,13 +66,33 @@ final class SlideSettingsBar: NSView {
         stack.spacing = 1
         stack.translatesAutoresizingMaskIntoConstraints = false
 
-        stack.addArrangedSubview(layoutControl)
-        stack.addArrangedSubview(bgControl)
-        stack.addArrangedSubview(transitionControl)
-        stack.addArrangedSubview(DockHairView())
-        stack.addArrangedSubview(newPage)
-        stack.addArrangedSubview(insertButton)
-        stack.addArrangedSubview(moreButton)
+        let leftGroup = NSStackView(views: [layoutControl, bgControl, transitionControl])
+        leftGroup.orientation = .horizontal
+        leftGroup.alignment = .centerY
+        leftGroup.spacing = 1
+        let midGroup = NSStackView(views: [newPage, insertButton])
+        midGroup.orientation = .horizontal
+        midGroup.alignment = .centerY
+        midGroup.spacing = 2
+        commandButton.isHidden = true
+        settingsButton.isHidden = true
+        let rightGroup = NSStackView(views: [commandButton, settingsButton, moreButton])
+        rightGroup.orientation = .horizontal
+        rightGroup.alignment = .centerY
+        rightGroup.spacing = 2
+        let spacer1 = NSView()
+        let spacer2 = NSView()
+        for sp in [spacer1, spacer2] {
+            sp.translatesAutoresizingMaskIntoConstraints = false
+            sp.setContentHuggingPriority(.defaultLow, for: .horizontal)
+            sp.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        }
+        stack.addArrangedSubview(leftGroup)
+        stack.addArrangedSubview(spacer1)
+        stack.addArrangedSubview(midGroup)
+        stack.addArrangedSubview(spacer2)
+        stack.addArrangedSubview(rightGroup)
+        stack.distribution = .fill
         capsule.addSubview(stack)
 
         NSLayoutConstraint.activate([
@@ -97,6 +119,12 @@ final class SlideSettingsBar: NSView {
         newPage.onTap = { [weak self] in self?.onNewPage?() }
         insertButton.onTap = { [weak self] in self?.showInsertMenu() }
         moreButton.onTap = { [weak self] in self?.showMoreMenu() }
+        commandButton.onTap = { [weak self] in self?.onCommandPalette?() }
+        settingsButton.onTap = { [weak self] in
+            guard let self else { return }
+            self.onDeckSettings?(self.settingsButton)
+        }
+        toolTip = L10n.t("本页设置", "Slide settings")
 
         update(layout: layoutValue, background: backgroundValue, transition: transitionValue, visibility: visibilityValue)
         updateChrome()
@@ -123,6 +151,22 @@ final class SlideSettingsBar: NSView {
         layer?.shadowRadius = dark ? 18 : 12
         layer?.shadowOffset = NSSize(width: 0, height: -6)
         tint.needsDisplay = true
+    }
+
+    override func layout() {
+        super.layout()
+        updateResponsiveLayout()
+    }
+
+    private func updateResponsiveLayout() {
+        let w = bounds.width
+        guard w > 1 else { return }
+        let showUtilities = w >= 600
+        if commandButton.isHidden == showUtilities { commandButton.isHidden = !showUtilities }
+        if settingsButton.isHidden == showUtilities { settingsButton.isHidden = !showUtilities }
+        // Keep the essential three settings + new page + ⋯ on very narrow panes.
+        let hideInsert = w < 405
+        if insertButton.isHidden != hideInsert { insertButton.isHidden = hideInsert }
     }
 
     // MARK: - popovers
@@ -351,7 +395,7 @@ final class SlideSettingsBar: NSView {
     }
 
     /// Anchor for the compact deck settings popover.
-    var deckSettingsAnchorView: NSView { moreButton }
+    var deckSettingsAnchorView: NSView { settingsButton.isHidden ? moreButton : settingsButton }
 }
 
 // MARK: - glass tint
