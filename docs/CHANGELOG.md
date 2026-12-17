@@ -1,5 +1,11 @@
 ## 2026-12-17
 
+### 未发布 · Muyan 诊断消息本地化
+- `MuyanDirectiveParser` 的所有 error/warning 消息改为 `L10n.t` 中英双语（deck/slide/background/autoAnimate/未闭合块/非法 YAML/size 等）
+- 本地 App 已重装；未推送
+
+## 2026-12-17
+
 ### 未发布 · 命令面板菜单入口与快捷键
 - 「显示」菜单新增「命令…」（⇧⌘P），与顶部设置条「命令…」按钮共用命令面板
 - 本地 App 已重装；未推送

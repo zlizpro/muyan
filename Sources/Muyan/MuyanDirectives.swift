@@ -158,7 +158,7 @@ enum MuyanDirectiveParser {
     static func parseDeck(_ raw: Any, diagnostics: inout [DirectiveDiagnostic]) -> MuyanDeckSpec? {
         guard let dict = raw as? [String: Any] else {
             diagnostics.append(.init(severity: .error, source: .muyan, key: "muyan",
-                                     message: "muyan must be a YAML mapping"))
+                                     message: L10n.t("muyan 必须是 YAML 映射", "muyan must be a YAML mapping")))
             return nil
         }
         var spec = MuyanDeckSpec()
@@ -167,18 +167,18 @@ enum MuyanDirectiveParser {
             else if let s = v as? String, let n = Int(s) { spec.version = n }
             else {
                 diagnostics.append(.init(severity: .error, source: .muyan, key: "version",
-                                         message: "muyan.version must be an integer"))
+                                         message: L10n.t("muyan.version 必须是整数", "muyan.version must be an integer")))
             }
         }
         if spec.version != 1 {
             diagnostics.append(.init(severity: .error, source: .muyan, key: "version",
-                                     message: "unsupported muyan syntax version \(spec.version); only version 1 is supported"))
+                                     message: L10n.t("不支持的 muyan 语法版本 \(spec.version)（仅支持 1）", "unsupported muyan syntax version \(spec.version); only version 1 is supported")))
             return spec
         }
         for (k, v) in dict {
             if !deckKeys.contains(k) {
                 diagnostics.append(.init(severity: .error, source: .muyan, key: k,
-                                         message: "unknown deck directive '\(k)'"))
+                                         message: L10n.t("未知 deck 指令“\(k)”", "unknown deck directive '\(k)'")))
                 continue
             }
             switch k {
@@ -195,14 +195,14 @@ enum MuyanDirectiveParser {
                 let valid = SlideDirectives.validTransition(raw)
                 if valid.isEmpty {
                     diagnostics.append(.init(severity: .error, source: .muyan, key: "transition",
-                                             message: "invalid transition '\(raw)'"))
+                                             message: L10n.t("无效的换页动画“\(raw)”", "invalid transition '\(raw)'")))
                 } else { spec.deck.transition = valid }
             case "backgroundTransition":
                 let raw = stringValue(v)
                 let valid = SlideDirectives.validTransition(raw)
                 if valid.isEmpty {
                     diagnostics.append(.init(severity: .error, source: .muyan, key: "backgroundTransition",
-                                             message: "invalid backgroundTransition '\(raw)'"))
+                                             message: L10n.t("无效的背景切换动画“\(raw)”", "invalid backgroundTransition '\(raw)'")))
                 } else { spec.deck.backgroundTransition = valid }
             case "slideNumber":
                 if let b = v as? Bool { spec.deck.slideNumber = b ? "true" : "false" }
@@ -215,7 +215,7 @@ enum MuyanDirectiveParser {
             case "transitionSpeed":
                 let s = stringValue(v)
                 if (DirectiveRegistry.allowedValues("transitionSpeed", scope: .deck) ?? []).contains(s) { spec.deck.transitionSpeed = s }
-                else { diagnostics.append(.init(severity: .error, source: .muyan, key: k, message: "transitionSpeed must be default, fast, or slow")) }
+                else { diagnostics.append(.init(severity: .error, source: .muyan, key: k, message: L10n.t("transitionSpeed 只能是 default、fast 或 slow", "transitionSpeed must be default, fast, or slow"))) }
             case "showSlideNumber":
                 let s = stringValue(v).lowercased()
                 if (DirectiveRegistry.allowedValues("showSlideNumber", scope: .deck) ?? []).contains(s) { spec.deck.showSlideNumber = s }
@@ -223,7 +223,7 @@ enum MuyanDirectiveParser {
             case "autoSlide":
                 if let n = v as? NSNumber { spec.deck.autoSlide = n.intValue }
                 else if let n = Int(stringValue(v)) { spec.deck.autoSlide = n }
-                else { diagnostics.append(.init(severity: .error, source: .muyan, key: k, message: "autoSlide must be a number (ms)")) }
+                else { diagnostics.append(.init(severity: .error, source: .muyan, key: k, message: L10n.t("autoSlide 必须是毫秒数字", "autoSlide must be a number (ms)"))) }
             case "loop", "rtl", "shuffle", "progress", "center", "mouseWheel":
                 guard let b = boolValue(v) else {
                     diagnostics.append(.init(severity: .error, source: .muyan, key: k, message: "\(k) must be boolean"))
@@ -241,36 +241,36 @@ enum MuyanDirectiveParser {
             case "navigationMode":
                 let s = stringValue(v)
                 if (DirectiveRegistry.allowedValues("navigationMode", scope: .deck) ?? []).contains(s) { spec.deck.navigationMode = s }
-                else { diagnostics.append(.init(severity: .error, source: .muyan, key: k, message: "navigationMode must be default, linear, or grid")) }
+                else { diagnostics.append(.init(severity: .error, source: .muyan, key: k, message: L10n.t("navigationMode 只能是 default、linear 或 grid", "navigationMode must be default, linear, or grid"))) }
             case "autoScaling":
                 if let b = boolValue(v) { spec.deck.autoScaling = b }
-                else { diagnostics.append(.init(severity: .error, source: .muyan, key: k, message: "must be boolean")) }
+                else { diagnostics.append(.init(severity: .error, source: .muyan, key: k, message: L10n.t("必须是 true / false", "must be boolean"))) }
             case "arrowMode":
                 let s = stringValue(v).lowercased()
                 if (DirectiveRegistry.allowedValues("arrowMode", scope: .deck) ?? []).contains(s) { spec.deck.arrowMode = s }
-                else { diagnostics.append(.init(severity: .error, source: .muyan, key: k, message: "arrowMode must be standard or split")) }
+                else { diagnostics.append(.init(severity: .error, source: .muyan, key: k, message: L10n.t("arrowMode 只能是 standard 或 split", "arrowMode must be standard or split"))) }
             case "codeTheme":
                 let s = stringValue(v).lowercased()
                 if (DirectiveRegistry.allowedValues("codeTheme", scope: .deck) ?? []).contains(s) { spec.deck.codeTheme = s }
-                else { diagnostics.append(.init(severity: .error, source: .muyan, key: k, message: "codeTheme must be monokai or zenburn")) }
+                else { diagnostics.append(.init(severity: .error, source: .muyan, key: k, message: L10n.t("codeTheme 只能是 monokai 或 zenburn", "codeTheme must be monokai or zenburn"))) }
             case "marpListFragments":
                 let s = stringValue(v).lowercased()
                 if (DirectiveRegistry.allowedValues("marpListFragments", scope: .deck) ?? []).contains(s) { spec.marpListFragments = s }
-                else { diagnostics.append(.init(severity: .error, source: .muyan, key: k, message: "marpListFragments must be auto, always, or off")) }
+                else { diagnostics.append(.init(severity: .error, source: .muyan, key: k, message: L10n.t("marpListFragments 只能是 auto、always 或 off", "marpListFragments must be auto, always, or off"))) }
             case "globalLayers":
                 guard let gl = v as? [String: Any] else {
-                    diagnostics.append(.init(severity: .error, source: .muyan, key: k, message: "globalLayers must be a mapping"))
+                    diagnostics.append(.init(severity: .error, source: .muyan, key: k, message: L10n.t("globalLayers 必须是映射（top / bottom）", "globalLayers must be a mapping")))
                     continue
                 }
                 for (lk, lv) in gl {
                     if !layerKeys.contains(lk) {
-                        diagnostics.append(.init(severity: .error, source: .muyan, key: "globalLayers.\(lk)", message: "unknown layer '\(lk)'"))
+                        diagnostics.append(.init(severity: .error, source: .muyan, key: "globalLayers.\(lk)", message: L10n.t("未知图层“\(lk)”", "unknown layer '\(lk)'")))
                     } else if lk == "top" { spec.globalTop = stringValue(lv) }
                     else { spec.globalBottom = stringValue(lv) }
                 }
             case "defaults":
                 guard let dm = v as? [String: Any] else {
-                    diagnostics.append(.init(severity: .error, source: .muyan, key: k, message: "defaults must be a mapping"))
+                    diagnostics.append(.init(severity: .error, source: .muyan, key: k, message: L10n.t("defaults 必须是映射", "defaults must be a mapping")))
                     continue
                 }
                 if let sd = parseSlideMap(dm, slideIndex: nil, keyPrefix: "defaults", diagnostics: &diagnostics) {
@@ -281,7 +281,7 @@ enum MuyanDirectiveParser {
                 }
             case "advanced":
                 guard let am = v as? [String: Any] else {
-                    diagnostics.append(.init(severity: .error, source: .muyan, key: k, message: "advanced must be a mapping"))
+                    diagnostics.append(.init(severity: .error, source: .muyan, key: k, message: L10n.t("advanced 必须是映射", "advanced must be a mapping")))
                     continue
                 }
                 spec.advanced = am
@@ -304,7 +304,7 @@ enum MuyanDirectiveParser {
             if parts.count == 2, let w = Int(parts[0]), let h = Int(parts[1]), w > 0, h > 0 {
                 return (w, h)
             }
-            diagnostics.append(.init(severity: .error, source: .muyan, key: "size", message: "invalid size '\(s)'"))
+            diagnostics.append(.init(severity: .error, source: .muyan, key: "size", message: L10n.t("无效的画幅“\(s)”", "invalid size '\(s)'")))
             return nil
         }
         if let arr = value as? [Any], arr.count == 2,
@@ -329,7 +329,7 @@ enum MuyanDirectiveParser {
                 return (a.0, a.1)
             }
         }
-        diagnostics.append(.init(severity: .error, source: .muyan, key: "size", message: "size must be quoted like \"16:9\" / \"4:3\" / \"1280x720\" or [w,h] / {width,height}"))
+        diagnostics.append(.init(severity: .error, source: .muyan, key: "size", message: L10n.t("size 要加引号，如 \"16:9\" / \"4:3\" / \"1280x720\"，或用 [w,h] / {width,height}", "size must be quoted like \"16:9\" / \"4:3\" / \"1280x720\" or [w,h] / {width,height}")))
         return nil
     }
 
@@ -375,7 +375,7 @@ enum MuyanDirectiveParser {
         }
         guard let end else {
             diagnostics.append(.init(severity: .error, source: .muyan, key: "muyan", slideIndex: slideIndex,
-                                     line: start + 1, message: "unclosed ```muyan block"))
+                                     line: start + 1, message: L10n.t("```muyan 块没有闭合", "unclosed ```muyan block")))
             // Keep the unclosed block in markdown so the author can still see
             // and finish typing it; do not treat it as directives.
             return MuyanSlideParseResult(blockFound: true, spec: nil)
@@ -384,7 +384,7 @@ enum MuyanDirectiveParser {
         for i in start...end { slideLines[i] = "" }
         guard let parsed = try? Yams.load(yaml: yaml), let dict = parsed as? [String: Any] else {
             diagnostics.append(.init(severity: .error, source: .muyan, key: "muyan", slideIndex: slideIndex,
-                                     line: start + 1, message: "invalid YAML in muyan block"))
+                                     line: start + 1, message: L10n.t("muyan 块里的 YAML 格式有误", "invalid YAML in muyan block")))
             return MuyanSlideParseResult(blockFound: true, spec: nil)
         }
         let spec = parseSlideMap(dict, slideIndex: slideIndex, keyPrefix: "", diagnostics: &diagnostics)
@@ -403,14 +403,14 @@ enum MuyanDirectiveParser {
         for (k, v) in dict {
             if !slideKeys.contains(k) && k != "slideTop" && k != "slideBottom" {
                 diagnostics.append(.init(severity: .error, source: .muyan, key: keyName(k), slideIndex: slideIndex,
-                                         message: "unknown slide directive '\(k)'"))
+                                         message: L10n.t("未知页面指令“\(k)”", "unknown slide directive '\(k)'")))
                 continue
             }
             switch k {
             case "version":
                 if let n = Int(stringValue(v)), n != 1 {
                     diagnostics.append(.init(severity: .error, source: .muyan, key: keyName(k), slideIndex: slideIndex,
-                                             message: "unsupported muyan syntax version \(n)"))
+                                             message: L10n.t("不支持的 muyan 语法版本 \(n)", "unsupported muyan syntax version \(n)")))
                 }
             case "layout":
                 let raw = stringValue(v).trimmingCharacters(in: .whitespacesAndNewlines)
@@ -419,7 +419,7 @@ enum MuyanDirectiveParser {
                     spec.flat["layout"] = normalized
                 } else {
                     diagnostics.append(.init(severity: .error, source: .muyan, key: keyName(k), slideIndex: slideIndex,
-                                             message: "unknown layout '\(raw)'"))
+                                             message: L10n.t("未知布局“\(raw)”", "unknown layout '\(raw)'")))
                 }
             case "class":
                 spec.flat["class"] = stringValue(v)
@@ -430,20 +430,20 @@ enum MuyanDirectiveParser {
                 let valid = SlideDirectives.validTransition(raw)
                 if valid.isEmpty {
                     diagnostics.append(.init(severity: .error, source: .muyan, key: keyName(k), slideIndex: slideIndex,
-                                             message: "invalid transition '\(raw)'"))
+                                             message: L10n.t("无效的换页动画“\(raw)”", "invalid transition '\(raw)'")))
                 } else { spec.flat["transition"] = valid }
             case "visibility":
                 let s = stringValue(v).lowercased()
                 if (DirectiveRegistry.allowedValues("visibility", scope: .slide) ?? []).contains(s) { spec.flat["visibility"] = s }
                 else { diagnostics.append(.init(severity: .error, source: .muyan, key: keyName(k), slideIndex: slideIndex,
-                                                message: "visibility must be normal, hidden, or uncounted")) }
+                                                message: L10n.t("visibility 只能是 normal、hidden 或 uncounted", "visibility must be normal, hidden, or uncounted"))) }
             case "paginate":
                 if let b = v as? Bool { spec.flat["paginate"] = b ? "true" : "false" }
                 else {
                     let s = stringValue(v).lowercased()
                     if ["true", "false", "skip"].contains(s) { spec.flat["paginate"] = s }
                     else { diagnostics.append(.init(severity: .error, source: .muyan, key: keyName(k), slideIndex: slideIndex,
-                                                    message: "paginate must be true, false, or skip")) }
+                                                    message: L10n.t("paginate 只能是 true、false 或 skip", "paginate must be true, false, or skip"))) }
                 }
             case "autoScaling":
                 if let b = boolValue(v) { spec.flat["autoScaling"] = b ? "true" : "false" }
@@ -453,7 +453,7 @@ enum MuyanDirectiveParser {
                 let s = stringValue(v).lowercased()
                 if (DirectiveRegistry.allowedValues("list", scope: .slide) ?? []).contains(s) { spec.listMode = s }
                 else { diagnostics.append(.init(severity: .error, source: .muyan, key: keyName(k), slideIndex: slideIndex,
-                                                message: "list must be normal or steps")) }
+                                                message: L10n.t("list 只能是 normal 或 steps", "list must be normal or steps"))) }
             case "notes":
                 spec.notes = stringValue(v)
             case "slideTop":
@@ -463,13 +463,13 @@ enum MuyanDirectiveParser {
             case "layers":
                 guard let lm = v as? [String: Any] else {
                     diagnostics.append(.init(severity: .error, source: .muyan, key: keyName(k), slideIndex: slideIndex,
-                                             message: "layers must be a mapping with top/bottom"))
+                                             message: L10n.t("layers 必须是含 top/bottom 的映射", "layers must be a mapping with top/bottom")))
                     continue
                 }
                 for (lk, lv) in lm {
                     if !layerKeys.contains(lk) {
                         diagnostics.append(.init(severity: .error, source: .muyan, key: keyName("layers.\(lk)"), slideIndex: slideIndex,
-                                                 message: "unknown layer '\(lk)'"))
+                                                 message: L10n.t("未知图层“\(lk)”", "unknown layer '\(lk)'")))
                     } else if lk == "top" { spec.layersTop = stringValue(lv) }
                     else { spec.layersBottom = stringValue(lv) }
                 }
@@ -497,7 +497,7 @@ enum MuyanDirectiveParser {
         }
         guard let m = value as? [String: Any] else {
             diagnostics.append(.init(severity: .error, source: .muyan, key: keyPrefix.isEmpty ? "background" : "\(keyPrefix).background",
-                                     slideIndex: slideIndex, message: "background must be a color/image string or mapping"))
+                                     slideIndex: slideIndex, message: L10n.t("background 必须是颜色/图片字符串或映射", "background must be a color/image string or mapping")))
             return
         }
         var color: String?
@@ -507,7 +507,7 @@ enum MuyanDirectiveParser {
             if !backgroundKeys.contains(k) {
                 diagnostics.append(.init(severity: .error, source: .muyan,
                                          key: keyPrefix.isEmpty ? "background.\(k)" : "\(keyPrefix).background.\(k)",
-                                         slideIndex: slideIndex, message: "unknown background field '\(k)'"))
+                                         slideIndex: slideIndex, message: L10n.t("未知背景字段“\(k)”", "unknown background field '\(k)'")))
                 continue
             }
             let val = stringValue(v)
@@ -526,7 +526,7 @@ enum MuyanDirectiveParser {
                 if valid.isEmpty {
                     diagnostics.append(.init(severity: .error, source: .muyan,
                                              key: keyPrefix.isEmpty ? "background.transition" : "\(keyPrefix).background.transition",
-                                             slideIndex: slideIndex, message: "invalid background transition '\(val)'"))
+                                             slideIndex: slideIndex, message: L10n.t("无效的背景切换动画“\(val)”", "invalid background transition '\(val)'")))
                 } else { flat["backgroundTransition"] = valid }
             default: break
             }
@@ -535,7 +535,7 @@ enum MuyanDirectiveParser {
             diagnostics.append(.init(severity: .warning, source: .muyan,
                                      key: keyPrefix.isEmpty ? "background" : "\(keyPrefix).background",
                                      slideIndex: slideIndex,
-                                     message: "background specifies multiple of color/image/gradient; effective order is gradient > image > color"))
+                                     message: L10n.t("background 同时写了 color/image/gradient，按 gradient > image > color 生效", "background specifies multiple of color/image/gradient; effective order is gradient > image > color")))
         }
     }
 
@@ -548,21 +548,21 @@ enum MuyanDirectiveParser {
         guard let m = value as? [String: Any] else {
             diagnostics.append(.init(severity: .error, source: .muyan,
                                      key: keyPrefix.isEmpty ? "autoAnimate" : "\(keyPrefix).autoAnimate",
-                                     slideIndex: slideIndex, message: "autoAnimate must be boolean or mapping"))
+                                     slideIndex: slideIndex, message: L10n.t("autoAnimate 必须是布尔值或映射", "autoAnimate must be boolean or mapping")))
             return
         }
         for (k, v) in m {
             if !autoAnimateKeys.contains(k) {
                 diagnostics.append(.init(severity: .error, source: .muyan,
                                          key: keyPrefix.isEmpty ? "autoAnimate.\(k)" : "\(keyPrefix).autoAnimate.\(k)",
-                                         slideIndex: slideIndex, message: "unknown autoAnimate field '\(k)'"))
+                                         slideIndex: slideIndex, message: L10n.t("未知 autoAnimate 字段“\(k)”", "unknown autoAnimate field '\(k)'")))
                 continue
             }
             switch k {
             case "enabled":
                 if let b = boolValue(v) { flat["autoAnimate"] = b ? "true" : "false" }
                 else { diagnostics.append(.init(severity: .error, source: .muyan, key: "autoAnimate.enabled",
-                                                slideIndex: slideIndex, message: "enabled must be boolean")) }
+                                                slideIndex: slideIndex, message: L10n.t("enabled 必须是 true / false", "enabled must be boolean"))) }
             case "duration": flat["autoAnimateDuration"] = stringValue(v)
             case "easing": flat["autoAnimateEasing"] = stringValue(v)
             case "unmatched": flat["autoAnimateUnmatched"] = stringValue(v)
@@ -570,7 +570,7 @@ enum MuyanDirectiveParser {
             case "restart":
                 if let b = boolValue(v) { flat["autoAnimateRestart"] = b ? "true" : "false" }
                 else { diagnostics.append(.init(severity: .error, source: .muyan, key: "autoAnimate.restart",
-                                                slideIndex: slideIndex, message: "restart must be boolean")) }
+                                                slideIndex: slideIndex, message: L10n.t("restart 必须是 true / false", "restart must be boolean"))) }
             default: break
             }
         }
