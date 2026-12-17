@@ -25,6 +25,12 @@ final class MarkdownTextView: NSTextView, NSTextViewDelegate {
     var typewriterMode = false {
         didSet { if typewriterMode { centerCaretIfNeeded() } }
     }
+    /// Simple editing view: collapse frontmatter and ```muyan blocks to a
+    /// 1pt line unless the caret/selection is inside them.
+    var foldDirectiveBlocks = false {
+        didSet { refreshDirectiveFolding() }
+    }
+    private(set) var foldedRanges: [NSRange] = []
 
     override func keyDown(with event: NSEvent) {
         if onKeyDown?(event) == true { return }
@@ -148,13 +154,108 @@ final class MarkdownTextView: NSTextView, NSTextViewDelegate {
         needsDisplay = true
         onChange?()
         centerCaretIfNeeded()
+        refreshDirectiveFolding()
     }
 
     func textViewDidChangeSelection(_ notification: Notification) {
         needsDisplay = true
         onSelectionChange?()
         centerCaretIfNeeded()
+        refreshDirectiveFolding()
     }
+
+    private func directiveFoldRanges() -> [NSRange] {
+        let ns = string as NSString
+        var lines: [(text: String, start: Int, end: Int)] = []
+        var loc = 0
+        while loc <= ns.length {
+            let r = ns.lineRange(for: NSRange(location: loc, length: 0))
+            var t = ns.substring(with: r)
+            if t.hasSuffix("\n") { t.removeLast() }
+            if t.hasSuffix("\r") { t.removeLast() }
+            lines.append((t, r.location, r.location + r.length))
+            if r.location + r.length >= ns.length { break }
+            loc = r.location + r.length
+        }
+        func trimmed(_ s: String) -> String { s.trimmingCharacters(in: .whitespaces) }
+        var ranges: [NSRange] = []
+        var i = 0
+        if let first = lines.first, trimmed(first.text) == "---" {
+            for j in 1..<lines.count where trimmed(lines[j].text) == "---" {
+                if lines[j].end > first.start {
+                    ranges.append(NSRange(location: first.start, length: lines[j].end - first.start))
+                }
+                i = j + 1
+                break
+            }
+        }
+        while i < lines.count {
+            if trimmed(lines[i].text) == "```muyan" {
+                var j = i + 1
+                var found = false
+                while j < lines.count {
+                    if trimmed(lines[j].text) == "```" {
+                        if lines[j].end > lines[i].start {
+                            ranges.append(NSRange(location: lines[i].start, length: lines[j].end - lines[i].start))
+                        }
+                        i = j + 1; found = true; break
+                    }
+                    j += 1
+                }
+                if !found { i += 1 }
+            } else { i += 1 }
+        }
+        return ranges
+    }
+
+    func refreshDirectiveFolding() {
+        guard !hasMarkedText(), let storage = textStorage else { return }
+        let normalPara = EditorStyle.paragraphStyle()
+        let normalFont = EditorStyle.font()
+        let normalColor = textColor ?? NSColor.textColor
+        let full = NSRange(location: 0, length: storage.length)
+        storage.beginEditing()
+        for r in foldedRanges where NSMaxRange(r) <= storage.length {
+            storage.addAttributes([.paragraphStyle: normalPara, .font: normalFont, .foregroundColor: normalColor], range: r)
+        }
+        foldedRanges = []
+        if foldDirectiveBlocks {
+            let style = normalPara.mutableCopy() as! NSMutableParagraphStyle
+            style.minimumLineHeight = 1
+            style.maximumLineHeight = 1
+            style.lineSpacing = 0
+            style.paragraphSpacing = 0
+            let sel = selectedRange()
+            let smallFont = NSFont.systemFont(ofSize: 1)
+            func selectionInside(_ r: NSRange) -> Bool {
+                if sel.length == 0 {
+                    return sel.location >= r.location && sel.location <= NSMaxRange(r)
+                }
+                return NSIntersectionRange(r, sel).length > 0
+            }
+            for r in directiveFoldRanges() where NSMaxRange(r) <= storage.length && !selectionInside(r) {
+                storage.addAttributes([.paragraphStyle: style, .font: smallFont, .foregroundColor: NSColor.clear], range: r)
+                foldedRanges.append(r)
+                _ = full
+            }
+        }
+        storage.endEditing()
+        if let lm = layoutManager {
+            for r in foldedRanges {
+                lm.removeTemporaryAttribute(.font, forCharacterRange: r)
+                lm.removeTemporaryAttribute(.foregroundColor, forCharacterRange: r)
+            }
+        }
+    }
+
+    func debugFoldLineHeight(at char: Int) -> CGFloat {
+        guard let lm = layoutManager, char < (string as NSString).length else { return -1 }
+        if let tc = textContainer { lm.ensureLayout(for: tc) }
+        let gi = lm.glyphIndexForCharacter(at: char)
+        return lm.lineFragmentRect(forGlyphAt: gi, effectiveRange: nil).height
+    }
+
+    func debugFoldRangeCount() -> Int { directiveFoldRanges().count }
 
     /// Soft highlight of the caret's line so the writing position is obvious.
     override func drawBackground(in rect: NSRect) {

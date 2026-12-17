@@ -22,6 +22,7 @@ enum MarkdownHighlighter {
     // Palette comes from EditorStyle (light paper / dark), never the deck
     // theme — the editor is a writing surface.
 
+    @MainActor
     static func apply(to textView: MarkdownTextView) {
         // Never touch text storage while an input method is composing marked
         // text (Chinese/Japanese pinyin candidates) — attribute edits cancel
@@ -86,6 +87,8 @@ enum MarkdownHighlighter {
             applyPattern(inlineCode, layout: layout, text: storage.string, range: fullRange, color: p.inline)
             applyPattern(listMarker, layout: layout, text: storage.string, range: fullRange, color: p.inline)
         }
+        // Keep folded frontmatter/muyan blocks compact and invisible.
+        textView.refreshDirectiveFolding()
     }
 
     /// Color the YAML body of every ```muyan block like frontmatter while

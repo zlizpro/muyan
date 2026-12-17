@@ -1292,6 +1292,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
 
     func applyTypewriterSetting() {
         textView.typewriterMode = SettingsStore.typewriter
+        textView.foldDirectiveBlocks = SettingsStore.foldDirectiveBlocks
     }
 
     @objc func insertMermaid() {
@@ -2372,6 +2373,13 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     }
 
     func debugPerformInsertAction(_ id: String) { performInsertAction(id) }
+
+    func setDirectiveFoldingEnabled(_ enabled: Bool) {
+        textView.foldDirectiveBlocks = enabled
+    }
+
+    func debugFoldHeight(at char: Int) -> CGFloat { textView.debugFoldLineHeight(at: char) }
+    func debugFoldRangeCount() -> Int { textView.debugFoldRangeCount() }
 
     @objc func showCommandPalette() {
         var entries = slashEntries().map { e in
@@ -3742,6 +3750,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         }
         updateFrontBar()
         refreshSlideSettingsBar()
+        textView.refreshDirectiveFolding()
         scheduleThumbnailRender(deck: deck)
         updateStatusBar()
         scheduleOverflowCheck()

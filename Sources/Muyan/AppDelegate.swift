@@ -192,6 +192,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         let typewriterItem = viewMenu.addItem(withTitle: L10n.t("打字机模式", "Typewriter Mode"), action: #selector(toggleTypewriterAction), keyEquivalent: "")
         typewriterItem.target = self
         typewriterItem.state = SettingsStore.typewriter ? .on : .off
+        let foldItem = viewMenu.addItem(withTitle: L10n.t("折叠设置块（简洁视图）", "Fold Settings Blocks (Simple View)"), action: #selector(toggleDirectiveFoldAction(_:)), keyEquivalent: "")
+        foldItem.target = self
+        foldItem.state = SettingsStore.foldDirectiveBlocks ? .on : .off
         viewMenu.addItem(.separator())
         let paletteItem = viewMenu.addItem(withTitle: L10n.t("命令…", "Commands…"), action: #selector(showCommandPaletteAction), keyEquivalent: "p")
         paletteItem.keyEquivalentModifierMask = [.command, .shift]
@@ -781,6 +784,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
 
     @objc func showSlideSettingsAction() { AppModel.shared.editorWindow?.showCurrentSlideSettings() }
     @objc func showCommandPaletteAction() { AppModel.shared.editorWindow?.showCommandPalette() }
+    @objc func toggleDirectiveFoldAction(_ sender: NSMenuItem) {
+        let newValue = sender.state != .on
+        sender.state = newValue ? .on : .off
+        SettingsStore.foldDirectiveBlocks = newValue
+        AppModel.shared.editorWindow?.setDirectiveFoldingEnabled(newValue)
+    }
 
     @objc func toggleBlackoutAction() { AppModel.shared.toggleBlackout() }
 

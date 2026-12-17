@@ -302,6 +302,46 @@ extension AppDelegate {
                 }
             }
 
+            if ProcessInfo.processInfo.environment["SD_SMOKE_FOLD"] == "1" {
+                setvbuf(stdout, nil, _IONBF, 0)
+                let path = "/tmp/muyan_fold_probe.md"
+                let fixture = """
+                ---
+                muyan:
+                  version: 1
+                  transition: fade
+                ---
+                ```muyan
+                layout: center
+                transition: zoom
+                ```
+
+                # A
+                """
+                try? fixture.write(toFile: path, atomically: true, encoding: .utf8)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { MainActor.assumeIsolated { AppModel.shared.openPath(path) } }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.9) {
+                    MainActor.assumeIsolated {
+                        guard let ed = AppModel.shared.editorWindow else { return }
+                        let len = (ed.currentText() as NSString).length
+                        ed.textView.setSelectedRange(NSRange(location: len, length: 0))
+                        ed.setDirectiveFoldingEnabled(false)
+                        let before = ed.debugFoldHeight(at: 2)
+                        ed.setDirectiveFoldingEnabled(true)
+                        let after = ed.debugFoldHeight(at: 2)
+                        ed.textView.setSelectedRange(NSRange(location: 2, length: 0))
+                        let inside = ed.debugFoldHeight(at: 2)
+                        ed.textView.setSelectedRange(NSRange(location: len, length: 0))
+                        let outside = ed.debugFoldHeight(at: 2)
+                        print("FOLD_RANGES: \(ed.debugFoldRangeCount())")
+                        print("FOLD_HEIGHTS: before=\(before) inside=\(inside) after=\(after) outside=\(outside)")
+                        print("FOLD_OK: \(outside < before && outside > 0 && inside > outside)")
+                        ed.setDirectiveFoldingEnabled(false)
+                        exit(0)
+                    }
+                }
+            }
+
             if ProcessInfo.processInfo.environment["SD_SMOKE_THUMBRENDER"] == "1" {
                 setvbuf(stdout, nil, _IONBF, 0)
                 let path = "/tmp/muyan_thumb_probe.md"

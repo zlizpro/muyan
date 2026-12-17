@@ -21,6 +21,7 @@ enum SettingsStore {
         static let crossfade = "muyan.crossfade"
         static let sidebarVisible = "muyan.sidebarVisible"
         static let presentationSidebarVisible = "muyan.presentationSidebarVisible"
+        static let foldDirectiveBlocks = "muyan.foldDirectiveBlocks"
     }
 
     /// "system" | "light" | "dark" — app-wide day/night mode.
@@ -57,6 +58,12 @@ enum SettingsStore {
     static var presentationSidebarVisible: Bool {
         get { defaults.object(forKey: Key.presentationSidebarVisible) as? Bool ?? true }
         set { defaults.set(newValue, forKey: Key.presentationSidebarVisible) }
+    }
+
+    /// Visually fold frontmatter and muyan blocks when the caret is outside them.
+    static var foldDirectiveBlocks: Bool {
+        get { defaults.bool(forKey: Key.foldDirectiveBlocks) }
+        set { defaults.set(newValue, forKey: Key.foldDirectiveBlocks) }
     }
 
     static var defaultTheme: String {
