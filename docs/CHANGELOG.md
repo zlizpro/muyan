@@ -1,5 +1,11 @@
 ## 2026-12-17
 
+### 未发布 · 主题面板预览同步 muyan: 配置
+- `ThemeSheet.refreshPreview` 改用 `updateDeckConfig`：对含 `muyan:` 块的文档预览按实际写入路径更新主题/换页，避免预览与实际应用结果不一致
+- 本地 App 重装；未推送
+
+## 2026-12-17
+
 ### 未发布 · 设置中心/主题切换写入 `muyan:` 块（修复配置无效问题）
 - 新增 `MarkdownPipeline.updateDeckConfig`：文档含 `muyan:` 块时，设置中心改主题/换页/画幅/页码等写入 `muyan:` 显式字段；不支持的旧 key 仍写顶层；无 `muyan:` 旧稿保持原行为
 - `width/height` → 合并为 `muyan.size: "1024x768"`；`slideNumber: ""`（关闭）→ `false`；旧稿仍用顶层宽高

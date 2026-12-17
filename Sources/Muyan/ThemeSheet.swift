@@ -146,7 +146,7 @@ final class ThemeSheet: NSObject {
     }
 
     private func refreshPreview() {
-        let text = MarkdownPipeline.updateFrontmatter(
+        let text = MarkdownPipeline.updateDeckConfig(
             in: sourceText,
             updates: ["theme": themeID, "transition": transitionID])
         preview.push(deck: MarkdownPipeline.render(text: text), jumpTo: 0)

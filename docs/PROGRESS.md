@@ -4,6 +4,9 @@
 
 ## 快照
 
+> 未发布（v0.34.3 之后）：ThemeSheet 预览改用 updateDeckConfig，与 muyan: 写入一致。
+
+
 > 未发布（v0.34.3 之后）：设置中心/主题切换改为写入 muyan: 块（修复 muyan 覆盖导致设置无效）；单测 63/63+4/4，SETTINGSDECK_OK: true。
 
 
