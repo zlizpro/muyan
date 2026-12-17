@@ -466,6 +466,38 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
             it.target = self
         }
         insertMenu.addItem(.separator())
+        // Muyan canonical directives submenu (values come from DirectiveRegistry).
+        let muyanRoot = insertMenu.addItem(withTitle: L10n.t("Muyan 指令", "Muyan Directives"), action: nil, keyEquivalent: "")
+        let muyanMenu = NSMenu(title: L10n.t("Muyan 指令", "Muyan Directives"))
+        func addMuyanChoice(_ title: String, key: String, values: [String]) {
+            let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+            let m = NSMenu(title: title)
+            for v in values where v != "default" {
+                let it = m.addItem(withTitle: v, action: #selector(insertMuyanDirectiveAction(_:)), keyEquivalent: "")
+                it.target = self
+                it.representedObject = "\(key)=\(v)"
+            }
+            item.submenu = m
+            muyanMenu.addItem(item)
+        }
+        if let layouts = DirectiveRegistry.allowedValues("layout", scope: .slide) { addMuyanChoice(L10n.t("布局 Layout", "Layout"), key: "layout", values: layouts) }
+        if let transitions = DirectiveRegistry.allowedValues("transition", scope: .slide) { addMuyanChoice(L10n.t("换页 Transition", "Transition"), key: "transition", values: transitions) }
+        if let vis = DirectiveRegistry.allowedValues("visibility", scope: .slide) { addMuyanChoice(L10n.t("可见性 Visibility", "Visibility"), key: "visibility", values: vis) }
+        if let pg = DirectiveRegistry.allowedValues("paginate", scope: .slide) { addMuyanChoice(L10n.t("页码 Paginate", "Paginate"), key: "paginate", values: pg) }
+        if let list = DirectiveRegistry.allowedValues("list", scope: .slide) { addMuyanChoice(L10n.t("列表 List", "List"), key: "list", values: list) }
+        for (key, label) in [("autoScaling", L10n.t("自动缩放", "Auto scaling")), ("autoAnimate", L10n.t("自动动画", "Auto animate"))] {
+            let item = NSMenuItem(title: label, action: nil, keyEquivalent: "")
+            let m = NSMenu(title: label)
+            for (v, title) in [("true", L10n.t("开启", "On")), ("false", L10n.t("关闭", "Off"))] {
+                let it = m.addItem(withTitle: title, action: #selector(insertMuyanDirectiveAction(_:)), keyEquivalent: "")
+                it.target = self
+                it.representedObject = "\(key)=\(v)"
+            }
+            item.submenu = m
+            muyanMenu.addItem(item)
+        }
+        muyanRoot.submenu = muyanMenu
+        insertMenu.addItem(.separator())
         let revealRoot = insertMenu.addItem(withTitle: L10n.t("Reveal 组件", "Reveal Components"), action: nil, keyEquivalent: "")
         let revealMenu = NSMenu(title: L10n.t("Reveal 组件", "Reveal Components"))
         // Top-level Insert already covers these basic blocks; avoid duplicating
@@ -877,6 +909,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     }
     @objc func insertSpeakerNoteAction() { AppModel.shared.editorWindow?.insertSpeakerNote() }
     @objc func insertMuyanBlockAction() { AppModel.shared.editorWindow?.insertMuyanBlock() }
+    @objc func insertMuyanDirectiveAction(_ sender: NSMenuItem) {
+        guard let spec = sender.representedObject as? String, let eq = spec.firstIndex(of: "=") else { return }
+        AppModel.shared.editorWindow?.insertOrUpdateMuyanDirective(key: String(spec[..<eq]), value: String(spec[spec.index(after: eq)...]))
+    }
     @objc func insertImageAction() { AppModel.shared.editorWindow?.insertImage() }
     @objc func insertTableAction() { AppModel.shared.editorWindow?.insertTable() }
     @objc func insertMathBlockAction() { AppModel.shared.editorWindow?.insertMathBlock() }

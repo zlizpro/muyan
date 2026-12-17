@@ -1,5 +1,12 @@
 ## 2026-12-17
 
+### 未发布 · Muyan 入口扩展：插入菜单子菜单 + 速查表 Muyan 分类
+- 菜单栏「插入 → Muyan 指令」新增注册表驱动的布局/换页/可见性/页码/列表/自动缩放/自动动画子菜单，直接写入当前页 muyan 块
+- 速查表（⌘/）新增「Muyan 原生」分类与 8 条 canonical 指令条目（layout/transition/visibility/paginate/list/autoScaling/autoAnimate/notes），双击即可插入/更新当前页 muyan 块
+- 构建通过；本地 App 已重装；未推送
+
+## 2026-12-17
+
 ### 未发布 · `muyan` 块内补全（注册表驱动）
 - 新增 `MarkdownEditing.muyanCompletions`：在 ` ```muyan ` 块内按光标行提供 key / 枚举 / 布尔补全；支持嵌套 `background` / `autoAnimate` / `layers` 上下文
 - 补全候选值来自 `DirectiveRegistry`（layout/transition/visibility/paginate/list 等），friendlyCompletionTitle 增加注册表本地化说明回退

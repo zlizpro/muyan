@@ -11,7 +11,8 @@ final class RevealHelpWindowController: NSWindowController, NSTableViewDataSourc
     private let preview = NSTextView()
     private let detailLabel = NSTextField(labelWithString: "")
     private let insertButton = NSButton(title: "", target: nil, action: nil)
-    private var allEntries: [RevealEntry] = RevealCatalog.entries
+    private let categoryList: [String] = RevealCatalog.categories + [L10n.t("Muyan 原生", "Muyan Native")]
+    private var allEntries: [RevealEntry] = RevealCatalog.entries + RevealHelpWindowController.muyanEntries
     private var rows: [RevealEntry] = []
 
     init() {
@@ -36,7 +37,7 @@ final class RevealHelpWindowController: NSWindowController, NSTableViewDataSourc
         searchField.translatesAutoresizingMaskIntoConstraints = false
         root.addSubview(searchField)
 
-        categoryPopup.addItems(withTitles: RevealCatalog.categories)
+        categoryPopup.addItems(withTitles: categoryList)
         categoryPopup.target = self
         categoryPopup.action = #selector(filterChanged)
         categoryPopup.translatesAutoresizingMaskIntoConstraints = false
@@ -138,8 +139,8 @@ final class RevealHelpWindowController: NSWindowController, NSTableViewDataSourc
     @objc private func filterChanged() {
         let q = searchField.stringValue.trimmingCharacters(in: .whitespaces).lowercased()
         let categoryIndex = categoryPopup.indexOfSelectedItem
-        let category = categoryIndex > 0 && categoryIndex < RevealCatalog.categories.count
-            ? RevealCatalog.categories[categoryIndex] : nil
+        let category = categoryIndex > 0 && categoryIndex < categoryList.count
+            ? categoryList[categoryIndex] : nil
         rows = allEntries.filter { e in
             if let c = category { if e.category != c { return false } }
             else if e.legacy { return false } // "All" shows canonical entries; compatibility has its own category
@@ -200,9 +201,35 @@ final class RevealHelpWindowController: NSWindowController, NSTableViewDataSourc
         updatePreview()
     }
 
+    static var muyanEntries: [RevealEntry] {
+        let cat = L10n.t("Muyan 原生", "Muyan Native")
+        let rows: [(String, String, String, String, String)] = [
+            ("layout", "center", "布局 Layout", "文字说明：布局名", "layout: center"),
+            ("transition", "slide", "换页 Transition", "文字说明：换页动画", "transition: slide"),
+            ("visibility", "uncounted", "可见性 Visibility", "hidden 隐藏 / uncounted 不计入总页数", "visibility: uncounted"),
+            ("paginate", "skip", "页码 Paginate", "本页显示或隐藏页码", "paginate: skip"),
+            ("list", "steps", "列表 List", "列表是否逐条出现", "list: steps"),
+            ("autoScaling", "true", "自动缩放 Auto scaling", "内容溢出时自动缩放", "autoScaling: true"),
+            ("autoAnimate", "true", "自动动画 Auto animate", "同 id 元素自动补间", "autoAnimate: true"),
+            ("notes", "\"演讲者备注\"", "演讲者备注 Notes", "本页备注", "notes: \"演讲者备注\""),
+        ]
+        return rows.map { key, value, title, detail, line in
+            RevealEntry(id: "muyan:\(key)=\(value)", category: cat,
+                        title: L10n.t(title, title),
+                        detail: detail,
+                        snippet: "```muyan\n\(line)\n```")
+        }
+    }
+
     @objc private func insertSelected() {
         guard let e = currentEntry() else { return }
-        AppModel.shared.editorWindow?.insertRevealSnippet(e.id)
+        if e.id.hasPrefix("muyan:"), let eq = e.id.firstIndex(of: "=") {
+            let key = String(e.id[e.id.index(e.id.startIndex, offsetBy: 6)..<eq])
+            let value = String(e.id[e.id.index(after: eq)...])
+            AppModel.shared.editorWindow?.insertOrUpdateMuyanDirective(key: key, value: value)
+        } else {
+            AppModel.shared.editorWindow?.insertRevealSnippet(e.id)
+        }
         AppModel.shared.showEditorWindow()
     }
 
