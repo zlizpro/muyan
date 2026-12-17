@@ -1470,6 +1470,21 @@ public enum MarkdownPipeline {
         return replaceSlide(slideIndex, with: lines.joined(separator: "\n"), in: text)
     }
 
+    /// Enable Muyan autoScaling on a slide, inserting a minimal `muyan` block
+    /// when the slide has no directive block yet. Used by preflight's one-click fix.
+    static func setAutoScaling(slideIndex: Int, enabled: Bool = true, in text: String) -> String {
+        let value = enabled ? "true" : "false"
+        if slideHasMuyanBlock(slideIndex, in: text) {
+            return updateMuyanSlideField(slideIndex: slideIndex, key: "autoScaling", value: value, in: text)
+        }
+        if slideHasBlockYaml(slideIndex, in: text) {
+            return updateBlockYamlField(slideIndex: slideIndex, key: "autoScaling", value: value, in: text)
+        }
+        guard let src = slideSource(slideIndex, in: text) else { return text }
+        let block = "```muyan\nautoScaling: \(value)\n```\n\n" + src
+        return replaceSlide(slideIndex, with: block, in: text)
+    }
+
     /// True when a slide starts (after blanks/comments) with a ```yaml / ```yml
     /// block (Slidev-compatible block frontmatter).
     static func slideHasBlockYaml(_ index: Int, in text: String) -> Bool {

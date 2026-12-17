@@ -448,7 +448,7 @@ enum MuyanDirectiveParser {
             case "autoScaling":
                 if let b = boolValue(v) { spec.flat["autoScaling"] = b ? "true" : "false" }
                 else { diagnostics.append(.init(severity: .error, source: .muyan, key: keyName(k), slideIndex: slideIndex,
-                                                message: "autoScaling must be boolean")) }
+                                                message: L10n.t("autoScaling 必须是 true / false", "autoScaling must be boolean"))) }
             case "list":
                 let s = stringValue(v).lowercased()
                 if (DirectiveRegistry.allowedValues("list", scope: .slide) ?? []).contains(s) { spec.listMode = s }

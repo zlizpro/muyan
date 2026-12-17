@@ -1439,4 +1439,18 @@ final class PipelineTests: XCTestCase {
         XCTAssertEqual(CommandPaletteController.filter(entries, query: "").count, 3)
     }
 
+    func testAutoScalingFixAddsMuyanBlock() {
+        let src = "---\nmuyan:\n  version: 1\n---\n# A\n\n---\n\n# B\n\n---\n\n```muyan\nlayout: center\n```\n\n# C\n"
+        let fixed = MarkdownPipeline.setAutoScaling(slideIndex: 1, in: src)
+        let deck = MarkdownPipeline.render(text: fixed)
+        XCTAssertEqual(deck.slides.count, 3)
+        XCTAssertTrue(fixed.contains("autoScaling: true"))
+        XCTAssertTrue(deck.diagnostics.filter { $0.severity == .error }.isEmpty)
+        // Existing muyan block is updated in place, not duplicated.
+        let fixedC = MarkdownPipeline.setAutoScaling(slideIndex: 2, in: fixed)
+        let deckC = MarkdownPipeline.render(text: fixedC)
+        XCTAssertEqual(deckC.slides.count, 3)
+        XCTAssertFalse(deckC.diagnostics.contains { $0.key == "autoScaling" })
+    }
+
 }

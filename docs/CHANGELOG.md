@@ -1,5 +1,12 @@
 ## 2026-12-17
 
+### 未发布 · Preflight 溢出页一键自动缩放
+- 新增 `MarkdownPipeline.setAutoScaling(slideIndex:enabled:in:)`：已有 muyan 块就地改 `autoScaling`；block yaml 改对应字段；无块时自动插入最小 muyan 块
+- 导出前体检弹窗：存在溢出页时新增「为 N 页开启自动缩放」按钮，点击后写入并重新渲染
+- 补本地化 `autoScaling must be boolean`；单测 `testAutoScalingFixAddsMuyanBlock`；68/68 + 4/4；本地 App 已重装；未推送
+
+## 2026-12-17
+
 ### 未发布 · Muyan 诊断消息本地化
 - `MuyanDirectiveParser` 的所有 error/warning 消息改为 `L10n.t` 中英双语（deck/slide/background/autoAnimate/未闭合块/非法 YAML/size 等）
 - 本地 App 已重装；未推送

@@ -4840,7 +4840,27 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             ? L10n.t("导出前体检通过", "Preflight passed")
             : L10n.t("发现 \(issues.count) 项问题", "\(issues.count) issues found")
         alert.informativeText = DeckPreflight.reportText(issues)
-        if let window { alert.beginSheetModal(for: window) }
+        let overflowCount = overflowSlides.count
+        if overflowCount > 0 {
+            alert.addButton(withTitle: L10n.t("为 \(overflowCount) 页开启自动缩放", "Enable autoScaling on \(overflowCount) slides"))
+        }
+        guard let window else { return }
+        alert.beginSheetModal(for: window) { [weak self] response in
+            guard let self else { return }
+            let fixButton: NSApplication.ModalResponse = overflowCount > 0 ? .alertSecondButtonReturn : .alertFirstButtonReturn
+            if overflowCount > 0, response == fixButton {
+                self.applyOverflowAutoScalingFix()
+            }
+        }
+    }
+
+    private func applyOverflowAutoScalingFix() {
+        var text = textView.string
+        for idx in overflowSlides.sorted() {
+            text = MarkdownPipeline.setAutoScaling(slideIndex: idx, enabled: true, in: text)
+        }
+        applySlideMetaText(text)
+        renderToPreview()
     }
 
     func presentPreflight() {
