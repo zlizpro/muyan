@@ -1135,6 +1135,8 @@ final class PipelineTests: XCTestCase {
         let m = MarkdownPipeline.render(text: mixed)
         XCTAssertEqual(m.slides[0].meta["data-transition"], "convex")
         XCTAssertEqual(m.slides[0].meta["data-background-color"], "#112233")
+        let ptrue = MarkdownPipeline.render(text: "```muyan\npaginate: true\n```\n# P")
+        XCTAssertEqual(ptrue.slides[0].meta["data-paginate"], "true")
         // Canonical media background attrs remove redundant legacy data-background.
         let bg = MarkdownPipeline.render(text: "<!-- .slide: data-background=\"./bg.jpg\" -->\n# B")
         XCTAssertNil(bg.slides[0].meta["data-background"])

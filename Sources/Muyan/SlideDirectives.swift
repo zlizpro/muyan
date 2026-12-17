@@ -222,8 +222,10 @@ struct SlideDirectives: Equatable {
         }
         if !paginate.isEmpty {
             let p = paginate.lowercased()
-            if p == "false" || p == "skip" || p == "0" || p == "no" {
+            if ["false", "skip", "0", "no", "off"].contains(p) {
                 meta["data-paginate"] = "false"
+            } else if ["true", "1", "yes", "on"].contains(p) {
+                meta["data-paginate"] = "true"
             }
         }
     }

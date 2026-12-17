@@ -1090,12 +1090,15 @@ enum RevealJSBridge {
               // Reveal 4.3 has no single "fragmentschanged" event; mirror both.
               Reveal.on('fragmentshown', postFragmentState);
               Reveal.on('fragmenthidden', postFragmentState);
+              const paginateDefault = !(config && config.__paginateDefault === false);
               const syncPaginate = (slide) => {
                 try {
                   const sn = document.querySelector('.reveal .slide-number');
                   if (!sn) return;
                   const sec = slide || Reveal.getCurrentSlide();
-                  sn.style.display = (sec && sec.getAttribute('data-paginate') === 'false') ? 'none' : '';
+                  const attr = sec ? sec.getAttribute('data-paginate') : null;
+                  const show = attr === 'true' ? true : (attr === 'false' ? false : paginateDefault);
+                  sn.style.display = show ? '' : 'none';
                 } catch (e) {}
               };
               Reveal.on('slidechanged', (event) => {
@@ -1211,7 +1214,7 @@ enum RevealJSBridge {
               requestAnimationFrame(() => {
                 try { window.Muyan.applyAutoScaling(config && (config.autoScaling === true || config.autoScaling === 'true')); } catch (e) {}
                 try { window.Muyan.fitHeadings(); } catch (e) {}
-                try { const sn = document.querySelector('.reveal .slide-number'); const sec = Reveal.getCurrentSlide(); if (sn && sec) sn.style.display = (sec.getAttribute('data-paginate') === 'false') ? 'none' : ''; } catch (e) {}
+                try { const sn = document.querySelector('.reveal .slide-number'); const sec = Reveal.getCurrentSlide(); if (sn && sec) { const a = sec.getAttribute('data-paginate'); const pd = !(config && config.__paginateDefault === false); const show = a === 'true' ? true : (a === 'false' ? false : pd); sn.style.display = show ? '' : 'none'; } } catch (e) {}
                 deck.style.visibility = 'visible';
                 window.Muyan.layoutPDFOverlays();
                 if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.probe) {
@@ -1253,6 +1256,17 @@ enum RevealJSBridge {
             config = defaults
         }
         for (k, v) in deck.config { config[k] = v }
+        // If a page opts into pagination locally while the deck numbers are off,
+        // enable Reveal's slide-number element and let syncPaginate show it only
+        // on pages that asked for it.
+        let hasLocalPaginateOn = deck.slides.contains { $0.meta["data-paginate"] == "true" }
+        var globalNumberOn = false
+        if let b = config["slideNumber"]?.value as? Bool { globalNumberOn = b }
+        else if let s = config["slideNumber"]?.value as? String { globalNumberOn = !s.isEmpty && s.lowercased() != "false" }
+        if hasLocalPaginateOn && !globalNumberOn {
+            config["slideNumber"] = AnyValue("c/t")
+            config["__paginateDefault"] = AnyValue(false)
+        }
         if UserDefaults.standard.bool(forKey: "muyan.crossfade"),
            let fade = MarkdownPipeline.toEncodable(["transition": "fade"])["transition"] {
             config["transition"] = fade

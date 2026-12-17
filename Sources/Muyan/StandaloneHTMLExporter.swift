@@ -58,7 +58,16 @@ enum StandaloneHTMLExporter {
         let scripts = scriptFiles.map { "<script>\n\(escapeScript(text($0)))\n</script>" }.joined(separator: "\n")
 
         let slidesData = String(decoding: try JSONEncoder().encode(deck.slides), as: UTF8.self)
-        let configData = String(decoding: try JSONEncoder().encode(deck.config), as: UTF8.self)
+        var exportConfig = deck.config
+        let localPaginateOn = deck.slides.contains { $0.meta["data-paginate"] == "true" }
+        var globalNumberOn = false
+        if let b = exportConfig["slideNumber"]?.value as? Bool { globalNumberOn = b }
+        else if let s = exportConfig["slideNumber"]?.value as? String { globalNumberOn = !s.isEmpty && s.lowercased() != "false" }
+        if localPaginateOn && !globalNumberOn {
+            exportConfig["slideNumber"] = AnyValue("c/t")
+            exportConfig["__paginateDefault"] = AnyValue(false)
+        }
+        let configData = String(decoding: try JSONEncoder().encode(exportConfig), as: UTF8.self)
         let escapedSlides = slidesData.replacingOccurrences(of: "</", with: "<\\/")
         let escapedConfig = configData.replacingOccurrences(of: "</", with: "<\\/")
 
@@ -190,11 +199,16 @@ enum StandaloneHTMLExporter {
             applyAutoScaling();
             fitHeadings();
             window.addEventListener('resize', function(){ applyAutoScaling(); fitHeadings(); });
+            var paginateDefault = !(config && config.__paginateDefault === false);
             function syncPaginate() {
               try {
                 var sn = document.querySelector('.reveal .slide-number');
                 var sec = Reveal.getCurrentSlide();
-                if (sn && sec) sn.style.display = (sec.getAttribute('data-paginate') === 'false') ? 'none' : '';
+                if (sn && sec) {
+                  var a = sec.getAttribute('data-paginate');
+                  var show = a === 'true' ? true : (a === 'false' ? false : paginateDefault);
+                  sn.style.display = show ? '' : 'none';
+                }
               } catch (e) {}
             }
             try { Reveal.on('slidechanged', syncPaginate); syncPaginate(); } catch (e) {}

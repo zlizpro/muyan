@@ -4,6 +4,9 @@
 
 ## 快照
 
+> 未发布（v0.34.3 之后）：局部 paginate:true 语义打通并探针验证（PAGINATELOCAL_OK: true）；单测 58/58+4/4。
+
+
 > 未发布（v0.34.3 之后）：deck slideNumber/showSlideNumber 校验 + 媒体背景冗余 data-background 清理；单测 58/58+4/4。
 
 

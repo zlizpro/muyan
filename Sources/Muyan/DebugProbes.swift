@@ -481,6 +481,61 @@ extension AppDelegate {
                 }
             }
 
+            if ProcessInfo.processInfo.environment["SD_SMOKE_PAGINATELOCAL"] == "1" {
+                setvbuf(stdout, nil, _IONBF, 0)
+                let path = "/tmp/muyan_paginate_probe.md"
+                let fixture = """
+                # A
+
+                ---
+                ```muyan
+                paginate: true
+                ```
+
+                # B
+                """
+                try? fixture.write(toFile: path, atomically: true, encoding: .utf8)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { MainActor.assumeIsolated { AppModel.shared.openPath(path) } }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) {
+                    MainActor.assumeIsolated {
+                        guard let ed = AppModel.shared.editorWindow else { return }
+                        let js1 = """
+                        (function(){var sn=document.querySelector('.reveal .slide-number');var sec=Reveal.getCurrentSlide();return JSON.stringify({exists:!!sn,disp:sn?sn.style.display:'',h:Reveal.getIndices().h||0});})()
+                        """
+                        ed.debugEval(js1) { r1 in
+                            MainActor.assumeIsolated {
+                                ed.debugEval("(function(){Reveal.next();return 'ok';})()") { _ in
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                                        MainActor.assumeIsolated {
+                                            let js2 = """
+                                            (function(){var sn=document.querySelector('.reveal .slide-number');var sec=Reveal.getCurrentSlide();return JSON.stringify({exists:!!sn,disp:sn?sn.style.display:'',h:Reveal.getIndices().h||0,text:sn?sn.textContent:''});})()
+                                            """
+                                            ed.debugEval(js2) { r2 in
+                                                MainActor.assumeIsolated {
+                                                    var ok = false
+                                                    if let d1 = (r1 ?? "").data(using: .utf8), let o1 = try? JSONSerialization.jsonObject(with: d1) as? [String: Any],
+                                                       let d2 = (r2 ?? "").data(using: .utf8), let o2 = try? JSONSerialization.jsonObject(with: d2) as? [String: Any] {
+                                                        let e1 = (o1["exists"] as? Bool) ?? false
+                                                        let d1s = (o1["disp"] as? String) ?? "x"
+                                                        let e2 = (o2["exists"] as? Bool) ?? false
+                                                        let d2s = (o2["disp"] as? String) ?? "x"
+                                                        let h2 = (o2["h"] as? NSNumber)?.intValue ?? 0
+                                                        ok = e1 && e2 && d1s == "none" && d2s == "" && h2 == 1
+                                                    }
+                                                    print("PAGINATELOCAL_FIRST: \(r1 ?? "nil") SECOND: \(r2 ?? "nil")")
+                                                    print("PAGINATELOCAL_OK: \(ok)")
+                                                    exit(0)
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             if ProcessInfo.processInfo.environment["SD_SMOKE_GRADLAYER"] == "1" {
                 setvbuf(stdout, nil, _IONBF, 0)
                 let path = "/tmp/muyan_gradlayer_probe.md"

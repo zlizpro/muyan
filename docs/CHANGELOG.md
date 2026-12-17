@@ -1,5 +1,14 @@
 ## 2026-12-17
 
+### 未发布 · 局部 paginate 状态语义完善
+- `SlideDirectives.apply` 支持 `paginate: true` 输出 `data-paginate="true"`（之前只处理 false/skip）
+- 当整份 deck 未开启页码但某页 `paginate: true`：自动启用 Reveal slide-number 并设置 `__paginateDefault=false`，仅该页显示页码；全局开启时仍按页面 `data-paginate=false` 隐藏
+- 同步 `RevealJSBridge` 预览/演讲与 `StandaloneHTMLExporter` 的 syncPaginate 逻辑
+- 新探针 `SD_SMOKE_PAGINATELOCAL`：第 1 页隐藏、第 2 页显示 `2 / 2` → PAGINATELOCAL_OK: true
+- 单测 58/58 + 4/4；本地 App 已重装；未推送
+
+## 2026-12-17
+
 ### 未发布 · deck 字段校验 + 背景冗余属性清理
 - `muyan` deck 配置新增 `slideNumber` 白名单校验与 `showSlideNumber` 校验；`DirectiveRegistry` 去重 showSlideNumber 候选
 - `SlideDirectives.apply`：存在背景图片/渐变/视频/iframe 时移除冗余的 `data-background`，只保留 canonical `data-background-color/image/...`；纯色背景仍保留 `data-background` 兼容编辑器背景选择器
