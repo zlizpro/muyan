@@ -1,5 +1,11 @@
 ## 2026-12-17
 
+### 未发布 · 一键换风格预设
+- 新增 `StylePresets`（深海夜/极简白/暖纸/青绿/暗金）：一键更新 frontmatter 主题与全局换页，并替换 `muyan` 块 gradient、`backgroundGradient`、`data-background-gradient` 等渐变强调色；正文不动
+- 文档设置卡片新增「一键换风格」下拉；单测 `testStylePresetApplyUpdatesThemeAndGradients`；85/85 + 4/4；本地 App 已重装；未推送
+
+## 2026-12-17
+
 ### 未发布 · 合并 3 个子 Agent 成果
 - 文档设置卡片：顶部「文档设置…」弹出紧凑卡片（主题/画幅/全局换页/页码/自动播放，支持「更多设置…」进完整设置）；写回 frontmatter 并重渲染；探针 `DECKSETTINGS_OK: true`
 - 选区工具条新增「两栏」「两栏+标题」布局按钮；侧栏行↔预览/光标双向联动修复；探针 `SELBAR_OK: true`、`THUMB_OK: row=true click=true`

@@ -5,6 +5,7 @@ import AppKit
 /// editor controller callbacks; never owns document state.
 @MainActor
 final class DeckSettingsCard: NSView {
+    var onStylePreset: ((String) -> Void)?
     var onTheme: ((String) -> Void)?
     var onAspect: ((String) -> Void)?
     var onTransition: ((String) -> Void)?
@@ -13,6 +14,7 @@ final class DeckSettingsCard: NSView {
     var onMoreSettings: (() -> Void)?
     var onDone: (() -> Void)?
 
+    private let stylePopup = NSPopUpButton(frame: .zero, pullsDown: false)
     private let themePopup = NSPopUpButton(frame: .zero, pullsDown: false)
     private let aspectPopup = NSPopUpButton(frame: .zero, pullsDown: false)
     private let transitionPopup = NSPopUpButton(frame: .zero, pullsDown: false)
@@ -28,7 +30,7 @@ final class DeckSettingsCard: NSView {
     ]
 
     override init(frame frameRect: NSRect) {
-        super.init(frame: NSRect(x: 0, y: 0, width: 360, height: 300))
+        super.init(frame: NSRect(x: 0, y: 0, width: 360, height: 344))
 
         let title = NSTextField(labelWithString: L10n.t("文档设置", "Deck Settings"))
         title.font = .systemFont(ofSize: 15, weight: .semibold)
@@ -43,11 +45,19 @@ final class DeckSettingsCard: NSView {
             popup.translatesAutoresizingMaskIntoConstraints = false
             popup.widthAnchor.constraint(greaterThanOrEqualToConstant: 196).isActive = true
         }
+        setup(stylePopup, action: #selector(styleChanged(_:)))
         setup(themePopup, action: #selector(themeChanged(_:)))
         setup(aspectPopup, action: #selector(aspectChanged(_:)))
         setup(transitionPopup, action: #selector(transitionChanged(_:)))
         setup(slideNumberPopup, action: #selector(slideNumberChanged(_:)))
         setup(autoSlidePopup, action: #selector(autoSlideChanged(_:)))
+
+        stylePopup.addItem(withTitle: L10n.t("选择风格…", "Choose a style…"))
+        stylePopup.lastItem?.representedObject = ""
+        for preset in StylePresets.all {
+            stylePopup.addItem(withTitle: preset.title)
+            stylePopup.lastItem?.representedObject = preset.id
+        }
 
         // Themes: built-in + imported CSS themes.
         for t in DeckTemplates.themes() {
@@ -83,6 +93,7 @@ final class DeckSettingsCard: NSView {
             return l
         }
         let grid = NSGridView(views: [
+            [rowLabel(L10n.t("一键换风格", "Style preset")), stylePopup],
             [rowLabel(L10n.t("主题", "Theme")), themePopup],
             [rowLabel(L10n.t("画幅比例", "Aspect ratio")), aspectPopup],
             [rowLabel(L10n.t("全局换页", "Global transition")), transitionPopup],
@@ -187,6 +198,11 @@ final class DeckSettingsCard: NSView {
             }
             autoSlideChanged(autoSlidePopup)
         }
+    }
+
+    @objc private func styleChanged(_ sender: NSPopUpButton) {
+        guard let id = sender.selectedItem?.representedObject as? String, !id.isEmpty else { return }
+        onStylePreset?(id)
     }
 
     @objc private func themeChanged(_ sender: NSPopUpButton) {

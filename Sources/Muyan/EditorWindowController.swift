@@ -2869,6 +2869,15 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         refreshDeckSettingsCard()
     }
 
+    func applyStylePreset(_ id: String) {
+        guard !isPDFMode else { return }
+        let newText = StylePresets.apply(id, to: textView.string)
+        guard newText != textView.string else { return }
+        applyTextReplacementPreservingCaret(newText)
+        renderToPreview()
+        refreshDeckSettingsCard()
+    }
+
     // MARK: - compact deck settings card
 
     func toggleDeckSettingsCard(anchor: NSView) {
@@ -2882,6 +2891,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     func showDeckSettingsCard(anchor: NSView) {
         closeDeckSettingsCard()
         let card = DeckSettingsCard()
+        card.onStylePreset = { [weak self] id in self?.applyStylePreset(id) }
         card.onTheme = { [weak self] v in self?.applyDeckConfig(["theme": v]) }
         card.onAspect = { [weak self] v in
             switch v {

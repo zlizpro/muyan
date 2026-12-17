@@ -1568,4 +1568,17 @@ final class PipelineTests: XCTestCase {
         XCTAssertTrue(blockedDeck.slides[0].meta["class"]?.contains("layout-two-cols-header") == true)
     }
 
+    func testStylePresetApplyUpdatesThemeAndGradients() {
+        let src = "---\nmuyan:\n  version: 1\n  theme: black\n  transition: zoom\n---\n```muyan\nlayout: cover\nbackground:\n  gradient: \"linear-gradient(135deg, #000, #111)\"\n```\n\n# Title\n\n---\n\n<!-- .slide: data-background-gradient=\"linear-gradient(red, blue)\" -->\n# Body\n"
+        let out = StylePresets.apply("warm-paper", to: src)
+        let deck = MarkdownPipeline.render(text: out)
+        XCTAssertEqual(deck.config["theme"]?.value as? String, "beige")
+        XCTAssertEqual(deck.config["transition"]?.value as? String, "fade")
+        XCTAssertTrue(out.contains("linear-gradient(135deg, #f7f3de, #e8dcc0)"))
+        XCTAssertFalse(out.contains("#000, #111"))
+        XCTAssertFalse(out.contains("linear-gradient(red, blue)"))
+        XCTAssertTrue(out.contains("# Title"))
+        XCTAssertEqual(StylePresets.apply("warm-paper", to: out), out)
+    }
+
 }

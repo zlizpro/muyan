@@ -1560,6 +1560,42 @@ public enum MarkdownPipeline {
         return changed ? lines.joined(separator: "\n") : text
     }
 
+    /// Replace gradient accent values in Muyan/legacy directives with a new
+    /// gradient (used by one-click style presets). Body content is untouched.
+    static func replaceGradientAccents(in text: String, with gradient: String) -> String {
+        guard !gradient.isEmpty else { return text }
+        let escaped = gradient.replacingOccurrences(of: "\\", with: "\\\\")
+            .replacingOccurrences(of: "\"", with: "\\\"")
+        var lines = text.components(separatedBy: "\n")
+        var inFence = false
+        for i in lines.indices {
+            let line = lines[i]
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            if trimmed == "```muyan" { inFence = true; continue }
+            if inFence && trimmed == "```" { inFence = false; continue }
+            let indent = String(line.prefix { $0 == " " || $0 == "\t" })
+            if inFence && trimmed.hasPrefix("gradient:") {
+                lines[i] = "\(indent)gradient: \"\(escaped)\""
+                continue
+            }
+            if trimmed.hasPrefix("backgroundGradient:") || trimmed.hasPrefix("data-background-gradient:") {
+                let key = trimmed.hasPrefix("backgroundGradient:") ? "backgroundGradient" : "data-background-gradient"
+                lines[i] = "\(indent)\(key): \"\(escaped)\""
+                continue
+            }
+            if line.contains("data-background-gradient=") {
+                var l = line
+                if let r = l.range(of: #"data-background-gradient="[^"]*""#, options: .regularExpression) {
+                    l.replaceSubrange(r, with: "data-background-gradient=\"\(escaped)\"")
+                } else if let r = l.range(of: #"data-background-gradient='[^']*'"#, options: .regularExpression) {
+                    l.replaceSubrange(r, with: "data-background-gradient=\"\(escaped)\"")
+                }
+                lines[i] = l
+            }
+        }
+        return lines.joined(separator: "\n")
+    }
+
     /// Enable Muyan autoScaling on a slide, inserting a minimal `muyan` block
     /// when the slide has no directive block yet. Used by preflight's one-click fix.
     static func setAutoScaling(slideIndex: Int, enabled: Bool = true, in text: String) -> String {
