@@ -67,7 +67,7 @@ enum DirectiveRegistry {
         .init("shuffle", scope: .deck, valueKind: .bool, localizedTitle: "随机顺序", localizedDetail: "打乱幻灯片顺序"),
         .init("progress", scope: .deck, valueKind: .bool, localizedTitle: "进度条", localizedDetail: "显示演示进度条"),
         .init("center", scope: .deck, valueKind: .bool, localizedTitle: "内容居中", localizedDetail: "页面内容垂直居中"),
-        .init("navigationMode", scope: .deck, valueKind: .enumeration, allowedValues: ["default", "linear"], localizedTitle: "导航模式", localizedDetail: "default / linear"),
+        .init("navigationMode", scope: .deck, valueKind: .enumeration, allowedValues: ["default", "linear", "grid"], localizedTitle: "导航模式", localizedDetail: "default / linear"),
         .init("arrowMode", scope: .deck, valueKind: .enumeration, allowedValues: ["standard", "split"], localizedTitle: "方向键模式", localizedDetail: "standard / split"),
         .init("mouseWheel", scope: .deck, valueKind: .bool, localizedTitle: "鼠标滚轮翻页", localizedDetail: "允许滚轮切页"),
         .init("autoScaling", scope: .deck, valueKind: .bool, localizedTitle: "自动缩放", localizedDetail: "内容溢出时自动缩放"),

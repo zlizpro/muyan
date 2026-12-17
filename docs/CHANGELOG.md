@@ -1,5 +1,12 @@
 ## 2026-12-17
 
+### 未发布 · 导航模式对齐 + Muyan 背景/备注测试补全
+- `navigationMode` 允许值加入 `grid`（与设置中心/Reveal 支持对齐）；错误提示同步
+- 新增单测 `testMuyanBackgroundFieldsAndNotesOrder`：验证 background opacity/video/iframe、slide layers 覆盖 globalLayers、备注顺序 = 页首注释 → muyan notes → 行内注释
+- 单测 59/59 + 4/4 通过；本地 App 已重装；未推送
+
+## 2026-12-17
+
 ### 未发布 · Auto-Animate 真实 morph 运行时验证
 - 新增探针 `SD_SMOKE_AUTOANIMATE`：两页 `autoAnimate` 配置（duration 0.8 / easing linear）使用相同 `data-id` 元素，翻页 150ms 时读取计算样式
 - 结果：`transitionDuration=0.8s`、`transform=matrix(...)` 非单位矩阵 → 确认 Reveal 正在做真实补间，而非只写属性

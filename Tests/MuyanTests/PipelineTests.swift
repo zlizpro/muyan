@@ -1236,9 +1236,45 @@ final class PipelineTests: XCTestCase {
         XCTAssertEqual(cfg["slideNumber"] as? String, "c/t")
         // Invalid deck values produce typed errors.
         var bad: [DirectiveDiagnostic] = []
-        let badSpec = MuyanDirectiveParser.parseDeck(["version": 1, "loop": "maybe", "navigationMode": "grid", "autoSlide": "abc"], diagnostics: &bad)
+        let badSpec = MuyanDirectiveParser.parseDeck(["version": 1, "loop": "maybe", "navigationMode": "bogus", "autoSlide": "abc"], diagnostics: &bad)
         XCTAssertNotNil(badSpec)
         XCTAssertEqual(bad.filter { $0.severity == .error }.count, 3)
+    }
+
+    func testMuyanBackgroundFieldsAndNotesOrder() {
+        let md = """
+        ---
+        muyan:
+          version: 1
+          globalLayers:
+            top: "GLOBAL-TOP"
+            bottom: "GLOBAL-BOTTOM"
+        ---
+        <!-- 开头备注 -->
+        ```muyan
+        background:
+          opacity: 0.7
+          video: ./bg.mp4
+          iframe: https://example.com
+        layers:
+          top: "SLIDE-TOP"
+        notes: "块备注"
+        ```
+
+        # X
+
+        <!-- 行内备注 -->
+        """
+        let d = MarkdownPipeline.render(text: md)
+        let s = d.slides[0]
+        XCTAssertEqual(s.meta["data-background-opacity"], "0.7")
+        XCTAssertEqual(s.meta["data-background-video"], "./bg.mp4")
+        XCTAssertEqual(s.meta["data-background-iframe"], "https://example.com")
+        XCTAssertTrue(s.html.contains("SLIDE-TOP"))
+        XCTAssertFalse(s.html.contains("GLOBAL-TOP"))
+        XCTAssertTrue(s.html.contains("GLOBAL-BOTTOM"))
+        let trimmedNotes = s.notes.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+        XCTAssertEqual(trimmedNotes, ["开头备注", "块备注", "行内备注"])
     }
 
 }

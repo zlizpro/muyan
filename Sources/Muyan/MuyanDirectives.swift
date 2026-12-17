@@ -241,7 +241,7 @@ enum MuyanDirectiveParser {
             case "navigationMode":
                 let s = stringValue(v)
                 if (DirectiveRegistry.allowedValues("navigationMode", scope: .deck) ?? []).contains(s) { spec.deck.navigationMode = s }
-                else { diagnostics.append(.init(severity: .error, source: .muyan, key: k, message: "navigationMode must be default or linear")) }
+                else { diagnostics.append(.init(severity: .error, source: .muyan, key: k, message: "navigationMode must be default, linear, or grid")) }
             case "autoScaling":
                 if let b = boolValue(v) { spec.deck.autoScaling = b }
                 else { diagnostics.append(.init(severity: .error, source: .muyan, key: k, message: "must be boolean")) }

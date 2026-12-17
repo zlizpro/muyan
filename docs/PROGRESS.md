@@ -4,6 +4,9 @@
 
 ## 快照
 
+> 未发布（v0.34.3 之后）：navigationMode 对齐 grid + Muyan 背景字段/层/备注顺序测试；单测 59/59+4/4。
+
+
 > 未发布（v0.34.3 之后）：Auto-Animate 真实 morph 探针通过（transitionDuration 0.8s + 非单位 matrix）。
 
 
