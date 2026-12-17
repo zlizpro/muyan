@@ -1,5 +1,12 @@
 ## 2026-12-17
 
+### 未发布 · 新增「幕演原生语法」内置模板
+- `DeckTemplates` 新增 `muyan-kit` 内置模板：《幕演原生语法》——首页渐变封面、two-cols + list steps、autoAnimate、全局层、uncounted、备注均用 canonical `muyan` 写法
+- 新增单测 `testMuyanKitTemplate` 验证 4 页、布局/渐变/备注/分步/自动缩放/隐藏页/模板无 error 诊断；57/57 + 4/4 通过
+- 本地 App 已重装；未推送
+
+## 2026-12-17
+
 ### 未发布 · scoped CSS @media/@keyframes + muyan 文档 frontmatter 补全
 - `scopeCSS` 改为递归规则解析：`@media/@supports/@container/@layer` 内部选择器正确加作用域前缀；`@keyframes/@font-face/@page/@property` 等保持原样不破坏；`:root` 映射到当前页 section scope
 - 新增单测 `testScopedStyleAtRules`

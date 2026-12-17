@@ -322,8 +322,90 @@ enum DeckTemplates {
         """
     }
 
+    /// Canonical Muyan syntax starter (markdown-first, concise directives).
+    private static let muyanKitTemplate = Template(
+        id: "muyan-kit",
+        title: L10n.t("幕演原生语法", "Muyan Native Syntax"),
+        subtitle: L10n.t("一套简洁的 muyan 指令：布局、背景、动画、备注", "One concise Muyan syntax: layout, backgrounds, animation, notes")
+    ) { theme, tr in
+        """
+        ---
+        muyan:
+          version: 1
+          theme: \(theme)
+          transition: \(tr)
+          size: "16:9"
+          slideNumber: c/t
+          globalLayers:
+            top: "**幕演 Muyan** · 原生语法"
+            bottom: "{{page}} / {{total}}"
+          defaults:
+            transition: fade
+        ---
+
+        ```muyan
+        layout: cover
+        background:
+          gradient: "linear-gradient(135deg, #0f172a, #1e3a8a)"
+        notes: |
+          开场白：先说结论，再展开。按方向键继续。
+        ```
+
+        # 幕演原生语法
+
+        一份 Markdown，一套指令，边写边演示。
+
+        ---
+
+        ```muyan
+        layout: two-cols
+        transition: zoom
+        list: steps
+        ```
+
+        ## 一套指令就够
+
+        * 布局：`layout`
+        
+        * 背景：`background`
+
+        * 动画：`transition` / `autoAnimate`
+
+        * 可见性：`visibility`
+
+        ---
+
+        ```muyan
+        layout: center
+        background:
+          gradient: "linear-gradient(135deg, #0f172a, #1e3a8a)"
+        autoAnimate: true
+        visibility: uncounted
+        ```
+
+        ## 自动动画
+
+        <div data-id="box" style="width:120px;height:120px;background:#38bdf8;border-radius:16px;margin:24px auto;"></div>
+
+        ---
+
+        ```muyan
+        layout: section
+        background: "#111827"
+        color: "#f8fafc"
+        paginate: skip
+        notes: "收尾提醒：需要速查按 ⌘/，随时修改随时演示。"
+        ```
+
+        # 收尾
+
+        继续写下一段 Markdown，预览会立刻更新。
+        """
+    }
+
     private static let builtins: [Template] = [
         revealKitTemplate,
+        muyanKitTemplate,
         Template(
             id: "blank",
             title: L10n.t("空白", "Blank"),

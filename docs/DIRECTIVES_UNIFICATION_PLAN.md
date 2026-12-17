@@ -324,7 +324,7 @@ struct DirectiveDiagnostic {
 ### Phase 4：文档、迁移与 AI 指南
 - [ ] `docs/DIRECTIVES.md` 升级：以 `MUYAN_SYNTAX.md` 为准，保留兼容语法表
 - [ ] 新增 `docs/COMPATIBILITY_MATRIX.md`：Reveal/Marp/Slidev 每项状态与限制
-- [ ] 示例模板/`reveal-kit` 更新为 canonical muyan 写法（保留兼容示例小节）
+- [~] 新增 built-in `muyan-kit`《幕演原生语法》canonical 模板（保留旧 `reveal-kit` 兼容示例）
 - [ ] 旧稿迁移指南：.slide / Marp / Slidev → muyan 对照；可选一键迁移（不改语义）
 - [ ] AI authoring 指南（agents.md/llms 风格）：muyan 语法 + 内容→功能映射 + 自检清单
 - 验收：文档与实现 key 一致；测试覆盖文档示例可渲染。

@@ -4,6 +4,9 @@
 
 ## 快照
 
+> 未发布（v0.34.3 之后）：新增「幕演原生语法」内置模板 muyan-kit；单测 57/57+4/4。
+
+
 > 未发布（v0.34.3 之后）：scoped CSS 支持 @media/@keyframes 正确作用域 + muyan 文档 frontmatter 补全；单测 56/56+4/4。
 
 

@@ -1174,4 +1174,21 @@ final class PipelineTests: XCTestCase {
         XCTAssertTrue(top?.contains("muyan: ") == true)
     }
 
+    func testMuyanKitTemplate() {
+        guard let tpl = DeckTemplates.all.first(where: { $0.id == "muyan-kit" }) else {
+            XCTFail("muyan-kit template missing"); return
+        }
+        let md = tpl.build("league", "slide")
+        let deck = MarkdownPipeline.render(text: md)
+        XCTAssertEqual(deck.slides.count, 4)
+        XCTAssertTrue(deck.slides[0].meta["class"]?.contains("layout-cover") == true)
+        XCTAssertTrue(deck.slides[0].html.contains("muyan-bg-gradient"))
+        XCTAssertTrue(deck.slides[0].notes.joined().contains("开场白"))
+        XCTAssertTrue(deck.slides[1].html.contains("<li class=\"fragment"))
+        XCTAssertTrue(deck.slides[2].meta["class"]?.contains("layout-center") == true)
+        XCTAssertEqual(deck.slides[2].meta["data-visibility"], "uncounted")
+        XCTAssertEqual(deck.slides[3].meta["data-paginate"], "false")
+        XCTAssertFalse(deck.diagnostics.contains { $0.severity == .error })
+    }
+
 }
