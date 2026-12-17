@@ -2374,11 +2374,39 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     func debugPerformInsertAction(_ id: String) { performInsertAction(id) }
 
     @objc func showCommandPalette() {
-        let entries = slashEntries().map { e in
+        var entries = slashEntries().map { e in
             CommandPaletteController.Entry(title: e.title, detail: e.detail, keywords: e.keywords) { [weak self] in
                 self?.runSlashEntry(e)
             }
         }
+        let fileLabel = L10n.t("文件", "File")
+        let presentLabel = L10n.t("演示", "Presentation")
+        let viewLabel = L10n.t("显示", "View")
+        func appEntry(_ title: String, _ detail: String, _ keywords: [String], _ run: @escaping () -> Void) -> CommandPaletteController.Entry {
+            CommandPaletteController.Entry(title: title, detail: detail, keywords: keywords, run: run)
+        }
+        entries.append(contentsOf: [
+            appEntry(L10n.t("新建演示…", "New Presentation…"), fileLabel,
+                     ["new", "create", "新建", "新演示"], { AppModel.shared.presentNewDeck() }),
+            appEntry(L10n.t("打开示例演示", "Open Example Deck"), fileLabel,
+                     ["example", "sample", "demo", "示例", "例子"], { AppModel.shared.openExampleDeck() }),
+            appEntry(L10n.t("从大纲生成多页…", "Slides from Outline…"), viewLabel,
+                     ["outline", "大纲", "批量生成"], { [weak self] in self?.performInsertAction("outline") }),
+            appEntry(L10n.t("开始演示", "Start Presenting"), presentLabel,
+                     ["present", "play", "slideshow", "放映", "演讲"], { AppModel.shared.startPresentation() }),
+            appEntry(L10n.t("结束演示", "End Presentation"), presentLabel,
+                     ["end", "stop", "exit", "退出", "结束"], { AppModel.shared.endPresentation() }),
+            appEntry(L10n.t("文档设置…", "Deck Settings…"), viewLabel,
+                     ["theme", "size", "aspect", "主题", "画幅", "全局设置"], { AppModel.shared.showPresentationSettings() }),
+            appEntry(L10n.t("本页设置…", "Slide Settings…"), viewLabel,
+                     ["slide settings", "当前页", "本页"], { [weak self] in self?.showCurrentSlideSettings() }),
+            appEntry(L10n.t("导出前体检…", "Preflight Check…"), fileLabel,
+                     ["check", "validate", "体检", "检查", "错误"], { [weak self] in self?.presentPreflight() }),
+            appEntry(L10n.t("导出中心…", "Export Center…"), fileLabel,
+                     ["export", "pdf", "html", "png", "导出"], { [weak self] in self?.presentExportCenter() }),
+            appEntry(L10n.t("导出 PDF…", "Export PDF…"), fileLabel,
+                     ["export", "pdf", "导出"], { [weak self] in self?.presentExport(asPDF: true) }),
+        ])
         let palette = CommandPaletteController(entries: entries)
         commandPalette = palette
         palette.showWindow(nil)
