@@ -206,13 +206,20 @@ enum MuyanDirectiveParser {
                 } else { spec.deck.backgroundTransition = valid }
             case "slideNumber":
                 if let b = v as? Bool { spec.deck.slideNumber = b ? "true" : "false" }
-                else { spec.deck.slideNumber = stringValue(v) }
+                else {
+                    let s = stringValue(v)
+                    let allowed = ["c", "c/t", "t", "h/v", "h/v c/t", "true", "false"]
+                    if allowed.contains(s.lowercased()) { spec.deck.slideNumber = s.lowercased() }
+                    else { diagnostics.append(.init(severity: .error, source: .muyan, key: k, message: "invalid slideNumber '\(s)'")) }
+                }
             case "transitionSpeed":
                 let s = stringValue(v)
                 if (DirectiveRegistry.allowedValues("transitionSpeed", scope: .deck) ?? []).contains(s) { spec.deck.transitionSpeed = s }
                 else { diagnostics.append(.init(severity: .error, source: .muyan, key: k, message: "transitionSpeed must be default, fast, or slow")) }
             case "showSlideNumber":
-                spec.deck.showSlideNumber = stringValue(v)
+                let s = stringValue(v).lowercased()
+                if (DirectiveRegistry.allowedValues("showSlideNumber", scope: .deck) ?? []).contains(s) { spec.deck.showSlideNumber = s }
+                else { diagnostics.append(.init(severity: .error, source: .muyan, key: k, message: "showSlideNumber must be all, speaker, or print")) }
             case "autoSlide":
                 if let n = v as? NSNumber { spec.deck.autoSlide = n.intValue }
                 else if let n = Int(stringValue(v)) { spec.deck.autoSlide = n }

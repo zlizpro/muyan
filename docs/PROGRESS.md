@@ -4,6 +4,9 @@
 
 ## 快照
 
+> 未发布（v0.34.3 之后）：deck slideNumber/showSlideNumber 校验 + 媒体背景冗余 data-background 清理；单测 58/58+4/4。
+
+
 > 未发布（v0.34.3 之后）：DeckDirectives 类型化模型完成；单测 58/58+4/4。
 
 

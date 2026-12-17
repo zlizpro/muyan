@@ -60,7 +60,7 @@ enum DirectiveRegistry {
         .init("transitionSpeed", scope: .deck, valueKind: .enumeration, allowedValues: ["default", "fast", "slow"], localizedTitle: "换页速度", localizedDetail: "default / fast / slow"),
         .init("backgroundTransition", scope: .deck, valueKind: .enumeration, allowedValues: transitionValues, localizedTitle: "全局背景切换", localizedDetail: "背景切换动画"),
         .init("slideNumber", scope: .deck, valueKind: .mixed, localizedTitle: "页码", localizedDetail: "true / false / c/t / c / t"),
-        .init("showSlideNumber", scope: .deck, valueKind: .enumeration, allowedValues: ["all", "speaker", "print", "all"], localizedTitle: "页码显示位置", localizedDetail: "all / speaker / print"),
+        .init("showSlideNumber", scope: .deck, valueKind: .enumeration, allowedValues: ["all", "speaker", "print"], localizedTitle: "页码显示位置", localizedDetail: "all / speaker / print"),
         .init("autoSlide", scope: .deck, valueKind: .length, localizedTitle: "自动播放间隔", localizedDetail: "毫秒，0 为关闭"),
         .init("loop", scope: .deck, valueKind: .bool, localizedTitle: "循环播放", localizedDetail: "播放到末尾后回到开头"),
         .init("rtl", scope: .deck, valueKind: .bool, localizedTitle: "从右到左", localizedDetail: "RTL 布局"),

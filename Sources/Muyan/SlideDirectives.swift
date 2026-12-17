@@ -184,7 +184,13 @@ struct SlideDirectives: Equatable {
             let part = "color:\(color)"
             meta["style"] = existing.isEmpty ? part : existing + ";" + part
         }
-        if !backgroundColor.isEmpty {
+        let hasMediaBackground = !backgroundImage.isEmpty || !backgroundGradient.isEmpty || !backgroundVideo.isEmpty || !backgroundIframe.isEmpty
+        if hasMediaBackground {
+            // `data-background` is only the legacy color/image alias; once media
+            // or gradient attributes are emitted it would be redundant.
+            meta.removeValue(forKey: "data-background")
+            if !backgroundColor.isEmpty { meta["data-background-color"] = backgroundColor }
+        } else if !backgroundColor.isEmpty {
             if meta["data-background"] != nil { meta["data-background"] = backgroundColor }
             else { meta["data-background-color"] = backgroundColor }
         }

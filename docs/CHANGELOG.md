@@ -1,5 +1,13 @@
 ## 2026-12-17
 
+### 未发布 · deck 字段校验 + 背景冗余属性清理
+- `muyan` deck 配置新增 `slideNumber` 白名单校验与 `showSlideNumber` 校验；`DirectiveRegistry` 去重 showSlideNumber 候选
+- `SlideDirectives.apply`：存在背景图片/渐变/视频/iframe 时移除冗余的 `data-background`，只保留 canonical `data-background-color/image/...`；纯色背景仍保留 `data-background` 兼容编辑器背景选择器
+- 单测补充背景媒体属性去重断言；58/58 + 4/4 通过
+- 本地 App 已重装；未推送
+
+## 2026-12-17
+
 ### 未发布 · DeckDirectives 类型化模型收口
 - 新增 `DeckDirectives` 类型：deck 级字段全部类型化（theme/size/transition/transitionSpeed/backgroundTransition/slideNumber/showSlideNumber/autoSlide/loop/rtl/shuffle/progress/center/navigationMode/arrowMode/mouseWheel/autoScaling/codeTheme），输出 `configFields` 统一生成 Reveal config
 - `MuyanDeckSpec.configFields` 改为计算属性（deck.configFields + globalLayers）；`MuyanDirectiveParser` 所有 deck key 改为写入类型化字段，并为 loop/rtl/shuffle/progress/center/mouseWheel/autoSlide/navigationMode/size/transitionSpeed 增加严格校验

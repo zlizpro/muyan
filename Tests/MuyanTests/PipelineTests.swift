@@ -1135,6 +1135,13 @@ final class PipelineTests: XCTestCase {
         let m = MarkdownPipeline.render(text: mixed)
         XCTAssertEqual(m.slides[0].meta["data-transition"], "convex")
         XCTAssertEqual(m.slides[0].meta["data-background-color"], "#112233")
+        // Canonical media background attrs remove redundant legacy data-background.
+        let bg = MarkdownPipeline.render(text: "<!-- .slide: data-background=\"./bg.jpg\" -->\n# B")
+        XCTAssertNil(bg.slides[0].meta["data-background"])
+        XCTAssertEqual(bg.slides[0].meta["data-background-image"], "./bg.jpg")
+        let gr = MarkdownPipeline.render(text: "<!-- .slide: data-background=\"#111\", data-background-image=\"./bg.jpg\" -->\n# G")
+        XCTAssertNil(gr.slides[0].meta["data-background"])
+        XCTAssertEqual(gr.slides[0].meta["data-background-color"], "#111")
     }
 
     func testScopedStyleAtRules() {

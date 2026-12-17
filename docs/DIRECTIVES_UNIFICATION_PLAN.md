@@ -303,7 +303,7 @@ struct DirectiveDiagnostic {
 - [ ] 所有 `meta`/HTML 只由编译器输出；清理遗留重复函数（`applyBlockFrontmatter` / `applyMarpDirectives` 等）
 - [ ] 修复已知渲染缺陷：
   - [x] 渐变 CSS 排除 `.muyan-layer` / `.marp-bg-pane` / `.marp-header` / `.marp-footer`，不改变图层定位（GRADLAYER_OK: true）
-  - [ ] `.slide: data-background` 与 image/color 的冗余属性归一清理
+  - [x] `.slide: data-background` 与 image/color 的冗余属性归一清理（媒体背景移除 data-background）
   - [ ] `data-paginate` 跨页及全局/local true/false 状态清理
   - [x] `style scoped` 支持 `@media` / `@supports` / `@keyframes`（递归作用域，keyframes 不加前缀）
   - [ ] 背景冲突固定优先级 `gradient > image > color`
