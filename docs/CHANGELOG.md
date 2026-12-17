@@ -1,5 +1,13 @@
 ## 2026-12-17
 
+### 未发布 · 斜杠菜单 Muyan 指令子菜单（注册表驱动）
+- 斜杠菜单新增「Muyan 指令 ▸」子菜单：布局/换页/可见性/页码/列表/自动缩放/自动动画，选项值直接来自 `DirectiveRegistry`
+- 新增 `insertOrUpdateMuyanDirective(key:value:)`：在当前页 muyan 块插入或替换同名 key（不重复）；无块则自动在页首创建最小块；值自动按需加引号
+- 探针 `SD_SMOKE_MUYANUPDATE` 验证：连续设置 layout/transition 并更新 layout 后块内仅一条 layout，预览 `layout-center` + `data-transition=zoom`，MUYANUPDATE_OK: true
+- 本地 App 已重装；未推送
+
+## 2026-12-17
+
 ### 未发布 · Muyan 指令块插入入口（斜杠 + 插入菜单）
 - 编辑器新增 `insertMuyanBlock()`：在当前 slide 开头（跳过开头空行/HTML 注释）插入最小 canonical 块 ` ```muyan\nlayout: center\n``` `，并选中 `center` 便于直接改；若该页已有 muyan 块则光标跳到块内
 - 斜杠菜单新增「Muyan 指令块（页面开头）」；菜单栏「插入」新增「Muyan 指令块」

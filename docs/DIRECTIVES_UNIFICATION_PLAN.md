@@ -315,7 +315,7 @@ struct DirectiveDiagnostic {
 ### Phase 3：入口与诊断统一
 - [ ] 斜杠菜单改由 `DirectiveRegistry` 生成，不再手写列表
 - [~] 新建「Muyan 指令」入口：已实现斜杠 + 插入菜单插入最小 ` ```muyan ` 块（layout: center 并选中值，已有块跳转块内）；与已有块合并/更多模板待补
-- [ ] 速查表 / 插入菜单 / 补全 / 右键 / 设置共享统一枚举与本地化（中英）
+- [~] 斜杠「Muyan 指令 ▸」子菜单已由 `DirectiveRegistry` 生成（layout/transition/visibility/paginate/list/autoScaling/autoAnimate + 插入/更新块）；速查表/插入菜单/补全/右键/设置共享统一枚举待铺开
 - [ ] `muyan` fence 语法高亮 + key/value 自动补全 + 嵌套 background 补全
 - [ ] `DeckPreflight` 接入 `DirectiveDiagnostic`，定位 slide index/行号
 - [ ] 旧写法统一归入「兼容语法」分组并标注 legacy

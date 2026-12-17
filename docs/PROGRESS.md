@@ -4,6 +4,9 @@
 
 ## 快照
 
+> 未发布（v0.34.3 之后）：斜杠「Muyan 指令 ▸」子菜单（由 DirectiveRegistry 生成）+ insertOrUpdateMuyanDirective 已完成并探针验证；下一批旧方言适配器/补全/DeckDirectives。
+
+
 > 未发布（v0.34.3 之后）：Muyan 指令块插入入口上线（斜杠 + 插入菜单，最小块 + 预览联动验证）；待继续旧方言适配器、DeckDirectives、完整注册表驱动菜单。
 
 

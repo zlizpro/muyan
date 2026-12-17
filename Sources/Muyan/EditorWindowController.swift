@@ -1249,14 +1249,48 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         textView.setSelectedRange(NSRange(location: inside, length: 0))
     }
 
-    /// Insert a minimal canonical ```muyan block at the top of the current slide
-    /// (after leading comments/blank lines). Existing muyan block: jump inside it.
-    @objc func insertMuyanBlock() {
+    /// Build a slash submenu from DirectiveRegistry (single source for values).
+    private func addMuyanRegistrySubmenu(to menu: NSMenu) {
+        let root = NSMenuItem(title: L10n.t("Muyan 指令 ▸", "Muyan Directives ▸"), action: nil, keyEquivalent: "")
+        let sub = NSMenu(title: L10n.t("Muyan 指令", "Muyan Directives"))
+        func addChoice(_ title: String, key: String, values: [String]) {
+            let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+            let m = NSMenu(title: title)
+            for v in values where v != "default" {
+                let it = m.addItem(withTitle: v, action: #selector(slashMuyanDirective(_:)), keyEquivalent: "")
+                it.target = self
+                it.representedObject = "\(key)=\(v)"
+            }
+            item.submenu = m
+            sub.addItem(item)
+        }
+        if let layouts = DirectiveRegistry.allowedValues("layout", scope: .slide) { addChoice(L10n.t("布局 Layout", "Layout"), key: "layout", values: layouts) }
+        if let transitions = DirectiveRegistry.allowedValues("transition", scope: .slide) { addChoice(L10n.t("换页 Transition", "Transition"), key: "transition", values: transitions) }
+        if let vis = DirectiveRegistry.allowedValues("visibility", scope: .slide) { addChoice(L10n.t("可见性 Visibility", "Visibility"), key: "visibility", values: vis) }
+        if let pg = DirectiveRegistry.allowedValues("paginate", scope: .slide) { addChoice(L10n.t("页码 Paginate", "Paginate"), key: "paginate", values: pg) }
+        if let list = DirectiveRegistry.allowedValues("list", scope: .slide) { addChoice(L10n.t("列表 List", "List"), key: "list", values: list) }
+        for (key, label) in [("autoScaling", L10n.t("自动缩放", "Auto scaling")), ("autoAnimate", L10n.t("自动动画", "Auto animate"))] {
+            let item = NSMenuItem(title: label, action: nil, keyEquivalent: "")
+            let m = NSMenu(title: label)
+            for (v, title) in [("true", L10n.t("开启", "On")), ("false", L10n.t("关闭", "Off"))] {
+                let it = m.addItem(withTitle: title, action: #selector(slashMuyanDirective(_:)), keyEquivalent: "")
+                it.target = self
+                it.representedObject = "\(key)=\(v)"
+            }
+            item.submenu = m
+            sub.addItem(item)
+        }
+        root.submenu = sub
+        menu.addItem(root)
+    }
+
+    /// Locate where a canonical ```muyan block belongs on the current slide:
+    /// returns slide index and UTF-16 offset after leading blank lines/comments.
+    private func muyanSlideAnchor() -> (slideIndex: Int, offset: Int)? {
         let text = currentText()
         let ns = text as NSString
         let slideIdx = MarkdownPipeline.slideIndex(forUTF16Offset: textView.selectedRange().location, in: text)
-        guard let slideStart = MarkdownPipeline.slideStartOffset(slideIdx, in: text) else { return }
-        // Skip leading blank lines and HTML comments at slide start.
+        guard let slideStart = MarkdownPipeline.slideStartOffset(slideIdx, in: text) else { return nil }
         var offset = slideStart
         var inComment = false
         while offset < ns.length {
@@ -1276,9 +1310,18 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             }
             break
         }
+        return (slideIdx, offset)
+    }
+
+    /// Insert a minimal canonical ```muyan block at the top of the current slide
+    /// (after leading comments/blank lines). Existing muyan block: jump inside it.
+    @objc func insertMuyanBlock() {
+        guard let anchor = muyanSlideAnchor() else { return }
+        let text = currentText()
+        let ns = text as NSString
+        let offset = anchor.offset
         let tail = offset < ns.length ? ns.substring(from: offset) : ""
         if tail.hasPrefix("```muyan") {
-            // Already has a block: place caret after the opening fence.
             let openerLen = ("```muyan" as NSString).length
             let afterOpener = offset + openerLen
             let newline = ns.range(of: "\n", options: [], range: NSRange(location: afterOpener, length: max(0, ns.length - afterOpener)))
@@ -1289,15 +1332,74 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             return
         }
         let template = "```muyan\nlayout: center\n```\n\n"
-        let insertRange = NSRange(location: offset, length: 0)
-        textView.insertText(template, replacementRange: insertRange)
-        // Select "center" so the user can immediately type the layout name.
+        textView.insertText(template, replacementRange: NSRange(location: offset, length: 0))
         let afterInsert = currentText() as NSString
         let centerRange = afterInsert.range(of: "center", options: [], range: NSRange(location: offset, length: min(afterInsert.length - offset, (template as NSString).length)))
         if centerRange.location != NSNotFound {
             textView.setSelectedRange(centerRange)
         } else {
             textView.setSelectedRange(NSRange(location: offset + (template as NSString).length, length: 0))
+        }
+        textView.scrollRangeToVisible(textView.selectedRange())
+        window?.makeFirstResponder(textView)
+    }
+
+    /// Insert or update one scalar directive in the current slide's ```muyan block.
+    @objc func slashMuyanDirective(_ sender: NSMenuItem) {
+        guard let spec = sender.representedObject as? String,
+              let eq = spec.firstIndex(of: "=") else { return }
+        let key = String(spec[..<eq])
+        let value = String(spec[spec.index(after: eq)...])
+        insertOrUpdateMuyanDirective(key: key, value: value)
+    }
+
+    func insertOrUpdateMuyanDirective(key: String, value: String) {
+        guard let anchor = muyanSlideAnchor() else { return }
+        let text = currentText()
+        let ns = text as NSString
+        let offset = anchor.offset
+        let tail = offset < ns.length ? ns.substring(from: offset) : ""
+        // Safe scalar form: quote values starting with # or containing YAML-special chars.
+        let needsQuote = value.hasPrefix("#") || value.contains(":") || value.contains(",") || value.contains("[") || value.contains("{")
+        let renderedValue = needsQuote ? "\"\(value.replacingOccurrences(of: "\"", with: "\\\""))\"" : value
+        let newLine = "\(key): \(renderedValue)"
+        if tail.hasPrefix("```muyan") {
+            let openerEnd = (ns.range(of: "\n", options: [], range: NSRange(location: offset, length: ns.length - offset)).location)
+            guard openerEnd != NSNotFound else { return }
+            let closeRange = ns.range(of: "\n```", options: [], range: NSRange(location: openerEnd + 1, length: ns.length - (openerEnd + 1)))
+            let closeLineStart = closeRange.location == NSNotFound ? ns.length : closeRange.location + 1
+            let bodyRange = NSRange(location: openerEnd + 1, length: closeLineStart - (openerEnd + 1))
+            let body = ns.substring(with: bodyRange)
+            let lines = body.components(separatedBy: "\n")
+            var replaced = false
+            var out: [String] = []
+            for var line in lines {
+                let trimmed = line.trimmingCharacters(in: .whitespaces)
+                if trimmed.hasPrefix("\(key):") || trimmed == "\(key):" {
+                    let indent = String(line.prefix { $0 == " " || $0 == "\t" })
+                    line = indent + newLine
+                    replaced = true
+                }
+                out.append(line)
+            }
+            if !replaced {
+                // Insert before any existing lines, keeping trailing newline shape.
+                if out.last == "" { out.insert(newLine, at: out.count - 1) }
+                else { out.append(newLine) }
+            }
+            var newBody = out.joined(separator: "\n")
+            if body.hasSuffix("\n") && !newBody.hasSuffix("\n") { newBody += "\n" }
+            textView.insertText(newBody, replacementRange: bodyRange)
+            let lineStart = (currentText() as NSString).range(of: newLine, options: [], range: NSRange(location: openerEnd + 1, length: (newBody as NSString).length)).location
+            if lineStart != NSNotFound {
+                let endLoc = lineStart + (newLine as NSString).length
+                textView.setSelectedRange(NSRange(location: endLoc, length: 0))
+            }
+        } else {
+            let template = "```muyan\n\(newLine)\n```\n\n"
+            textView.insertText(template, replacementRange: NSRange(location: offset, length: 0))
+            let endLoc = offset + (newLine as NSString).length + ("```muyan\n" as NSString).length
+            textView.setSelectedRange(NSRange(location: endLoc, length: 0))
         }
         textView.scrollRangeToVisible(textView.selectedRange())
         window?.makeFirstResponder(textView)
@@ -1337,6 +1439,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         }
         // --- everyday markdown ---
         add(menu, L10n.t("Muyan 指令块（页面开头）", "Muyan Directive Block (slide top)"), #selector(insertMuyanBlock))
+        addMuyanRegistrySubmenu(to: menu)
         add(menu, L10n.t("表格", "Table"), #selector(insertTable))
         add(menu, L10n.t("图片…", "Image…"), #selector(insertImage))
         add(menu, L10n.t("公式块", "Math Block"), #selector(insertMathBlock))

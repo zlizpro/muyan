@@ -302,6 +302,50 @@ extension AppDelegate {
                 }
             }
 
+            if ProcessInfo.processInfo.environment["SD_SMOKE_MUYANUPDATE"] == "1" {
+                setvbuf(stdout, nil, _IONBF, 0)
+                let path = "/tmp/muyan_update_probe.md"
+                try? "# A\n\n---\n\n# B\n\nhello\n".write(toFile: path, atomically: true, encoding: .utf8)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { MainActor.assumeIsolated { AppModel.shared.openPath(path) } }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
+                    MainActor.assumeIsolated {
+                        guard let ed = AppModel.shared.editorWindow else { return }
+                        let ns = ed.currentText() as NSString
+                        ed.textView.setSelectedRange(NSRange(location: ns.range(of: "hello").location, length: 0))
+                        ed.insertOrUpdateMuyanDirective(key: "layout", value: "two-cols")
+                        ed.insertOrUpdateMuyanDirective(key: "transition", value: "zoom")
+                        ed.insertOrUpdateMuyanDirective(key: "layout", value: "center")
+                        let updated = ed.currentText()
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) {
+                            MainActor.assumeIsolated {
+                                let js = """
+                                (function(){
+                                  var secs=document.querySelectorAll('#slides > section');
+                                  var s=secs[1];
+                                  return JSON.stringify({n:secs.length,cls:s?s.className:'',tr:s?s.getAttribute('data-transition'):''});
+                                })()
+                                """
+                                ed.debugEval(js) { res in
+                                    MainActor.assumeIsolated {
+                                        let layoutCount = updated.components(separatedBy: "layout:").count - 1
+                                        let hasBoth = updated.contains("layout: center") && updated.contains("transition: zoom") && !updated.contains("layout: two-cols")
+                                        var previewOK = false
+                                        if let data = (res ?? "").data(using: .utf8), let o = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+                                            let cls = (o["cls"] as? String) ?? ""
+                                            let tr = (o["tr"] as? String) ?? ""
+                                            previewOK = cls.contains("layout-center") && tr == "zoom"
+                                        }
+                                        print("MUYANUPDATE_LAYOUTCOUNT: \(layoutCount) HASBOTH: \(hasBoth) PREVIEW: \(res ?? "nil")")
+                                        print("MUYANUPDATE_OK: \(layoutCount == 1 && hasBoth && previewOK)")
+                                        exit(0)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             if ProcessInfo.processInfo.environment["SD_SMOKE_MUYANINSERT"] == "1" {
                 setvbuf(stdout, nil, _IONBF, 0)
                 let path = "/tmp/muyan_insert_probe.md"
