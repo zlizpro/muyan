@@ -1,5 +1,12 @@
 ## 2026-12-17
 
+### 未发布 · 真实幻灯片缩略图
+- 新增 `SlideThumbnailService`：隐藏窗口内用与预览相同的 Reveal 模板/桥接离屏渲染每页，`takeSnapshot` 生成 320px 宽缩略图；按页面内容/元信息哈希缓存，快速编辑合并为最新请求，渲染完成回调主线程
+- `SlideSettingsBar` 之外侧栏 `SlideThumbCell` 支持真实缩略图：渲染完成后替换占位卡，未完成前保留背景色/渐变/布局占位；PDF/空文档不渲染
+- 探针 `SD_SMOKE_THUMBRENDER`：2 页示例渲染出两张 320x180 图 → THUMBRENDER_OK: true；本地 App 已重装；未推送
+
+## 2026-12-17
+
 ### 未发布 · Preflight 修复背景冲突
 - 新增 `MarkdownPipeline.fixMuyanBackgroundConflicts(in:)`：`background:` 同时写 color/image/gradient 时按 gradient > image > color 保留优先级最高项、移除被覆盖的简单字段行
 - Preflight「一键修复 N 项」现在包含：溢出页 autoScaling、size 引号、背景冲突

@@ -6,6 +6,7 @@ import WebKit
 /// pushes re-renders through `Muyan.load` (current index preserved).
 final class PreviewWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHandler {
     private var pageReady = false
+    var isPageReady: Bool { pageReady }
     private var editPreview = false
     private var clickAdvance = false
     private var blackout = false

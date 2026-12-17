@@ -302,6 +302,43 @@ extension AppDelegate {
                 }
             }
 
+            if ProcessInfo.processInfo.environment["SD_SMOKE_THUMBRENDER"] == "1" {
+                setvbuf(stdout, nil, _IONBF, 0)
+                let path = "/tmp/muyan_thumb_probe.md"
+                let fixture = """
+                ---
+                muyan:
+                  version: 1
+                ---
+                # A
+
+                ---
+
+                ```muyan
+                layout: center
+                background:
+                  gradient: "linear-gradient(135deg, #0f172a, #1e3a8a)"
+                ```
+
+                # B
+                """
+                try? fixture.write(toFile: path, atomically: true, encoding: .utf8)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { MainActor.assumeIsolated { AppModel.shared.openPath(path) } }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.9) {
+                    MainActor.assumeIsolated {
+                        guard let doc = AppModel.shared.document else { return }
+                        SlideThumbnailService.shared.request(deck: doc.deck) { images in
+                            MainActor.assumeIsolated {
+                                let sizes = images.keys.sorted().map { "\($0):\(Int(images[$0]?.size.width ?? 0))x\(Int(images[$0]?.size.height ?? 0))" }.joined(separator: ",")
+                                print("THUMBRENDER_COUNT: \(images.count) SIZES: \(sizes)")
+                                print("THUMBRENDER_OK: \(images.count == 2)")
+                                exit(0)
+                            }
+                        }
+                    }
+                }
+            }
+
             if ProcessInfo.processInfo.environment["SD_SMOKE_INSERTBAR"] == "1" {
                 setvbuf(stdout, nil, _IONBF, 0)
                 let path = "/tmp/muyan_insertbar_probe.md"

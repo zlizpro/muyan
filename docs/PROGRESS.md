@@ -4,6 +4,9 @@
 
 ## 快照
 
+> 未发布（v0.34.3 之后）：真实 Reveal HTML 离屏渲染缩略图（320px、哈希缓存、合并请求）；THUMBRENDER_OK: true。
+
+
 > 未发布（v0.34.3 之后）：Preflight 一键修复 background 冲突；单测 70/70+4/4。
 
 

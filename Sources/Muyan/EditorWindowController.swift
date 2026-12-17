@@ -129,6 +129,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     private var slideSettingsBar: SlideSettingsBar?
     private var slideSettingsBarHeight: NSLayoutConstraint?
     private var commandPalette: CommandPaletteController?
+    private var slideThumbnails: [Int: NSImage] = [:]
+    private var thumbWorkItem: DispatchWorkItem?
 
     init() {
         let window = NSWindow(
@@ -2471,6 +2473,22 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         if let visibility { setCurrentSlideScalar(key: "visibility", value: visibility) }
     }
 
+    private func scheduleThumbnailRender(deck: MarkdownDeck) {
+        thumbWorkItem?.cancel()
+        guard !isPDFMode, !deck.slides.isEmpty else { return }
+        let work = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            SlideThumbnailService.shared.request(deck: deck) { [weak self] images in
+                guard let self else { return }
+                guard let current = AppModel.shared.document?.deck, current.slides.count == deck.slides.count else { return }
+                self.slideThumbnails = images
+                self.outlineTable?.reloadData()
+            }
+        }
+        thumbWorkItem = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45, execute: work)
+    }
+
     private func refreshSlideSettingsBar() {
         guard let bar = slideSettingsBar else { return }
         guard !isPDFMode, !presentationMode, let doc = AppModel.shared.document else {
@@ -3541,6 +3559,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         hud?.invalidateDeck()
         overflowCheckTask?.cancel()
         overflowSlides = []
+        thumbWorkItem?.cancel()
+        slideThumbnails = [:]
         if !doc.isPDF { pdfNavigator?.hide() }
         applyPDFChromeVisibility()
         if doc.isPDF {
@@ -3661,6 +3681,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         }
         updateFrontBar()
         refreshSlideSettingsBar()
+        scheduleThumbnailRender(deck: deck)
         updateStatusBar()
         scheduleOverflowCheck()
     }
@@ -5867,7 +5888,8 @@ extension EditorWindowController: NSTableViewDataSource, NSTableViewDelegate {
             }
         }
         cell.configure(index: row, title: outlineItems[row].title, hasNote: hasNote, light: thumbIsLight,
-                       backgroundHex: bgHex, hasGradient: hasGradient, layout: layout)
+                       backgroundHex: bgHex, hasGradient: hasGradient, layout: layout,
+                       thumbnail: slideThumbnails[row])
         return cell
     }
 
@@ -6006,11 +6028,12 @@ final class SlideThumbCell: NSTableCellView {
     }
 
     func configure(index: Int, title: String, hasNote: Bool, light: Bool,
-                   backgroundHex: String? = nil, hasGradient: Bool = false, layout: String? = nil) {
-        thumbLabel.isHidden = false
-        thumbImage.isHidden = true
-        thumbImage.image = nil
-        gradientLayer.isHidden = !hasGradient
+                   backgroundHex: String? = nil, hasGradient: Bool = false, layout: String? = nil,
+                   thumbnail: NSImage? = nil) {
+        thumbLabel.isHidden = thumbnail != nil
+        thumbImage.isHidden = thumbnail == nil
+        thumbImage.image = thumbnail
+        gradientLayer.isHidden = !hasGradient || thumbnail != nil
         let bgColor: NSColor
         if let hex = backgroundHex, let c = Self.color(fromHex: hex) {
             bgColor = c
