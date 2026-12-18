@@ -1722,7 +1722,6 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         add(layerMenu, L10n.t("全局层：底部（globalBottom）", "Global bottom layer (globalBottom)"), #selector(slashRevealById(_:)), "global-layer-bottom")
         layerRoot.submenu = layerMenu
         menu.addItem(layerRoot)
-        add(menu, L10n.t("代码逐行高亮（分步）", "Code line highlight (steps)"), #selector(slashRevealById(_:)), "code-lines")
         add(menu, L10n.t("Mermaid 图", "Mermaid Diagram"), #selector(insertMermaid))
         add(menu, L10n.t("分页（新的一页）", "New Slide"), #selector(insertSlideBreak))
         add(menu, L10n.t("垂直子页（当前页下方）", "Vertical Sub-slide"), #selector(insertVerticalSlideBreak))
@@ -1803,7 +1802,6 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         let imgRoot = NSMenuItem(title: L10n.t("图片排版 ▸", "Image Layout ▸"), action: nil, keyEquivalent: "")
         let img = NSMenu(title: L10n.t("图片排版", "Image Layout"))
         add(img, L10n.t("图片居中放大", "Centered large image"), #selector(slashRevealById(_:)), "img-center")
-        add(img, L10n.t("左文右图", "Text left, image right"), #selector(slashRevealById(_:)), "img-side")
         add(img, L10n.t("两张图并排", "Two images side by side"), #selector(slashRevealById(_:)), "img-pair")
         add(img, L10n.t("三图 / 四图网格", "Image grid (2×2)"), #selector(slashRevealById(_:)), "img-grid")
         add(img, L10n.t("图片 + 图注", "Image with caption"), #selector(slashRevealById(_:)), "img-caption")
@@ -1840,24 +1838,6 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         add(cfg, L10n.t("打开演示设置…", "Open Presentation Settings…"), #selector(openPresentationSettingsFromSlash))
         cfgRoot.submenu = cfg
         menu.addItem(cfgRoot)
-
-        // --- Marp syntax (directives / bg / fragments / fit / scoped) ---
-        let marpRoot = NSMenuItem(title: L10n.t("兼容语法（旧写法） ▸", "Compatibility (Legacy) ▸"), action: nil, keyEquivalent: "")
-        let marp = NSMenu(title: L10n.t("兼容语法（旧写法）", "Compatibility (Legacy)"))
-        add(marp, L10n.t("左侧分屏背景（左图右文）", "Split background: left 40%"), #selector(slashRevealById(_:)), "marp-bg-split")
-        add(marp, L10n.t("右侧分屏背景（左文右图）", "Split background: right 40%"), #selector(slashRevealById(_:)), "marp-bg-right")
-        add(marp, L10n.t("整页背景图", "Full background image (![bg])"), #selector(slashRevealById(_:)), "marp-bg-full")
-        add(marp, L10n.t("多图背景（并排或上下）", "Multiple backgrounds (row / vertical)"), #selector(slashRevealById(_:)), "marp-bg-multi")
-        marp.addItem(.separator())
-        add(marp, L10n.t("分步列表（逐条出现）", "Fragment list (* items)"), #selector(slashRevealById(_:)), "marp-fragment-ul")
-        add(marp, L10n.t("编号分步列表（逐条出现）", "Ordered fragment list (1) items)"), #selector(slashRevealById(_:)), "marp-fragment-ol")
-        add(marp, L10n.t("标题自动适配（一行内缩小）", "Fitting header (fit)"), #selector(slashRevealById(_:)), "marp-fit-heading")
-        add(marp, L10n.t("仅本页专属样式", "Scoped style (<style scoped>)"), #selector(slashRevealById(_:)), "marp-scoped-style")
-        marp.addItem(.separator())
-        add(marp, L10n.t("本页内容居中", "Slide class lead (_class)"), #selector(slashRevealById(_:)), "marp-class-lead")
-        add(marp, L10n.t("页眉与页脚（显示在页面上）", "Header/footer directives"), #selector(slashRevealById(_:)), "marp-header-footer")
-        marpRoot.submenu = marp
-        menu.addItem(marpRoot)
 
         // --- open the full slide settings dialog ---
         add(menu, L10n.t("本页设置…（自己选颜色 / 动画）", "Slide Settings… (pick color / transition)"), #selector(showCurrentSlideSettings))

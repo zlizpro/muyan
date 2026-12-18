@@ -244,9 +244,6 @@ enum MarkdownEditing {
             case "transition": pool = transitionIDs + ["none"]
             case "slidenumber": pool = ["c", "c/t", "h/v", "h/v c/t"]
             case "paginate": pool = ["true", "false"]
-            case "marp": pool = ["true"]
-            case "math": pool = ["katex", "mathjax"]
-            case "headingdivider": pool = ["1", "2", "3", "4", "5", "6"]
             case "autoscaling": pool = ["true", "false"]
             case "navigationmode": pool = ["default", "linear", "grid"]
             case "transitionspeed": pool = ["default", "fast", "slow"]
@@ -265,8 +262,7 @@ enum MarkdownEditing {
             return filtered.isEmpty ? nil : filtered
         } else {
             let keys = ["theme: ", "transition: ", "slideNumber: ", "paginate: ",
-                        "marp: ", "header: ", "footer: ", "headingDivider: ",
-                        "math: ", "style: ", "autoScaling: ",
+                        "autoScaling: ",
                         "navigationMode: ", "transitionSpeed: ", "mouseWheel: ",
                         "loop: ", "progress: ", "showSlideNumber: ",
                         "autoPlayMedia: ", "preloadIframes: ",
@@ -418,10 +414,7 @@ enum MarkdownEditing {
             "width:": ("画布宽度 · width", "Canvas width · width"),
             "height:": ("画布高度 · height", "Canvas height · height"),
             "arrowMode:": ("方向键模式 · arrowMode", "Arrow key mode · arrowMode"),
-            "marp: true": ("启用 Marp 语法 · marp: true", "Enable Marp syntax · marp: true"),
-            "headingDivider: 2": ("按二级标题自动分页 · headingDivider: 2", "Auto-split at H2 · headingDivider: 2"),
             "slideNumber: c/t": ("页码：当前页 / 总页数 · slideNumber: c/t", "Page numbers: current / total · slideNumber: c/t"),
-            "math: katex": ("公式：KaTeX · math: katex", "Math: KaTeX · math: katex"),
         ]
         let bareKey = t.hasSuffix(":") ? String(t.dropLast()).trimmingCharacters(in: .whitespaces) : t
         func originTag() -> String? {

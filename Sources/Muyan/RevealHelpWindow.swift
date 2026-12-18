@@ -177,7 +177,16 @@ final class RevealHelpWindowController: NSWindowController, NSTableViewDataSourc
 
     private func updatePreview() {
         guard let e = currentEntry() else { return }
-        detailLabel.stringValue = e.detail
+        if e.legacy {
+            detailLabel.stringValue = L10n.t("兼容写法 · 只读参考（不再插入）",
+                                             "Compatibility · read-only reference (no insert)") + " · " + e.detail
+            insertButton.isEnabled = false
+            insertButton.title = L10n.t("兼容写法仅作参考", "Read-only compatibility")
+        } else {
+            detailLabel.stringValue = e.detail
+            insertButton.isEnabled = true
+            insertButton.title = L10n.t("插入到编辑器", "Insert into Editor")
+        }
         preview.string = RevealCatalog.prepared(e).text
     }
 
@@ -289,6 +298,7 @@ final class RevealHelpWindowController: NSWindowController, NSTableViewDataSourc
 
     @objc private func insertSelected() {
         guard let e = currentEntry() else { return }
+        guard !e.legacy else { NSSound.beep(); return }
         if e.id.hasPrefix("muyanbg:") {
             AppModel.shared.editorWindow?.insertOrUpdateMuyanBackground(kind: String(e.id.dropFirst("muyanbg:".count)))
         } else if e.id.hasPrefix("muyandeck:"), let eq = e.id.firstIndex(of: "=") {

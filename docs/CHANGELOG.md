@@ -1,5 +1,15 @@
 ## 2026-12-18
 
+### 未发布 · 兼容层 Phase 1 净化
+- 普通 frontmatter 补全移除 Marp 旧字段：`marp:`、`header:`、`footer:`、`headingDivider:`、`math:`、`style:`；旧值池同步移除
+- 斜杠菜单移除「兼容语法（旧写法）」整组插入入口；移除「左文右图 img-side」和「原生 pre code-lines」两个已由 canonical 覆盖的条目
+- 速查表兼容条目改为只读参考：选中 `legacy` 条目时插入按钮禁用并显示「只读参考」；`insertSelected` 对 legacy 条目 no-op + beep
+- RevealCatalog 删除 legacy `img-side`（手写 flex）与 `code-lines`（raw pre）条目
+- 新增 docs/COMPATIBILITY.md；DIRECTIVES.md 改标为兼容参考，不再称推荐块级 YAML
+- 旧方言解析/渲染保持不变；测试新增 frontmatter 隐藏断言与 legacy 只读目录断言；swift test 93/93 + 4/4 通过；未推送
+
+## 2026-12-18
+
 ### 未发布 · 图片图注样式 / 两栏结构收尾（排版规范）
 - Markdown 独立图片带 alt 文本时渲染为 `<figure class="muyan-figure"><img …><figcaption>alt</figcaption></figure>`；无 alt 保持原样
 - 统一图注样式：圆角 10px、柔和阴影、图注 .55em/70% 透明度；image-right/left 下 figure 浮动占 45%，图片不再双浮动

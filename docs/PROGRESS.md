@@ -4,6 +4,8 @@
 
 ## 快照
 
+> 未发布（v0.34.3 之后）：兼容层 Phase 1 净化——旧方言退为只读参考（补全/斜杠不推荐、速查禁插、删冗余 legacy 条目），新增 COMPATIBILITY.md。
+
 > 未发布（v0.34.3 之后）：图片图注 figure 样式、全屏图片 figure 兼容、两栏 column-count/grid 叠加清理完成。
 
 > 未发布（v0.34.3 之后）：文档清账完成（Preflight 修复项、折叠默认值、ROADMAP 过期项）。

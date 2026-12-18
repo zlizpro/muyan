@@ -1,7 +1,7 @@
-# 幕演指令总表（Canonical Directives）
+# 幕演指令兼容参考（Legacy Compatibility）
 
-> 状态：兼容写法参考总表。**新 canonical 语法为幕演原生 `muyan` 语法，见 `docs/MUYAN_SYNTAX.md`**。
-> 原则：以 Reveal 为唯一底层模型；下方旧写法保留兼容，但菜单将逐步默认生成 `muyan` 原生写法。
+> 状态：旧方言兼容写法参考，**不再作为推荐语法**。新 canonical 语法见 `docs/MUYAN_SYNTAX.md`，兼容边界见 `docs/COMPATIBILITY.md`。
+> 原则：以 Reveal 为唯一底层模型；下方旧 Reveal / Marp / Slidev 写法只读兼容，菜单/补全/速查默认只生成 `muyan` 原生写法。
 > 统一改造路线与技术要求见 `docs/DIRECTIVES_UNIFICATION_PLAN.md`。
 
 ## 1. 文档 frontmatter（全局）
@@ -19,7 +19,7 @@ globalBottom: "{{page}} / {{total}}"
 ---
 ```
 
-## 2. 幻灯片级（推荐块级 YAML）
+## 2. 幻灯片级（旧 YAML 块兼容示例；新稿请用 muyan 块）
 ```markdown
 ```yaml
 layout: two-cols

@@ -487,6 +487,12 @@ final class PipelineTests: XCTestCase {
         XCTAssertNil(MarkdownEditing.marpDirectiveCompletions(in: note, caretOffset: (note as NSString).length, transitionIDs: ["fade"]))
         let fm = MarkdownEditing.frontmatterCompletions(in: "---\npaginate: t\n---\n", caretOffset: 15, themeIDs: ["black"], transitionIDs: ["fade"])
         XCTAssertEqual(fm, ["true"])
+        let allKeys = MarkdownEditing.frontmatterCompletions(in: "---\n\n---\n", caretOffset: 4, themeIDs: ["black"], transitionIDs: ["fade"]) ?? []
+        for legacyKey in ["marp: ", "header: ", "footer: ", "headingDivider: ", "math: ", "style: "] {
+            XCTAssertFalse(allKeys.contains(legacyKey), "legacy key leaked: \(legacyKey)")
+        }
+        XCTAssertTrue(allKeys.contains("theme: "))
+        XCTAssertTrue(allKeys.contains("muyan: "))
     }
 
     func testMarpDiagnostics() {
@@ -604,7 +610,9 @@ final class PipelineTests: XCTestCase {
         XCTAssertEqual(deck.slides[0].meta["data-background-transition"], "convex")
         let legacy = RevealCatalog.entries.filter { $0.legacy }
         XCTAssertTrue(legacy.contains { $0.id == "marp-bg-split" })
-        XCTAssertTrue(legacy.contains { $0.id == "code-lines" })
+        XCTAssertNil(RevealCatalog.entry(id: "code-lines"))
+        XCTAssertNil(RevealCatalog.entry(id: "img-side"))
+        XCTAssertTrue(legacy.contains { $0.id == "marp-bg-split" })
         XCTAssertFalse(RevealCatalog.entries.filter { $0.legacy }.contains { $0.id == "layout-cover" })
     }
 
