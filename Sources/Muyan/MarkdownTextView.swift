@@ -17,6 +17,9 @@ final class MarkdownTextView: NSTextView, NSTextViewDelegate {
     var onFormat: ((String) -> Void)?
     /// Muyan directive commands from the right-click menu.
     var onMuyanCommand: ((String) -> Void)?
+    /// Open the Arrange / layout flow from the context menu (UTF-16 offset).
+    var onArrangeSlide: ((Int) -> Void)?
+    private var contextArrangeOffset = 0
     /// Typing "/" asks the controller to start the slash-command session.
     var onSlashCommand: (() -> Void)?
     /// Controller hook for completion popup keys (arrows / Enter / Esc / Tab).
@@ -44,8 +47,20 @@ final class MarkdownTextView: NSTextView, NSTextViewDelegate {
 
     // MARK: - context menu
 
+    private func makeArrangeItem() -> NSMenuItem {
+        let arrange = NSMenuItem(title: L10n.t("排版本页…", "Arrange This Slide…"),
+                                 action: #selector(contextArrange), keyEquivalent: "")
+        arrange.target = self
+        return arrange
+    }
+
+    @objc private func contextArrange() {
+        onArrangeSlide?(contextArrangeOffset)
+    }
+
     private func addMuyanContextMenu(to menu: NSMenu) {
         if menu.items.last?.isSeparatorItem == false { menu.addItem(.separator()) }
+        menu.addItem(makeArrangeItem())
         let root = NSMenuItem(title: L10n.t("Muyan 指令 ▸", "Muyan Directives ▸"), action: nil, keyEquivalent: "")
         let sub = NSMenu(title: L10n.t("Muyan 指令", "Muyan Directives"))
         func addChoice(_ title: String, key: String, values: [String]) {
@@ -81,6 +96,14 @@ final class MarkdownTextView: NSTextView, NSTextViewDelegate {
 
     override func menu(for event: NSEvent) -> NSMenu? {
         let menu = super.menu(for: event) ?? NSMenu()
+        let point = convert(event.locationInWindow, from: nil)
+        if let lm = layoutManager, let tc = textContainer {
+            let cp = NSPoint(x: point.x - textContainerOrigin.x, y: point.y - textContainerOrigin.y)
+            contextArrangeOffset = lm.characterIndex(for: cp, in: tc, fractionOfDistanceBetweenInsertionPoints: nil)
+        } else {
+            contextArrangeOffset = selectedRange().location
+        }
+        contextArrangeOffset = max(0, min(contextArrangeOffset, (string as NSString).length))
         guard selectedRange().length > 0 else {
             addMuyanContextMenu(to: menu)
             return menu

@@ -129,6 +129,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     private var slideSettingsBar: SlideSettingsBar?
     private var composerPopover: NSPopover?
     private var composerController: SlideComposerViewController?
+    private var arrangePopover: NSPopover?
     private var deckSettingsPopover: NSPopover?
     private var deckSettingsCard: DeckSettingsCard?
     private var commandPalette: CommandPaletteController?
@@ -219,6 +220,9 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
                 let value = String(cmd[cmd.index(after: eq)...])
                 self?.insertOrUpdateMuyanDirective(key: key, value: value)
             }
+        }
+        textView.onArrangeSlide = { [weak self] offset in
+            self?.arrangeSlideFromContext(at: offset)
         }
         textView.onSlashCommand = { [weak self] in self?.startSlashCompletion() }
         textView.onKeyDown = { [weak self] event in self?.handleCompletionKey(event) ?? false }
@@ -2530,8 +2534,24 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             return
         }
         let info = SlideLayoutRecipes.analyzeSlideSource(src)
-        guard info.canReplaceBody else {
-            setCurrentSlideScalar(key: "layout", value: value)
+        if !info.canReplaceBody {
+            let anchor = slideSettingsBar?.composerAnchorView ?? textView
+            let oldLayout = currentSlideLayoutID(at: idx)
+            if oldLayout == layoutID {
+                // Same layout: just open the Arrange panel for editing.
+                presentComposerPanel(anchor: anchor, slideIndex: idx)
+                return
+            }
+            let layoutText = slideTextSettingLayout(at: idx, value: value, in: text)
+            let updatedSrc = MarkdownPipeline.slideSource(idx, in: layoutText) ?? ""
+            let updatedPrefix = SlideLayoutRecipes.analyzeSlideSource(updatedSrc).prefix
+            let oldRecipe = SlideLayoutRecipes.recipe(for: oldLayout) != nil ? oldLayout : "default"
+            let migrated = SlideComposer.migrate(source: src, from: oldRecipe, to: layoutID,
+                                                  newPrefix: updatedPrefix)
+            let newSource = SlideComposer.serialize(migrated)
+            let newText = MarkdownPipeline.replaceSlide(idx, with: newSource, in: layoutText)
+            if newText != text { applySlideMetaText(newText) }
+            presentComposerPanel(anchor: anchor, slideIndex: idx)
             return
         }
 
@@ -2561,6 +2581,83 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         if newText != text { applySlideMetaText(newText) }
     }
 
+    /// Text-only layout update (no render/cursor side effects) used by the
+    /// migration flow before re-shaping the body into the new layout.
+    private func slideTextSettingLayout(at idx: Int, value: String, in text: String) -> String {
+        let arg: String? = value.isEmpty ? nil : value
+        if MarkdownPipeline.slideHasMuyanBlock(idx, in: text) {
+            return MarkdownPipeline.updateMuyanSlideField(slideIndex: idx, key: "layout", value: arg, in: text)
+        }
+        if MarkdownPipeline.slideHasBlockYaml(idx, in: text) {
+            return MarkdownPipeline.updateBlockYamlField(slideIndex: idx, key: "layout", value: arg, in: text)
+        }
+        guard let arg else {
+            return MarkdownPipeline.updateSlideMeta(slideIndex: idx, updates: ["layout": nil], in: text)
+        }
+        guard let src = MarkdownPipeline.slideSource(idx, in: text) else { return text }
+        let lines = src.components(separatedBy: "\n")
+        var i = 0
+        var inComment = false
+        while i < lines.count {
+            let t = lines[i].trimmingCharacters(in: .whitespaces)
+            if inComment {
+                if t.contains("-->") { inComment = false }
+                i += 1; continue
+            }
+            if t.isEmpty { i += 1; continue }
+            if t.hasPrefix("<!--") {
+                if !t.contains("-->") { inComment = true }
+                i += 1; continue
+            }
+            break
+        }
+        let before = lines[0..<i].joined(separator: "\n")
+        let after = lines[i...].joined(separator: "\n")
+        var parts: [String] = []
+        if !before.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { parts.append(before) }
+        parts.append("```muyan\nlayout: \(arg)\n```")
+        if !after.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { parts.append(after) }
+        return MarkdownPipeline.replaceSlide(idx, with: parts.joined(separator: "\n\n"), in: text)
+    }
+
+    // MARK: - Right-click Arrange flow
+
+    private func arrangeSlideFromContext(at offset: Int) {
+        let text = textView.string
+        let ns = text as NSString
+        let clamped = max(0, min(offset, ns.length))
+        let idx = MarkdownPipeline.slideIndex(forUTF16Offset: clamped, in: text)
+        textView.setSelectedRange(NSRange(location: clamped, length: 0))
+        let anchor = slideSettingsBar?.composerAnchorView ?? textView
+        let layout = currentSlideLayoutID(at: idx)
+        if layout == "default" || SlideLayoutRecipes.recipe(for: layout) == nil {
+            presentLayoutPickerForArrange(anchor: anchor, slideIndex: idx)
+        } else {
+            presentComposerPanel(anchor: anchor, slideIndex: idx)
+        }
+    }
+
+    private func presentLayoutPickerForArrange(anchor: NSView, slideIndex: Int) {
+        arrangePopover?.performClose(nil)
+        composerPopover?.performClose(nil)
+        let controller = LayoutPickerController(common: SlideLayoutRecipes.common,
+                                                more: SlideLayoutRecipes.more,
+                                                current: currentSlideLayoutID(at: slideIndex),
+                                                heading: L10n.t("选择版式并排版", "Choose a layout"),
+                                                subheading: L10n.t("会把本页现有内容迁移进版式，随后在排版面板里修改。",
+                                                                   "Existing content is mapped into the layout, then opened in the Arrange panel.")) { [weak self] id in
+            self?.arrangePopover?.performClose(nil)
+            self?.arrangePopover = nil
+            self?.applyLayoutChoice(id == "default" ? "" : id)
+        }
+        let pop = NSPopover()
+        pop.behavior = .transient
+        pop.animates = true
+        pop.contentViewController = controller
+        arrangePopover = pop
+        pop.show(relativeTo: anchor.bounds, of: anchor, preferredEdge: .maxY)
+    }
+
     // MARK: - Visual slide composer panel
 
     private func currentSlideLayoutID(at idx: Int) -> String {
@@ -2572,9 +2669,9 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         return "default"
     }
 
-    private func presentComposerPanel(anchor: NSView) {
+    private func presentComposerPanel(anchor: NSView, slideIndex: Int? = nil) {
         composerPopover?.performClose(nil)
-        let idx = currentCursorSlideIndex()
+        let idx = slideIndex ?? currentCursorSlideIndex()
         let text = textView.string
         guard let src = MarkdownPipeline.slideSource(idx, in: text) else { NSSound.beep(); return }
         var layout = currentSlideLayoutID(at: idx)

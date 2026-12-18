@@ -542,6 +542,7 @@ final class SlideSettingsBar: NSView {
     }
 
     var deckSettingsAnchorView: NSView { settingsButton.isHidden ? moreButton : settingsButton }
+    var composerAnchorView: NSView { composerButton }
 
 }
 

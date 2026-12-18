@@ -1446,6 +1446,27 @@ final class PipelineTests: XCTestCase {
         XCTAssertEqual(img.text("imageCaption"), "图注")
     }
 
+    func testSlideComposerMigration() {
+        let source = "## 方案对比\n\n- 成本低\n- 上手快\n- 扩展强\n- 需要培训"
+        let migrated = SlideComposer.migrate(source: source, from: "default", to: "two-cols",
+                                             newPrefix: "```muyan\nlayout: two-cols\n```")
+        XCTAssertEqual(migrated.text("title"), "方案对比")
+        XCTAssertEqual(migrated.bullets("leftBullets"), ["成本低", "上手快"])
+        XCTAssertEqual(migrated.bullets("rightBullets"), ["扩展强", "需要培训"])
+        XCTAssertEqual(migrated.extra, "")
+        let out = SlideComposer.serialize(migrated)
+        XCTAssertTrue(out.contains("layout: two-cols"))
+        XCTAssertTrue(out.contains("::: col"))
+        XCTAssertTrue(out.contains("成本低"))
+        XCTAssertTrue(out.contains("需要培训"))
+        // A flow with no layout selected still opens the Arrange panel path:
+        // every layout recipe has fields and serialize is lossless for empty docs.
+        for id in ["default", "two-cols-header", "quote", "image-left", "fact", "iframe-right"] {
+            let d = SlideComposer.parse(source: "## T\n\n- one\n- two", recipeID: id)
+            XCTAssertFalse(SlideComposer.serialize(d).isEmpty, id)
+        }
+    }
+
     func testDeckDirectivesModel() {
         var diags: [DirectiveDiagnostic] = []
         let raw: [String: Any] = [

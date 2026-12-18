@@ -399,16 +399,31 @@ enum SlideComposer {
             }
             put("quote", ql.filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }.joined(separator: "\n"))
             put("source", source)
-            extra = joinExtra(paragraphs: c.paragraphs, leftovers: c.leftovers, images: c.images)
+            var qExtra: [String] = []
+            if !c.title.isEmpty { qExtra.append("# " + c.title) }
+            if !c.bullets.isEmpty { qExtra.append(c.bullets.map { "- " + $0 }.joined(separator: "\n")) }
+            let qBase = joinExtra(paragraphs: c.paragraphs, leftovers: c.leftovers, images: c.images)
+            if !qBase.isEmpty { qExtra.append(qBase) }
+            extra = qExtra.joined(separator: "\n\n")
         case "full":
             if let img = c.images.first {
                 put("imageCaption", img.0)
                 put("imagePath", img.1)
             }
-            extra = joinExtra(paragraphs: c.paragraphs, leftovers: c.leftovers, images: Array(c.images.dropFirst()))
+            var fExtra: [String] = []
+            if !c.title.isEmpty { fExtra.append("# " + c.title) }
+            if !c.bullets.isEmpty { fExtra.append(c.bullets.map { "- " + $0 }.joined(separator: "\n")) }
+            let fBase = joinExtra(paragraphs: c.paragraphs, leftovers: c.leftovers, images: Array(c.images.dropFirst()))
+            if !fBase.isEmpty { fExtra.append(fBase) }
+            extra = fExtra.joined(separator: "\n\n")
         case "iframe":
             put("iframe", c.iframeSrc)
-            extra = joinExtra(paragraphs: c.paragraphs, leftovers: c.leftovers.filter { !$0.contains("<iframe") }, images: c.images)
+            var iExtra: [String] = []
+            if !c.title.isEmpty { iExtra.append("# " + c.title) }
+            if !c.bullets.isEmpty { iExtra.append(c.bullets.map { "- " + $0 }.joined(separator: "\n")) }
+            let iBase = joinExtra(paragraphs: c.paragraphs, leftovers: c.leftovers.filter { !$0.contains("<iframe") }, images: c.images)
+            if !iBase.isEmpty { iExtra.append(iBase) }
+            extra = iExtra.joined(separator: "\n\n")
         case "iframe-left", "iframe-right":
             put("title", c.title)
             putBullets("bullets", c.bullets)
@@ -418,6 +433,129 @@ enum SlideComposer {
             extra = info.body
         }
         return ComposerDocument(recipeID: recipeID, prefix: info.prefix, fields: flds, values: vals, extra: extra)
+    }
+
+    // MARK: - Migration when applying a new layout
+
+    /// Re-shape an existing page into a new layout without dropping its text.
+    /// Mappable content becomes form fields; anything unmapped is kept in
+    /// `extra` so the user can review it in the Arrange panel.
+    static func migrate(source: String, from oldRecipe: String, to newRecipe: String,
+                        newPrefix: String? = nil) -> ComposerDocument {
+        let old = parse(source: source, recipeID: oldRecipe)
+        var new = newDocument(recipeID: newRecipe)
+        new.prefix = newPrefix ?? old.prefix
+        var consumed = Set<String>()
+
+        let oldTitle = old.text("title")
+        let oldSubtitle = old.text("subtitle")
+        let oldBullets = old.bullets("bullets")
+        let oldLeftTitle = old.text("leftTitle")
+        let oldLeftBullets = old.bullets("leftBullets")
+        let oldRightTitle = old.text("rightTitle")
+        let oldRightBullets = old.bullets("rightBullets")
+        let oldQuote = old.text("quote")
+        let oldSource = old.text("source")
+        let oldImagePath = old.text("imagePath")
+        let oldImageCaption = old.text("imageCaption")
+        let oldIframe = old.text("iframe")
+
+        let newIDs = Set(new.fields.map { $0.id })
+        var allBullets = oldBullets
+        if allBullets.isEmpty { allBullets = oldLeftBullets + oldRightBullets }
+
+        if newIDs.contains("title") {
+            if !oldTitle.isEmpty { new.values["title"] = .text(oldTitle); consumed.insert("title") }
+        }
+        if newIDs.contains("subtitle") {
+            if !oldSubtitle.isEmpty { new.values["subtitle"] = .text(oldSubtitle); consumed.insert("subtitle") }
+        }
+        if newIDs.contains("bullets") {
+            if !allBullets.isEmpty {
+                new.values["bullets"] = .bullets(allBullets)
+                if !oldBullets.isEmpty { consumed.insert("bullets") } else {
+                    consumed.insert("leftBullets"); consumed.insert("rightBullets")
+                }
+            }
+        }
+        if newIDs.contains("leftBullets") {
+            var left = oldLeftBullets, right = oldRightBullets
+            if oldLeftBullets.isEmpty && oldRightBullets.isEmpty && !oldBullets.isEmpty {
+                let mid = (oldBullets.count + 1) / 2
+                left = Array(oldBullets.prefix(mid))
+                right = Array(oldBullets.dropFirst(mid))
+                consumed.insert("bullets")
+            } else if !oldLeftBullets.isEmpty || !oldRightBullets.isEmpty {
+                consumed.insert("leftBullets"); consumed.insert("rightBullets")
+            }
+            new.values["leftBullets"] = .bullets(left)
+            new.values["rightBullets"] = .bullets(right)
+        }
+        if newIDs.contains("leftTitle"), !oldLeftTitle.isEmpty {
+            new.values["leftTitle"] = .text(oldLeftTitle); consumed.insert("leftTitle")
+        }
+        if newIDs.contains("rightTitle"), !oldRightTitle.isEmpty {
+            new.values["rightTitle"] = .text(oldRightTitle); consumed.insert("rightTitle")
+        }
+        if newIDs.contains("imagePath"), !oldImagePath.isEmpty {
+            new.values["imagePath"] = .text(oldImagePath); consumed.insert("imagePath")
+            if !oldImageCaption.isEmpty && newIDs.contains("imageCaption") {
+                new.values["imageCaption"] = .text(oldImageCaption); consumed.insert("imageCaption")
+            }
+        }
+        if newIDs.contains("iframe"), !oldIframe.isEmpty {
+            new.values["iframe"] = .text(oldIframe); consumed.insert("iframe")
+        }
+        if newIDs.contains("quote") {
+            if !oldQuote.isEmpty {
+                new.values["quote"] = .text(oldQuote); consumed.insert("quote")
+                if !oldSource.isEmpty && newIDs.contains("source") {
+                    new.values["source"] = .text(oldSource); consumed.insert("source")
+                }
+            } else if !oldSubtitle.isEmpty {
+                new.values["quote"] = .text(oldSubtitle); consumed.insert("subtitle")
+            } else if !oldTitle.isEmpty {
+                new.values["quote"] = .text(oldTitle); consumed.insert("title")
+            } else if !allBullets.isEmpty {
+                new.values["quote"] = .text(allBullets.joined(separator: "\n"))
+                if !oldBullets.isEmpty { consumed.insert("bullets") } else {
+                    consumed.insert("leftBullets"); consumed.insert("rightBullets")
+                }
+            }
+        }
+        if newIDs.contains("source"), !oldSource.isEmpty {
+            new.values["source"] = .text(oldSource); consumed.insert("source")
+        }
+
+        var leftovers: [String] = []
+        if !old.extra.isEmpty { leftovers.append(old.extra) }
+        if !oldTitle.isEmpty && !consumed.contains("title") { leftovers.append("# " + oldTitle) }
+        if !oldSubtitle.isEmpty && !consumed.contains("subtitle") { leftovers.append(oldSubtitle) }
+        if !oldLeftTitle.isEmpty && !consumed.contains("leftTitle") { leftovers.append("**" + oldLeftTitle + "**") }
+        if !oldLeftBullets.isEmpty && !consumed.contains("leftBullets") {
+            leftovers.append(oldLeftBullets.map { "- " + $0 }.joined(separator: "\n"))
+        }
+        if !oldRightTitle.isEmpty && !consumed.contains("rightTitle") { leftovers.append("**" + oldRightTitle + "**") }
+        if !oldRightBullets.isEmpty && !consumed.contains("rightBullets") {
+            leftovers.append(oldRightBullets.map { "- " + $0 }.joined(separator: "\n"))
+        }
+        if !oldBullets.isEmpty && !consumed.contains("bullets") {
+            leftovers.append(oldBullets.map { "- " + $0 }.joined(separator: "\n"))
+        }
+        if !oldQuote.isEmpty && !consumed.contains("quote") {
+            leftovers.append(oldQuote.components(separatedBy: "\n").map { "> " + $0 }.joined(separator: "\n"))
+        }
+        if !oldSource.isEmpty && !consumed.contains("source") { leftovers.append("> —— " + oldSource) }
+        if !oldImagePath.isEmpty && !consumed.contains("imagePath") {
+            let alt = oldImageCaption.isEmpty ? L10n.t("图片", "Image") : oldImageCaption
+            leftovers.append("![\(alt)](\(oldImagePath))")
+        }
+        if !oldIframe.isEmpty && !consumed.contains("iframe") {
+            leftovers.append("<iframe src=\"\(oldIframe)\" title=\"Embedded page\"></iframe>")
+        }
+        new.extra = leftovers.filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+            .joined(separator: "\n\n")
+        return new
     }
 
     // MARK: - Serialization
