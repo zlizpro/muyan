@@ -2114,6 +2114,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     private struct SlashEntry {
         let title: String
         let detail: String
+        let category: String
         let keywords: [String]
         let item: NSMenuItem
     }
@@ -2267,10 +2268,16 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             return
         }
         let prev = completionPopup.selectedIndex
-        let items = entries.map { entry in
-            CompletionPopup.Item(title: entry.title, detail: entry.detail, action: { [weak self] in
+        var items: [CompletionPopup.Item] = []
+        var lastCategory = ""
+        for entry in entries {
+            if entry.category != lastCategory {
+                items.append(.header(entry.category))
+                lastCategory = entry.category
+            }
+            items.append(CompletionPopup.Item(title: entry.title, detail: "", action: { [weak self] in
                 self?.acceptSlashEntry(entry, anchor: anchor, caret: caret)
-            })
+            }))
         }
         completionPopup.show(items: items, near: caretScreenRect(), selected: prev)
     }
@@ -2313,7 +2320,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
                     var kws = [title, clean(title)] + path.map(clean)
                     for kw in slashAliases(for: title) { kws.append(kw) }
                     let detail = path.last.map(clean) ?? L10n.t("插入", "Insert")
-                    out.append(SlashEntry(title: title, detail: detail, keywords: kws, item: item))
+                    let category = slashCategory(for: title, path: path)
+                    out.append(SlashEntry(title: title, detail: detail, category: category, keywords: kws, item: item))
                 }
             }
             for (sub, title) in submenus {
@@ -2327,6 +2335,23 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
 
     func debugSlashTitleDetailPairs() -> [String] {
         slashEntries().map { "\($0.detail) › \($0.title)" }
+    }
+
+    private func slashCategory(for title: String, path: [String]) -> String {
+        let cleanPath = path.map { $0.replacingOccurrences(of: " ▸", with: "").replacingOccurrences(of: "▸", with: "").trimmingCharacters(in: .whitespaces) }
+        if let first = cleanPath.first, first.contains("Muyan") || first.contains("幕演") {
+            let prefix = L10n.t("幕演指令", "Muyan")
+            if cleanPath.count >= 2 { return prefix + " · " + cleanPath[1] }
+            return prefix
+        }
+        if let first = cleanPath.first {
+            return first
+        }
+        // Root-level everyday commands.
+        if title.contains("设置") || title.lowercased().contains("settings") {
+            return L10n.t("设置", "Settings")
+        }
+        return L10n.t("常用操作", "Common")
     }
 
     private func slashAliases(for title: String) -> [String] {

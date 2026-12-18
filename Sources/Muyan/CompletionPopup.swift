@@ -29,7 +29,19 @@ final class CompletionPopup: NSObject, NSTableViewDataSource, NSTableViewDelegat
     struct Item {
         let title: String
         let detail: String
+        let isHeader: Bool
         let action: () -> Void
+
+        init(title: String, detail: String, isHeader: Bool = false, action: @escaping () -> Void) {
+            self.title = title
+            self.detail = detail
+            self.isHeader = isHeader
+            self.action = action
+        }
+
+        static func header(_ title: String) -> Item {
+            Item(title: title, detail: "", isHeader: true, action: {})
+        }
     }
 
     private let panel: NSPanel
@@ -40,6 +52,7 @@ final class CompletionPopup: NSObject, NSTableViewDataSource, NSTableViewDelegat
     private var items: [Item] = []
     private(set) var selectedIndex = 0
     private let rowHeight: CGFloat = 28
+    private let headerRowHeight: CGFloat = 24
     private let maxVisibleRows = 8
     private let popupWidth: CGFloat = 380
 
@@ -130,10 +143,9 @@ final class CompletionPopup: NSObject, NSTableViewDataSource, NSTableViewDelegat
         syncAppearance()
         tableView.reloadData()
         guard !items.isEmpty else { hide(); return }
-        selectedIndex = min(max(0, selected), items.count - 1)
+        selectedIndex = nearestSelectable(to: min(max(0, selected), items.count - 1))
         tableView.selectRowIndexes(IndexSet(integer: selectedIndex), byExtendingSelection: false)
-        let visible = min(items.count, maxVisibleRows)
-        let height = CGFloat(visible) * rowHeight + 8
+        let height = popupHeight()
         let screen = NSScreen.screens.first(where: { $0.frame.contains(NSPoint(x: caretScreenRect.minX, y: caretScreenRect.midY)) })
             ?? NSScreen.main
         var x = caretScreenRect.minX
@@ -156,11 +168,11 @@ final class CompletionPopup: NSObject, NSTableViewDataSource, NSTableViewDelegat
         guard !items.isEmpty else { hide(); return }
         if selectedIndex >= items.count { selectedIndex = items.count - 1 }
         if selectedIndex < 0 { selectedIndex = 0 }
+        selectedIndex = nearestSelectable(to: selectedIndex)
         tableView.selectRowIndexes(IndexSet(integer: selectedIndex), byExtendingSelection: false)
         tableView.scrollRowToVisible(selectedIndex)
         var frame = panel.frame
-        let visible = min(items.count, maxVisibleRows)
-        frame.size.height = CGFloat(visible) * rowHeight + 8
+        frame.size.height = popupHeight()
         frame.origin.x = caretScreenRect.minX
         frame.origin.y = caretScreenRect.minY - frame.height - 4
         if let vf = NSScreen.main?.visibleFrame {
@@ -179,15 +191,47 @@ final class CompletionPopup: NSObject, NSTableViewDataSource, NSTableViewDelegat
         tableView.reloadData()
     }
 
+    private func nearestSelectable(to index: Int) -> Int {
+        guard !items.isEmpty else { return 0 }
+        let start = min(max(0, index), items.count - 1)
+        if !items[start].isHeader { return start }
+        var d = 1
+        while d < items.count {
+            if start - d >= 0, !items[start - d].isHeader { return start - d }
+            if start + d < items.count, !items[start + d].isHeader { return start + d }
+            d += 1
+        }
+        return start
+    }
+
+    private func popupHeight() -> CGFloat {
+        let maxHeight = CGFloat(maxVisibleRows) * rowHeight + headerRowHeight * 2 + 8
+        var h: CGFloat = 8
+        for item in items {
+            let rh = item.isHeader ? headerRowHeight : rowHeight
+            if h + rh > maxHeight { break }
+            h += rh
+        }
+        return max(h, rowHeight + 8)
+    }
+
     func moveSelection(_ delta: Int) {
         guard !items.isEmpty else { return }
-        selectedIndex = (selectedIndex + delta + items.count) % items.count
-        tableView.selectRowIndexes(IndexSet(integer: selectedIndex), byExtendingSelection: false)
-        tableView.scrollRowToVisible(selectedIndex)
+        let count = items.count
+        var idx = selectedIndex
+        for _ in 0..<count {
+            idx = (idx + delta + count) % count
+            if !items[idx].isHeader {
+                selectedIndex = idx
+                tableView.selectRowIndexes(IndexSet(integer: selectedIndex), byExtendingSelection: false)
+                tableView.scrollRowToVisible(selectedIndex)
+                return
+            }
+        }
     }
 
     func acceptSelected() {
-        guard items.indices.contains(selectedIndex) else { hide(); return }
+        guard items.indices.contains(selectedIndex), !items[selectedIndex].isHeader else { hide(); return }
         let item = items[selectedIndex]
         hide()
         item.action()
@@ -195,14 +239,49 @@ final class CompletionPopup: NSObject, NSTableViewDataSource, NSTableViewDelegat
 
     @objc private func rowClicked(_ sender: Any?) {
         let row = tableView.clickedRow
-        guard items.indices.contains(row) else { return }
+        guard items.indices.contains(row), !items[row].isHeader else { return }
         selectedIndex = row
         acceptSelected()
     }
 
     func numberOfRows(in tableView: NSTableView) -> Int { items.count }
 
+    func tableView(_ tableView: NSTableView, heightOfRow row: Int) -> CGFloat {
+        guard items.indices.contains(row) else { return rowHeight }
+        return items[row].isHeader ? headerRowHeight : rowHeight
+    }
+
+    func tableView(_ tableView: NSTableView, shouldSelectRow row: Int) -> Bool {
+        guard items.indices.contains(row) else { return false }
+        return !items[row].isHeader
+    }
+
     func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
+        guard items.indices.contains(row) else { return nil }
+        if items[row].isHeader {
+            let hid = NSUserInterfaceItemIdentifier("CompletionHeaderCell")
+            let hcell: NSTableCellView
+            if let reused = tableView.makeView(withIdentifier: hid, owner: self) as? NSTableCellView {
+                hcell = reused
+            } else {
+                hcell = NSTableCellView()
+                hcell.identifier = hid
+                let label = NSTextField(labelWithString: "")
+                label.tag = 103
+                label.font = .systemFont(ofSize: 10.5, weight: .semibold)
+                label.textColor = .secondaryLabelColor
+                label.lineBreakMode = .byTruncatingTail
+                label.translatesAutoresizingMaskIntoConstraints = false
+                hcell.addSubview(label)
+                NSLayoutConstraint.activate([
+                    label.leadingAnchor.constraint(equalTo: hcell.leadingAnchor, constant: 10),
+                    label.trailingAnchor.constraint(lessThanOrEqualTo: hcell.trailingAnchor, constant: -10),
+                    label.centerYAnchor.constraint(equalTo: hcell.centerYAnchor),
+                ])
+            }
+            (hcell.viewWithTag(103) as? NSTextField)?.stringValue = items[row].title
+            return hcell
+        }
         let id = NSUserInterfaceItemIdentifier("CompletionCell")
         let cell: NSTableCellView
         if let reused = tableView.makeView(withIdentifier: id, owner: self) as? NSTableCellView {
