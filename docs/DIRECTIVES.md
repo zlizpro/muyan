@@ -1,6 +1,6 @@
 # 幕演指令兼容参考（Legacy Compatibility）
 
-> 状态：旧方言兼容写法参考，**不再作为推荐语法**。新 canonical 语法见 `docs/MUYAN_SYNTAX.md`，兼容边界见 `docs/COMPATIBILITY.md`。
+> 状态：旧方言兼容写法参考，**不再作为推荐语法**。新 canonical 语法见 `docs/MUYAN_SYNTAX.md`，兼容边界见 `docs/COMPATIBILITY_MATRIX.md`。
 > 原则：以 Reveal 为唯一底层模型；下方旧 Reveal / Marp / Slidev 写法只读兼容，菜单/补全/速查默认只生成 `muyan` 原生写法。
 > 统一改造路线与技术要求见 `docs/DIRECTIVES_UNIFICATION_PLAN.md`。
 
@@ -77,7 +77,7 @@ slideBottom: "本页底部"
 | 层 | `globalTop/globalBottom` | Marp `header:/footer:` |
 | 代码行号 | fence `lineNumbers` | raw `<pre><code data-line-numbers>` |
 | 分步列表 | Reveal fragment | Marp `*` / `1)` fragment list |
-| 兼容分组 | — | 速查表「兼容语法（Marp）」分类；`legacy: true` |
+| 兼容分组 | — | 速查表「兼容语法（只读）」分类；`legacy: true` |
 
 ## 7. 命名规范
 - 文档/幻灯片 YAML：camelCase 语义键

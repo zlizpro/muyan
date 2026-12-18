@@ -11,7 +11,7 @@
 ## 功能亮点
 
 ### 未发布开发更新（v0.34.3 之后）：幕演原生指令集 Muyan Syntax v1
-- **一套语法，两处书写**：文档开头 `muyan:` frontmatter + 每页开头 ` ```muyan ` YAML 块；Reveal 继续作为唯一运行时后端，旧 Reveal / Marp / Slidev 写法保留兼容
+- **一套语法，两处书写**：文档开头 `muyan:` frontmatter + 每页开头 ` ```muyan ` YAML 块；Reveal 继续作为唯一运行时后端，旧 Reveal / Marp / Slidev 写法保留只读兼容（UI 默认只推荐 muyan）
 - **统一模型**：`DeckDirectives` / `SlideDirectives` / `DirectiveDiagnostic` / `DirectiveRegistry` 收口；严格校验（未知 key/非法枚举/错误类型报 error，背景冲突 warning）
 - **边写边演示**：指令块可省略、整块置空行保行号、半成品 YAML 沿用上一份有效指令、不打断输入/IME/焦点；语法高亮 + key/value/嵌套补全
 - **入口统一**：斜杠菜单、插入菜单、右键菜单、速查表均接入 Muyan 指令与背景/文档配置模板；新增内置模板《幕演原生语法》
@@ -29,7 +29,7 @@
 - HUD 右侧工具区视觉优化：画笔/激光等宽 40pt 分段控件、备注区卡片化（标题+编辑区统一圆角卡片）、布局改为固定宽度「布局 ▾」下拉菜单（标准/备注优先/下一页优先 + 展开/收起）；底部按钮组紧贴下一页预览，去掉中间大块空白
 
 ### v0.34.0 更新
-- **统一指令模型**：块级 YAML / Marp 指令 / Reveal `.slide` 属性统一归一化为 Reveal 属性（`SlideDirectives`）；详见 `docs/DIRECTIVES.md`；兼容语法归入速查表「兼容语法（Marp）」分组
+- **统一指令模型**：块级 YAML / Marp 指令 / Reveal `.slide` 属性统一归一化为 Reveal 属性（`SlideDirectives`）；详见 `docs/COMPATIBILITY_MATRIX.md`；兼容语法归入速查表「兼容语法（只读）」分组（只读参考）
 - **统一入口**：导出中心（格式/范围/选项按文档类型适配）、统一搜索（当前文档/当前演示/当前文件夹）、分享中心（遥控/局域网/HTML/数据包）、主题中心（右侧选中主题色板预览）
 - **演讲者体验**：HUD 备注升级独立 NSTextView（草稿提交/保存与退出自动提交/Esc 回预览）；备注支持 `[click]` / `[click:n]` 标记并与手机遥控页同步高亮；HUD 三种布局预设（标准/备注优先/下一页优先）；同一步 `data-fragment-index` 速查/斜杠/右键入口与步骤分组预览
 - **语义语法与内容**：12 种 `layout:` 语义布局；代码 fence 属性 `maxHeight/lineNumbers/src/group/title` 与代码分组标签页；22 个离线图标 `:icon-name:`；全局层 `globalTop/globalBottom`（支持 `{{page}}/{{total}}`）；块级 YAML frontmatter；Auto-Animate id/restart、背景切换 6 值与 19 种 fragment 效果

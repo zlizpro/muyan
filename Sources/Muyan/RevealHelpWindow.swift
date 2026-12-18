@@ -13,7 +13,7 @@ final class RevealHelpWindowController: NSWindowController, NSTableViewDataSourc
     private let insertButton = NSButton(title: "", target: nil, action: nil)
     private let categoryList: [String] = {
         var list = RevealCatalog.categories.map { cat -> String in
-            cat == L10n.t("兼容语法（Marp）", "Compatibility (Marp)") ? L10n.t("兼容语法", "Compatibility") : cat
+            cat == L10n.t("兼容语法（只读）", "Compatibility (Read-only)") ? L10n.t("兼容语法", "Compatibility") : cat
         }
         list.append(L10n.t("Muyan 原生", "Muyan Native"))
         list.append(L10n.t("默认差异", "Defaults"))

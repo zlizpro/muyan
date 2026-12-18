@@ -108,3 +108,27 @@
 - Slidev 部分高级块字段（`hideInToc`、`routeAlias` 等）未实现
 - 设置中心尚未逐项展示 Muyan 注册表说明
 - 旧稿一键迁移工具（当前为迁移指南手动对照）
+
+## UI 策略与代码位置（兼容层只读）
+
+> 默认 UI（斜杠、普通补全、速查插入）只推荐 `muyan` 原生语法；旧写法能继续解析和渲染，但不再提供插入入口。
+> frontmatter 补全不再出现 `marp:` / `header:` / `footer:` / `headingDivider:` / `math:` / `style:`；斜杠菜单不再出现「兼容语法（旧写法）」；速查表「兼容语法（只读）」仅参考、插入按钮禁用；已删除冗余手写 flex 分栏和 raw `<pre><code data-line-numbers>` 示例。
+
+兼容解析层已与主流程隔离到 `Sources/Muyan/Compat/`：
+
+- `MarpCompat.swift`：Marp 指令注释/延续、headingDivider、主题/过渡常量、fit 标题、分步列表、`![bg]` 背景解析与渲染、scoped style 作用域 CSS
+- `SlidevCompat.swift`：Slidev 块级 frontmatter 提取
+- `RevealLegacyCompat.swift`：`<!-- .slide: ... -->` 属性解析与 updateSlideMeta 合并
+- 这三层只读、冻结：新功能只进 `muyan` 原生模型。
+
+默认隐藏 / 不再插入：
+
+- frontmatter 补全不再出现 `marp:` / `header:` / `footer:` / `headingDivider:` / `math:` / `style:`
+- 斜杠菜单不再出现「兼容语法（旧写法）」子菜单
+- 速查表「兼容语法（只读）」仅只读参考，插入按钮禁用
+- 旧写法遇到未知 key 只给 warning，不阻断渲染；`muyan` 原生块仍然严格 error
+
+明确不承诺：
+
+- Slidev 完整 MDC / Vue 组件 / 插槽 / `dragPos`
+- Marp 完整引擎、主题和插件生态

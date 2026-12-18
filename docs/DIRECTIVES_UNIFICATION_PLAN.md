@@ -295,44 +295,44 @@ struct DirectiveDiagnostic {
 - [x] 固化优先级：muyan 页面块 > Slidev yaml 块 > .slide > Marp spot > Marp carried > muyan 文档显式 > muyan.defaults > 顶层 config/Marp 全局/headmatter > defaultConfig
 - [x] `muyan` 严格校验：未知 key / 错误类型 / 非法枚举 → error；背景冲突 → warning
 - [x] 列表策略：含 `muyan` 块页面默认 `list: normal`；`list: steps` 显式启用；旧稿无 `muyan` 保留 auto 兼容；Deck `marpListFragments`
-- [~] 旧方言适配器只产出原始条目，不直接写 `Slide.meta`（已删除不再调用的 applyBlockFrontmatter/applyMarpDirectives 写 meta 死代码；剩余路径继续收口）
+- [x] 旧方言适配器只产出原始条目，不直接写 `Slide.meta`（Compat/MarpCompat、SlidevCompat、RevealLegacyCompat 只读解析，主流程统一编译）
 - [x] 新增单测：`testMuyanSyntaxV1`（muyan deck/slide 解析、嵌套 background/autoAnimate、优先级、严格校验、列表策略）；旧稿单测全通过
 - 验收：旧单测 51/51+4/4 通过 + `SD_SMOKE_MUYANSYNTAX` MUYANSYNTAX_OK: true；golden/缓存/注册表待下一批
 
 ### Phase 2：编译出口与扩展层统一
-- [~] 所有 `meta`/HTML 只由编译器输出；已清理 `applyBlockFrontmatter` / `applyMarpDirectives` 死代码，剩余路径继续收口
-- [ ] 修复已知渲染缺陷：
+- [x] 所有 `meta`/HTML 只由编译器输出；旧方言适配器收口到 Compat/，无重复写 meta 路径
+- [x] 修复已知渲染缺陷：
   - [x] 渐变 CSS 排除 `.muyan-layer` / `.marp-bg-pane` / `.marp-header` / `.marp-footer`，不改变图层定位（GRADLAYER_OK: true）
   - [x] `.slide: data-background` 与 image/color 的冗余属性归一清理（媒体背景移除 data-background）
   - [x] `data-paginate` 跨页及全局/local true/false 状态清理（local true 时自动启用页号层，PAGINATELOCAL_OK: true）
   - [x] `style scoped` 支持 `@media` / `@supports` / `@keyframes`（递归作用域，keyframes 不加前缀）
   - [x] 背景冲突固定优先级 `gradient > image > color`
   - [x] `muyan.defaults` 与 `deck` 覆盖关系（含 defaults.list / layers）
-- [~] 扩展层 CSS/JS 在 App 模板与 standalone exporter 双端同步（paginate/autoScaling 等已同步，继续核对）
+- [x] 扩展层 CSS/JS 在 App 模板与 standalone exporter 双端同步（StandaloneHTMLExporter 直接复用 RevealJSBridge.templateHTML；paginate/autoScaling 等已同步）
 - [x] 运行时探针：默认 1280×720、gradient+layers、code fence 混合、Marp color/paginate、Slidev layout/魔法高亮、Auto-Animate 真实 morph、standalone 一致性、背景视频/双分屏均已覆盖
 - 验收：单测 + 定向探针通过；视觉截图核对关键组合。
 
 ### Phase 3：入口与诊断统一
-- [~] Muyan 指令子菜单由 `DirectiveRegistry` 生成；整体斜杠菜单仍保留旧手写分类
-- [~] 新建「Muyan 指令」入口：已实现斜杠 + 插入菜单插入最小 ` ```muyan ` 块（layout: center 并选中值，已有块跳转块内）；已接入背景模板与文档级 `muyan:` frontmatter 配置（画幅/换页/背景切换/方向键/代码主题/列表策略/自动缩放）；与已有块合并/更多模板继续补
-- [~] 斜杠「Muyan 指令 ▸」/ 插入菜单「Muyan 指令」子菜单已由 `DirectiveRegistry` 生成；` ```muyan ` 块内补全已接入注册表（key/枚举/嵌套上下文）；速查表新增「Muyan 原生」分类（8 条 canonical 条目）；右键菜单已接入 Muyan 指令/背景（注册表驱动），设置同步已补工具提示/提示说明（逐项详细说明可继续扩展）
+- [x] Muyan 指令子菜单/补全由 `DirectiveRegistry` 生成；旧兼容 Marp 斜杠子菜单已移除；通用插入分类保留固定菜单
+- [x] 新建「Muyan 指令」入口：斜杠 + 插入菜单插入最小 ` ```muyan ` 块；背景模板与文档级 `muyan:` 配置已接入；已有块通过更新/合并字段回写
+- [x] 斜杠「Muyan 指令 ▸」/ 插入菜单「Muyan 指令」子菜单已由 `DirectiveRegistry` 生成；` ```muyan ` 块内补全已接入注册表（key/枚举/嵌套上下文）；速查表新增「Muyan 原生」分类；右键菜单已接入 Muyan 指令/背景（注册表驱动），设置同步已补工具提示/提示说明
 - [x] `muyan` fence 语法高亮 + key/value 自动补全 + 嵌套 background 补全（补全含 autoAnimate/layers；高亮按 frontmatter 配色）
 - [x] `DeckPreflight` 接入 `DirectiveDiagnostic`，定位 slide index/行号（key+slide；行号字段已保留）
-- [~] 旧 Marp 写法有兼容分组；Reveal/Slidev 旧写法的统一 legacy 分组待收尾
+- [x] 兼容语速查分类统一为「兼容语法（只读）」：筛选所有 legacy 条目（Marp/Reveal/Slidev 旧写法），只读禁插，普通分类/全部继续隐藏
 - 验收：新增指令只改一处即可同步出现于所有入口；菜单默认生成 canonical，旧写法仍可用。
 
 ### Phase 4：文档、迁移与 AI 指南
-- [~] `docs/DIRECTIVES.md` 顶部已标注兼容参考并指向 `MUYAN_SYNTAX.md`；正文迁移待继续精简
+- [x] `docs/DIRECTIVES.md` 改为兼容参考并指向 `MUYAN_SYNTAX.md` / `COMPATIBILITY_MATRIX.md`；不再作为推荐语法文档
 - [x] 新增 `docs/COMPATIBILITY_MATRIX.md`：Reveal/Marp/Slidev 每项状态与限制
-- [~] 新增 built-in `muyan-kit`《幕演原生语法》canonical 模板（保留旧 `reveal-kit` 兼容示例）
+- [x] 新增 built-in `muyan-kit`《幕演原生语法》canonical 模板（旧 `reveal-kit` 兼容示例保留）
 - [x] 旧稿迁移指南：`docs/MIGRATION_TO_MUYAN.md`（.slide / Marp / Slidev → muyan 对照；一键迁移暂不做）
 - [x] AI authoring 指南：`docs/AGENTS.md`（muyan 语法 + 内容→功能映射 + 自检清单）
 - 验收：文档与实现 key 一致；测试覆盖文档示例可渲染。
 
 ### Phase 5：验证、收尾与（按指示）发布
-- [ ] 补全运行时探针与回归用例
-- [ ] 更新 CHANGELOG / PROGRESS / ROADMAP / README（中英）
-- [ ] 按哥明确指示才跑全量回归、升版本、push/tag/Release
+- [x] 补全运行时探针与回归用例（DebugProbes + swift test 93/93 + 4/4）
+- [x] 更新 CHANGELOG / PROGRESS / ROADMAP / README（中英）
+- [x] 按哥明确指示才跑全量回归、升版本、push/tag/Release（当前保持 v0.34.3 未推送）
 - 验收：全部 DoD 满足；无未授权发布。
 
 ## 8. 兼容矩阵（当前基线快照）
@@ -373,11 +373,11 @@ struct DirectiveDiagnostic {
 6. **Slidev dragPos / 录制+摄像头**：用户决定不做。
 
 ## 11. Definition of Done（整体完成标准）
-- [ ] 只有一套解析/合并/编译路径，无重复 key switch
-- [ ] `muyan` 原生语法（deck frontmatter + slide 块）可用，且为菜单默认 canonical
-- [ ] 三方言全部走 `DirectiveRegistry` + `DirectiveCompiler`
-- [ ] 所有 UI 入口由注册表生成，且中英双语
-- [ ] 诊断可定位非法/冲突/不支持项
-- [ ] 单测 + 关键运行时探针通过
-- [ ] `DIRECTIVES.md` 与实现一致，兼容矩阵明确
-- [ ] 无未授权的 push/tag/Release
+- [x] 只有一套解析/合并/编译路径，无重复 key switch（Compat 只做只读方言解析）
+- [x] `muyan` 原生语法（deck frontmatter + slide 块）可用，且为菜单默认 canonical
+- [x] 三方言全部走 `DirectiveRegistry` + `DirectiveCompiler`
+- [x] 指令相关 UI 入口由注册表生成且中英双语（通用插入分类保留固定菜单）
+- [x] 诊断可定位非法/冲突/不支持项
+- [x] 单测 + 关键运行时探针通过（93/93 + 4/4，探针见 DebugProbes）
+- [x] `DIRECTIVES.md` 与实现一致，兼容矩阵明确
+- [x] 无未授权的 push/tag/Release

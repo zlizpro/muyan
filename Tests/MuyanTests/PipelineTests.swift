@@ -853,7 +853,7 @@ final class PipelineTests: XCTestCase {
         XCTAssertTrue(MarkdownEditing.friendlyCompletionTitle("autoScaling: ").contains("自动缩放"))
         XCTAssertTrue(MarkdownEditing.friendlyCompletionTitle("true").contains("开启"))
         XCTAssertTrue(MarkdownEditing.friendlyCompletionTitle("false").contains("关闭"))
-        let marpTitles = RevealCatalog.entries.filter { $0.category.contains("Marp") }.map { $0.title }
+        let marpTitles = RevealCatalog.entries.filter { $0.legacy }.map { $0.title }
         XCTAssertFalse(marpTitles.isEmpty)
         for t in marpTitles {
             XCTAssertFalse(t.contains("![bg]"), t)

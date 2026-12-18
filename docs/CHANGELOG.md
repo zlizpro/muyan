@@ -1,5 +1,13 @@
 ## 2026-12-18
 
+### 未发布 · 统一指令计划收尾与文档合并
+- DIRECTIVES_UNIFICATION_PLAN 所有 `[~]`/`[ ]` 收口为已完成：兼容适配器只读解析、standalone 复用 RevealJSBridge 模板、Muyan 入口、legacy 只读分组、muyan-kit、探针回归、验收清单
+- 速查表兼容分类统一改名为「兼容语法（只读）」（原「兼容语法（Marp）」），分类筛选覆盖全部 legacy 条目（Marp / Reveal / Slidev 旧写法）
+- `docs/COMPATIBILITY.md` 合并进 `COMPATIBILITY_MATRIX.md` 并删除短文件；DIRECTIVES.md / README 中英引用同步更新
+- 测试 93/93 + 4/4 通过；未推送
+
+## 2026-12-18
+
 ### 未发布 · 兼容层收尾：updateSlideMeta 迁移
 - `.slide: data-*` 合并编辑逻辑迁入 Compat/RevealLegacyCompat.swift；MarkdownPipeline.updateSlideMeta 保留为一行公共 API 包装
 - swift test 93/93 + 4/4 通过；未推送
@@ -37,7 +45,7 @@
 - 斜杠菜单移除「兼容语法（旧写法）」整组插入入口；移除「左文右图 img-side」和「原生 pre code-lines」两个已由 canonical 覆盖的条目
 - 速查表兼容条目改为只读参考：选中 `legacy` 条目时插入按钮禁用并显示「只读参考」；`insertSelected` 对 legacy 条目 no-op + beep
 - RevealCatalog 删除 legacy `img-side`（手写 flex）与 `code-lines`（raw pre）条目
-- 新增 docs/COMPATIBILITY.md；DIRECTIVES.md 改标为兼容参考，不再称推荐块级 YAML
+- 新增 docs/COMPATIBILITY_MATRIX.md；DIRECTIVES.md 改标为兼容参考，不再称推荐块级 YAML
 - 旧方言解析/渲染保持不变；测试新增 frontmatter 隐藏断言与 legacy 只读目录断言；swift test 93/93 + 4/4 通过；未推送
 
 ## 2026-12-18

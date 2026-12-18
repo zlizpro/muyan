@@ -11,7 +11,7 @@ A **local-first macOS presentation app** with a built-in Markdown editor, live R
 ## Features
 
 ### Unreleased (after v0.34.3): Muyan Native Syntax v1
-- **One syntax, two places**: deck-level `muyan:` frontmatter + per-slide leading ` ```muyan ` YAML block; Reveal stays the only runtime backend, legacy Reveal/Marp/Slidev syntax stays compatible
+- **One syntax, two places**: deck-level `muyan:` frontmatter + per-slide leading ` ```muyan ` YAML block; Reveal stays the only runtime backend, legacy Reveal/Marp/Slidev syntax stays as read-only compatibility (UI recommends muyan)
 - **Unified model**: `DeckDirectives` / `SlideDirectives` / `DirectiveDiagnostic` / `DirectiveRegistry`; strict validation (unknown keys / invalid enums / wrong types → error, background conflicts → warning)
 - **Markdown-first live authoring**: optional directive blocks, blank-line preservation for source mapping, last-valid directive fallback while YAML is mid-edit, no focus/IME interruption; syntax highlight + key/value/nested completions
 - **Unified entry points**: slash menu, Insert menu, context menu and cheat sheet all insert/update Muyan directives, background presets and deck config; new built-in "Muyan Native Syntax" template
@@ -29,7 +29,7 @@ A **local-first macOS presentation app** with a built-in Markdown editor, live R
 - HUD right-side visual refresh: equal-width 40pt Ink/Laser segmented row, notes section grouped into a rounded card (header + editor), Layout changed to a fixed-width "Layout ▾" menu (Standard / Notes / Next + Expand/Collapse); bottom action bar now sits directly below the next-slide preview with no large gap
 
 ### What's new in v0.34.0
-- **Unified directives**: block YAML / Marp directives / Reveal `.slide` meta normalize into one `SlideDirectives` model rendered to Reveal attributes (see `docs/DIRECTIVES.md`); legacy syntax grouped under Compatibility (Marp)
+- **Unified directives**: block YAML / Marp directives / Reveal `.slide` meta normalize into one `SlideDirectives` model rendered to Reveal attributes (see `docs/COMPATIBILITY_MATRIX.md`); legacy syntax grouped under Compatibility (Read-only) in the cheat sheet
 - **Unified centers**: Export Center (format/range/options adapt to Markdown/PDF), Unified Search (document / presentation / folder), Share Center (remote / LAN / HTML / package), Theme Center (selected-theme swatch preview)
 - **Presenter experience**: HUD notes on a dedicated NSTextView (draft commit, save/exit commit, Esc returns to preview); `[click]` / `[click:n]` note markers synced with phone remote highlight; 3 HUD layout presets; same-step `data-fragment-index` entries and step-group counting/preview
 - **Semantic syntax & content**: 12 `layout:` presets; code fence attributes `maxHeight/lineNumbers/src/group/title` with tabbed code groups; 22 offline icons `:icon-name:`; global layers `globalTop/globalBottom` with `{{page}}/{{total}}`; block YAML frontmatter; Auto-Animate id/restart, 6 background transitions, 19 fragment effects
