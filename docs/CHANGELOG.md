@@ -1,5 +1,15 @@
 ## 2026-12-18
 
+### 未发布 · 斜杠命令全部 canonical 化
+- 斜杠菜单「背景（高级兼容）」改为「本页背景（更多）」：视频/iframe/背景切换/透明度/尺寸/位置/平铺全部写入 canonical `background:` 嵌套字段（新增 insertOrUpdateMuyanBackgroundField）
+- 全局层子菜单改为写入 canonical `muyan.globalLayers.top/bottom`（新增 insertOrUpdateMuyanGlobalLayer），块级入口改为插入 muyan 指令块
+- 图片排版斜杠模板全部改 canonical：Markdown 图片/alt 图注、`::: col` 并排/网格、`layout: full` 铺满；移除重复「图片 + 图注」菜单项
+- RevealCatalog 配置类模板改为 `muyan:` 包裹（config/config-advanced/config-arrow-mode/config-code-theme/config-aspect-4x3/config-aspect-portrait/config-parallax/config-misc）
+- data-state 入口改为 canonical `class`；检查所有 slashRevealById 引用不再包含 `.slide data-*`/flex/raw pre 旧模板
+- swift test 93/93 + 4/4 通过；未推送
+
+## 2026-12-18
+
 ### 未发布 · 斜杠命令补齐最新参数
 - Muyan「文档配置」斜杠菜单新增：autoAnimate、autoAnimateDuration、autoAnimateEasing、autoAnimateUnmatched、autoAnimateStyles、margin、minScale、maxScale（均本地化双语）
 - Muyan「本页自动动画」斜杠菜单扩展为 canonical `autoAnimate` 嵌套字段：开启/关闭、duration（0.4/0.6/0.8/1）、easing（ease/linear/ease-out/ease-in-out）、unmatched、id、restart；新增 insertOrUpdateMuyanAutoAnimate 编辑嵌套块

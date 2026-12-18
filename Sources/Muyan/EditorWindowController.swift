@@ -1700,6 +1700,140 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         window?.makeFirstResponder(textView)
     }
 
+    @objc func slashMuyanBackgroundField(_ sender: NSMenuItem) {
+        guard let spec = sender.representedObject as? String,
+              let eq = spec.firstIndex(of: "=") else { return }
+        insertOrUpdateMuyanBackgroundField(field: String(spec[..<eq]), value: String(spec[spec.index(after: eq)...]))
+    }
+
+    /// Insert/update a nested `background` mapping field in the current slide block.
+    func insertOrUpdateMuyanBackgroundField(field: String, value: String) {
+        guard let anchor = muyanSlideAnchor() else { return }
+        let text = currentText()
+        let ns = text as NSString
+        let offset = anchor.offset
+        let tail = offset < ns.length ? ns.substring(from: offset) : ""
+        let needsQuote = value.hasPrefix("#") || value.contains(":") || value.contains(",") || value.contains("[") || value.contains("{")
+        let rendered = needsQuote ? "\"\(value.replacingOccurrences(of: "\"", with: "\\\""))\"" : value
+        let child = "\(field): \(rendered)"
+        if tail.hasPrefix("```muyan") {
+            let openerEnd = ns.range(of: "\n", options: [], range: NSRange(location: offset, length: ns.length - offset)).location
+            guard openerEnd != NSNotFound else { return }
+            let closeRange = ns.range(of: "\n```", options: [], range: NSRange(location: openerEnd + 1, length: ns.length - (openerEnd + 1)))
+            let closeLineStart = closeRange.location == NSNotFound ? ns.length : closeRange.location + 1
+            let bodyRange = NSRange(location: openerEnd + 1, length: closeLineStart - (openerEnd + 1))
+            let body = ns.substring(with: bodyRange)
+            var lines = body.components(separatedBy: "\n")
+            var changed = false
+            if let idx = lines.firstIndex(where: { $0.trimmingCharacters(in: .whitespaces).hasPrefix("background:") }) {
+                let indent = String(lines[idx].prefix { $0 == " " || $0 == "\t" })
+                let after = lines[idx].split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false).dropFirst().joined().trimmingCharacters(in: .whitespaces)
+                if after.isEmpty {
+                    var end = idx + 1
+                    while end < lines.count {
+                        let l = lines[end]
+                        if l.hasPrefix(indent + " ") || l.hasPrefix(indent + "\t") { end += 1 } else { break }
+                    }
+                    if let ci = lines[(idx + 1)..<max(idx + 1, end)].firstIndex(where: { $0.trimmingCharacters(in: .whitespaces).hasPrefix("\(field):") }) {
+                        let ciIndent = String(lines[ci].prefix { $0 == " " || $0 == "\t" })
+                        lines[ci] = ciIndent + child
+                    } else {
+                        lines.insert(indent + "  " + child, at: end)
+                    }
+                } else {
+                    let scalar = after.trimmingCharacters(in: CharacterSet(charactersIn: "\"\""))
+                    lines[idx] = indent + "background:"
+                    let key = scalar.hasPrefix("#") ? "color" : "image"
+                    lines.insert(contentsOf: [indent + "  \(key): \"\(scalar)\"", indent + "  " + child], at: idx + 1)
+                }
+                changed = true
+            }
+            if !changed {
+                lines.insert(contentsOf: ["background:", "  " + child], at: 0)
+            }
+            var newBody = lines.joined(separator: "\n")
+            if body.hasSuffix("\n") && !newBody.hasSuffix("\n") { newBody += "\n" }
+            textView.insertText(newBody, replacementRange: bodyRange)
+        } else {
+            let template = "```muyan\nbackground:\n  \(child)\n```\n\n"
+            textView.insertText(template, replacementRange: NSRange(location: offset, length: 0))
+        }
+        textView.scrollRangeToVisible(textView.selectedRange())
+        window?.makeFirstResponder(textView)
+    }
+
+    @objc func slashMuyanGlobalLayer(_ sender: NSMenuItem) {
+        guard let spec = sender.representedObject as? String,
+              let eq = spec.firstIndex(of: "=") else { return }
+        insertOrUpdateMuyanGlobalLayer(field: String(spec[..<eq]), value: String(spec[spec.index(after: eq)...]))
+    }
+
+    /// Insert/update `muyan.globalLayers.<field>` in the document frontmatter.
+    func insertOrUpdateMuyanGlobalLayer(field: String, value: String) {
+        let rendered = "\"\(value.replacingOccurrences(of: "\"", with: "\\\""))\""
+        let child = "\(field): \(rendered)"
+        let text = currentText()
+        let rawLines = text.components(separatedBy: "\n")
+        let firstTrimmed = rawLines.first?.trimmingCharacters(in: .whitespaces) ?? ""
+        let closeIdx = rawLines.dropFirst().firstIndex { $0.trimmingCharacters(in: .whitespaces) == "---" }
+        if firstTrimmed == "---", let closeIdx {
+            var fmLines = Array(rawLines[1..<closeIdx])
+            if let mi = fmLines.firstIndex(where: { $0.trimmingCharacters(in: .whitespaces) == "muyan:" }) {
+                var end = mi + 1
+                while end < fmLines.count {
+                    let l = fmLines[end]
+                    if l.hasPrefix(" ") || l.hasPrefix("\t") || l.trimmingCharacters(in: .whitespaces).isEmpty { end += 1 }
+                    else { break }
+                }
+                let blockEnd = end
+                var changed = false
+                if let gi = fmLines[(mi + 1)..<max(mi + 1, blockEnd)].firstIndex(where: { $0.trimmingCharacters(in: .whitespaces).hasPrefix("globalLayers:") }) {
+                    let after = fmLines[gi].split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false).dropFirst().joined().trimmingCharacters(in: .whitespaces)
+                    if after.isEmpty {
+                        var gEnd = gi + 1
+                        while gEnd < fmLines.count {
+                            let l = fmLines[gEnd]
+                            if l.hasPrefix("    ") || l.hasPrefix("\t") { gEnd += 1 } else { break }
+                        }
+                        if let ci = fmLines[(gi + 1)..<max(gi + 1, gEnd)].firstIndex(where: { $0.trimmingCharacters(in: .whitespaces).hasPrefix("\(field):") }) {
+                            fmLines[ci] = "    " + child
+                        } else {
+                            var insertAt = gEnd
+                            while insertAt > gi + 1 && fmLines[insertAt - 1].trimmingCharacters(in: .whitespaces).isEmpty { insertAt -= 1 }
+                            fmLines.insert("    " + child, at: insertAt)
+                        }
+                    } else {
+                        fmLines[gi] = "  globalLayers:"
+                        fmLines.insert("    " + child, at: gi + 1)
+                    }
+                    changed = true
+                }
+                if !changed {
+                    var insertAt = blockEnd
+                    while insertAt > mi + 1 && fmLines[insertAt - 1].trimmingCharacters(in: .whitespaces).isEmpty { insertAt -= 1 }
+                    fmLines.insert(contentsOf: ["  globalLayers:", "    " + child], at: insertAt)
+                    if !fmLines[(mi + 1)..<max(mi + 1, insertAt)].contains(where: { $0.trimmingCharacters(in: .whitespaces).hasPrefix("version:") }) {
+                        fmLines.insert("  version: 1", at: mi + 1)
+                    }
+                }
+            } else {
+                fmLines.append("muyan:")
+                fmLines.append("  version: 1")
+                fmLines.append("  globalLayers:")
+                fmLines.append("    " + child)
+            }
+            let newFM = "---\n" + fmLines.joined(separator: "\n") + "\n---"
+            let prefixLines = Array(rawLines[0...closeIdx])
+            let endOffset = (prefixLines.joined(separator: "\n") as NSString).length
+            textView.insertText(newFM, replacementRange: NSRange(location: 0, length: endOffset))
+        } else {
+            let block = "---\nmuyan:\n  version: 1\n  globalLayers:\n    \(child)\n---\n\n"
+            textView.insertText(block, replacementRange: NSRange(location: 0, length: 0))
+        }
+        textView.scrollRangeToVisible(textView.selectedRange())
+        window?.makeFirstResponder(textView)
+    }
+
     @objc func slashMuyanBackground(_ sender: NSMenuItem) {
         guard let kind = sender.representedObject as? String else { return }
         insertOrUpdateMuyanBackground(kind: kind)
@@ -1825,10 +1959,10 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         iconRoot.submenu = iconMenu
         menu.addItem(iconRoot)
         let layerRoot = NSMenuItem(title: L10n.t("全局层 / 块级属性 ▸", "Layers / Block Frontmatter ▸"), action: nil, keyEquivalent: "")
-        let layerMenu = NSMenu(title: L10n.t("全局层 / 块级属性", "Layers / Block Frontmatter"))
-        add(layerMenu, L10n.t("块级 frontmatter（页首 yaml 代码块）", "Block frontmatter (YAML block)"), #selector(slashRevealById(_:)), "block-frontmatter")
-        add(layerMenu, L10n.t("全局层：顶部（globalTop）", "Global top layer (globalTop)"), #selector(slashRevealById(_:)), "global-layer-top")
-        add(layerMenu, L10n.t("全局层：底部（globalBottom）", "Global bottom layer (globalBottom)"), #selector(slashRevealById(_:)), "global-layer-bottom")
+        let layerMenu = NSMenu(title: L10n.t("全局层 / 指令块", "Layers / Directive Block"))
+        add(layerMenu, L10n.t("Muyan 指令块（页首）", "Muyan directive block (slide top)"), #selector(insertMuyanBlock))
+        add(layerMenu, L10n.t("全局层：顶部（globalLayers.top）", "Global top layer (globalLayers.top)"), #selector(slashMuyanGlobalLayer(_:)), "top=**公司名** · 内部资料")
+        add(layerMenu, L10n.t("全局层：底部（globalLayers.bottom）", "Global bottom layer (globalLayers.bottom)"), #selector(slashMuyanGlobalLayer(_:)), "bottom={{page}} / {{total}}")
         layerRoot.submenu = layerMenu
         menu.addItem(layerRoot)
         add(menu, L10n.t("Mermaid 图", "Mermaid Diagram"), #selector(insertMermaid))
@@ -1883,27 +2017,40 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         animRoot.submenu = anim
         menu.addItem(animRoot)
 
-        // --- Reveal backgrounds (presets by human color name) ---
-        let bgRoot = NSMenuItem(title: L10n.t("背景（高级兼容） ▸", "Background (Legacy/Advanced) ▸"), action: nil, keyEquivalent: "")
-        let bg = NSMenu(title: L10n.t("背景（高级兼容）", "Background (Legacy/Advanced)"))
-        add(bg, L10n.t("背景图片…", "Background Image…"), #selector(slashRevealById(_:)), "bg-image")
-        add(bg, L10n.t("背景视频（本地文件）", "Background Video (local)"), #selector(slashRevealById(_:)), "bg-video")
-        add(bg, L10n.t("背景网页 / iframe（需联网）", "Background iframe (online)"), #selector(slashRevealById(_:)), "bg-iframe")
+        // --- canonical background fields ---
+        let bgRoot = NSMenuItem(title: L10n.t("本页背景（更多） ▸", "Slide Background (more) ▸"), action: nil, keyEquivalent: "")
+        let bg = NSMenu(title: L10n.t("本页背景（更多）", "Slide Background (more)"))
+        add(bg, L10n.t("背景视频（本地文件）", "Background video (local)"), #selector(slashMuyanBackgroundField(_:)), "video=assets/video.mp4")
+        add(bg, L10n.t("背景网页 / iframe", "Background iframe"), #selector(slashMuyanBackgroundField(_:)), "iframe=https://example.com")
         let bgTransRoot = NSMenuItem(title: L10n.t("背景切换动画 ▸", "Background Transition ▸"), action: nil, keyEquivalent: "")
         let bgTrans = NSMenu(title: L10n.t("背景切换动画", "Background Transition"))
-        add(bgTrans, L10n.t("淡入 Fade", "Fade"), #selector(slashRevealById(_:)), "bg-transition")
-        add(bgTrans, L10n.t("平移 Slide", "Slide"), #selector(slashRevealById(_:)), "bg-transition-slide")
-        add(bgTrans, L10n.t("缩放 Zoom", "Zoom"), #selector(slashRevealById(_:)), "bg-transition-zoom")
-        add(bgTrans, L10n.t("凸面 Convex", "Convex"), #selector(slashRevealById(_:)), "bg-transition-convex")
-        add(bgTrans, L10n.t("凹面 Concave", "Concave"), #selector(slashRevealById(_:)), "bg-transition-concave")
-        add(bgTrans, L10n.t("无动画 None", "None"), #selector(slashRevealById(_:)), "bg-transition-none")
+        for (v, title) in [("fade", L10n.t("淡入 Fade", "Fade")), ("slide", L10n.t("平移 Slide", "Slide")), ("zoom", L10n.t("缩放 Zoom", "Zoom")), ("convex", L10n.t("凸面 Convex", "Convex")), ("concave", L10n.t("凹面 Concave", "Concave")), ("none", L10n.t("无动画 None", "None"))] {
+            add(bgTrans, title, #selector(slashMuyanBackgroundField(_:)), "transition=\(v)")
+        }
         bgTransRoot.submenu = bgTrans
         bg.addItem(bgTransRoot)
-        add(bg, L10n.t("背景图透明度", "Background opacity"), #selector(slashRevealById(_:)), "bg-opacity")
-        add(bg, L10n.t("背景尺寸（cover / contain）", "Background size"), #selector(slashRevealById(_:)), "bg-size")
-        add(bg, L10n.t("背景位置对齐", "Background position"), #selector(slashRevealById(_:)), "bg-position")
-        add(bg, L10n.t("背景平铺", "Background repeat"), #selector(slashRevealById(_:)), "bg-repeat")
-        add(bg, L10n.t("背景视频多格式（mp4/webm）", "Background video multi-source"), #selector(slashRevealById(_:)), "bg-video-multi")
+        add(bg, L10n.t("背景图透明度：0.5", "Background opacity: 0.5"), #selector(slashMuyanBackgroundField(_:)), "opacity=0.5")
+        let bgSizeRoot = NSMenuItem(title: L10n.t("背景尺寸 ▸", "Background Size ▸"), action: nil, keyEquivalent: "")
+        let bgSize = NSMenu(title: L10n.t("背景尺寸", "Background Size"))
+        for v in ["cover", "contain", "auto"] {
+            add(bgSize, v, #selector(slashMuyanBackgroundField(_:)), "size=\(v)")
+        }
+        bgSizeRoot.submenu = bgSize
+        bg.addItem(bgSizeRoot)
+        let bgPosRoot = NSMenuItem(title: L10n.t("背景位置 ▸", "Background Position ▸"), action: nil, keyEquivalent: "")
+        let bgPos = NSMenu(title: L10n.t("背景位置", "Background Position"))
+        for v in ["center", "top", "bottom", "left", "right"] {
+            add(bgPos, v, #selector(slashMuyanBackgroundField(_:)), "position=\(v)")
+        }
+        bgPosRoot.submenu = bgPos
+        bg.addItem(bgPosRoot)
+        let bgRepeatRoot = NSMenuItem(title: L10n.t("背景平铺 ▸", "Background Repeat ▸"), action: nil, keyEquivalent: "")
+        let bgRepeat = NSMenu(title: L10n.t("背景平铺", "Background Repeat"))
+        for v in ["no-repeat", "repeat", "repeat-x", "repeat-y"] {
+            add(bgRepeat, v, #selector(slashMuyanBackgroundField(_:)), "repeat=\(v)")
+        }
+        bgRepeatRoot.submenu = bgRepeat
+        bg.addItem(bgRepeatRoot)
         bgRoot.submenu = bg
         menu.addItem(bgRoot)
 
@@ -1913,7 +2060,6 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         add(img, L10n.t("图片居中放大", "Centered large image"), #selector(slashRevealById(_:)), "img-center")
         add(img, L10n.t("两张图并排", "Two images side by side"), #selector(slashRevealById(_:)), "img-pair")
         add(img, L10n.t("三图 / 四图网格", "Image grid (2×2)"), #selector(slashRevealById(_:)), "img-grid")
-        add(img, L10n.t("图片 + 图注", "Image with caption"), #selector(slashRevealById(_:)), "img-caption")
         add(img, L10n.t("图片铺满整页背景", "Full-bleed background image"), #selector(slashRevealById(_:)), "img-fullbleed")
         imgRoot.submenu = img
         menu.addItem(imgRoot)
@@ -1942,7 +2088,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         add(cfg, L10n.t("高级配置模板", "Advanced config template"), #selector(slashRevealById(_:)), "config-advanced")
         add(cfg, L10n.t("视差背景", "Parallax background"), #selector(slashRevealById(_:)), "config-parallax")
         add(cfg, L10n.t("RTL / shuffle / loop", "RTL / shuffle / loop"), #selector(slashRevealById(_:)), "config-misc")
-        add(cfg, L10n.t("自定义页面状态（data-state）", "Custom slide state (data-state)"), #selector(slashRevealById(_:)), "data-state")
+        add(cfg, L10n.t("本页样式类（class）", "Slide class"), #selector(slashRevealById(_:)), "data-state")
         cfg.addItem(.separator())
         add(cfg, L10n.t("打开演示设置…", "Open Presentation Settings…"), #selector(openPresentationSettingsFromSlash))
         cfgRoot.submenu = cfg
