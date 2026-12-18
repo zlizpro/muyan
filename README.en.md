@@ -2,7 +2,7 @@
 
 A **local-first macOS presentation app** with a built-in Markdown editor, live Reveal.js preview, an integrated presenter console, a directly operable audience window — and **PDF decks presented with the same experience**. Pure Swift, zero Node, zero browser dependency, all assets bundled offline from first launch.
 
-> Current version: **v0.34.3** · macOS 14+ · Apple Silicon (arm64); main keeps receiving new features (see below).
+> Current version: **v0.35.0** · macOS 14+ · Apple Silicon (arm64); main keeps receiving new features (see below).
 
 [简体中文 README](README.md)
 
@@ -10,7 +10,7 @@ A **local-first macOS presentation app** with a built-in Markdown editor, live R
 
 ## Features
 
-### Unreleased (after v0.34.3): Muyan Native Syntax v1
+### What's new in v0.35.0: Muyan Native Syntax v1 + zero-threshold editing + compatibility cleanup
 - **One syntax, two places**: deck-level `muyan:` frontmatter + per-slide leading ` ```muyan ` YAML block; Reveal stays the only runtime backend, legacy Reveal/Marp/Slidev syntax stays as read-only compatibility (UI recommends muyan)
 - **Unified model**: `DeckDirectives` / `SlideDirectives` / `DirectiveDiagnostic` / `DirectiveRegistry`; strict validation (unknown keys / invalid enums / wrong types → error, background conflicts → warning)
 - **Markdown-first live authoring**: optional directive blocks, blank-line preservation for source mapping, last-valid directive fallback while YAML is mid-edit, no focus/IME interruption; syntax highlight + key/value/nested completions
@@ -140,7 +140,7 @@ The app makes **no external network requests at runtime** (except background ifr
 
 ## Install (DMG)
 
-1. Download `Muyan-0.34.3-arm64.dmg` from [Releases](https://github.com/zlizpro/muyan/releases)
+1. Download `Muyan-0.35.0-arm64.dmg` from [Releases](https://github.com/zlizpro/muyan/releases)
 2. Open the DMG and drag **Muyan.app** into **Applications**
 3. If Gatekeeper blocks the first launch (the app is ad-hoc signed and not notarized), right-click **Muyan.app → Open** in Applications, or run:
 
@@ -156,7 +156,7 @@ Requirements: macOS 14+, Apple Silicon, Xcode Command Line Tools (Swift 6).
 swift run                        # development run
 swift test                       # unit tests (18)
 bash Scripts/build_app.sh        # release build + .app + ad-hoc sign + install to /Applications
-bash Scripts/make_dmg.sh         # same + build & verify build/Muyan-0.34.3-arm64.dmg
+bash Scripts/make_dmg.sh         # same + build & verify build/Muyan-0.35.0-arm64.dmg
 bash Scripts/regression.sh       # one-shot regression: 22 unit tests + 10 core GUI probes + live remote check
 ```
 

@@ -4,13 +4,13 @@
 
 **本地优先的 macOS 演示 App**：内置 Markdown 编辑器 + Reveal.js 实时预览 + 集成演讲者界面 + 观众窗，同时支持把 **PDF 直接作为演示文稿** 播放。纯 Swift 实现，零 Node、零浏览器依赖，资源全部内嵌，首次启动即可完全离线使用。
 
-> 当前版本：**v0.34.3**（macOS 14+ · Apple Silicon arm64）；main 分支持续增加功能，最新能力见下方功能说明。
+> 当前版本：**v0.35.0**（macOS 14+ · Apple Silicon arm64）；main 分支持续增加功能，最新能力见下方功能说明。
 
 > **本项目使用 Hermes + deepseek-flash 编程工具开发（Hermes Agent + DeepSeek Flash）。** 欢迎感兴趣的朋友一起来增加新的功能、完善程序——欢迎提交 Issue 和 Pull Request！
 
 ## 功能亮点
 
-### 未发布开发更新（v0.34.3 之后）：幕演原生指令集 Muyan Syntax v1
+### v0.35.0 更新：幕演原生指令集 Muyan Syntax v1 + 零门槛排版 + 兼容层收尾
 - **一套语法，两处书写**：文档开头 `muyan:` frontmatter + 每页开头 ` ```muyan ` YAML 块；Reveal 继续作为唯一运行时后端，旧 Reveal / Marp / Slidev 写法保留只读兼容（UI 默认只推荐 muyan）
 - **统一模型**：`DeckDirectives` / `SlideDirectives` / `DirectiveDiagnostic` / `DirectiveRegistry` 收口；严格校验（未知 key/非法枚举/错误类型报 error，背景冲突 warning）
 - **边写边演示**：指令块可省略、整块置空行保行号、半成品 YAML 沿用上一份有效指令、不打断输入/IME/焦点；语法高亮 + key/value/嵌套补全
@@ -143,7 +143,7 @@
 
 ## 安装（DMG）
 
-1. 从 [Releases](https://github.com/zlizpro/muyan/releases) 下载最新 `Muyan-0.34.3-arm64.dmg`
+1. 从 [Releases](https://github.com/zlizpro/muyan/releases) 下载最新 `Muyan-0.35.0-arm64.dmg`
 2. 打开 DMG，把 **Muyan.app** 拖入 **Applications**
 3. 首次启动若被 Gatekeeper 拦截（本应用为 ad-hoc 签名、未做 Apple 公证），在「应用程序」里**右键 → 打开**，或执行：
 
@@ -161,7 +161,7 @@ xattr -dr com.apple.quarantine /Applications/Muyan.app
 swift run                        # 开发运行
 swift test                       # 单元测试（18 项）
 bash Scripts/build_app.sh        # release 编译 + 打包 + ad-hoc 签名 + 安装到 /Applications
-bash Scripts/make_dmg.sh         # 上一步 + 生成并校验 build/Muyan-0.34.3-arm64.dmg
+bash Scripts/make_dmg.sh         # 上一步 + 生成并校验 build/Muyan-0.35.0-arm64.dmg
 bash Scripts/regression.sh       # 一键回归：22 项单测 + 10 个核心 GUI 探针 + 实时手机遥控检查（13 项）
 ```
 

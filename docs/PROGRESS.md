@@ -1,3 +1,7 @@
+# 版本进度
+
+> 最新发布：**v0.35.0**（2026-12-18）— Muyan Syntax v1 / 零门槛排版 / 兼容层只读收尾；发布说明见 `docs/RELEASE_v0.35.0.md`。
+
 # 进度
 
 > 每次完成一项功能/修复，必须同步更新：本文件的「功能矩阵」与「指标」、[CHANGELOG.md](CHANGELOG.md)、[ROADMAP.md](ROADMAP.md) 的勾选框。

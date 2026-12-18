@@ -1,3 +1,15 @@
+# v0.35.0 · 2026-12-18
+
+## 发布摘要
+- 幕演原生指令集 Muyan Syntax v1 落地：`muyan:` frontmatter + ```muyan 页面块；统一模型、严格校验与诊断；Reveal 参数补齐 deck 级 autoAnimate* / margin / minScale / maxScale
+- 零门槛排版：行内工具栏、可视化排版面板、页型选择「＋新页」、右键「排版本页…」、18 种布局自动内容迁移
+- 排版护栏：SlideLayoutHealth 健康提示、状态栏警告、整理本页、图注 figure 样式、全屏图片 layout: full 真正铺满、更多布局展开自动滚动
+- 斜杠命令全面 canonical + 本地化 + 按类别分组弹窗；同层命令优先，垂直子页入口置顶可见
+- 兼容层只读收尾：Reveal/Marp/Slidev 旧写法保留解析渲染，适配器隔离到 Sources/Muyan/Compat/，UI 默认只推荐 muyan；速查兼容分类只读
+- 测试 93/93 + 4/4；发布包：Muyan-0.35.0-arm64.dmg（SHA-256 9b3d3804436a50074d61ab46c492203a17f338cbc8d6f44bf9f9c394ccc2bea6）
+
+以下为本次发布包含的逐项改动记录（原未发布条目）：
+
 ## 2026-12-18
 
 ### 未发布 · 修复「显示更多布局」点击后看不到内容
