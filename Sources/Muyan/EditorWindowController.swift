@@ -587,7 +587,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         pageBar.translatesAutoresizingMaskIntoConstraints = true
         pageBar.autoresizingMask = []
         slideSettingsBar = pageBar
-        pageBar.onLayout = { [weak self] v in self?.setCurrentSlideScalar(key: "layout", value: v) }
+        pageBar.onLayout = { [weak self] v in self?.applyLayoutChoice(v) }
         pageBar.onBackground = { [weak self] v in self?.setCurrentSlideBackgroundChoice(v) }
         pageBar.onTransition = { [weak self] v in self?.setCurrentSlideScalar(key: "transition", value: v) }
         pageBar.onVisibility = { [weak self] v in self?.setCurrentSlideScalar(key: "visibility", value: v) }
@@ -2502,6 +2502,53 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             newText = MarkdownPipeline.updateSlideMeta(slideIndex: idx, updates: ["layout": value], in: text)
         }
         applySlideMetaText(newText)
+    }
+
+    /// Apply a layout from the visual picker. On an empty slide (or a fresh
+    /// placeholder heading) also inject an editable starter skeleton; on a
+    /// page that already has content, only change the layout so nothing is lost.
+    private func applyLayoutChoice(_ value: String) {
+        let idx = currentCursorSlideIndex()
+        let text = textView.string
+        let layoutID = value.isEmpty ? "default" : value
+        guard let recipe = SlideLayoutRecipes.recipe(for: layoutID) else {
+            setCurrentSlideScalar(key: "layout", value: value)
+            return
+        }
+        guard let src = MarkdownPipeline.slideSource(idx, in: text) else {
+            setCurrentSlideScalar(key: "layout", value: value)
+            return
+        }
+        let info = SlideLayoutRecipes.analyzeSlideSource(src)
+        guard info.canReplaceBody else {
+            setCurrentSlideScalar(key: "layout", value: value)
+            return
+        }
+
+        let skeleton = recipe.skeleton(zh: L10n.isZh, existingTitle: info.title)
+        var newText = text
+        let hasMuyan = MarkdownPipeline.slideHasMuyanBlock(idx, in: text)
+        let hasBlockYaml = MarkdownPipeline.slideHasBlockYaml(idx, in: text)
+        if hasMuyan || hasBlockYaml {
+            if hasMuyan {
+                newText = MarkdownPipeline.updateMuyanSlideField(slideIndex: idx, key: "layout",
+                                                                 value: value.isEmpty ? nil : value, in: newText)
+            } else {
+                newText = MarkdownPipeline.updateBlockYamlField(slideIndex: idx, key: "layout",
+                                                                 value: value.isEmpty ? nil : value, in: newText)
+            }
+            let updated = MarkdownPipeline.slideSource(idx, in: newText) ?? ""
+            let uinfo = SlideLayoutRecipes.analyzeSlideSource(updated)
+            let merged = [uinfo.prefix, skeleton].filter { !$0.isEmpty }.joined(separator: "\n\n")
+            newText = MarkdownPipeline.replaceSlide(idx, with: merged, in: newText)
+        } else {
+            var parts: [String] = []
+            if !info.prefix.isEmpty { parts.append(info.prefix) }
+            if !value.isEmpty { parts.append("```muyan\nlayout: \(value)\n```") }
+            parts.append(skeleton)
+            newText = MarkdownPipeline.replaceSlide(idx, with: parts.joined(separator: "\n\n"), in: newText)
+        }
+        if newText != text { applySlideMetaText(newText) }
     }
 
     private func setCurrentSlideScalar(key: String, value: String) {

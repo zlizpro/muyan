@@ -1,5 +1,14 @@
 ## 2026-12-18
 
+### 未发布 · 可视化布局选择器与新手页面骨架（P0 1–3）
+- 新增 `SlideLayoutRecipes`：为全部 18 种布局建立配方（中文/英文名、用途说明、默认占位标题、可编辑 Markdown 骨架），其中 10 个常用布局默认展示，其余 8 个收进「更多布局」
+- 工具栏「布局」浮层改为缩略图卡片选择器：3 列网格、矢量示意图、当前布局高亮勾选、底部「显示更多布局」折叠展开
+- 选择布局时：空白页或仅有一个占位标题的新页会自动插入可编辑骨架（保留原标题并替换为对应版式）；已有正文内容的页面只切换布局，不覆盖内容
+- 双栏骨架使用 `.muyan-cols` / `.muyan-col` 网格容器，并补充 CSS（标题/双栏布局下横跨 column-count）
+- 新增测试：18 布局配方覆盖、常用数=10、双栏骨架渲染、空页可替换/已有内容不替换判定；swift test 87/87 + 4/4 通过；未推送
+
+## 2026-12-18
+
 ### 未发布 · muyan 语法收敛、Reveal 参数补全与 advanced 校验
 - 语法收敛：`muyan:` 块支持 `width` / `height`（与 size 并存时以 width/height 为准并警告）；顶层 frontmatter 与 muyan 块重复设置同一 key 时给出 warning，明确 muyan 块优先
 - 补全 Reveal 常用 deck 参数：`margin`、`minScale`、`maxScale`、`viewDistance`、`mobileViewDistance`、`autoPlayMedia`、`preloadIframes`、视差背景整组（`parallaxBackground*`）、PDF 相关（`pdfMaxPagesPerSlide`、`pdfSeparateFragments`、`pdfPageHeightOffset`），带类型/范围诊断与自动补全

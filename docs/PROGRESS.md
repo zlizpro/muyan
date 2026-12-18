@@ -4,6 +4,8 @@
 
 ## 快照
 
+> 未发布（v0.34.3 之后）：布局选择器改缩略图卡片，常用 10 种 + 更多折叠；选布局自动为空白/占位页插入可编辑骨架，已有内容不覆盖。
+
 > 未发布（v0.34.3 之后）：muyan 支持 width/height，补 margin/scale/媒体/视差/PDF 等 Reveal 参数，advanced 增加白名单与类型校验。
 
 > 未发布（v0.34.3 之后）：新手模板 frontmatter 简化为 theme/transition/slideNumber，去掉 muyan 包装与冗余 size。

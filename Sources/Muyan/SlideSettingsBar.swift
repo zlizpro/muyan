@@ -40,7 +40,7 @@ final class SlideSettingsBar: NSView {
     private var canMoveDown = true
     private var slideCount = 1
     private var activePopover: NSPopover?
-    private var popoverController: DockPopoverController?
+    private var popoverController: NSViewController?
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
@@ -220,9 +220,20 @@ final class SlideSettingsBar: NSView {
     }
 
     private func showLayoutOptions() {
-        presentPopover(anchor: layoutControl, title: L10n.t("布局", "Layout"), options: layoutOptions(), current: layoutValue) { [weak self] value in
-            self?.onLayout?(value == "default" ? "" : value)
+        closeActivePopover()
+        let controller = LayoutPickerController(common: SlideLayoutRecipes.common,
+                                                more: SlideLayoutRecipes.more,
+                                                current: layoutValue == "default" ? "default" : layoutValue) { [weak self] id in
+            self?.closeActivePopover()
+            self?.onLayout?(id == "default" ? "" : id)
         }
+        popoverController = controller
+        let pop = NSPopover()
+        pop.behavior = .transient
+        pop.animates = true
+        pop.contentViewController = controller
+        activePopover = pop
+        pop.show(relativeTo: layoutControl.bounds, of: layoutControl, preferredEdge: .maxY)
     }
 
     private func showBackgroundOptions() {

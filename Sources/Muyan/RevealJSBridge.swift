@@ -123,6 +123,10 @@ enum RevealJSBridge {
           .reveal .slides section.layout-two-cols-header { column-count: 2; column-gap: 48px; }
           .reveal .slides section.layout-two-cols-header > h1,
           .reveal .slides section.layout-two-cols-header > h2 { column-span: all; }
+          .reveal .slides section .muyan-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; text-align: left; align-items: start; }
+          .reveal .slides section .muyan-col { min-width: 0; }
+          .reveal .slides section.layout-two-cols > .muyan-cols,
+          .reveal .slides section.layout-two-cols-header > .muyan-cols { column-span: all; }
           .reveal .slides section.layout-iframe > iframe,
           .reveal .slides section.layout-iframe-left > iframe,
           .reveal .slides section.layout-iframe-right > iframe { width: 100%; height: 100%; min-height: 520px; border: 0; border-radius: 10px; }

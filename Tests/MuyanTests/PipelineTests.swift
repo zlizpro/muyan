@@ -1349,6 +1349,33 @@ final class PipelineTests: XCTestCase {
         XCTAssertEqual(mixed.config["theme"]?.value as? String, "moon")
     }
 
+    func testLayoutRecipesAndSkeletonAnalysis() {
+        XCTAssertEqual(Set(SlideLayoutRecipes.all.map(\.id)), Set(DirectiveRegistry.layoutValues))
+        XCTAssertEqual(SlideLayoutRecipes.common.count, 10)
+        for r in SlideLayoutRecipes.all {
+            let sk = r.skeleton(zh: true, existingTitle: nil)
+            XCTAssertFalse(sk.isEmpty, r.id)
+            XCTAssertTrue(r.descZh.count > 0 && r.descEn.count > 0, r.id)
+        }
+        // Two-column recipes must render an actual grid wrapper.
+        let two = SlideLayoutRecipes.recipe(for: "two-cols")!
+        let md = "```muyan\nlayout: two-cols\n```\n\n" + two.skeleton(zh: true, existingTitle: "对比")
+        let deck = MarkdownPipeline.render(text: md)
+        XCTAssertTrue(deck.slides[0].html.contains("muyan-cols"))
+        XCTAssertTrue(deck.slides[0].html.contains("对比"))
+
+        // Fresh placeholder heading is safe to replace; a filled page is not.
+        let fresh = SlideLayoutRecipes.analyzeSlideSource("```muyan\nlayout: cover\n```\n\n## 新的一页")
+        XCTAssertTrue(fresh.canReplaceBody)
+        XCTAssertEqual(fresh.title, "新的一页")
+        XCTAssertTrue(fresh.prefix.contains("layout: cover"))
+        let filled = SlideLayoutRecipes.analyzeSlideSource("## 标题\n\n正文内容")
+        XCTAssertFalse(filled.canReplaceBody)
+        XCTAssertNil(filled.title)
+        let cover = SlideLayoutRecipes.recipe(for: "cover")!
+        XCTAssertTrue(cover.skeleton(zh: true, existingTitle: "新的一页").contains("# 新的一页"))
+    }
+
     func testDeckDirectivesModel() {
         var diags: [DirectiveDiagnostic] = []
         let raw: [String: Any] = [
