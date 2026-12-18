@@ -1,5 +1,11 @@
 ## 2026-12-18
 
+### 未发布 · 兼容层收尾：updateSlideMeta 迁移
+- `.slide: data-*` 合并编辑逻辑迁入 Compat/RevealLegacyCompat.swift；MarkdownPipeline.updateSlideMeta 保留为一行公共 API 包装
+- swift test 93/93 + 4/4 通过；未推送
+
+## 2026-12-18
+
 ### 未发布 · 兼容层收尾：scoped style 迁移
 - 将 Marp/Slidev 的 `<style scoped>` 提取、作用域 CSS 重写（scopeCSS/scopeRuleList/scopeSelectors）迁入 Compat/MarpCompat.swift
 - MarkdownPipeline 继续收缩，主流程只保留 canonical 管线

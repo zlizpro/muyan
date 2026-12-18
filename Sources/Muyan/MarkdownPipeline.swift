@@ -1399,44 +1399,10 @@ public enum MarkdownPipeline {
         return out.joined(separator: "\n")
     }
 
-    /// Merge per-slide Reveal attributes (`<!-- .slide: key="value" -->`)
-    /// for one slide. Passing nil/empty for a key removes it. Other comments
-    /// (speaker notes) and the rest of the deck stay untouched.
+    /// Merge per-slide Reveal attributes (`<!-- .slide: key="value" -->`).
+    /// Body lives in RevealLegacyCompat; public API preserved.
     public static func updateSlideMeta(slideIndex: Int, updates: [String: String?], in text: String) -> String {
-        guard let src = slideSource(slideIndex, in: text) else { return text }
-        let lines = src.components(separatedBy: "\n")
-        var meta: [String: String] = [:]
-        var metaLines: [Int] = []
-        var i = 0
-        while i < lines.count {
-            let t = lines[i].trimmingCharacters(in: .whitespaces)
-            guard t.hasPrefix("<!--"), t.hasSuffix("-->") else { break }
-            let inner = String(t.dropFirst(4).dropLast(3)).trimmingCharacters(in: .whitespaces)
-            if inner.hasPrefix(".slide:") {
-                metaLines.append(i)
-                for (k, v) in RevealLegacyCompat.parseSlideMeta(String(inner.dropFirst(8))) { meta[k] = v }
-            }
-            i += 1
-        }
-        for (k, v) in updates {
-            if let v, !v.isEmpty { meta[k] = v } else { meta.removeValue(forKey: k) }
-        }
-        let metaLine: String? = meta.isEmpty ? nil : "<!-- .slide: " +
-            meta.keys.sorted().map { "\($0)=\"\(meta[$0]!)\"" }.joined(separator: ", ") + " -->"
-        var outLines: [String] = []
-        var inserted = false
-        for (idx, line) in lines.enumerated() {
-            if metaLines.contains(idx) {
-                if let ml = metaLine, !inserted {
-                    outLines.append(ml)
-                    inserted = true
-                }
-                continue
-            }
-            outLines.append(line)
-        }
-        if let ml = metaLine, !inserted { outLines.insert(ml, at: 0) }
-        return replaceSlide(slideIndex, with: outLines.joined(separator: "\n"), in: text)
+        RevealLegacyCompat.updateSlideMeta(slideIndex: slideIndex, updates: updates, in: text)
     }
 
     /// Reorder slides: move group `from` so it sits at index `to` in the new

@@ -4,6 +4,8 @@
 
 ## 快照
 
+> 未发布（v0.34.3 之后）：兼容层 Phase 2 完成——Marp/Slidev/Reveal legacy 适配器全部独立到 Compat/，MarkdownPipeline 仅保留 canonical 管线与公共 API 包装。
+
 > 未发布（v0.34.3 之后）：兼容层收尾——scoped style 作用域 CSS 迁入 Compat/MarpCompat.swift。
 
 > 未发布（v0.34.3 之后）：兼容层 Phase 2 继续——Marp fit/分步列表/![bg] 背景/指令延续全部迁入 Compat/MarpCompat.swift。
