@@ -132,12 +132,16 @@ final class LayoutPickerController: NSViewController {
         }
 
         scroll.documentView = doc
-        scroll.reflectScrolledClipView(scroll.contentView)
+        scroll.layoutSubtreeIfNeeded()
+        let maxY = max(0, max(totalH, 1) - scroll.contentSize.height)
         if focusExtra {
-            doc.scroll(NSPoint(x: 0, y: 0))
+            // Scroll down to the newly revealed "More layouts" section.
+            let target = min(max(0, commonTotal - 4), maxY)
+            scroll.contentView.scroll(to: NSPoint(x: 0, y: target))
         } else {
-            doc.scroll(NSPoint(x: 0, y: 0))
+            scroll.contentView.scroll(to: .zero)
         }
+        scroll.reflectScrolledClipView(scroll.contentView)
     }
 
     private func sectionLabel(_ text: String) -> NSTextField {
