@@ -1333,17 +1333,42 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         if let vis = DirectiveRegistry.allowedValues("visibility", scope: .slide) { addChoice(L10n.t("本页可见性", "Slide visibility"), key: "visibility", values: vis) }
         if let pg = DirectiveRegistry.allowedValues("paginate", scope: .slide) { addChoice(L10n.t("本页页码", "Slide number"), key: "paginate", values: pg) }
         if let list = DirectiveRegistry.allowedValues("list", scope: .slide) { addChoice(L10n.t("本页列表", "Slide list"), key: "list", values: list) }
-        for (key, label) in [("autoScaling", L10n.t("本页自动缩放", "Slide auto scaling")), ("autoAnimate", L10n.t("本页自动动画", "Slide auto animate"))] {
-            let item = NSMenuItem(title: label, action: nil, keyEquivalent: "")
-            let m = NSMenu(title: label)
-            for (v, title) in [("true", L10n.t("开启", "On")), ("false", L10n.t("关闭", "Off"))] {
-                let it = m.addItem(withTitle: title, action: #selector(slashMuyanDirective(_:)), keyEquivalent: "")
-                it.target = self
-                it.representedObject = "\(key)=\(v)"
-            }
-            item.submenu = m
-            sub.addItem(item)
+        let scalingItem = NSMenuItem(title: L10n.t("本页自动缩放", "Slide auto scaling"), action: nil, keyEquivalent: "")
+        let scalingMenu = NSMenu(title: L10n.t("本页自动缩放", "Slide auto scaling"))
+        for (v, title) in [("true", L10n.t("开启", "On")), ("false", L10n.t("关闭", "Off"))] {
+            let it = scalingMenu.addItem(withTitle: title, action: #selector(slashMuyanDirective(_:)), keyEquivalent: "")
+            it.target = self
+            it.representedObject = "autoScaling=\(v)"
         }
+        scalingItem.submenu = scalingMenu
+        sub.addItem(scalingItem)
+        let animItem = NSMenuItem(title: L10n.t("本页自动动画", "Slide auto animate"), action: nil, keyEquivalent: "")
+        let animMenu = NSMenu(title: L10n.t("本页自动动画", "Slide auto animate"))
+        for (v, title) in [("true", L10n.t("开启", "On")), ("false", L10n.t("关闭", "Off"))] {
+            let it = animMenu.addItem(withTitle: title, action: #selector(slashMuyanDirective(_:)), keyEquivalent: "")
+            it.target = self
+            it.representedObject = "autoAnimate=\(v)"
+        }
+        animMenu.addItem(.separator())
+        func addAnimOption(_ title: String, field: String, value: String) {
+            let it = animMenu.addItem(withTitle: title, action: #selector(slashMuyanAutoAnimate(_:)), keyEquivalent: "")
+            it.target = self
+            it.representedObject = "\(field)=\(value)"
+        }
+        for d in ["0.4", "0.6", "0.8", "1"] {
+            addAnimOption(L10n.t("时长：\(d) 秒", "Duration: \(d)s"), field: "duration", value: d)
+        }
+        animMenu.addItem(.separator())
+        for e in ["ease", "linear", "ease-out", "ease-in-out"] {
+            addAnimOption(L10n.t("缓动：\(e)", "Easing: \(e)"), field: "easing", value: e)
+        }
+        animMenu.addItem(.separator())
+        addAnimOption(L10n.t("未匹配元素：淡入淡出关闭", "Unmatched: fade off"), field: "unmatched", value: "false")
+        addAnimOption(L10n.t("未匹配元素：淡入淡出开启", "Unmatched: fade on"), field: "unmatched", value: "true")
+        addAnimOption(L10n.t("分组 ID：group-a", "Group ID: group-a"), field: "id", value: "group-a")
+        addAnimOption(L10n.t("重新开始匹配", "Restart matching"), field: "restart", value: "true")
+        animItem.submenu = animMenu
+        sub.addItem(animItem)
         // Slide background presets + clear, plus nested templates.
         let bgItem = NSMenuItem(title: L10n.t("本页背景", "Slide background"), action: nil, keyEquivalent: "")
         let bgMenu = NSMenu(title: L10n.t("本页背景", "Slide background"))
@@ -1400,6 +1425,30 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         }
         scaling.submenu = sm
         deckMenu.addItem(scaling)
+        let deckAnim = NSMenuItem(title: L10n.t("文档自动动画", "Deck auto animate"), action: nil, keyEquivalent: "")
+        let dam = NSMenu(title: L10n.t("文档自动动画", "Deck auto animate"))
+        for (v, title) in [("true", L10n.t("开启", "On")), ("false", L10n.t("关闭", "Off"))] {
+            let it = dam.addItem(withTitle: title, action: #selector(slashMuyanDeckDirective(_:)), keyEquivalent: "")
+            it.target = self
+            it.representedObject = "autoAnimate=\(v)"
+        }
+        deckAnim.submenu = dam
+        deckMenu.addItem(deckAnim)
+        addDeckChoice(L10n.t("文档自动动画时长", "Deck auto animate duration"), key: "autoAnimateDuration", values: ["0.4", "0.6", "0.8", "1"])
+        addDeckChoice(L10n.t("文档自动动画缓动", "Deck auto animate easing"), key: "autoAnimateEasing", values: ["ease", "linear", "ease-out", "ease-in-out"])
+        let deckAnimUnmatched = NSMenuItem(title: L10n.t("文档未匹配元素动画", "Deck auto animate unmatched"), action: nil, keyEquivalent: "")
+        let daun = NSMenu(title: L10n.t("文档未匹配元素动画", "Deck auto animate unmatched"))
+        for (v, title) in [("true", L10n.t("开启", "On")), ("false", L10n.t("关闭", "Off"))] {
+            let it = daun.addItem(withTitle: title, action: #selector(slashMuyanDeckDirective(_:)), keyEquivalent: "")
+            it.target = self
+            it.representedObject = "autoAnimateUnmatched=\(v)"
+        }
+        deckAnimUnmatched.submenu = daun
+        deckMenu.addItem(deckAnimUnmatched)
+        addDeckChoice(L10n.t("文档自动动画样式", "Deck auto animate styles"), key: "autoAnimateStyles", values: ["opacity, transform", "opacity, transform, color, background-color"])
+        addDeckChoice(L10n.t("文档画布留白", "Deck margin"), key: "margin", values: ["0.04", "0.06", "0.08"])
+        addDeckChoice(L10n.t("文档最小缩放", "Deck min scale"), key: "minScale", values: ["0.2", "0.3", "0.4"])
+        addDeckChoice(L10n.t("文档最大缩放", "Deck max scale"), key: "maxScale", values: ["1.5", "2", "2.5"])
         deckItem.submenu = deckMenu
         sub.addItem(deckItem)
         root.submenu = sub
@@ -1461,6 +1510,66 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             textView.setSelectedRange(centerRange)
         } else {
             textView.setSelectedRange(NSRange(location: offset + (template as NSString).length, length: 0))
+        }
+        textView.scrollRangeToVisible(textView.selectedRange())
+        window?.makeFirstResponder(textView)
+    }
+
+    @objc func slashMuyanAutoAnimate(_ sender: NSMenuItem) {
+        guard let spec = sender.representedObject as? String,
+              let eq = spec.firstIndex(of: "=") else { return }
+        insertOrUpdateMuyanAutoAnimate(field: String(spec[..<eq]), value: String(spec[spec.index(after: eq)...]))
+    }
+
+    /// Insert/update a nested `autoAnimate` mapping field in the current slide block.
+    func insertOrUpdateMuyanAutoAnimate(field: String, value: String) {
+        guard let anchor = muyanSlideAnchor() else { return }
+        let text = currentText()
+        let ns = text as NSString
+        let offset = anchor.offset
+        let tail = offset < ns.length ? ns.substring(from: offset) : ""
+        let needsQuote = value.hasPrefix("#") || value.contains(":") || value.contains(",") || value.contains("[") || value.contains("{")
+        let rendered = needsQuote ? "\"\(value.replacingOccurrences(of: "\"", with: "\\\""))\"" : value
+        let child = "\(field): \(rendered)"
+        if tail.hasPrefix("```muyan") {
+            let openerEnd = ns.range(of: "\n", options: [], range: NSRange(location: offset, length: ns.length - offset)).location
+            guard openerEnd != NSNotFound else { return }
+            let closeRange = ns.range(of: "\n```", options: [], range: NSRange(location: openerEnd + 1, length: ns.length - (openerEnd + 1)))
+            let closeLineStart = closeRange.location == NSNotFound ? ns.length : closeRange.location + 1
+            let bodyRange = NSRange(location: openerEnd + 1, length: closeLineStart - (openerEnd + 1))
+            let body = ns.substring(with: bodyRange)
+            var lines = body.components(separatedBy: "\n")
+            var changed = false
+            if let idx = lines.firstIndex(where: { $0.trimmingCharacters(in: .whitespaces).hasPrefix("autoAnimate:") }) {
+                let indent = String(lines[idx].prefix { $0 == " " || $0 == "\t" })
+                let after = lines[idx].split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false).dropFirst().joined().trimmingCharacters(in: .whitespaces)
+                if after.isEmpty {
+                    var end = idx + 1
+                    while end < lines.count {
+                        let l = lines[end]
+                        if l.hasPrefix(indent + " ") || l.hasPrefix(indent + "\t") { end += 1 } else { break }
+                    }
+                    if let ci = lines[(idx + 1)..<max(idx + 1, end)].firstIndex(where: { $0.trimmingCharacters(in: .whitespaces).hasPrefix("\(field):") }) {
+                        let ciIndent = String(lines[ci].prefix { $0 == " " || $0 == "\t" })
+                        lines[ci] = ciIndent + child
+                    } else {
+                        lines.insert(indent + "  " + child, at: end)
+                    }
+                } else {
+                    lines[idx] = indent + "autoAnimate:"
+                    lines.insert(contentsOf: [indent + "  enabled: true", indent + "  " + child], at: idx + 1)
+                }
+                changed = true
+            }
+            if !changed {
+                lines.insert(contentsOf: ["autoAnimate:", "  " + child], at: 0)
+            }
+            var newBody = lines.joined(separator: "\n")
+            if body.hasSuffix("\n") && !newBody.hasSuffix("\n") { newBody += "\n" }
+            textView.insertText(newBody, replacementRange: bodyRange)
+        } else {
+            let template = "```muyan\nautoAnimate:\n  \(child)\n```\n\n"
+            textView.insertText(template, replacementRange: NSRange(location: offset, length: 0))
         }
         textView.scrollRangeToVisible(textView.selectedRange())
         window?.makeFirstResponder(textView)
@@ -1763,12 +1872,12 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         }
         variantRoot.submenu = variantMenu
         anim.addItem(variantRoot)
-        add(anim, L10n.t("自动动画（两页平滑变形）", "Auto-Animate (two slides)"), #selector(slashRevealById(_:)), "auto-animate")
-        add(anim, L10n.t("自动动画：自定义时长（0.8 秒）", "Auto-Animate: duration (0.8s)"), #selector(slashRevealById(_:)), "auto-animate-duration")
-        add(anim, L10n.t("自动动画：自定义缓动曲线", "Auto-Animate: easing"), #selector(slashRevealById(_:)), "auto-animate-easing")
-        add(anim, L10n.t("自动动画：关闭未匹配元素淡入淡出", "Auto-Animate: no unmatched fade"), #selector(slashRevealById(_:)), "auto-animate-unmatched")
-        add(anim, L10n.t("自动动画：分组 ID", "Auto-Animate: group ID"), #selector(slashRevealById(_:)), "auto-animate-id")
-        add(anim, L10n.t("自动动画：重新开始匹配", "Auto-Animate: restart"), #selector(slashRevealById(_:)), "auto-animate-restart")
+        add(anim, L10n.t("自动动画（两页平滑变形）", "Auto-Animate (two slides)"), #selector(slashMuyanDirective(_:)), "autoAnimate=true")
+        add(anim, L10n.t("自动动画：自定义时长（0.8 秒）", "Auto-Animate: duration (0.8s)"), #selector(slashMuyanAutoAnimate(_:)), "duration=0.8")
+        add(anim, L10n.t("自动动画：自定义缓动曲线", "Auto-Animate: easing"), #selector(slashMuyanAutoAnimate(_:)), "easing=ease-out")
+        add(anim, L10n.t("自动动画：关闭未匹配元素淡入淡出", "Auto-Animate: no unmatched fade"), #selector(slashMuyanAutoAnimate(_:)), "unmatched=false")
+        add(anim, L10n.t("自动动画：分组 ID", "Auto-Animate: group ID"), #selector(slashMuyanAutoAnimate(_:)), "id=group-a")
+        add(anim, L10n.t("自动动画：重新开始匹配", "Auto-Animate: restart"), #selector(slashMuyanAutoAnimate(_:)), "restart=true")
         anim.addItem(.separator())
         add(anim, L10n.t("清除本页换页覆盖（恢复全局）", "Clear slide transition override (follow deck)"), #selector(slashSetSlideTransition(_:)), "")
         animRoot.submenu = anim

@@ -4,6 +4,8 @@
 
 ## 快照
 
+> 未发布（v0.34.3 之后）：斜杠命令审计——可见文案全部 L10n；补齐 deck 级 autoAnimate/margin/minScale/maxScale 与页面嵌套 autoAnimate canonical 快捷项。
+
 > 未发布（v0.34.3 之后）：DIRECTIVES_UNIFICATION_PLAN 收尾全部勾选；兼容分类改名「兼容语法（只读）」；COMPATIBILITY.md 合并入 COMPATIBILITY_MATRIX.md；README/文档引用统一。
 
 > 未发布（v0.34.3 之后）：兼容层 Phase 2 完成——Marp/Slidev/Reveal legacy 适配器全部独立到 Compat/，MarkdownPipeline 仅保留 canonical 管线与公共 API 包装。

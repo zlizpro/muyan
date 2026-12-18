@@ -1,5 +1,14 @@
 ## 2026-12-18
 
+### 未发布 · 斜杠命令补齐最新参数
+- Muyan「文档配置」斜杠菜单新增：autoAnimate、autoAnimateDuration、autoAnimateEasing、autoAnimateUnmatched、autoAnimateStyles、margin、minScale、maxScale（均本地化双语）
+- Muyan「本页自动动画」斜杠菜单扩展为 canonical `autoAnimate` 嵌套字段：开启/关闭、duration（0.4/0.6/0.8/1）、easing（ease/linear/ease-out/ease-in-out）、unmatched、id、restart；新增 insertOrUpdateMuyanAutoAnimate 编辑嵌套块
+- 动画菜单中的 auto-animate 快捷项从旧 `<!-- .slide: data-auto-animate* -->` 改为写入 canonical muyan 块
+- 审计确认可见斜杠菜单标题/详情全部走 L10n；语义搜索别名仍保留内部关键词表
+- swift test 93/93 + 4/4 通过；未推送
+
+## 2026-12-18
+
 ### 未发布 · 统一指令计划收尾与文档合并
 - DIRECTIVES_UNIFICATION_PLAN 所有 `[~]`/`[ ]` 收口为已完成：兼容适配器只读解析、standalone 复用 RevealJSBridge 模板、Muyan 入口、legacy 只读分组、muyan-kit、探针回归、验收清单
 - 速查表兼容分类统一改名为「兼容语法（只读）」（原「兼容语法（Marp）」），分类筛选覆盖全部 legacy 条目（Marp / Reveal / Slidev 旧写法）
