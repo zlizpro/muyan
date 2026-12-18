@@ -233,7 +233,8 @@ final class SlideSettingsBar: NSView {
         pop.animates = true
         pop.contentViewController = controller
         activePopover = pop
-        pop.show(relativeTo: layoutControl.bounds, of: layoutControl, preferredEdge: .maxY)
+        let anchor: NSView = layoutControl.isHidden ? pageGroupButton : layoutControl
+        pop.show(relativeTo: anchor.bounds, of: anchor, preferredEdge: .maxY)
     }
 
     private func showBackgroundOptions() {
@@ -265,10 +266,27 @@ final class SlideSettingsBar: NSView {
             root.submenu = sub
             menu.addItem(root)
         }
-        addSub(L10n.t("布局", "Layout"), layoutOptions(), current: layoutValue, key: "layout")
-        addSub(L10n.t("背景", "Background"), backgroundOptions(), current: backgroundValue, key: "background")
-        addSub(L10n.t("转场", "Transition"), transitionOptions(), current: transitionValue, key: "transition")
+        let layoutTitle = layoutValue == "default"
+            ? L10n.t("默认布局", "Default")
+            : DirectiveRegistry.localizedValueTitle(layoutValue, key: "layout")
+        let layoutItem = NSMenuItem(title: L10n.t("布局：", "Layout: ") + layoutTitle + "…",
+                                    action: #selector(pageLayoutPick), keyEquivalent: "")
+        layoutItem.target = self
+        menu.addItem(layoutItem)
+        addSub(L10n.t("背景：", "Background: ") + backgroundTitle(backgroundValue),
+               backgroundOptions(), current: backgroundValue, key: "background")
+        let trTitle = transitionValue.isEmpty
+            ? L10n.t("跟随文档", "Follow deck")
+            : DirectiveRegistry.localizedValueTitle(transitionValue, key: "transition")
+        addSub(L10n.t("转场：", "Transition: ") + trTitle,
+               transitionOptions(), current: transitionValue, key: "transition")
         menu.popUp(positioning: nil, at: NSPoint(x: 0, y: -4), in: pageGroupButton)
+    }
+
+    @objc private func pageLayoutPick() {
+        // NSMenu is still tracking while the item action fires; open the
+        // popover on the next runloop turn so it anchors to the compact button.
+        DispatchQueue.main.async { [weak self] in self?.showLayoutOptions() }
     }
 
     @objc private func pageSettingPick(_ sender: NSMenuItem) {
