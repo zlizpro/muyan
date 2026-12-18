@@ -1,5 +1,13 @@
 ## 2026-12-18
 
+### 未发布 · 垂直子页斜杠入口可见性 + 上下文斜杠清理
+- 修复斜杠空查询只显示前 40 条时「垂直子页」被 Muyan 子菜单挤出的问题：slashEntries 改为同层直接命令优先、子菜单展开项排后；并把「分页」「垂直子页（-- 当前页下方）」提前到 Muyan 指令块之后
+- 确认 `--` 垂直子页功能兼容：MarkdownPipeline 拆分 vertical slide，已有 testVerticalSlideSnippet 验证
+- 清理 contextualSlash 残留旧 Marp 提示：frontmatter 快捷插入去掉 marp/math/headingDivider，加入 autoAnimate/arrowMode/codeTheme；移除 HTML 注释内 Marp 指令补全；新增 autoAnimateDuration/Easing 值补全
+- 测试更新并通过 93/93 + 4/4；未推送
+
+## 2026-12-18
+
 ### 未发布 · 斜杠命令全部 canonical 化
 - 斜杠菜单「背景（高级兼容）」改为「本页背景（更多）」：视频/iframe/背景切换/透明度/尺寸/位置/平铺全部写入 canonical `background:` 嵌套字段（新增 insertOrUpdateMuyanBackgroundField）
 - 全局层子菜单改为写入 canonical `muyan.globalLayers.top/bottom`（新增 insertOrUpdateMuyanGlobalLayer），块级入口改为插入 muyan 指令块

@@ -486,12 +486,14 @@ enum MarkdownEditing {
                 return (["c", "c/t", "h/v", "h/v c/t"], L10n.t("页码格式（slideNumber）", "Slide number (slideNumber)"))
             case "paginate", "autoscaling":
                 return (["true", "false"], L10n.t("开关（true=开启 false=关闭）", "On/off (true / false)"))
-            case "marp":
-                return (["true"], L10n.t("启用 Marp 语法（marp）", "Enable Marp syntax (marp)"))
-            case "math":
-                return (["katex"], L10n.t("公式引擎（math）", "Math engine (math)"))
-            case "headingdivider":
-                return (["1", "2", "3", "4", "5", "6"], L10n.t("按标题级别自动分页（headingDivider）", "Auto split at heading level (headingDivider)"))
+            case "autoanimateduration":
+                return (["0.4", "0.6", "0.8", "1"], L10n.t("自动动画时长（autoAnimateDuration）", "Auto-animate duration"))
+            case "autoanimateeasing":
+                return (["ease", "linear", "ease-out", "ease-in-out"], L10n.t("自动动画缓动（autoAnimateEasing）", "Auto-animate easing"))
+            case "arrowmode":
+                return (["standard", "split"], L10n.t("方向键模式（arrowMode）", "Arrow mode"))
+            case "codetheme":
+                return (["monokai", "zenburn"], L10n.t("代码主题（codeTheme）", "Code theme"))
             case "class":
                 return (["lead"], L10n.t("样式类（class）", "Class (class)"))
             default:
@@ -529,8 +531,8 @@ enum MarkdownEditing {
                     let snippets = [
                         "theme: gaia", "theme: default", "theme: uncover",
                         "transition: fade", "transition: slide", "paginate: true",
-                        "autoScaling: true", "marp: true", "headingDivider: 2",
-                        "slideNumber: c/t", "math: katex",
+                        "autoScaling: true", "autoAnimate: true",
+                        "slideNumber: c/t", "arrowMode: split", "codeTheme: zenburn",
                     ]
                     let q = query.lowercased()
                     let cands = snippets.filter { q.isEmpty || $0.lowercased().contains(q) }
@@ -540,31 +542,6 @@ enum MarkdownEditing {
                 }
                 return nil
             }
-        }
-
-        // 2. Inside an open HTML comment (Marp directive)
-        let beforeCaretNs = beforeCaret as NSString
-        let openRange = beforeCaretNs.range(of: "<!--", options: .backwards)
-        guard openRange.location != NSNotFound else { return nil }
-        let closeRange = beforeCaretNs.range(of: "-->", options: .backwards)
-        if closeRange.location != NSNotFound, closeRange.location > openRange.location { return nil }
-        if beforeSlash.range(of: ":", options: .backwards).location != NSNotFound {
-            return valuesAfterColon()
-        }
-        let cleaned = beforeSlash.replacingOccurrences(of: "<!--", with: "")
-            .trimmingCharacters(in: .whitespaces)
-        if cleaned.isEmpty {
-            let afterLine = ns.substring(with: NSRange(location: loc, length: max(0, NSMaxRange(lineRange) - loc)))
-            let suffix = afterLine.contains("-->") ? "" : " -->"
-            let base = ["_class: lead", "_transition: fade", "_backgroundColor: #0f172a",
-                        "autoScaling: true",
-                        L10n.t("header: 页眉文字", "header: Header text"),
-                        L10n.t("footer: 页脚文字", "footer: Footer text")]
-            let q = query.lowercased()
-            let cands = base.map { $0 + suffix }.filter { q.isEmpty || $0.lowercased().contains(q) }
-            guard !cands.isEmpty else { return nil }
-            return ContextualSlash(range: NSRange(location: slashAbs, length: loc - slashAbs),
-                                   candidates: cands, detail: L10n.t("Marp 指令快捷插入（含闭合 -->）", "Marp directive quick insert"))
         }
         return nil
     }

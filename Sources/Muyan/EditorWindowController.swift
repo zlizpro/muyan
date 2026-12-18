@@ -1943,6 +1943,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         }
         // --- everyday markdown ---
         add(menu, L10n.t("Muyan 指令块（页面开头）", "Muyan Directive Block (slide top)"), #selector(insertMuyanBlock))
+        add(menu, L10n.t("分页（新的一页）", "New Slide"), #selector(insertSlideBreak))
+        add(menu, L10n.t("垂直子页（-- 当前页下方）", "Vertical Sub-slide (-- below)"), #selector(insertVerticalSlideBreak))
         addMuyanRegistrySubmenu(to: menu)
         add(menu, L10n.t("表格", "Table"), #selector(insertTable))
         add(menu, L10n.t("图片…", "Image…"), #selector(insertImage))
@@ -1966,8 +1968,6 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         layerRoot.submenu = layerMenu
         menu.addItem(layerRoot)
         add(menu, L10n.t("Mermaid 图", "Mermaid Diagram"), #selector(insertMermaid))
-        add(menu, L10n.t("分页（新的一页）", "New Slide"), #selector(insertSlideBreak))
-        add(menu, L10n.t("垂直子页（当前页下方）", "Vertical Sub-slide"), #selector(insertVerticalSlideBreak))
         add(menu, L10n.t("演讲者备注", "Speaker Note"), #selector(insertSpeakerNote))
 
         // --- Reveal animations (natural language; apply directly to this slide) ---
@@ -2301,17 +2301,23 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             s.replacingOccurrences(of: " ▸", with: "").replacingOccurrences(of: "▸", with: "").trimmingCharacters(in: .whitespaces)
         }
         func walk(_ menu: NSMenu, path: [String]) {
+            var submenus: [(NSMenu, String)] = []
+            // Emit action items of this level first so common commands like
+            // "Vertical Sub-slide" remain visible in the empty-query top results.
             for item in menu.items {
                 if item.isSeparatorItem { continue }
-                let title = item.title
                 if let sub = item.submenu {
-                    walk(sub, path: path + [clean(title)])
+                    submenus.append((sub, item.title))
                 } else if item.action != nil {
+                    let title = item.title
                     var kws = [title, clean(title)] + path.map(clean)
                     for kw in slashAliases(for: title) { kws.append(kw) }
                     let detail = path.last.map(clean) ?? L10n.t("插入", "Insert")
                     out.append(SlashEntry(title: title, detail: detail, keywords: kws, item: item))
                 }
+            }
+            for (sub, title) in submenus {
+                walk(sub, path: path + [clean(title)])
             }
         }
         walk(menu, path: [])

@@ -4,6 +4,8 @@
 
 ## 快照
 
+> 未发布（v0.34.3 之后）：垂直子页斜杠入口置顶可见；slashEntries 同层命令优先；contextualSlash 旧 Marp 提示清理。
+
 > 未发布（v0.34.3 之后）：斜杠命令全部 canonical 化——背景/全局层/图片/演示配置/data-state 均改写入 muyan 语法，无旧 .slide 模板残留。
 
 > 未发布（v0.34.3 之后）：斜杠命令审计——可见文案全部 L10n；补齐 deck 级 autoAnimate/margin/minScale/maxScale 与页面嵌套 autoAnimate canonical 快捷项。

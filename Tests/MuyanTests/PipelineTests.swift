@@ -883,17 +883,14 @@ final class PipelineTests: XCTestCase {
         let c3 = MarkdownEditing.contextualSlash(in: t3, caretOffset: 5, themeIDs: themes, transitionIDs: trans)
         XCTAssertTrue(c3?.candidates.contains("theme: gaia") == true)
         XCTAssertTrue(c3?.candidates.contains("transition: fade") == true)
+        XCTAssertTrue(c3?.candidates.contains("autoAnimate: true") == true)
+        XCTAssertFalse(c3?.candidates.contains("marp: true") == true)
+        XCTAssertFalse(c3?.candidates.contains("headingDivider: 2") == true)
         let t4 = "<!-- _transition: /fa -->"
         let pos4 = at(t4, after: "/fa")
-        let c4 = MarkdownEditing.contextualSlash(in: t4, caretOffset: pos4, themeIDs: themes, transitionIDs: trans)
-        XCTAssertEqual(c4?.candidates, ["fade"])
-        if let r = c4?.range {
-            let out = (t4 as NSString).replacingCharacters(in: r, with: c4!.candidates[0])
-            XCTAssertEqual(out, "<!-- _transition: fade -->")
-        }
+        XCTAssertNil(MarkdownEditing.contextualSlash(in: t4, caretOffset: pos4, themeIDs: themes, transitionIDs: trans))
         let t5 = "<!-- /"
-        let c5 = MarkdownEditing.contextualSlash(in: t5, caretOffset: 6, themeIDs: themes, transitionIDs: trans)
-        XCTAssertTrue(c5?.candidates.contains("_class: lead -->") == true)
+        XCTAssertNil(MarkdownEditing.contextualSlash(in: t5, caretOffset: 6, themeIDs: themes, transitionIDs: trans))
         XCTAssertTrue(MarkdownEditing.friendlyCompletionTitle("gaia").contains("暖米"))
         XCTAssertTrue(MarkdownEditing.friendlyCompletionTitle("uncover").contains("炭黑"))
         XCTAssertTrue(MarkdownEditing.friendlyCompletionTitle("concave").contains("凹面"))
