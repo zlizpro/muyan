@@ -21,17 +21,23 @@ final class SlideSettingsBar: NSView {
 
     private let layoutControl = DockFieldControl(title: L10n.t("布局", "Layout"), icon: "rectangle.split.2x1")
     private let bgControl = DockFieldControl(title: L10n.t("背景", "Background"), useSwatch: true)
-    private let transitionControl = DockFieldControl(title: L10n.t("换页", "Transition"), icon: "arrow.left.arrow.right")
+    private let transitionControl = DockFieldControl(title: L10n.t("转场", "Transition"), icon: "arrow.left.arrow.right")
     private let newPage = DockPillControl(title: L10n.t("新页", "New slide"), icon: "plus", accent: true)
-    private let insertButton = DockPillControl(title: L10n.t("插入", "Insert"), icon: "plus", showChevron: true)
+    private let insertButton = DockPillControl(title: L10n.t("插入", "Insert"), showChevron: true)
     private let moreButton = DockIconControl(icon: "ellipsis")
-    private let commandButton = DockPillControl(title: L10n.t("命令", "Commands"), icon: "command")
+    private let commandButton = DockPillControl(title: L10n.t("命令面板", "Command Palette"), icon: "command")
     private let settingsButton = DockPillControl(title: L10n.t("文档设置", "Deck"), icon: "gearshape")
 
     private var layoutValue = "default"
     private var backgroundValue = "clear"
     private var transitionValue = ""
     private var visibilityValue = "normal"
+    private var paginateValue = ""
+    private var listValue = "normal"
+    private var autoAnimateValue = "false"
+    private var canMoveUp = true
+    private var canMoveDown = true
+    private var slideCount = 1
     private var activePopover: NSPopover?
     private var popoverController: DockPopoverController?
 
@@ -98,7 +104,8 @@ final class SlideSettingsBar: NSView {
             self.onDeckSettings?(self.settingsButton)
         }
         toolTip = L10n.t("本页设置", "Slide settings")
-        update(layout: layoutValue, background: backgroundValue, transition: transitionValue, visibility: visibilityValue)
+        update(layout: layoutValue, background: backgroundValue, transition: transitionValue, visibility: visibilityValue,
+               paginate: "", listMode: "normal", autoAnimate: "false", canMoveUp: true, canMoveDown: true, slideCount: 1)
         updateChrome()
     }
 
@@ -131,12 +138,12 @@ final class SlideSettingsBar: NSView {
     private func updateResponsiveLayout() {
         let w = bounds.width
         guard w > 1 else { return }
-        let showUtilities = w >= 600
+        let showUtilities = w >= 760
         if commandButton.isHidden == showUtilities { commandButton.isHidden = !showUtilities }
         if settingsButton.isHidden == showUtilities { settingsButton.isHidden = !showUtilities }
-        let hideInsert = w < 390
+        let hideInsert = w < 430
         if insertButton.isHidden != hideInsert { insertButton.isHidden = hideInsert }
-        let compact = w < 390
+        let compact = w < 500
         layoutControl.setCompact(compact)
         bgControl.setCompact(compact)
         transitionControl.setCompact(compact)
@@ -199,12 +206,12 @@ final class SlideSettingsBar: NSView {
 
     private func showTransitionOptions() {
         var options: [DockPopoverRow.Option] = [
-            .init(value: "", title: L10n.t("跟随全局", "Follow deck"), swatch: nil),
+            .init(value: "", title: L10n.t("跟随文档", "Follow deck"), swatch: nil),
         ]
         for v in DirectiveRegistry.transitionValues {
             options.append(.init(value: v, title: DirectiveRegistry.localizedValueTitle(v, key: "transition"), swatch: nil))
         }
-        presentPopover(anchor: transitionControl, title: L10n.t("换页", "Transition"), options: options, current: transitionValue) { [weak self] value in
+        presentPopover(anchor: transitionControl, title: L10n.t("转场", "Transition"), options: options, current: transitionValue) { [weak self] value in
             self?.onTransition?(value)
         }
     }
@@ -214,7 +221,6 @@ final class SlideSettingsBar: NSView {
     private func showInsertMenu() {
         let menu = NSMenu(title: L10n.t("插入", "Insert"))
         let items: [(String, String)] = [
-            ("slide-break", L10n.t("新的一页", "New slide")),
             ("h1", L10n.t("标题 1", "Heading 1")),
             ("h2", L10n.t("标题 2", "Heading 2")),
             ("h3", L10n.t("标题 3", "Heading 3")),
@@ -239,64 +245,75 @@ final class SlideSettingsBar: NSView {
     }
 
     private func showMoreMenu() {
-        let menu = NSMenu(title: L10n.t("更多", "More"))
-        func add(_ title: String, _ id: String) {
+        let menu = makeMoreMenu()
+        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: -4), in: moreButton)
+    }
+
+    private func makeMoreMenu() -> NSMenu {
+        let menu = NSMenu(title: L10n.t("本页", "Slide"))
+        func add(_ title: String, _ id: String, enabled: Bool = true) {
             let it = NSMenuItem(title: title, action: #selector(moreMenuItem(_:)), keyEquivalent: "")
             it.target = self
             it.representedObject = id
+            it.isEnabled = enabled
             menu.addItem(it)
         }
-        add(L10n.t("复制本页", "Duplicate slide"), "duplicate")
-        add(L10n.t("删除本页…", "Delete slide…"), "delete")
-        add(L10n.t("上移本页", "Move slide up"), "up")
-        add(L10n.t("下移本页", "Move slide down"), "down")
-        menu.addItem(.separator())
-        add(L10n.t("设为封面", "Set as cover"), "cover")
-        add(L10n.t("设为章节", "Set as section"), "section")
-        add(L10n.t("设为结束页", "Set as end slide"), "end")
-        menu.addItem(.separator())
-
-        func addSub(_ title: String, items: [(String, String)]) {
+        func addSub(_ title: String, items: [(String, String)], current: String) {
             let root = NSMenuItem(title: title, action: nil, keyEquivalent: "")
             let sub = NSMenu(title: title)
             for (id, label) in items {
                 let it = NSMenuItem(title: label, action: #selector(moreMenuItem(_:)), keyEquivalent: "")
                 it.target = self
                 it.representedObject = id
+                it.state = (id == current) ? .on : .off
                 sub.addItem(it)
             }
             root.submenu = sub
             menu.addItem(root)
         }
-        addSub(L10n.t("可见性 ▸", "Visibility ▸"), items: [
-            ("visibility:normal", L10n.t("正常显示", "Normal")),
-            ("visibility:hidden", L10n.t("隐藏本页", "Hidden")),
-            ("visibility:uncounted", L10n.t("不计入总页数", "Uncounted")),
-        ])
-        addSub(L10n.t("本页页码 ▸", "Slide number ▸"), items: [
-            ("paginate:", L10n.t("跟随文档", "Follow deck")),
-            ("paginate:true", L10n.t("显示页码", "Show")),
-            ("paginate:false", L10n.t("隐藏页码", "Hide")),
-            ("paginate:skip", L10n.t("不计入总数（skip）", "Skip counting")),
-        ])
-        addSub(L10n.t("列表显示 ▸", "List mode ▸"), items: [
-            ("list:normal", L10n.t("全部显示", "All at once")),
-            ("list:steps", L10n.t("逐条出现", "Step by step")),
-        ])
-        addSub(L10n.t("自动动画 ▸", "Auto-Animate ▸"), items: [
-            ("autoAnimate:true", L10n.t("开启", "On")),
-            ("autoAnimate:false", L10n.t("关闭", "Off")),
-        ])
-        add(L10n.t("编辑演讲者备注…", "Speaker notes…"), "notes")
+
+        add(L10n.t("复制", "Duplicate"), "duplicate")
+        add(L10n.t("上移", "Move Up"), "up", enabled: canMoveUp)
+        add(L10n.t("下移", "Move Down"), "down", enabled: canMoveDown)
         menu.addItem(.separator())
-        let settings = NSMenuItem(title: L10n.t("文档设置…", "Deck Settings…"), action: #selector(moreDeckSettings), keyEquivalent: "")
-        settings.target = self
-        menu.addItem(settings)
-        let commands = NSMenuItem(title: L10n.t("命令…", "Commands…"), action: #selector(moreCommands), keyEquivalent: "")
-        commands.target = self
-        menu.addItem(commands)
-        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: -4), in: moreButton)
+        let delete = NSMenuItem(title: L10n.t("删除…", "Delete…"), action: #selector(moreMenuItem(_:)), keyEquivalent: "")
+        delete.target = self
+        delete.representedObject = "delete"
+        delete.isEnabled = slideCount > 1
+        delete.attributedTitle = NSAttributedString(
+            string: L10n.t("删除…", "Delete…"),
+            attributes: [.font: NSFont.menuFont(ofSize: 0), .foregroundColor: NSColor.systemRed]
+        )
+        menu.addItem(delete)
+        menu.addItem(.separator())
+        addSub(L10n.t("可见性：", "Visibility: ") + visibilityTitle(visibilityValue),
+               items: [
+                ("visibility:normal", L10n.t("正常显示", "Normal")),
+                ("visibility:hidden", L10n.t("隐藏本页", "Hidden")),
+                ("visibility:uncounted", L10n.t("不计入总页数", "Uncounted")),
+               ], current: "visibility:\(visibilityValue)")
+        addSub(L10n.t("本页页码：", "Slide number: ") + paginateTitle(paginateValue),
+               items: [
+                ("paginate:", L10n.t("跟随文档", "Follow deck")),
+                ("paginate:true", L10n.t("显示页码", "Show")),
+                ("paginate:false", L10n.t("隐藏页码", "Hide")),
+                ("paginate:skip", L10n.t("跳过计数", "Skip counting")),
+               ], current: "paginate:\(paginateValue)")
+        addSub(L10n.t("列表显示：", "List mode: ") + listTitle(listValue),
+               items: [
+                ("list:normal", L10n.t("全部显示", "All at once")),
+                ("list:steps", L10n.t("逐条出现", "Step by step")),
+               ], current: "list:\(listValue)")
+        addSub(L10n.t("自动动画：", "Auto-Animate: ") + autoAnimateTitle(autoAnimateValue),
+               items: [
+                ("autoAnimate:true", L10n.t("开启", "On")),
+                ("autoAnimate:false", L10n.t("关闭", "Off")),
+               ], current: "autoAnimate:\(autoAnimateValue)")
+        menu.addItem(.separator())
+        add(L10n.t("演讲者备注…", "Speaker notes…"), "notes")
+        return menu
     }
+
 
     @objc private func insertMenuItem(_ sender: NSMenuItem) {
         guard let id = sender.representedObject as? String else { return }
@@ -310,9 +327,6 @@ final class SlideSettingsBar: NSView {
             onPageAction?(id)
         }
     }
-    @objc private func moreDeckSettings() { onDeckSettings?(moreButton) }
-    @objc private func moreCommands() { onCommandPalette?() }
-
     // MARK: - state
 
     private func backgroundTitle(_ value: String) -> String {
@@ -337,21 +351,49 @@ final class SlideSettingsBar: NSView {
         }
     }
 
-    func update(layout: String, background: String, transition: String, visibility: String) {
+    private func paginateTitle(_ value: String) -> String {
+        switch value {
+        case "true": return L10n.t("显示", "Show")
+        case "false": return L10n.t("隐藏", "Hide")
+        case "skip": return L10n.t("跳过计数", "Skip counting")
+        default: return L10n.t("跟随文档", "Follow deck")
+        }
+    }
+    private func listTitle(_ value: String) -> String {
+        value == "steps" ? L10n.t("逐条出现", "Step by step") : L10n.t("全部显示", "All at once")
+    }
+    private func autoAnimateTitle(_ value: String) -> String {
+        value == "true" ? L10n.t("开启", "On") : L10n.t("关闭", "Off")
+    }
+
+    func update(layout: String, background: String, transition: String, visibility: String,
+                paginate: String, listMode: String, autoAnimate: String,
+                canMoveUp: Bool, canMoveDown: Bool, slideCount: Int) {
         layoutValue = layout.isEmpty ? "default" : layout
         backgroundValue = background
         transitionValue = transition
         visibilityValue = visibility.isEmpty ? "normal" : visibility
+        paginateValue = paginate
+        listValue = listMode == "steps" ? "steps" : "normal"
+        autoAnimateValue = autoAnimate == "true" ? "true" : "false"
+        self.canMoveUp = canMoveUp
+        self.canMoveDown = canMoveDown
+        self.slideCount = slideCount
         let layoutTitle: String
-        if layoutValue == "default" { layoutTitle = L10n.t("默认", "Default") }
+        if layoutValue == "default" { layoutTitle = L10n.t("默认布局", "Default") }
         else { layoutTitle = DirectiveRegistry.localizedValueTitle(layoutValue, key: "layout") }
         layoutControl.setValue(layoutTitle)
         bgControl.setValue(backgroundTitle(backgroundValue))
         bgControl.setSwatch(backgroundValue)
         let transitionTitle = transitionValue.isEmpty
-            ? L10n.t("跟随全局", "Deck")
+            ? L10n.t("跟随文档", "Deck")
             : DirectiveRegistry.localizedValueTitle(transitionValue, key: "transition")
         transitionControl.setValue(transitionTitle)
+        let special = visibilityValue != "normal" || !paginateValue.isEmpty || listValue == "steps" || autoAnimateValue == "true"
+        moreButton.setBadge(special)
+        moreButton.toolTip = special
+            ? L10n.t("更多：本页有特殊设置（可见性/页码/列表/动画）", "More: this slide has custom settings")
+            : L10n.t("更多：本页操作 / 演讲者备注", "More: page actions / speaker notes")
     }
 
     func setVisible(_ visible: Bool) {
@@ -360,10 +402,10 @@ final class SlideSettingsBar: NSView {
 
     func debugSummary() -> String {
         let layoutTitle: String
-        if layoutValue == "default" { layoutTitle = L10n.t("默认", "Default") }
+        if layoutValue == "default" { layoutTitle = L10n.t("默认布局", "Default") }
         else { layoutTitle = DirectiveRegistry.localizedValueTitle(layoutValue, key: "layout") }
         let tr = transitionValue.isEmpty
-            ? L10n.t("跟随全局", "Deck")
+            ? L10n.t("跟随文档", "Deck")
             : DirectiveRegistry.localizedValueTitle(transitionValue, key: "transition")
         return [layoutTitle, backgroundTitle(backgroundValue), tr, visibilityTitle(visibilityValue)].joined(separator: " | ")
     }
@@ -589,9 +631,23 @@ private final class DockIconControl: DockBaseControl {
             iconView.widthAnchor.constraint(equalToConstant: 13),
             iconView.heightAnchor.constraint(equalToConstant: 13),
         ])
-        toolTip = L10n.t("更多：本页操作 / 文档设置 / 命令", "More: page actions, deck settings, commands")
+        toolTip = L10n.t("更多：本页操作", "More: page actions")
+        badge.wantsLayer = true
+        badge.layer?.cornerRadius = 3
+        badge.layer?.backgroundColor = NSColor.systemOrange.cgColor
+        badge.isHidden = true
+        badge.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(badge)
+        NSLayoutConstraint.activate([
+            badge.widthAnchor.constraint(equalToConstant: 6),
+            badge.heightAnchor.constraint(equalToConstant: 6),
+            badge.topAnchor.constraint(equalTo: topAnchor, constant: 5),
+            badge.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -4),
+        ])
         setAccessibilityLabel(L10n.t("更多", "More"))
     }
+    private let badge = NSView()
+    func setBadge(_ visible: Bool) { badge.isHidden = !visible }
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
 }

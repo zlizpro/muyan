@@ -2677,7 +2677,24 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         else if let im = slide.meta["data-background-image"] ?? (slide.meta["data-background"].flatMap { $0.hasPrefix("#") ? nil : $0 }), !im.isEmpty { bg = "pick-image" }
         let tr = slide.meta["data-transition"] ?? ""
         let vis = slide.meta["data-visibility"] ?? "normal"
-        bar.update(layout: layout, background: bg, transition: tr, visibility: vis)
+        let paginate = slide.meta["data-paginate"] ?? ""
+        let autoAnimate = slide.meta["data-auto-animate"] != nil ? "true" : "false"
+        let listMode = currentSlideListMode(at: idx)
+        bar.update(layout: layout, background: bg, transition: tr, visibility: vis,
+                   paginate: paginate, listMode: listMode, autoAnimate: autoAnimate,
+                   canMoveUp: idx > 0, canMoveDown: idx < doc.deck.slides.count - 1,
+                   slideCount: doc.deck.slides.count)
+    }
+
+    private func currentSlideListMode(at idx: Int) -> String {
+        let src = MarkdownPipeline.slideSource(idx, in: textView.string) ?? ""
+        for line in src.components(separatedBy: "\n") {
+            let t = line.trimmingCharacters(in: .whitespaces)
+            guard t.hasPrefix("list:") else { continue }
+            let v = t.dropFirst(5).trimmingCharacters(in: .whitespaces)
+            if v == "steps" || v == "normal" { return v }
+        }
+        return "normal"
     }
 
     private func applySlideMetaText(_ newText: String) {
