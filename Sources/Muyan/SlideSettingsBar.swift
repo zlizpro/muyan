@@ -373,84 +373,117 @@ final class SlideSettingsBar: NSView {
     }
 
     private func showMoreMenu() {
-        let menu = makeMoreMenu()
-        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: -4), in: moreButton)
+        closeActivePopover()
+        let controller = MoreActionsPopoverController(sections: moreSections()) { [weak self] id, anchor in
+            self?.handleMoreAction(id, anchor: anchor)
+        }
+        popoverController = controller
+        let pop = NSPopover()
+        pop.behavior = .transient
+        pop.animates = true
+        pop.contentViewController = controller
+        activePopover = pop
+        pop.show(relativeTo: moreButton.bounds, of: moreButton, preferredEdge: .maxY)
     }
 
-    private func makeMoreMenu() -> NSMenu {
-        let menu = NSMenu(title: L10n.t("本页", "Slide"))
-        func add(_ title: String, _ id: String, enabled: Bool = true) {
-            let it = NSMenuItem(title: title, action: #selector(moreMenuItem(_:)), keyEquivalent: "")
+    private func moreSections() -> [MoreActionSection] {
+        var sections: [MoreActionSection] = []
+        sections.append(MoreActionSection(title: L10n.t("页面操作", "Slide actions"), items: [
+            MoreActionItem(id: "duplicate", title: L10n.t("复制", "Duplicate")),
+            MoreActionItem(id: "up", title: L10n.t("上移", "Move Up"), enabled: canMoveUp),
+            MoreActionItem(id: "down", title: L10n.t("下移", "Move Down"), enabled: canMoveDown),
+            MoreActionItem(id: "delete", title: L10n.t("删除…", "Delete…"), danger: true, enabled: slideCount > 1),
+        ]))
+        sections.append(MoreActionSection(title: L10n.t("本页属性", "Slide properties"), items: [
+            MoreActionItem(id: "visibility", title: L10n.t("可见性", "Visibility"),
+                           value: visibilityTitle(visibilityValue), opensChoices: true),
+            MoreActionItem(id: "paginate", title: L10n.t("本页页码", "Slide number"),
+                           value: paginateTitle(paginateValue), opensChoices: true),
+            MoreActionItem(id: "list", title: L10n.t("列表显示", "List mode"),
+                           value: listTitle(listValue), opensChoices: true),
+            MoreActionItem(id: "autoAnimate", title: L10n.t("自动动画", "Auto-Animate"),
+                           value: autoAnimateTitle(autoAnimateValue), opensChoices: true),
+            MoreActionItem(id: "notes", title: L10n.t("演讲者备注…", "Speaker notes…")),
+        ]))
+        var tools: [MoreActionItem] = []
+        if settingsButton.isHidden {
+            tools.append(MoreActionItem(id: "deckSettings", title: L10n.t("文档设置…", "Deck Settings…")))
+        }
+        if commandButton.isHidden {
+            tools.append(MoreActionItem(id: "commands", title: L10n.t("命令面板…", "Command Palette…")))
+        }
+        if !tools.isEmpty {
+            sections.append(MoreActionSection(title: L10n.t("文档与工具", "Deck & tools"), items: tools))
+        }
+        return sections
+    }
+
+    private func handleMoreAction(_ id: String, anchor: NSView) {
+        switch id {
+        case "duplicate", "up", "down", "delete", "notes":
+            closeActivePopover()
+            onPageAction?(id)
+        case "deckSettings":
+            closeActivePopover()
+            onDeckSettings?(moreButton)
+        case "commands":
+            closeActivePopover()
+            onCommandPalette?()
+        case "visibility":
+            showChoices(id: id, anchor: anchor, title: L10n.t("可见性", "Visibility"), current: visibilityValue, choices: [
+                ("normal", L10n.t("正常显示", "Normal")),
+                ("hidden", L10n.t("隐藏本页", "Hidden")),
+                ("uncounted", L10n.t("不计入总页数", "Uncounted")),
+            ])
+        case "paginate":
+            showChoices(id: id, anchor: anchor, title: L10n.t("本页页码", "Slide number"), current: paginateValue, choices: [
+                ("", L10n.t("跟随文档", "Follow deck")),
+                ("true", L10n.t("显示页码", "Show")),
+                ("false", L10n.t("隐藏页码", "Hide")),
+                ("skip", L10n.t("跳过计数", "Skip counting")),
+            ])
+        case "list":
+            showChoices(id: id, anchor: anchor, title: L10n.t("列表显示", "List mode"), current: listValue, choices: [
+                ("normal", L10n.t("全部显示", "All at once")),
+                ("steps", L10n.t("逐条出现", "Step by step")),
+            ])
+        case "autoAnimate":
+            showChoices(id: id, anchor: anchor, title: L10n.t("自动动画", "Auto-Animate"), current: autoAnimateValue, choices: [
+                ("true", L10n.t("开启", "On")),
+                ("false", L10n.t("关闭", "Off")),
+            ])
+        default:
+            break
+        }
+    }
+
+    private func showChoices(id: String, anchor: NSView, title: String, current: String,
+                             choices: [(String, String)]) {
+        let menu = NSMenu(title: title)
+        for (value, label) in choices {
+            let it = NSMenuItem(title: label, action: #selector(moreChoice(_:)), keyEquivalent: "")
             it.target = self
-            it.representedObject = id
-            it.isEnabled = enabled
+            it.representedObject = "\(id)|\(value)"
+            it.state = (value == current) ? .on : .off
             menu.addItem(it)
         }
-        func addSub(_ title: String, items: [(String, String)], current: String) {
-            let root = NSMenuItem(title: title, action: nil, keyEquivalent: "")
-            let sub = NSMenu(title: title)
-            for (id, label) in items {
-                let it = NSMenuItem(title: label, action: #selector(moreMenuItem(_:)), keyEquivalent: "")
-                it.target = self
-                it.representedObject = id
-                it.state = (id == current) ? .on : .off
-                sub.addItem(it)
-            }
-            root.submenu = sub
-            menu.addItem(root)
-        }
+        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: -2), in: anchor)
+    }
 
-        add(L10n.t("复制", "Duplicate"), "duplicate")
-        add(L10n.t("上移", "Move Up"), "up", enabled: canMoveUp)
-        add(L10n.t("下移", "Move Down"), "down", enabled: canMoveDown)
-        menu.addItem(.separator())
-        let delete = NSMenuItem(title: L10n.t("删除…", "Delete…"), action: #selector(moreMenuItem(_:)), keyEquivalent: "")
-        delete.target = self
-        delete.representedObject = "delete"
-        delete.isEnabled = slideCount > 1
-        delete.attributedTitle = NSAttributedString(
-            string: L10n.t("删除…", "Delete…"),
-            attributes: [.font: NSFont.menuFont(ofSize: 0), .foregroundColor: NSColor.systemRed]
-        )
-        menu.addItem(delete)
-        menu.addItem(.separator())
-        addSub(L10n.t("可见性：", "Visibility: ") + visibilityTitle(visibilityValue),
-               items: [
-                ("visibility:normal", L10n.t("正常显示", "Normal")),
-                ("visibility:hidden", L10n.t("隐藏本页", "Hidden")),
-                ("visibility:uncounted", L10n.t("不计入总页数", "Uncounted")),
-               ], current: "visibility:\(visibilityValue)")
-        addSub(L10n.t("本页页码：", "Slide number: ") + paginateTitle(paginateValue),
-               items: [
-                ("paginate:", L10n.t("跟随文档", "Follow deck")),
-                ("paginate:true", L10n.t("显示页码", "Show")),
-                ("paginate:false", L10n.t("隐藏页码", "Hide")),
-                ("paginate:skip", L10n.t("跳过计数", "Skip counting")),
-               ], current: "paginate:\(paginateValue)")
-        addSub(L10n.t("列表显示：", "List mode: ") + listTitle(listValue),
-               items: [
-                ("list:normal", L10n.t("全部显示", "All at once")),
-                ("list:steps", L10n.t("逐条出现", "Step by step")),
-               ], current: "list:\(listValue)")
-        addSub(L10n.t("自动动画：", "Auto-Animate: ") + autoAnimateTitle(autoAnimateValue),
-               items: [
-                ("autoAnimate:true", L10n.t("开启", "On")),
-                ("autoAnimate:false", L10n.t("关闭", "Off")),
-               ], current: "autoAnimate:\(autoAnimateValue)")
-        menu.addItem(.separator())
-        add(L10n.t("演讲者备注…", "Speaker notes…"), "notes")
-        // Only when the toolbar width hides the visible global buttons, keep
-        // them reachable from the overflow menu (no duplication in wide mode).
-        if commandButton.isHidden {
-            menu.addItem(.separator())
-            let deck = NSMenuItem(title: L10n.t("文档设置…", "Deck Settings…"), action: #selector(moreDeckSettings), keyEquivalent: "")
-            deck.target = self
-            menu.addItem(deck)
-            let cmd = NSMenuItem(title: L10n.t("命令面板…", "Command Palette…"), action: #selector(moreCommands), keyEquivalent: "")
-            cmd.target = self
-            menu.addItem(cmd)
+    @objc private func moreChoice(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String,
+              let sep = raw.firstIndex(of: "|") else { return }
+        let id = String(raw[..<sep])
+        let value = String(raw[raw.index(after: sep)...])
+        closeActivePopover()
+        switch id {
+        case "visibility":
+            onVisibility?(value)
+        case "paginate", "list", "autoAnimate":
+            onPageAction?("\(id):\(value)")
+        default:
+            break
         }
-        return menu
     }
 
     @objc private func moreDeckSettings() { onDeckSettings?(moreButton) }
@@ -460,14 +493,6 @@ final class SlideSettingsBar: NSView {
     @objc private func insertMenuItem(_ sender: NSMenuItem) {
         guard let id = sender.representedObject as? String else { return }
         onInsertAction?(id)
-    }
-    @objc private func moreMenuItem(_ sender: NSMenuItem) {
-        guard let id = sender.representedObject as? String else { return }
-        if id.hasPrefix("visibility:") {
-            onVisibility?(String(id.dropFirst("visibility:".count)))
-        } else {
-            onPageAction?(id)
-        }
     }
     // MARK: - state
 
