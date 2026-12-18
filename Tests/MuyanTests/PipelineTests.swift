@@ -1401,6 +1401,51 @@ final class PipelineTests: XCTestCase {
         XCTAssertTrue(cover.skeleton(zh: true, existingTitle: "新的一页").contains("# 新的一页"))
     }
 
+    func testSlideComposerParseSerialize() {
+        for id in DirectiveRegistry.layoutValues {
+            XCTAssertFalse(SlideComposer.fields(for: id).isEmpty, id)
+        }
+        // Two-column round trip
+        let two = SlideLayoutRecipes.recipe(for: "two-cols")!
+        let src = "```muyan\nlayout: two-cols\n```\n\n" + two.skeleton(zh: true, existingTitle: "对比")
+        let doc = SlideComposer.parse(source: src, recipeID: "two-cols")
+        XCTAssertEqual(doc.text("title"), "对比")
+        XCTAssertEqual(doc.text("leftTitle"), "左栏")
+        XCTAssertEqual(doc.bullets("leftBullets"), ["要点一", "要点二"])
+        XCTAssertEqual(doc.text("rightTitle"), "右栏")
+        XCTAssertEqual(doc.bullets("rightBullets"), ["要点一", "要点二"])
+        var edited = doc
+        edited.values["leftBullets"] = .bullets(["成本低", "上手快"])
+        edited.values["rightBullets"] = .bullets(["扩展性强", "需要培训"])
+        let out = SlideComposer.serialize(edited)
+        XCTAssertTrue(out.contains("layout: two-cols"))
+        XCTAssertTrue(out.contains("::: col"))
+        XCTAssertTrue(out.contains("- 成本低"))
+        XCTAssertTrue(out.contains("- 扩展性强"))
+        let again = SlideComposer.parse(source: out, recipeID: "two-cols")
+        XCTAssertEqual(again.bullets("leftBullets"), ["成本低", "上手快"])
+        XCTAssertEqual(again.bullets("rightBullets"), ["扩展性强", "需要培训"])
+
+        // Unrecognized content is preserved in extra instead of being dropped.
+        let messy = "```muyan\nlayout: default\n```\n\n## 标题\n\n- a\n\n额外段落\n\n```swift\nlet x = 1\n```"
+        let d = SlideComposer.parse(source: messy, recipeID: "default")
+        XCTAssertEqual(d.text("title"), "标题")
+        XCTAssertEqual(d.bullets("bullets"), ["a"])
+        XCTAssertTrue(d.extra.contains("额外段落"))
+        XCTAssertTrue(d.extra.contains("let x = 1"))
+        let preserved = SlideComposer.serialize(d)
+        XCTAssertTrue(preserved.contains("额外段落"))
+        XCTAssertTrue(preserved.contains("let x = 1"))
+
+        // Quote and image fields
+        let q = SlideComposer.parse(source: "> 一句话\n>\n> —— 某人", recipeID: "quote")
+        XCTAssertEqual(q.text("quote"), "一句话")
+        XCTAssertEqual(q.text("source"), "某人")
+        let img = SlideComposer.parse(source: "## 标题\n\n- 要点\n\n![图注](assets/a.png)", recipeID: "image-right")
+        XCTAssertEqual(img.text("imagePath"), "assets/a.png")
+        XCTAssertEqual(img.text("imageCaption"), "图注")
+    }
+
     func testDeckDirectivesModel() {
         var diags: [DirectiveDiagnostic] = []
         let raw: [String: Any] = [

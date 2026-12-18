@@ -8,6 +8,8 @@ final class LayoutPickerController: NSViewController {
     private let commonRecipes: [SlideLayoutRecipe]
     private let moreRecipes: [SlideLayoutRecipe]
     private let currentID: String
+    private let headingText: String?
+    private let subheadingText: String?
     private let onPick: (String) -> Void
     private var extraVisible = false
     private let scroll = NSScrollView()
@@ -21,10 +23,14 @@ final class LayoutPickerController: NSViewController {
     private let cardH: CGFloat = 102
     private let sectionH: CGFloat = 22
 
-    init(common: [SlideLayoutRecipe], more: [SlideLayoutRecipe], current: String, onPick: @escaping (String) -> Void) {
+    init(common: [SlideLayoutRecipe], more: [SlideLayoutRecipe], current: String,
+         heading: String? = nil, subheading: String? = nil,
+         onPick: @escaping (String) -> Void) {
         self.commonRecipes = common
         self.moreRecipes = more
         self.currentID = current
+        self.headingText = heading
+        self.subheadingText = subheading
         self.onPick = onPick
         super.init(nibName: nil, bundle: nil)
     }
@@ -35,13 +41,13 @@ final class LayoutPickerController: NSViewController {
     override func loadView() {
         let root = LayoutPickerRootView(frame: NSRect(x: 0, y: 0, width: width, height: 544))
 
-        let header = NSTextField(labelWithString: L10n.t("选择版式", "Choose a layout"))
+        let header = NSTextField(labelWithString: headingText ?? L10n.t("选择版式", "Choose a layout"))
         header.font = .systemFont(ofSize: 13, weight: .semibold)
         header.textColor = .labelColor
         header.frame = NSRect(x: margin, y: 9, width: width - margin * 2, height: 17)
         root.addSubview(header)
 
-        let sub = NSTextField(labelWithString: L10n.t("选择后立即应用到当前页；空白页会自动插入可编辑骨架。", "Applies to the current slide; empty slides get an editable starter skeleton."))
+        let sub = NSTextField(labelWithString: subheadingText ?? L10n.t("选择后立即应用到当前页；空白页会自动插入可编辑骨架。", "Applies to the current slide; empty slides get an editable starter skeleton."))
         sub.font = .systemFont(ofSize: 10.5)
         sub.textColor = .secondaryLabelColor
         sub.lineBreakMode = .byTruncatingTail

@@ -10,7 +10,8 @@ final class SlideSettingsBar: NSView {
     var onBackground: ((String) -> Void)?
     var onTransition: ((String) -> Void)?
     var onVisibility: ((String) -> Void)?
-    var onNewPage: (() -> Void)?
+    var onNewPage: ((String) -> Void)?
+    var onComposer: ((NSView) -> Void)?
     var onDeckSettings: ((NSView) -> Void)?
     var onPageAction: ((String) -> Void)?
     var onInsertAction: ((String) -> Void)?
@@ -24,6 +25,7 @@ final class SlideSettingsBar: NSView {
     private let transitionControl = DockFieldControl(title: L10n.t("转场", "Transition"), icon: "arrow.left.arrow.right")
     private let pageGroupButton = DockPillControl(title: L10n.t("本页", "Slide"), icon: "slider.horizontal.3", showChevron: true)
     private let newPage = DockPillControl(title: L10n.t("新页", "New slide"), icon: "plus", accent: true)
+    private let composerButton = DockPillControl(title: L10n.t("排版", "Arrange"), icon: "square.grid.2x2")
     private let insertButton = DockPillControl(title: L10n.t("插入", "Insert"), showChevron: true)
     private let moreButton = DockIconControl(icon: "ellipsis")
     private let commandButton = DockPillControl(title: L10n.t("命令面板", "Command Palette"), icon: "command")
@@ -60,7 +62,7 @@ final class SlideSettingsBar: NSView {
         leftGroup.orientation = .horizontal
         leftGroup.alignment = .centerY
         leftGroup.spacing = 2
-        let actionGroup = NSStackView(views: [newPage, insertButton])
+        let actionGroup = NSStackView(views: [newPage, composerButton, insertButton])
         actionGroup.orientation = .horizontal
         actionGroup.alignment = .centerY
         actionGroup.spacing = 2
@@ -98,7 +100,12 @@ final class SlideSettingsBar: NSView {
         layoutControl.onTap = { [weak self] in self?.showLayoutOptions() }
         bgControl.onTap = { [weak self] in self?.showBackgroundOptions() }
         transitionControl.onTap = { [weak self] in self?.showTransitionOptions() }
-        newPage.onTap = { [weak self] in self?.onNewPage?() }
+        newPage.onTap = { [weak self] in self?.showNewPagePicker() }
+        composerButton.onTap = { [weak self] in
+            guard let self else { return }
+            self.closeActivePopover()
+            self.onComposer?(self.composerButton)
+        }
         insertButton.onTap = { [weak self] in self?.showInsertMenu() }
         moreButton.onTap = { [weak self] in self?.showMoreMenu() }
         commandButton.onTap = { [weak self] in self?.onCommandPalette?() }
@@ -127,7 +134,7 @@ final class SlideSettingsBar: NSView {
         layer?.backgroundColor = (dark ? NSColor(calibratedWhite: 0.142, alpha: 1)
                                        : NSColor(calibratedWhite: 0.95, alpha: 1)).cgColor
         separator.needsDisplay = true
-        for c in [layoutControl, bgControl, transitionControl, newPage, insertButton, commandButton, settingsButton, moreButton] {
+        for c in [layoutControl, bgControl, transitionControl, newPage, composerButton, insertButton, commandButton, settingsButton, moreButton] {
             c.needsDisplay = true
             c.updateBackingColor()
         }
@@ -141,7 +148,7 @@ final class SlideSettingsBar: NSView {
     private func updateResponsiveLayout() {
         let w = bounds.width
         guard w > 1 else { return }
-        let compact = w < 560
+        let compact = w < 620
         // In compact mode the three slide-settings fields fold into one
         // "本页 ▾" menu so the rest of the controls stay readable instead of
         // squeezing or disappearing.
@@ -152,7 +159,7 @@ final class SlideSettingsBar: NSView {
         layoutControl.setCompact(compact)
         bgControl.setCompact(compact)
         transitionControl.setCompact(compact)
-        let showUtilities = compact ? (w >= 500) : (w >= 760)
+        let showUtilities = compact ? (w >= 520) : (w >= 800)
         if commandButton.isHidden == showUtilities { commandButton.isHidden = !showUtilities }
         if settingsButton.isHidden == showUtilities { settingsButton.isHidden = !showUtilities }
         if insertButton.isHidden { insertButton.isHidden = false }
@@ -247,6 +254,26 @@ final class SlideSettingsBar: NSView {
         presentPopover(anchor: transitionControl, title: L10n.t("转场", "Transition"), options: transitionOptions(), current: transitionValue) { [weak self] value in
             self?.onTransition?(value)
         }
+    }
+
+    private func showNewPagePicker() {
+        closeActivePopover()
+        let controller = LayoutPickerController(common: SlideLayoutRecipes.common,
+                                                more: SlideLayoutRecipes.more,
+                                                current: "",
+                                                heading: L10n.t("新建页面", "New slide"),
+                                                subheading: L10n.t("选择页型；将生成可编辑的页面骨架，并在下方插入新页。",
+                                                                   "Pick a page type; an editable slide will be inserted below.")) { [weak self] id in
+            self?.closeActivePopover()
+            self?.onNewPage?(id)
+        }
+        popoverController = controller
+        let pop = NSPopover()
+        pop.behavior = .transient
+        pop.animates = true
+        pop.contentViewController = controller
+        activePopover = pop
+        pop.show(relativeTo: newPage.bounds, of: newPage, preferredEdge: .maxY)
     }
 
     // MARK: - compact slide-settings menu

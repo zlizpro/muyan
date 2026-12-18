@@ -127,6 +127,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     private var completionRefreshTask: Task<Void, Never>?
     private var banner: ConflictBanner?
     private var slideSettingsBar: SlideSettingsBar?
+    private var composerPopover: NSPopover?
+    private var composerController: SlideComposerViewController?
     private var deckSettingsPopover: NSPopover?
     private var deckSettingsCard: DeckSettingsCard?
     private var commandPalette: CommandPaletteController?
@@ -591,7 +593,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         pageBar.onBackground = { [weak self] v in self?.setCurrentSlideBackgroundChoice(v) }
         pageBar.onTransition = { [weak self] v in self?.setCurrentSlideScalar(key: "transition", value: v) }
         pageBar.onVisibility = { [weak self] v in self?.setCurrentSlideScalar(key: "visibility", value: v) }
-        pageBar.onNewPage = { [weak self] in self?.performNewPage() }
+        pageBar.onNewPage = { [weak self] id in self?.performNewPage(recipeID: id) }
+        pageBar.onComposer = { [weak self] anchor in self?.presentComposerPanel(anchor: anchor) }
         pageBar.onDeckSettings = { [weak self] anchor in self?.toggleDeckSettingsCard(anchor: anchor) }
         pageBar.onPageAction = { [weak self] id in self?.performPageAction(id) }
         pageBar.onInsertAction = { [weak self] id in self?.performInsertAction(id) }
@@ -2333,16 +2336,23 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         jumpToSlide(oldCount)
     }
 
-    private func performNewPage() {
-        let placeholder = L10n.t("新的一页", "New slide")
+    private func performNewPage(recipeID: String = "default") {
+        let recipe = SlideLayoutRecipes.recipe(for: recipeID)
+        let skeleton = recipe?.skeleton(zh: L10n.isZh, existingTitle: nil)
+            ?? L10n.t("## 新的一页\n\n- 要点一\n- 要点二", "## New slide\n\n- Point one\n- Point two")
+        var block = ""
+        if let r = recipe, r.id != "default" {
+            block += "```muyan\nlayout: \(r.id)\n```\n\n"
+        }
+        block += skeleton
         let text = textView.string as NSString
         let range = textView.selectedRange()
         let before = text.substring(to: range.location)
         let lead = (!before.isEmpty && !before.hasSuffix("\n")) ? "\n" : ""
-        let block = lead + "\n---\n\n## " + placeholder + "\n"
-        textView.insertText(block, replacementRange: range)
-        let start = range.location + (lead as NSString).length + ("\n---\n\n## " as NSString).length
-        textView.setSelectedRange(NSRange(location: start, length: (placeholder as NSString).length))
+        let full = lead + "\n---\n\n" + block + "\n"
+        textView.insertText(full, replacementRange: range)
+        let end = range.location + (full as NSString).length
+        textView.setSelectedRange(NSRange(location: end, length: 0))
         textView.scrollRangeToVisible(textView.selectedRange())
         window?.makeFirstResponder(textView)
     }
@@ -2549,6 +2559,63 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             newText = MarkdownPipeline.replaceSlide(idx, with: parts.joined(separator: "\n\n"), in: newText)
         }
         if newText != text { applySlideMetaText(newText) }
+    }
+
+    // MARK: - Visual slide composer panel
+
+    private func currentSlideLayoutID(at idx: Int) -> String {
+        guard let doc = AppModel.shared.document, doc.deck.slides.indices.contains(idx) else { return "default" }
+        let classes = (doc.deck.slides[idx].meta["class"] ?? "").split(separator: " ").map(String.init)
+        if let tok = classes.first(where: { $0.hasPrefix("layout-") }) {
+            return String(tok.dropFirst(7))
+        }
+        return "default"
+    }
+
+    private func presentComposerPanel(anchor: NSView) {
+        composerPopover?.performClose(nil)
+        let idx = currentCursorSlideIndex()
+        let text = textView.string
+        guard let src = MarkdownPipeline.slideSource(idx, in: text) else { NSSound.beep(); return }
+        var layout = currentSlideLayoutID(at: idx)
+        if SlideLayoutRecipes.recipe(for: layout) == nil { layout = "default" }
+        let model = SlideComposer.parse(source: src, recipeID: layout)
+        let vc = SlideComposerViewController(document: model, pickImage: { [weak self] completion in
+            self?.pickImageForComposer(completion)
+        }) { [weak self] updated in
+            self?.applyComposerDocument(updated, slideIndex: idx)
+        }
+        composerController = vc
+        let pop = NSPopover()
+        pop.behavior = .transient
+        pop.animates = true
+        pop.contentViewController = vc
+        composerPopover = pop
+        pop.show(relativeTo: anchor.bounds, of: anchor, preferredEdge: .maxY)
+    }
+
+    private func applyComposerDocument(_ doc: ComposerDocument, slideIndex: Int) {
+        let newSource = SlideComposer.serialize(doc)
+        let oldText = textView.string
+        let newText = MarkdownPipeline.replaceSlide(slideIndex, with: newSource, in: oldText)
+        if newText != oldText { applySlideMetaText(newText) }
+        composerPopover?.performClose(nil)
+        composerPopover = nil
+        composerController = nil
+    }
+
+    private func pickImageForComposer(_ completion: @escaping (String) -> Void) {
+        let panel = NSOpenPanel()
+        panel.title = L10n.t("选择图片", "Choose Image")
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = false
+        panel.allowedContentTypes = [.png, .jpeg, .image, .gif].compactMap { $0 }
+        guard let window else { panel.begin { _ in }; return }
+        panel.beginSheetModal(for: window) { [weak self] resp in
+            guard resp == .OK, let url = panel.url, let rel = self?.copyImageToAssets(url) else { return }
+            completion(rel)
+        }
     }
 
     private func setCurrentSlideScalar(key: String, value: String) {
