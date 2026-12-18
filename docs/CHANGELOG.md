@@ -1,5 +1,12 @@
 ## 2026-12-18
 
+### 未发布 · 兼容层收尾：scoped style 迁移
+- 将 Marp/Slidev 的 `<style scoped>` 提取、作用域 CSS 重写（scopeCSS/scopeRuleList/scopeSelectors）迁入 Compat/MarpCompat.swift
+- MarkdownPipeline 继续收缩，主流程只保留 canonical 管线
+- swift test 93/93 + 4/4 通过；未推送
+
+## 2026-12-18
+
 ### 未发布 · 兼容层 Phase 2 继续：Marp 渲染适配器迁移
 - 将 Marp 指令状态延续（updateDirectiveState）、内联指令提取、fit 标题转换、分步列表转换（FragmentListNode/transformFragmentLists）、`![bg]` 背景解析与分屏/多图背景应用全部移入 Compat/MarpCompat.swift
 - MarkdownPipeline 通过 MarpCompat 调用，行数从约 2240 降到约 1934；解析与渲染行为保持不变
