@@ -86,46 +86,36 @@ enum SlideLayoutRecipes {
             skeletonZh: """
             ## {{title}}
 
-            <div class="muyan-cols">
-            <div class="muyan-col">
-
+            ::: col
             **左栏**
 
             - 要点一
             - 要点二
+            :::
 
-            </div>
-            <div class="muyan-col">
-
+            ::: col
             **右栏**
 
             - 要点一
             - 要点二
-
-            </div>
-            </div>
+            :::
             """,
             skeletonEn: """
             ## {{title}}
 
-            <div class="muyan-cols">
-            <div class="muyan-col">
-
+            ::: col
             **Left**
 
             - Point one
             - Point two
+            :::
 
-            </div>
-            <div class="muyan-col">
-
+            ::: col
             **Right**
 
             - Point one
             - Point two
-
-            </div>
-            </div>
+            :::
             """
         ),
         SlideLayoutRecipe(
@@ -137,46 +127,36 @@ enum SlideLayoutRecipes {
             skeletonZh: """
             ## {{title}}
 
-            <div class="muyan-cols">
-            <div class="muyan-col">
-
+            ::: col
             **左栏**
 
             - 要点一
             - 要点二
+            :::
 
-            </div>
-            <div class="muyan-col">
-
+            ::: col
             **右栏**
 
             - 要点一
             - 要点二
-
-            </div>
-            </div>
+            :::
             """,
             skeletonEn: """
             ## {{title}}
 
-            <div class="muyan-cols">
-            <div class="muyan-col">
-
+            ::: col
             **Left**
 
             - Point one
             - Point two
+            :::
 
-            </div>
-            <div class="muyan-col">
-
+            ::: col
             **Right**
 
             - Point one
             - Point two
-
-            </div>
-            </div>
+            :::
             """
         ),
         SlideLayoutRecipe(

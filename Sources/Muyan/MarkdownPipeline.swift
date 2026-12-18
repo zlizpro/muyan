@@ -291,6 +291,7 @@ public enum MarkdownPipeline {
             let layerTopHTML = Self.inlineMarkdownHTML(layerTopRaw)
             let layerBottomHTML = Self.inlineMarkdownHTML(layerBottomRaw)
             Self.transformIconShortcodes(&markdown)
+            Self.transformColumns(&markdown)
             Self.transformFitHeadings(&markdown)
             let codeBlockAttrs = Self.transformCodeFences(&markdown, baseURL: baseURL)
             let shouldFragmentLists: Bool
@@ -554,6 +555,108 @@ public enum MarkdownPipeline {
             self.marker = marker
             self.content = content
         }
+    }
+
+    // MARK: - Two/multi-column container syntax (: : : col ... : : :)
+
+    private static func isColumnOpen(_ trimmed: String) -> Bool {
+        guard trimmed.hasPrefix(":::") else { return false }
+        let rest = trimmed.dropFirst(3).trimmingCharacters(in: .whitespaces).lowercased()
+        return rest == "col" || rest == "column"
+    }
+
+    /// Convert adjacent `::: col ... :::` fenced blocks into a CSS grid.
+    /// Markdown inside each column still renders normally. Code fences are
+    /// left untouched, and malformed blocks fall back to literal text.
+    static func transformColumns(_ markdown: inout String) {
+        let lines = markdown.components(separatedBy: "\n")
+        var out: [String] = []
+        var i = 0
+
+        func parseColumns(at start: Int) -> ([[String]], Int)? {
+            var idx = start
+            var cols: [[String]] = []
+            while idx < lines.count {
+                let t = lines[idx].trimmingCharacters(in: .whitespaces)
+                guard isColumnOpen(t) else { break }
+                idx += 1
+                var content: [String] = []
+                var foundClose = false
+                var inFence = false
+                var fenceMarker = ""
+                while idx < lines.count {
+                    let raw = lines[idx]
+                    let tt = raw.trimmingCharacters(in: .whitespaces)
+                    if inFence {
+                        content.append(raw)
+                        if tt.hasPrefix(fenceMarker) { inFence = false }
+                        idx += 1
+                        continue
+                    }
+                    if tt.hasPrefix("```") || tt.hasPrefix("~~~") {
+                        inFence = true
+                        fenceMarker = tt.hasPrefix("```") ? "```" : "~~~"
+                        content.append(raw)
+                        idx += 1
+                        continue
+                    }
+                    if tt == ":::" {
+                        foundClose = true
+                        idx += 1
+                        break
+                    }
+                    content.append(raw)
+                    idx += 1
+                }
+                guard foundClose else { return nil }
+                cols.append(content)
+                var j = idx
+                while j < lines.count && lines[j].trimmingCharacters(in: .whitespaces).isEmpty { j += 1 }
+                if j < lines.count && isColumnOpen(lines[j].trimmingCharacters(in: .whitespaces)) {
+                    idx = j
+                } else {
+                    break
+                }
+            }
+            return cols.isEmpty ? nil : (cols, idx)
+        }
+
+        while i < lines.count {
+            let raw = lines[i]
+            let t = raw.trimmingCharacters(in: .whitespaces)
+            if isColumnOpen(t), let (cols, end) = parseColumns(at: i) {
+                let n = cols.count
+                out.append("<div class=\"muyan-cols\" style=\"grid-template-columns: repeat(\(n), minmax(0, 1fr));\">")
+                for col in cols {
+                    let content = col.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
+                    out.append("<div class=\"muyan-col\">")
+                    out.append("")
+                    if !content.isEmpty {
+                        out.append(contentsOf: content.components(separatedBy: "\n"))
+                        out.append("")
+                    }
+                    out.append("</div>")
+                }
+                out.append("</div>")
+                i = end
+                continue
+            }
+            if t.hasPrefix("```") || t.hasPrefix("~~~") {
+                let marker = t.hasPrefix("```") ? "```" : "~~~"
+                out.append(raw)
+                i += 1
+                while i < lines.count {
+                    out.append(lines[i])
+                    let done = lines[i].trimmingCharacters(in: .whitespaces).hasPrefix(marker)
+                    i += 1
+                    if done { break }
+                }
+                continue
+            }
+            out.append(raw)
+            i += 1
+        }
+        markdown = out.joined(separator: "\n")
     }
 
     private static func transformFragmentLists(_ markdown: inout String) {

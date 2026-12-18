@@ -203,7 +203,32 @@ iframe-right
 
 - `layout: default` 等价于不设置布局（普通页面）。
 - 未知 layout：`muyan` 块给 error，旧方言给 warning；渲染时作为普通页处理并保留 class 记录以便排查。
-- Slidev 的 Vue 插槽（`#left` / `#right`）和 MDC 组件语法不在 v1 支持范围；`two-cols` / `two-cols-header` 为幕演 CSS 布局。
+- `two-cols` / `two-cols-header` 只负责页面布局类；**显式分栏内容**用 `::: col` 块写，每一栏一个块，相邻的栏自动组成网格（2 栏、3 栏或更多均可）：
+
+````markdown
+## 双栏对比
+
+::: col
+**左栏**
+
+- 要点一
+- 要点二
+:::
+
+::: col
+**右栏**
+
+- 要点一
+- 要点二
+:::
+````
+
+- 每个 `::: col` ... `:::` 是一栏；第一行是 `::: col`，结束单独一行 `:::`
+- 栏内可以直接写普通 Markdown（标题、列表、加粗、图片、代码块等）
+- 两个相邻的 `::: col` 块生成两栏；三个生成三栏，自动等宽
+- 通常搭配 `layout: two-cols` 或 `layout: two-cols-header`；不写 `layout` 时 `::: col` 也会形成网格
+- 解析时会自动生成 `<div class="muyan-cols"><div class="muyan-col">…</div></div>` 结构并套用 CSS 网格
+- 旧式 Slidev Vue 插槽（`#left` / `#right`）和 MDC 组件语法仍不在 v1 支持范围
 
 ## 5. 高级透传 `advanced`
 

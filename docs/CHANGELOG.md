@@ -1,5 +1,13 @@
 ## 2026-12-18
 
+### 未发布 · 双栏/多栏原生语法 `::: col`
+- 新增 Markdown 分栏容器语法：每个 `::: col ... :::` 是一栏，相邻多个块自动合并为 `.muyan-cols` 网格（2 栏/3 栏/更多等宽），栏内继续写普通 Markdown，支持代码块不被误解析
+- 两套双栏布局骨架（two-cols / two-cols-header）从裸 HTML 改为 `::: col` 写法；`RevealCatalog` 的「两栏布局 / 三栏布局」速查片段同步更新，不再标 legacy
+- 解析器生成 `<div class="muyan-cols" style="grid-template-columns: repeat(N, minmax(0,1fr))"><div class="muyan-col">…</div></div>`；文档补充 `docs/MUYAN_SYNTAX.md` 分栏写法
+- 测试覆盖两栏渲染（含栏内加粗/列表）、三栏、栏内代码块保留；swift test 87/87 + 4/4 通过；未推送
+
+## 2026-12-18
+
 ### 未发布 · 紧凑工具栏「本页」菜单的布局项也打开缩略图选择器
 - 窄列/分屏下工具栏显示「本页 ▾」时，原「布局」二级文字菜单改为单一入口「布局：当前布局…」，点击后打开同一套 LayoutPicker 缩略图卡片选择器（锚定「本页」按钮）
 - 背景/转场子菜单标题同步显示当前值；布局选择后仍走空白页自动骨架逻辑

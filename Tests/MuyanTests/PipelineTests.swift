@@ -1359,10 +1359,35 @@ final class PipelineTests: XCTestCase {
         }
         // Two-column recipes must render an actual grid wrapper.
         let two = SlideLayoutRecipes.recipe(for: "two-cols")!
-        let md = "```muyan\nlayout: two-cols\n```\n\n" + two.skeleton(zh: true, existingTitle: "对比")
+        let sk = two.skeleton(zh: true, existingTitle: "对比")
+        XCTAssertTrue(sk.contains("::: col"))
+        let md = "```muyan\nlayout: two-cols\n```\n\n" + sk
         let deck = MarkdownPipeline.render(text: md)
         XCTAssertTrue(deck.slides[0].html.contains("muyan-cols"))
+        XCTAssertTrue(deck.slides[0].html.contains("muyan-col"))
+        XCTAssertTrue(deck.slides[0].html.contains("repeat(2, minmax(0, 1fr))"))
         XCTAssertTrue(deck.slides[0].html.contains("对比"))
+        XCTAssertTrue(deck.slides[0].html.contains("<strong>左栏</strong>"))
+        XCTAssertTrue(deck.slides[0].html.contains("要点一"))
+        // Three columns + code fences inside a column stay intact.
+        let three = """
+        ::: col
+        ```swift
+        let x = 1
+        ```
+        :::
+
+        ::: col
+        - B
+        :::
+
+        ::: col
+        - C
+        :::
+        """
+        let d3 = MarkdownPipeline.render(text: three)
+        XCTAssertTrue(d3.slides[0].html.contains("repeat(3, minmax(0, 1fr))"))
+        XCTAssertTrue(d3.slides[0].html.contains("language-swift"))
 
         // Fresh placeholder heading is safe to replace; a filled page is not.
         let fresh = SlideLayoutRecipes.analyzeSlideSource("```muyan\nlayout: cover\n```\n\n## 新的一页")
