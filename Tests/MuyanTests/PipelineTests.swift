@@ -1550,6 +1550,25 @@ final class PipelineTests: XCTestCase {
         XCTAssertTrue(qIssues.contains { $0.zh.contains("引用内容") })
     }
 
+    func testImageFigureCaptionsAndFigureCSS() {
+        let withAlt = MarkdownPipeline.render(text: "![图注](assets/a.png)").slides[0].html
+        XCTAssertTrue(withAlt.contains("figure class=\"muyan-figure\""))
+        XCTAssertTrue(withAlt.contains("<figcaption>图注</figcaption>"))
+        let noAlt = MarkdownPipeline.render(text: "![](assets/a.png)").slides[0].html
+        XCTAssertFalse(noAlt.contains("muyan-figure"))
+        let css = RevealJSBridge.templateHTML()
+        XCTAssertTrue(css.contains("figure.muyan-figure"))
+        XCTAssertTrue(css.contains("column-count: auto"))
+        // Full layout figure selectors exist so wrapped captions keep full-bleed.
+        XCTAssertTrue(css.contains(".layout-full > figure.muyan-figure > img"))
+
+        var imgDoc = SlideComposer.newDocument(recipeID: "image-right")
+        imgDoc.values["title"] = .text("标题")
+        imgDoc.values["imagePath"] = .text("assets/a.png")
+        let issues = SlideLayoutHealth.issues(document: imgDoc)
+        XCTAssertTrue(issues.contains { $0.zh.contains("说明文字") })
+    }
+
     func testDeckDirectivesModel() {
         var diags: [DirectiveDiagnostic] = []
         let raw: [String: Any] = [

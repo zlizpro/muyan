@@ -1,5 +1,15 @@
 ## 2026-12-18
 
+### 未发布 · 图片图注样式 / 两栏结构收尾（排版规范）
+- Markdown 独立图片带 alt 文本时渲染为 `<figure class="muyan-figure"><img …><figcaption>alt</figcaption></figure>`；无 alt 保持原样
+- 统一图注样式：圆角 10px、柔和阴影、图注 .55em/70% 透明度；image-right/left 下 figure 浮动占 45%，图片不再双浮动
+- layout-full 支持 figure 包装后的图片继续 100% 铺满，图注隐藏
+- 两栏版式内容含 `.muyan-cols` 网格时，CSS `column-count:auto`，避免 column-count 与 grid 叠加
+- 排版健康提示新增：图片已有路径但缺图注时提示补充说明
+- 新增测试覆盖 figure 渲染、无 alt 不包装、CSS 选择器与图注提示；swift test 93/93 + 4/4 通过；未推送
+
+## 2026-12-18
+
 ### 未发布 · 文档清账（NOVICE / ROADMAP）
 - 标记 Preflight 修复按钮为已完成（代码与测试已存在；未闭合 YAML 仍只诊断）
 - 修正 NOVICE_EDITING_PLAN 中简洁视图折叠开关默认值描述（默认关闭）

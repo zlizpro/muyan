@@ -119,6 +119,16 @@ enum RevealJSBridge {
           .reveal .slides section.layout-full > p:has(> img:only-child) { margin: 0 !important; padding: 0 !important; width: 100% !important; height: 100% !important; display: block !important; text-align: center; }
           .reveal .slides section.layout-full > p > img:only-child,
           .reveal .slides section.layout-full > img { display: block !important; width: 100% !important; height: 100% !important; max-width: none !important; max-height: none !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; object-fit: cover; object-position: center; }
+          .reveal .slides section.layout-full > figure.muyan-figure { margin: 0 !important; padding: 0 !important; width: 100% !important; height: 100% !important; max-width: none !important; display: block !important; }
+          .reveal .slides section.layout-full > figure.muyan-figure > img { width: 100% !important; height: 100% !important; max-width: none !important; max-height: none !important; margin: 0 !important; border-radius: 0 !important; box-shadow: none !important; object-fit: cover; object-position: center; }
+          .reveal .slides section.layout-full > figure.muyan-figure > figcaption { display: none; }
+          .reveal .slides section figure.muyan-figure { margin: 18px auto; padding: 0; max-width: 100%; text-align: center; }
+          .reveal .slides section figure.muyan-figure > img { display: block; margin: 0 auto; width: auto; height: auto; max-width: 100%; max-height: 60vh; border: 0; border-radius: 10px; background: transparent; box-shadow: 0 8px 24px rgba(0,0,0,.18); }
+          .reveal .slides section figure.muyan-figure > figcaption { margin-top: 8px; font-size: .55em; line-height: 1.35; opacity: .7; }
+          .reveal .slides section.layout-image-right > figure.muyan-figure { float: right; width: 45%; margin: 0 0 18px 32px; }
+          .reveal .slides section.layout-image-left > figure.muyan-figure { float: left; width: 45%; margin: 0 32px 18px 0; }
+          .reveal .slides section.layout-image-right > figure.muyan-figure > img,
+          .reveal .slides section.layout-image-left > figure.muyan-figure > img { float: none; width: 100%; max-width: 100%; max-height: 65vh; margin: 0; }
           .reveal .slides section.layout-intro > h1 { font-size: 2.6em; }
           .reveal .slides section.layout-end { text-align: center; }
           .reveal .slides section.layout-big-points > ul,
@@ -130,6 +140,8 @@ enum RevealJSBridge {
           .reveal .slides section .muyan-col { min-width: 0; }
           .reveal .slides section.layout-two-cols > .muyan-cols,
           .reveal .slides section.layout-two-cols-header > .muyan-cols { column-span: all; }
+          .reveal .slides section.layout-two-cols:has(> .muyan-cols),
+          .reveal .slides section.layout-two-cols-header:has(> .muyan-cols) { column-count: auto; }
           .reveal .slides section.layout-iframe > iframe,
           .reveal .slides section.layout-iframe-left > iframe,
           .reveal .slides section.layout-iframe-right > iframe { width: 100%; height: 100%; min-height: 520px; border: 0; border-radius: 10px; }

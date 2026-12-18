@@ -43,6 +43,11 @@ enum SlideLayoutHealth {
             out.append(.init(severity: .warning,
                              zh: "当前版式需要一张图片，请选择图片或在排版面板填写图片路径",
                              en: "This layout needs an image; choose one or fill the image path"))
+        } else if hasImageField && !imagePath.isEmpty && document.fields.contains(where: { $0.id == "imageCaption" })
+                    && document.text("imageCaption").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            out.append(.init(severity: .info,
+                             zh: "图片还没有说明文字（会显示为图片下方图注）",
+                             en: "The image has no caption yet (shown below the image)"))
         }
         if document.fields.contains(where: { $0.id == "quote" }) && quote.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             out.append(.init(severity: .info,

@@ -312,6 +312,7 @@ public enum MarkdownPipeline {
             let bgPaneHTML = Self.applyBackgroundImages(bgSpecs, to: &meta)
 
             var html = Self.cmarkToHTML(markdown)
+            Self.transformImageFigures(&html)
             if !gradientSpec.isEmpty {
                 Self.addClass("muyan-has-gradient", to: &meta)
                 let safe = gradientSpec
@@ -558,6 +559,31 @@ public enum MarkdownPipeline {
     }
 
     // MARK: - Two/multi-column container syntax (: : : col ... : : :)
+
+    /// Wrap standalone Markdown images that carry alt text in a figure with a
+    /// real `<figcaption>`. Images without alt text stay as plain paragraphs.
+    static func transformImageFigures(_ html: inout String) {
+        guard let re = try? NSRegularExpression(pattern: "<p[^>]*>\\s*(<img\\s+[^>]*>)\\s*</p>", options: [.caseInsensitive]) else { return }
+        let ns = html as NSString
+        let matches = re.matches(in: html, range: NSRange(location: 0, length: ns.length))
+        guard !matches.isEmpty else { return }
+        var out = html
+        for m in matches.reversed() {
+            let imgTag = ns.substring(with: m.range(at: 1))
+            guard let altRange = imgTag.range(of: "alt=\"([^\"]*)\"", options: .regularExpression) else { continue }
+            let altAttr = String(imgTag[altRange])
+            let alt = altAttr
+                .replacingOccurrences(of: "alt=\"", with: "")
+                .replacingOccurrences(of: "\"", with: "")
+                .trimmingCharacters(in: .whitespaces)
+            guard !alt.isEmpty else { continue }
+            let replacement = "<figure class=\"muyan-figure\">\(imgTag)<figcaption>\(alt)</figcaption></figure>"
+            if let r = Range(m.range, in: out) {
+                out.replaceSubrange(r, with: replacement)
+            }
+        }
+        html = out
+    }
 
     private static func isColumnOpen(_ trimmed: String) -> Bool {
         guard trimmed.hasPrefix(":::") else { return false }
