@@ -2677,7 +2677,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         var layout = currentSlideLayoutID(at: idx)
         if SlideLayoutRecipes.recipe(for: layout) == nil { layout = "default" }
         let model = SlideComposer.parse(source: src, recipeID: layout)
-        let vc = SlideComposerViewController(document: model, pickImage: { [weak self] completion in
+        let vc = SlideComposerViewController(document: model, overflow: overflowSlides.contains(idx), pickImage: { [weak self] completion in
             self?.pickImageForComposer(completion)
         }) { [weak self] updated in
             self?.applyComposerDocument(updated, slideIndex: idx)
@@ -2906,6 +2906,18 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             if v == "steps" || v == "normal" { return v }
         }
         return "normal"
+    }
+
+    private func layoutHealthStatus(at idx: Int) -> String {
+        guard AppModel.shared.document != nil,
+              let src = MarkdownPipeline.slideSource(idx, in: textView.string) else { return "" }
+        var layout = currentSlideLayoutID(at: idx)
+        if SlideLayoutRecipes.recipe(for: layout) == nil { layout = "default" }
+        let doc = SlideComposer.parse(source: src, recipeID: layout)
+        let issues = SlideLayoutHealth.issues(document: doc, overflow: overflowSlides.contains(idx))
+        guard let first = issues.first else { return "" }
+        if first.severity == .warning { return L10n.t("排版提示：", "Layout: ") + first.text }
+        return ""
     }
 
     private func applySlideMetaText(_ newText: String) {
@@ -6144,9 +6156,12 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
             savedPillLabel?.stringValue = L10n.t("未保存", "Unsaved")
         }
         let meta = lastThemeLabel.isEmpty ? "—" : "\(lastThemeLabel) · \(lastTransitionLabel)"
-        statusLabel.stringValue = L10n.t(
+        var status = L10n.t(
             "第 \(page)/\(total) 页 · \(cachedWordCount) 字 · \(state) · \(meta)",
             "Slide \(page)/\(total) · \(cachedWordCount) words · \(state) · \(meta)")
+        let health = layoutHealthStatus(at: currentCursorSlideIndex())
+        if !health.isEmpty { status += " · " + health }
+        statusLabel.stringValue = status
     }
 
     // MARK: - editing commands (menu / shortcuts)

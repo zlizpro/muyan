@@ -1530,6 +1530,26 @@ final class PipelineTests: XCTestCase {
         XCTAssertTrue(helpEntries.contains { $0.id == "defaultdiff:canvas" })
     }
 
+    func testLayoutHealthAndTidy() {
+        var doc = SlideComposer.newDocument(recipeID: "default")
+        doc.values["title"] = .text("  标题  ")
+        doc.values["bullets"] = .bullets(["1", "2", "3", "4", "5", "6", ""])
+        let issues = SlideLayoutHealth.issues(document: doc, overflow: false)
+        XCTAssertTrue(issues.contains { $0.zh.contains("要点偏多") })
+        let tidied = SlideLayoutHealth.tidy(doc)
+        XCTAssertEqual(tidied.text("title"), "标题")
+        XCTAssertEqual(tidied.bullets("bullets").count, 6)
+        let overflowIssues = SlideLayoutHealth.issues(document: doc, overflow: true)
+        XCTAssertTrue(overflowIssues.contains { $0.zh.contains("溢出") })
+        var imgDoc = SlideComposer.newDocument(recipeID: "image-right")
+        imgDoc.values["title"] = .text("标题")
+        let imgIssues = SlideLayoutHealth.issues(document: imgDoc)
+        XCTAssertTrue(imgIssues.contains { $0.zh.contains("需要一张图片") })
+        var qDoc = SlideComposer.newDocument(recipeID: "quote")
+        let qIssues = SlideLayoutHealth.issues(document: qDoc)
+        XCTAssertTrue(qIssues.contains { $0.zh.contains("引用内容") })
+    }
+
     func testDeckDirectivesModel() {
         var diags: [DirectiveDiagnostic] = []
         let raw: [String: Any] = [

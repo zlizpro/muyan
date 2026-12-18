@@ -5,6 +5,7 @@ import AppKit
 @MainActor
 final class SlideComposerViewController: NSViewController, NSTextFieldDelegate, NSTextViewDelegate {
     private var document: ComposerDocument
+    private let overflow: Bool
     private let onApply: (ComposerDocument) -> Void
     private let pickImage: ((@escaping (String) -> Void) -> Void)?
 
@@ -16,9 +17,11 @@ final class SlideComposerViewController: NSViewController, NSTextFieldDelegate, 
     private let width: CGFloat = 460
     private let height: CGFloat = 560
 
-    init(document: ComposerDocument, pickImage: ((@escaping (String) -> Void) -> Void)?,
+    init(document: ComposerDocument, overflow: Bool = false,
+         pickImage: ((@escaping (String) -> Void) -> Void)?,
          onApply: @escaping (ComposerDocument) -> Void) {
         self.document = document
+        self.overflow = overflow
         self.pickImage = pickImage
         self.onApply = onApply
         super.init(nibName: nil, bundle: nil)
@@ -71,6 +74,12 @@ final class SlideComposerViewController: NSViewController, NSTextFieldDelegate, 
 
         buildFields()
 
+        let tidy = NSButton(title: L10n.t("整理本页", "Tidy"), target: self, action: #selector(tidyTapped))
+        tidy.bezelStyle = .rounded
+        tidy.font = .systemFont(ofSize: 12)
+        tidy.frame = NSRect(x: 16, y: height - 36, width: 88, height: 26)
+        root.addSubview(tidy)
+
         let cancel = NSButton(title: L10n.t("取消", "Cancel"), target: self, action: #selector(cancelTapped))
         cancel.bezelStyle = .rounded
         cancel.font = .systemFont(ofSize: 12)
@@ -92,6 +101,18 @@ final class SlideComposerViewController: NSViewController, NSTextFieldDelegate, 
     private func buildFields() {
         stack.arrangedSubviews.forEach { stack.removeArrangedSubview($0); $0.removeFromSuperview() }
         textViews.removeAll()
+        extraTextView = nil
+
+        let issues = SlideLayoutHealth.issues(document: document, overflow: overflow)
+        if !issues.isEmpty {
+            let hasWarning = issues.contains { $0.severity == .warning }
+            let label = NSTextField(wrappingLabelWithString: issues.map { "• " + $0.text }.joined(separator: "\n"))
+            label.font = .systemFont(ofSize: 10.5)
+            label.textColor = hasWarning ? .systemOrange : .secondaryLabelColor
+            label.translatesAutoresizingMaskIntoConstraints = false
+            label.widthAnchor.constraint(equalToConstant: 414).isActive = true
+            stack.addArrangedSubview(label)
+        }
 
         for field in document.fields {
             stack.addArrangedSubview(makeFieldRow(field))
@@ -243,6 +264,12 @@ final class SlideComposerViewController: NSViewController, NSTextFieldDelegate, 
         else { document.values[id] = .text(tv.string) }
     }
 
+    @objc private func tidyTapped() {
+        document = SlideLayoutHealth.tidy(document)
+        buildFields()
+        relayoutDocument()
+    }
+
     @objc private func pickImageTapped(_ sender: NSButton) {
         guard let id = sender.identifier?.rawValue.replacingOccurrences(of: "#pick", with: "") else { return }
         guard let pickImage else { return }
@@ -255,6 +282,8 @@ final class SlideComposerViewController: NSViewController, NSTextFieldDelegate, 
                 // Fallback: update the matching text field by identifier.
                 if let tf = self.view.firstDescendant(withID: id) as? NSTextField { tf.stringValue = path }
             }
+            self.buildFields()
+            self.relayoutDocument()
         }
     }
 

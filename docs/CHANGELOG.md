@@ -1,5 +1,13 @@
 ## 2026-12-18
 
+### 未发布 · 排版护栏与「整理本页」（P1）
+- 新增 SlideLayoutHealth：检查内容溢出、要点 >5 条、双栏左右不平衡、图文版式缺图片、金句页缺引用、缺标题、文字偏多等问题
+- 排版面板顶部显示健康提示（warning 橙色 / info 次级）；底部新增「整理本页」按钮：去空白、去空要点、清理行尾空白、压缩连续空行、规范化字段，不删除内容
+- 编辑器状态栏当前页有 warning 级排版问题时追加「排版提示：…」；排版面板打开时传入当前页溢出状态
+- 新增测试覆盖健康提示与整理逻辑；swift test 92/92 + 4/4 通过；未推送
+
+## 2026-12-18
+
 ### 未发布 · Reveal 参数收尾（autoAnimate 默认值 / 来源标注 / 默认差异速查）
 - 新增 deck 级一等参数：`autoAnimate`、`autoAnimateEasing`、`autoAnimateDuration`、`autoAnimateUnmatched`、`autoAnimateStyles`（含类型/列表校验，写入 Reveal config）
 - 补全/速查增加来源标签：DirectiveDef 新增 origin（Reveal 原生 / 幕演扩展），`friendlyCompletionTitle` 为参数追加「Reveal 原生」或「幕演扩展」标签
