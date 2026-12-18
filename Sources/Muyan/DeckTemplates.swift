@@ -342,8 +342,6 @@ enum DeckTemplates {
 
         ```muyan
         layout: cover
-        background:
-          gradient: "linear-gradient(135deg, #0f172a, #1e3a8a)"
         notes: |
           开场白：先说结论，再展开。按方向键继续。
         ```
@@ -413,8 +411,6 @@ enum DeckTemplates {
 
             ```muyan
             layout: cover
-            background:
-              gradient: "linear-gradient(135deg, #0f172a, #1e3a8a)"
             ```
 
             # \(coverTitle)

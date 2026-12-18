@@ -106,6 +106,13 @@ final class PipelineTests: XCTestCase {
             XCTAssertTrue(md.contains("transition: fade"), t.id)
             XCTAssertGreaterThanOrEqual(MarkdownPipeline.render(text: md).slides.count, 1, t.id)
         }
+        // Novice templates must let the chosen theme paint the cover; no
+        // hard-coded cover gradients should override it.
+        for t in DeckTemplates.all where t.id.hasPrefix("novice-") {
+            let d = MarkdownPipeline.render(text: t.build("beige", "fade"))
+            XCTAssertFalse(d.slides[0].html.contains("muyan-bg-gradient"), t.id)
+            XCTAssertTrue(d.slides[0].meta["class"]?.contains("layout-cover") == true, t.id)
+        }
         // 经典结构 = 5 slides
         let classic = DeckTemplates.all.first { $0.id == "classic" }!
         XCTAssertEqual(MarkdownPipeline.render(text: classic.build("black", "slide")).slides.count, 5)
@@ -1235,9 +1242,12 @@ final class PipelineTests: XCTestCase {
         let deck = MarkdownPipeline.render(text: md)
         XCTAssertEqual(deck.slides.count, 4)
         XCTAssertTrue(deck.slides[0].meta["class"]?.contains("layout-cover") == true)
-        XCTAssertTrue(deck.slides[0].html.contains("muyan-bg-gradient"))
+        // First slide follows the chosen theme; only the dedicated background
+        // demo slide overrides it with a gradient.
+        XCTAssertFalse(deck.slides[0].html.contains("muyan-bg-gradient"))
         XCTAssertTrue(deck.slides[0].notes.joined().contains("开场白"))
         XCTAssertTrue(deck.slides[1].html.contains("<li class=\"fragment"))
+        XCTAssertTrue(deck.slides[2].html.contains("muyan-bg-gradient"))
         XCTAssertTrue(deck.slides[2].meta["class"]?.contains("layout-center") == true)
         XCTAssertEqual(deck.slides[2].meta["data-visibility"], "uncounted")
         XCTAssertEqual(deck.slides[3].meta["data-paginate"], "false")
