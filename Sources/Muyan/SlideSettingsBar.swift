@@ -114,6 +114,8 @@ final class SlideSettingsBar: NSView {
             self.onDeckSettings?(self.settingsButton)
         }
         toolTip = L10n.t("本页设置", "Slide settings")
+        commandButton.toolTip = L10n.t("命令面板（⌘K）", "Command Palette (⌘K)")
+        settingsButton.toolTip = L10n.t("文档设置", "Deck settings")
         update(layout: layoutValue, background: backgroundValue, transition: transitionValue, visibility: visibilityValue,
                paginate: "", listMode: "normal", autoAnimate: "false", canMoveUp: true, canMoveDown: true, slideCount: 1)
         updateChrome()
@@ -159,10 +161,24 @@ final class SlideSettingsBar: NSView {
         layoutControl.setCompact(compact)
         bgControl.setCompact(compact)
         transitionControl.setCompact(compact)
-        let showUtilities = compact ? (w >= 520) : (w >= 800)
+        // Secondary utility buttons collapse to icon-only before disappearing
+        // so small split-view toolbars still expose Command Palette and Deck settings.
+        let showUtilities: Bool
+        let iconOnlyUtilities: Bool
+        if compact {
+            showUtilities = w >= 360
+            iconOnlyUtilities = w < 480
+        } else {
+            showUtilities = w >= 660
+            iconOnlyUtilities = w < 800
+        }
+        commandButton.setIconOnly(iconOnlyUtilities)
+        settingsButton.setIconOnly(iconOnlyUtilities)
         if commandButton.isHidden == showUtilities { commandButton.isHidden = !showUtilities }
         if settingsButton.isHidden == showUtilities { settingsButton.isHidden = !showUtilities }
         if insertButton.isHidden { insertButton.isHidden = false }
+        let targetSpacing: CGFloat = compact ? 4 : 6
+        if stack.spacing != targetSpacing { stack.spacing = targetSpacing }
     }
 
     // MARK: - popovers
@@ -745,6 +761,10 @@ private final class DockPillControl: DockBaseControl {
     }
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
+
+    func setIconOnly(_ on: Bool) {
+        if label.isHidden != on { label.isHidden = on }
+    }
 
     override func updateBackingColor() {
         if accent {
