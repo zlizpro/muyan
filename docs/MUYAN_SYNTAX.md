@@ -76,6 +76,15 @@ muyan:
 | `arrowMode` | `standard` / `split` | 幕演扩展：方向键模式 |
 | `autoScaling` | Bool | 幕演扩展：内容自动缩放 |
 | `codeTheme` | `monokai` / `zenburn` | 幕演扩展：代码高亮主题 |
+| `autoAnimate` | Bool | Reveal：全局自动动画开关 |
+| `autoAnimateEasing` / `autoAnimateDuration` | String / Number | Reveal：全局自动动画缓动/时长（秒） |
+| `autoAnimateUnmatched` | Bool | Reveal：未匹配元素是否淡入淡出 |
+| `autoAnimateStyles` | List | Reveal：参与自动动画补间的 CSS 属性列表 |
+| `margin` / `minScale` / `maxScale` | Number | Reveal：画布留白与缩放范围 |
+| `width` / `height` | Int | Reveal：逻辑画布宽高（也可用 `size: "16:9"` 等预设） |
+| `autoPlayMedia` / `preloadIframes` | Bool | Reveal：媒体自动播放与 iframe 预加载 |
+| `parallaxBackground*` | String / Number | Reveal：视差背景整组配置 |
+| `pdfMaxPagesPerSlide` / `pdfSeparateFragments` / `pdfPageHeightOffset` | Int / Bool / Int | Reveal：PDF 导出相关 |
 | `marpListFragments` | `auto` / `always` / `off` | 控制旧式 `*` / `1)` 列表自动转 fragment 的兼容策略 |
 | `globalLayers.top` / `bottom` | Markdown String | 全局顶部/底部层，支持 `{{page}}` / `{{total}}` |
 | `defaults` | Object | 页面默认指令（见 §3 字段），优先级低于 Deck 显式字段、高于应用默认值 |

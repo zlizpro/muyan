@@ -423,12 +423,25 @@ enum MarkdownEditing {
             "slideNumber: c/t": ("页码：当前页 / 总页数 · slideNumber: c/t", "Page numbers: current / total · slideNumber: c/t"),
             "math: katex": ("公式：KaTeX · math: katex", "Math: KaTeX · math: katex"),
         ]
-        if let pair = map[t] { return L10n.t(pair.0, pair.1) }
         let bareKey = t.hasSuffix(":") ? String(t.dropLast()).trimmingCharacters(in: .whitespaces) : t
+        func originTag() -> String? {
+            for scope in [DirectiveScope.slide, .deck, .background, .autoAnimate, .layers] {
+                if let d = DirectiveRegistry.def(bareKey, scope: scope) {
+                    return d.origin == .muyan ? L10n.t("幕演扩展", "Muyan") : L10n.t("Reveal 原生", "Reveal")
+                }
+            }
+            return nil
+        }
+        if let pair = map[t] {
+            let base = L10n.t(pair.0, pair.1)
+            if let tag = originTag() { return base + " · " + tag }
+            return base
+        }
         for scope in [DirectiveScope.slide, .deck, .background, .autoAnimate, .layers] {
             if let d = DirectiveRegistry.def(bareKey, scope: scope) {
                 let base = d.localizedDetail.isEmpty ? d.localizedTitle : "\(d.localizedTitle) · \(d.localizedDetail)"
-                return L10n.isZh ? "\(base)（\(d.id)）" : "\(base) (\(d.id))"
+                let tag = d.origin == .muyan ? L10n.t("幕演扩展", "Muyan") : L10n.t("Reveal 原生", "Reveal")
+                return L10n.isZh ? "\(base)（\(d.id)）· \(tag)" : "\(base) (\(d.id)) · \(tag)"
             }
         }
         let themes: [String: (String, String)] = [

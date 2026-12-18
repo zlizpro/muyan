@@ -1498,6 +1498,38 @@ final class PipelineTests: XCTestCase {
         }
     }
 
+    func testDeckAutoAnimateAndOriginLabels() {
+        let md = """
+        ---
+        muyan:
+          version: 1
+          autoAnimate: true
+          autoAnimateEasing: ease-out
+          autoAnimateDuration: 0.6
+          autoAnimateUnmatched: false
+          autoAnimateStyles:
+            - opacity
+            - transform
+        ---
+        # A
+        """
+        let deck = MarkdownPipeline.render(text: md)
+        XCTAssertFalse(deck.diagnostics.contains { $0.severity == .error || $0.severity == .warning })
+        XCTAssertEqual(deck.config["autoAnimate"]?.value as? Bool, true)
+        XCTAssertEqual(deck.config["autoAnimateEasing"]?.value as? String, "ease-out")
+        XCTAssertEqual((deck.config["autoAnimateDuration"]?.value as? Double) ?? -1, 0.6, accuracy: 0.0001)
+        XCTAssertEqual(deck.config["autoAnimateUnmatched"]?.value as? Bool, false)
+        let styles = deck.config["autoAnimateStyles"]?.value as? [Any]
+        XCTAssertEqual(styles?.count, 2)
+        XCTAssertEqual(styles?.first as? String, "opacity")
+
+        XCTAssertTrue(MarkdownEditing.friendlyCompletionTitle("arrowMode: ").contains("幕演扩展"))
+        XCTAssertTrue(MarkdownEditing.friendlyCompletionTitle("margin: ").contains("Reveal 原生"))
+        XCTAssertTrue(MarkdownEditing.friendlyCompletionTitle("autoAnimateDuration: ").contains("Reveal 原生"))
+        let helpEntries = MainActor.assumeIsolated { RevealHelpWindowController.muyanEntries }
+        XCTAssertTrue(helpEntries.contains { $0.id == "defaultdiff:canvas" })
+    }
+
     func testDeckDirectivesModel() {
         var diags: [DirectiveDiagnostic] = []
         let raw: [String: Any] = [

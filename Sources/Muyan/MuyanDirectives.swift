@@ -71,6 +71,11 @@ struct DeckDirectives: Equatable {
     var mouseWheel: Bool?
     var autoScaling: Bool?
     var codeTheme: String?
+    var autoAnimate: Bool?
+    var autoAnimateEasing: String?
+    var autoAnimateDuration: Double?
+    var autoAnimateUnmatched: Bool?
+    var autoAnimateStyles: [String]?
     var margin: Double?
     var minScale: Double?
     var maxScale: Double?
@@ -113,6 +118,11 @@ struct DeckDirectives: Equatable {
         if let v = mouseWheel { out["mouseWheel"] = v }
         if let v = autoScaling { out["autoScaling"] = v }
         if let v = codeTheme { out["codeTheme"] = v }
+        if let v = autoAnimate { out["autoAnimate"] = v }
+        if let v = autoAnimateEasing { out["autoAnimateEasing"] = v }
+        if let v = autoAnimateDuration { out["autoAnimateDuration"] = v }
+        if let v = autoAnimateUnmatched { out["autoAnimateUnmatched"] = v }
+        if let v = autoAnimateStyles { out["autoAnimateStyles"] = v.map { $0 as Any } }
         if let v = margin { out["margin"] = v }
         if let v = minScale { out["minScale"] = v }
         if let v = maxScale { out["maxScale"] = v }
@@ -373,6 +383,23 @@ enum MuyanDirectiveParser {
                     spec.defaultsLayersTop = sd.layersTop
                     spec.defaultsLayersBottom = sd.layersBottom
                     spec.defaultsListMode = sd.listMode
+                }
+            case "autoAnimate":
+                if let b = flag(v, "autoAnimate") { spec.deck.autoAnimate = b }
+            case "autoAnimateEasing":
+                if let t = text(v, "autoAnimateEasing") { spec.deck.autoAnimateEasing = t }
+            case "autoAnimateDuration":
+                if let d = number(v, "autoAnimateDuration", positive: true) { spec.deck.autoAnimateDuration = d }
+            case "autoAnimateUnmatched":
+                if let b = flag(v, "autoAnimateUnmatched") { spec.deck.autoAnimateUnmatched = b }
+            case "autoAnimateStyles":
+                if let arr = v as? [Any] {
+                    let items = arr.map { stringValue($0).trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+                    spec.deck.autoAnimateStyles = items
+                } else if let str = v as? String {
+                    spec.deck.autoAnimateStyles = str.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+                } else {
+                    error("autoAnimateStyles", L10n.t("autoAnimateStyles 应该是字符串列表", "autoAnimateStyles must be a list of strings"))
                 }
             case "margin":
                 if let d = number(v, "margin") {

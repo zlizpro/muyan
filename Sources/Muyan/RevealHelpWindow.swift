@@ -16,6 +16,7 @@ final class RevealHelpWindowController: NSWindowController, NSTableViewDataSourc
             cat == L10n.t("兼容语法（Marp）", "Compatibility (Marp)") ? L10n.t("兼容语法", "Compatibility") : cat
         }
         list.append(L10n.t("Muyan 原生", "Muyan Native"))
+        list.append(L10n.t("默认差异", "Defaults"))
         return list
     }()
     private var allEntries: [RevealEntry] = RevealCatalog.entries + RevealHelpWindowController.muyanEntries
@@ -253,6 +254,35 @@ final class RevealHelpWindowController: NSWindowController, NSTableViewDataSourc
                         title: L10n.t(zhTitle, enTitle),
                         detail: L10n.t(zhDetail, enDetail),
                         snippet: "---\nmuyan:\n  version: 1\n  \(line)\n---")
+        }
+        let defaultsCat = L10n.t("默认差异", "Defaults")
+        let diffRows: [(String, String, String, String, String, String)] = [
+            ("canvas", "默认画布 1280×720", "Default canvas 1280×720",
+             "幕演默认 width 1280 / height 720 / margin 0.06，并自动等比缩放适配窗口；Reveal 默认 960×700 / margin 0.04",
+             "Muyan defaults to 1280×720 with margin 0.06 and scales to fit; Reveal defaults to 960×700 with margin 0.04",
+             "---\nwidth: 1280\nheight: 720\n---"),
+            ("bgtransition", "背景切换默认 none", "Background transition default: none",
+             "Reveal 默认 fade；幕演默认 none，可显式写 backgroundTransition: fade",
+             "Reveal defaults to fade; Muyan defaults to none. Set backgroundTransition: fade explicitly",
+             "---\nbackgroundTransition: fade\n---"),
+            ("controls", "控制条由幕演接管", "Controls are handled by Muyan",
+             "幕演默认 controls: false（Reveal 默认 true），演示控制由幕演 HUD 提供；需要 Reveal 自带控制条可在 advanced.controls 设 true",
+             "Muyan defaults controls:false (Reveal: true); playback UI is provided by Muyan's HUD. Set advanced.controls: true to restore Reveal controls",
+             "<!-- controls 由幕演 HUD 接管 -->"),
+            ("hidden", "编辑预览保留隐藏页", "Hidden slides stay in edit preview",
+             "桥接层固定 showHiddenSlides: true（Reveal 默认 false），方便编辑 hidden 页；导出行为另行处理",
+             "The bridge forces showHiddenSlides:true (Reveal default false) so hidden slides remain editable; export handling is separate",
+             "<!-- showHiddenSlides 固定 true（编辑预览） -->"),
+            ("origin", "参数来源标签", "Parameter origin labels",
+             "补全列表会标注「Reveal 原生」或「幕演扩展」；幕演扩展包括 size、arrowMode、autoScaling、codeTheme、layout、::: col 等",
+             "Completion items are tagged Reveal native or Muyan extension (size, arrowMode, autoScaling, codeTheme, layout, ::: col, ...)",
+             "<!-- 补全里可看 Reveal 原生 / 幕演扩展 -->"),
+        ]
+        out += diffRows.map { id, zhTitle, enTitle, zhDetail, enDetail, snippet in
+            RevealEntry(id: "defaultdiff:\(id)", category: defaultsCat,
+                        title: L10n.t(zhTitle, enTitle),
+                        detail: L10n.t(zhDetail, enDetail),
+                        snippet: snippet)
         }
         return out
     }

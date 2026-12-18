@@ -1,5 +1,13 @@
 ## 2026-12-18
 
+### 未发布 · Reveal 参数收尾（autoAnimate 默认值 / 来源标注 / 默认差异速查）
+- 新增 deck 级一等参数：`autoAnimate`、`autoAnimateEasing`、`autoAnimateDuration`、`autoAnimateUnmatched`、`autoAnimateStyles`（含类型/列表校验，写入 Reveal config）
+- 补全/速查增加来源标签：DirectiveDef 新增 origin（Reveal 原生 / 幕演扩展），`friendlyCompletionTitle` 为参数追加「Reveal 原生」或「幕演扩展」标签
+- 速查表新增「默认差异」分类：画布 1280×720/margin 0.06、backgroundTransition none、控制条由幕演接管、showHiddenSlides 强制 true、参数来源标签说明（均对照 Reveal 4.3.1 默认值）
+- 测试新增 deck autoAnimate 配置解析、来源标签、默认差异条目断言；swift test 91/91 + 4/4 通过；未推送
+
+## 2026-12-18
+
 ### 未发布 · 全屏图片布局真正铺满页面
 - `layout: full` 补充 CSS：当幻灯片只有一张图片时，图片 `width/height:100%`、`max-*: none`、`object-fit: cover`、去掉边框/圆角/外边距，真正铺满整页；`layout-full` 增加 overflow hidden
 - 全屏图片版式可在布局选择器「更多布局 → 全屏图片」或「排版」面板的图片字段使用；需要不裁剪地完整显示整张图可用 background.image + size: contain

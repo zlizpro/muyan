@@ -22,6 +22,11 @@ enum DirectiveValueKind: String, Codable, Sendable {
     case mixed
 }
 
+enum DirectiveOrigin: String, Codable, Sendable {
+    case reveal
+    case muyan
+}
+
 struct DirectiveDef: Equatable, Sendable {
     let id: String
     let scope: DirectiveScope
@@ -30,10 +35,12 @@ struct DirectiveDef: Equatable, Sendable {
     let allowedValues: [String]
     let localizedTitle: String
     let localizedDetail: String
+    let origin: DirectiveOrigin
 
     init(_ id: String, scope: DirectiveScope, aliases: [String] = [],
          valueKind: DirectiveValueKind = .mixed, allowedValues: [String] = [],
-         localizedTitle: String = "", localizedDetail: String = "") {
+         localizedTitle: String = "", localizedDetail: String = "",
+         origin: DirectiveOrigin = .reveal) {
         self.id = id
         self.scope = scope
         self.aliases = aliases
@@ -41,6 +48,7 @@ struct DirectiveDef: Equatable, Sendable {
         self.allowedValues = allowedValues
         self.localizedTitle = localizedTitle
         self.localizedDetail = localizedDetail
+        self.origin = origin
     }
 }
 
@@ -53,9 +61,9 @@ enum DirectiveRegistry {
     ]
 
     static let deckDefs: [DirectiveDef] = [
-        .init("version", scope: .deck, valueKind: .length, localizedTitle: "语法版本", localizedDetail: "Muyan 语法版本，当前为 1"),
+        .init("version", scope: .deck, valueKind: .length, localizedTitle: "语法版本", localizedDetail: "Muyan 语法版本，当前为 1", origin: .muyan),
         .init("theme", scope: .deck, valueKind: .string, localizedTitle: "主题", localizedDetail: "演示主题"),
-        .init("size", scope: .deck, valueKind: .mixed, localizedTitle: "画幅", localizedDetail: "16:9 / 4:3 / 9:16 / 1280x720 / {width,height}"),
+        .init("size", scope: .deck, valueKind: .mixed, localizedTitle: "画幅", localizedDetail: "16:9 / 4:3 / 9:16 / 1280x720 / {width,height}", origin: .muyan),
         .init("width", scope: .deck, valueKind: .length, localizedTitle: "画布宽度", localizedDetail: "逻辑画布宽度（像素），等价于 size"),
         .init("height", scope: .deck, valueKind: .length, localizedTitle: "画布高度", localizedDetail: "逻辑画布高度（像素），等价于 size"),
         .init("transition", scope: .deck, valueKind: .enumeration, allowedValues: transitionValues, localizedTitle: "全局换页动画", localizedDetail: "none / fade / slide / zoom / convex / concave"),
@@ -70,10 +78,15 @@ enum DirectiveRegistry {
         .init("progress", scope: .deck, valueKind: .bool, localizedTitle: "进度条", localizedDetail: "显示演示进度条"),
         .init("center", scope: .deck, valueKind: .bool, localizedTitle: "内容居中", localizedDetail: "页面内容垂直居中"),
         .init("navigationMode", scope: .deck, valueKind: .enumeration, allowedValues: ["default", "linear", "grid"], localizedTitle: "导航模式", localizedDetail: "default / linear"),
-        .init("arrowMode", scope: .deck, valueKind: .enumeration, allowedValues: ["standard", "split"], localizedTitle: "方向键模式", localizedDetail: "standard / split"),
+        .init("arrowMode", scope: .deck, valueKind: .enumeration, allowedValues: ["standard", "split"], localizedTitle: "方向键模式", localizedDetail: "standard / split", origin: .muyan),
         .init("mouseWheel", scope: .deck, valueKind: .bool, localizedTitle: "鼠标滚轮翻页", localizedDetail: "允许滚轮切页"),
-        .init("autoScaling", scope: .deck, valueKind: .bool, localizedTitle: "自动缩放", localizedDetail: "内容溢出时自动缩放"),
-        .init("codeTheme", scope: .deck, valueKind: .enumeration, allowedValues: ["monokai", "zenburn"], localizedTitle: "代码高亮主题", localizedDetail: "monokai / zenburn"),
+        .init("autoScaling", scope: .deck, valueKind: .bool, localizedTitle: "自动缩放", localizedDetail: "内容溢出时自动缩放", origin: .muyan),
+        .init("autoAnimate", scope: .deck, valueKind: .bool, localizedTitle: "默认自动动画", localizedDetail: "Reveal autoAnimate 全局开关"),
+        .init("autoAnimateEasing", scope: .deck, valueKind: .string, localizedTitle: "自动动画缓动", localizedDetail: "autoAnimate 全局缓动，如 ease / ease-out"),
+        .init("autoAnimateDuration", scope: .deck, valueKind: .length, localizedTitle: "自动动画时长", localizedDetail: "autoAnimate 全局时长（秒）"),
+        .init("autoAnimateUnmatched", scope: .deck, valueKind: .bool, localizedTitle: "自动动画未匹配元素", localizedDetail: "未匹配元素是否淡入淡出"),
+        .init("autoAnimateStyles", scope: .deck, valueKind: .mixed, localizedTitle: "自动动画样式列表", localizedDetail: "autoAnimate 参与补间的 CSS 属性列表"),
+        .init("codeTheme", scope: .deck, valueKind: .enumeration, allowedValues: ["monokai", "zenburn"], localizedTitle: "代码高亮主题", localizedDetail: "monokai / zenburn", origin: .muyan),
         .init("margin", scope: .deck, valueKind: .length, localizedTitle: "画布留白", localizedDetail: "Reveal margin，如 0.06"),
         .init("minScale", scope: .deck, valueKind: .length, localizedTitle: "最小缩放", localizedDetail: "Reveal minScale，如 0.2"),
         .init("maxScale", scope: .deck, valueKind: .length, localizedTitle: "最大缩放", localizedDetail: "Reveal maxScale，如 2"),
@@ -90,26 +103,26 @@ enum DirectiveRegistry {
         .init("pdfMaxPagesPerSlide", scope: .deck, valueKind: .length, localizedTitle: "PDF 每页最多页数", localizedDetail: "Reveal pdfMaxPagesPerSlide"),
         .init("pdfSeparateFragments", scope: .deck, valueKind: .bool, localizedTitle: "PDF 拆分片段页", localizedDetail: "Reveal pdfSeparateFragments"),
         .init("pdfPageHeightOffset", scope: .deck, valueKind: .length, localizedTitle: "PDF 页高偏移", localizedDetail: "Reveal pdfPageHeightOffset"),
-        .init("marpListFragments", scope: .deck, valueKind: .enumeration, allowedValues: ["auto", "always", "off"], localizedTitle: "列表分步策略", localizedDetail: "auto / always / off"),
-        .init("globalLayers", scope: .deck, valueKind: .mapping, localizedTitle: "全局层", localizedDetail: "top / bottom 全局文字层"),
-        .init("defaults", scope: .deck, valueKind: .mapping, localizedTitle: "页面默认值", localizedDetail: "所有页面默认指令"),
-        .init("advanced", scope: .deck, valueKind: .mapping, localizedTitle: "高级透传", localizedDetail: "原始 Reveal 配置"),
+        .init("marpListFragments", scope: .deck, valueKind: .enumeration, allowedValues: ["auto", "always", "off"], localizedTitle: "列表分步策略", localizedDetail: "auto / always / off", origin: .muyan),
+        .init("globalLayers", scope: .deck, valueKind: .mapping, localizedTitle: "全局层", localizedDetail: "top / bottom 全局文字层", origin: .muyan),
+        .init("defaults", scope: .deck, valueKind: .mapping, localizedTitle: "页面默认值", localizedDetail: "所有页面默认指令", origin: .muyan),
+        .init("advanced", scope: .deck, valueKind: .mapping, localizedTitle: "高级透传", localizedDetail: "原始 Reveal 配置", origin: .muyan),
     ]
 
     static let slideDefs: [DirectiveDef] = [
-        .init("version", scope: .slide, valueKind: .length, localizedTitle: "语法版本", localizedDetail: "当前为 1"),
-        .init("layout", scope: .slide, valueKind: .enumeration, allowedValues: layoutValues, localizedTitle: "布局", localizedDetail: "页面布局"),
+        .init("version", scope: .slide, valueKind: .length, localizedTitle: "语法版本", localizedDetail: "当前为 1", origin: .muyan),
+        .init("layout", scope: .slide, valueKind: .enumeration, allowedValues: layoutValues, localizedTitle: "布局", localizedDetail: "页面布局", origin: .muyan),
         .init("class", scope: .slide, aliases: ["className"], valueKind: .string, localizedTitle: "样式类", localizedDetail: "追加 class"),
         .init("background", scope: .slide, aliases: ["backgroundColor", "backgroundImage", "backgroundGradient"], valueKind: .mixed, localizedTitle: "背景", localizedDetail: "颜色 / 图片 / 渐变 / 视频 / iframe"),
         .init("color", scope: .slide, valueKind: .color, localizedTitle: "文字颜色", localizedDetail: "本页文字颜色"),
         .init("transition", scope: .slide, valueKind: .enumeration, allowedValues: transitionValues, localizedTitle: "换页动画", localizedDetail: "本页换页动画"),
-        .init("visibility", scope: .slide, valueKind: .enumeration, allowedValues: ["normal", "hidden", "uncounted"], localizedTitle: "可见性", localizedDetail: "normal / hidden / uncounted"),
-        .init("paginate", scope: .slide, valueKind: .enumeration, allowedValues: ["true", "false", "skip"], localizedTitle: "页码", localizedDetail: "true / false / skip"),
-        .init("autoScaling", scope: .slide, valueKind: .bool, localizedTitle: "自动缩放", localizedDetail: "本页内容自动缩放"),
-        .init("list", scope: .slide, valueKind: .enumeration, allowedValues: ["normal", "steps"], localizedTitle: "列表", localizedDetail: "normal / steps"),
+        .init("visibility", scope: .slide, valueKind: .enumeration, allowedValues: ["normal", "hidden", "uncounted"], localizedTitle: "可见性", localizedDetail: "normal / hidden / uncounted", origin: .muyan),
+        .init("paginate", scope: .slide, valueKind: .enumeration, allowedValues: ["true", "false", "skip"], localizedTitle: "页码", localizedDetail: "true / false / skip", origin: .muyan),
+        .init("autoScaling", scope: .slide, valueKind: .bool, localizedTitle: "自动缩放", localizedDetail: "本页内容自动缩放", origin: .muyan),
+        .init("list", scope: .slide, valueKind: .enumeration, allowedValues: ["normal", "steps"], localizedTitle: "列表", localizedDetail: "normal / steps", origin: .muyan),
         .init("autoAnimate", scope: .slide, valueKind: .mixed, localizedTitle: "自动动画", localizedDetail: "布尔或配置对象"),
-        .init("layers", scope: .slide, valueKind: .mapping, localizedTitle: "本页层", localizedDetail: "top / bottom"),
-        .init("notes", scope: .slide, valueKind: .string, localizedTitle: "演讲者备注", localizedDetail: "本页备注"),
+        .init("layers", scope: .slide, valueKind: .mapping, localizedTitle: "本页层", localizedDetail: "top / bottom", origin: .muyan),
+        .init("notes", scope: .slide, valueKind: .string, localizedTitle: "演讲者备注", localizedDetail: "本页备注", origin: .muyan),
     ]
 
     static let backgroundDefs: [DirectiveDef] = [
