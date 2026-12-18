@@ -22,6 +22,7 @@ final class SlideSettingsBar: NSView {
     private let layoutControl = DockFieldControl(title: L10n.t("布局", "Layout"), icon: "rectangle.split.2x1")
     private let bgControl = DockFieldControl(title: L10n.t("背景", "Background"), useSwatch: true)
     private let transitionControl = DockFieldControl(title: L10n.t("转场", "Transition"), icon: "arrow.left.arrow.right")
+    private let pageGroupButton = DockPillControl(title: L10n.t("本页", "Slide"), icon: "slider.horizontal.3", showChevron: true)
     private let newPage = DockPillControl(title: L10n.t("新页", "New slide"), icon: "plus", accent: true)
     private let insertButton = DockPillControl(title: L10n.t("插入", "Insert"), showChevron: true)
     private let moreButton = DockIconControl(icon: "ellipsis")
@@ -54,7 +55,8 @@ final class SlideSettingsBar: NSView {
         stack.spacing = 1
         stack.translatesAutoresizingMaskIntoConstraints = false
 
-        let leftGroup = NSStackView(views: [layoutControl, bgControl, transitionControl])
+        pageGroupButton.isHidden = true
+        let leftGroup = NSStackView(views: [layoutControl, bgControl, transitionControl, pageGroupButton])
         leftGroup.orientation = .horizontal
         leftGroup.alignment = .centerY
         leftGroup.spacing = 2
@@ -92,6 +94,7 @@ final class SlideSettingsBar: NSView {
             stack.centerYAnchor.constraint(equalTo: centerYAnchor),
         ])
 
+        pageGroupButton.onTap = { [weak self] in self?.showPageSettingsMenu() }
         layoutControl.onTap = { [weak self] in self?.showLayoutOptions() }
         bgControl.onTap = { [weak self] in self?.showBackgroundOptions() }
         transitionControl.onTap = { [weak self] in self?.showTransitionOptions() }
@@ -138,15 +141,21 @@ final class SlideSettingsBar: NSView {
     private func updateResponsiveLayout() {
         let w = bounds.width
         guard w > 1 else { return }
-        let showUtilities = w >= 760
-        if commandButton.isHidden == showUtilities { commandButton.isHidden = !showUtilities }
-        if settingsButton.isHidden == showUtilities { settingsButton.isHidden = !showUtilities }
-        let hideInsert = w < 430
-        if insertButton.isHidden != hideInsert { insertButton.isHidden = hideInsert }
-        let compact = w < 500
+        let compact = w < 560
+        // In compact mode the three slide-settings fields fold into one
+        // "本页 ▾" menu so the rest of the controls stay readable instead of
+        // squeezing or disappearing.
+        if pageGroupButton.isHidden != !compact { pageGroupButton.isHidden = !compact }
+        for c in [layoutControl, bgControl, transitionControl] {
+            if c.isHidden != compact { c.isHidden = compact }
+        }
         layoutControl.setCompact(compact)
         bgControl.setCompact(compact)
         transitionControl.setCompact(compact)
+        let showUtilities = compact ? (w >= 500) : (w >= 760)
+        if commandButton.isHidden == showUtilities { commandButton.isHidden = !showUtilities }
+        if settingsButton.isHidden == showUtilities { settingsButton.isHidden = !showUtilities }
+        if insertButton.isHidden { insertButton.isHidden = false }
     }
 
     // MARK: - popovers
@@ -173,16 +182,14 @@ final class SlideSettingsBar: NSView {
         pop.show(relativeTo: anchor.bounds, of: anchor, preferredEdge: .maxY)
     }
 
-    private func showLayoutOptions() {
-        let options: [DockPopoverRow.Option] = DirectiveRegistry.layoutValues.map { v in
-            .init(value: v, title: DirectiveRegistry.localizedValueTitle(v, key: "layout"), swatch: nil)
-        }
-        presentPopover(anchor: layoutControl, title: L10n.t("布局", "Layout"), options: options, current: layoutValue) { [weak self] value in
-            self?.onLayout?(value == "default" ? "" : value)
+    private func layoutOptions() -> [DockPopoverRow.Option] {
+        DirectiveRegistry.layoutValues.map { v in
+            let title = v == "default" ? L10n.t("默认布局", "Default") : DirectiveRegistry.localizedValueTitle(v, key: "layout")
+            return .init(value: v, title: title, swatch: nil)
         }
     }
 
-    private func showBackgroundOptions() {
+    private func backgroundOptions() -> [DockPopoverRow.Option] {
         var options: [DockPopoverRow.Option] = [
             .init(value: "clear", title: L10n.t("跟随主题", "Theme"), swatch: nil),
         ]
@@ -199,20 +206,69 @@ final class SlideSettingsBar: NSView {
                              swatch: .gradient(NSColor(calibratedRed: 0.0588, green: 0.0902, blue: 0.1647, alpha: 1),
                                                NSColor(calibratedRed: 0.1176, green: 0.2275, blue: 0.5412, alpha: 1))))
         options.append(.init(value: "pick-image", title: L10n.t("图片…", "Image…"), swatch: nil))
-        presentPopover(anchor: bgControl, title: L10n.t("背景", "Background"), options: options, current: backgroundValue) { [weak self] value in
-            self?.onBackground?(value)
-        }
+        return options
     }
 
-    private func showTransitionOptions() {
+    private func transitionOptions() -> [DockPopoverRow.Option] {
         var options: [DockPopoverRow.Option] = [
             .init(value: "", title: L10n.t("跟随文档", "Follow deck"), swatch: nil),
         ]
         for v in DirectiveRegistry.transitionValues {
             options.append(.init(value: v, title: DirectiveRegistry.localizedValueTitle(v, key: "transition"), swatch: nil))
         }
-        presentPopover(anchor: transitionControl, title: L10n.t("转场", "Transition"), options: options, current: transitionValue) { [weak self] value in
+        return options
+    }
+
+    private func showLayoutOptions() {
+        presentPopover(anchor: layoutControl, title: L10n.t("布局", "Layout"), options: layoutOptions(), current: layoutValue) { [weak self] value in
+            self?.onLayout?(value == "default" ? "" : value)
+        }
+    }
+
+    private func showBackgroundOptions() {
+        presentPopover(anchor: bgControl, title: L10n.t("背景", "Background"), options: backgroundOptions(), current: backgroundValue) { [weak self] value in
+            self?.onBackground?(value)
+        }
+    }
+
+    private func showTransitionOptions() {
+        presentPopover(anchor: transitionControl, title: L10n.t("转场", "Transition"), options: transitionOptions(), current: transitionValue) { [weak self] value in
             self?.onTransition?(value)
+        }
+    }
+
+    // MARK: - compact slide-settings menu
+
+    private func showPageSettingsMenu() {
+        let menu = NSMenu(title: L10n.t("本页设置", "Slide Settings"))
+        func addSub(_ title: String, _ options: [DockPopoverRow.Option], current: String, key: String) {
+            let root = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+            let sub = NSMenu(title: title)
+            for opt in options {
+                let it = NSMenuItem(title: opt.title, action: #selector(pageSettingPick(_:)), keyEquivalent: "")
+                it.target = self
+                it.representedObject = "\(key)|\(opt.value)"
+                it.state = (opt.value == current) ? .on : .off
+                sub.addItem(it)
+            }
+            root.submenu = sub
+            menu.addItem(root)
+        }
+        addSub(L10n.t("布局", "Layout"), layoutOptions(), current: layoutValue, key: "layout")
+        addSub(L10n.t("背景", "Background"), backgroundOptions(), current: backgroundValue, key: "background")
+        addSub(L10n.t("转场", "Transition"), transitionOptions(), current: transitionValue, key: "transition")
+        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: -4), in: pageGroupButton)
+    }
+
+    @objc private func pageSettingPick(_ sender: NSMenuItem) {
+        guard let id = sender.representedObject as? String, let sep = id.firstIndex(of: "|") else { return }
+        let key = String(id[..<sep])
+        let value = String(id[id.index(after: sep)...])
+        switch key {
+        case "layout": onLayout?(value == "default" ? "" : value)
+        case "background": onBackground?(value)
+        case "transition": onTransition?(value)
+        default: break
         }
     }
 
@@ -311,8 +367,22 @@ final class SlideSettingsBar: NSView {
                ], current: "autoAnimate:\(autoAnimateValue)")
         menu.addItem(.separator())
         add(L10n.t("演讲者备注…", "Speaker notes…"), "notes")
+        // Only when the toolbar width hides the visible global buttons, keep
+        // them reachable from the overflow menu (no duplication in wide mode).
+        if commandButton.isHidden {
+            menu.addItem(.separator())
+            let deck = NSMenuItem(title: L10n.t("文档设置…", "Deck Settings…"), action: #selector(moreDeckSettings), keyEquivalent: "")
+            deck.target = self
+            menu.addItem(deck)
+            let cmd = NSMenuItem(title: L10n.t("命令面板…", "Command Palette…"), action: #selector(moreCommands), keyEquivalent: "")
+            cmd.target = self
+            menu.addItem(cmd)
+        }
         return menu
     }
+
+    @objc private func moreDeckSettings() { onDeckSettings?(moreButton) }
+    @objc private func moreCommands() { onCommandPalette?() }
 
 
     @objc private func insertMenuItem(_ sender: NSMenuItem) {
@@ -383,12 +453,17 @@ final class SlideSettingsBar: NSView {
         if layoutValue == "default" { layoutTitle = L10n.t("默认布局", "Default") }
         else { layoutTitle = DirectiveRegistry.localizedValueTitle(layoutValue, key: "layout") }
         layoutControl.setValue(layoutTitle)
-        bgControl.setValue(backgroundTitle(backgroundValue))
+        layoutControl.toolTip = L10n.t("布局：", "Layout: ") + layoutTitle
+        let bgTitle = backgroundTitle(backgroundValue)
+        bgControl.setValue(bgTitle)
         bgControl.setSwatch(backgroundValue)
+        bgControl.toolTip = L10n.t("背景：", "Background: ") + bgTitle
         let transitionTitle = transitionValue.isEmpty
             ? L10n.t("跟随文档", "Deck")
             : DirectiveRegistry.localizedValueTitle(transitionValue, key: "transition")
         transitionControl.setValue(transitionTitle)
+        transitionControl.toolTip = L10n.t("转场：", "Transition: ") + transitionTitle
+        pageGroupButton.toolTip = L10n.t("本页设置：布局 / 背景 / 转场", "Slide settings: layout, background, transition")
         let special = visibilityValue != "normal" || !paginateValue.isEmpty || listValue == "steps" || autoAnimateValue == "true"
         moreButton.setBadge(special)
         moreButton.toolTip = special
