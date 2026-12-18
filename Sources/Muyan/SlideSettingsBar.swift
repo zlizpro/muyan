@@ -68,27 +68,27 @@ final class SlideSettingsBar: NSView {
         toolGroup.orientation = .horizontal
         toolGroup.alignment = .centerY
         toolGroup.spacing = 2
+        let hair1 = DockHairView()
+        let hair2 = DockHairView()
+        stack.spacing = 6
         stack.addArrangedSubview(leftGroup)
+        stack.addArrangedSubview(hair1)
         stack.addArrangedSubview(actionGroup)
+        stack.addArrangedSubview(hair2)
         stack.addArrangedSubview(toolGroup)
-        stack.distribution = .equalSpacing
+        stack.distribution = .fill
         addSubview(stack)
 
-        // Fullscreen edit windows are very wide. Keep the three control groups
-        // balanced inside a centered max-width strip instead of pinning them
-        // to the far edges (which reads as a giant gap / incomplete toolbar).
-        let stackWidth = stack.widthAnchor.constraint(equalTo: widthAnchor, constant: -20)
-        stackWidth.priority = .defaultHigh
+        // Pack all controls as one contiguous cluster at the leading edge.
+        // Spreading them across the width (or equal-spacing them) leaves big
+        // empty holes in wide edit windows and makes the toolbar feel broken.
         NSLayoutConstraint.activate([
             separator.leadingAnchor.constraint(equalTo: leadingAnchor),
             separator.trailingAnchor.constraint(equalTo: trailingAnchor),
             separator.bottomAnchor.constraint(equalTo: bottomAnchor),
             separator.heightAnchor.constraint(equalToConstant: 1),
-            stack.centerXAnchor.constraint(equalTo: centerXAnchor),
-            stack.leadingAnchor.constraint(greaterThanOrEqualTo: leadingAnchor, constant: 10),
+            stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 12),
             stack.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -10),
-            stack.widthAnchor.constraint(lessThanOrEqualToConstant: 900),
-            stackWidth,
             stack.centerYAnchor.constraint(equalTo: centerYAnchor),
         ])
 
@@ -425,6 +425,23 @@ private final class DockSeparatorView: NSView {
     override func viewDidChangeEffectiveAppearance() {
         super.viewDidChangeEffectiveAppearance()
         needsDisplay = true
+    }
+}
+
+private final class DockHairView: NSView {
+    override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+        translatesAutoresizingMaskIntoConstraints = false
+        widthAnchor.constraint(equalToConstant: 1).isActive = true
+        heightAnchor.constraint(equalToConstant: 18).isActive = true
+        setContentHuggingPriority(.required, for: .horizontal)
+    }
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
+    override var wantsUpdateLayer: Bool { true }
+    override func updateLayer() {
+        let dark = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        layer?.backgroundColor = (dark ? NSColor.white.withAlphaComponent(0.12) : NSColor.black.withAlphaComponent(0.12)).cgColor
     }
 }
 
