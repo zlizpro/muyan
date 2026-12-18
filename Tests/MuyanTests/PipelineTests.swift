@@ -1316,6 +1316,33 @@ final class PipelineTests: XCTestCase {
         XCTAssertTrue(warnings.contains { $0.key == "advanced.center" })
         XCTAssertTrue(warnings.contains { $0.key == "advanced.autoAnimateMatcher" })
 
+        // Every Reveal 4.3.1 default key must be accepted by advanced validation
+        // (no "unknown config key" warning).
+        let revealKeys = ["width", "height", "margin", "minScale", "maxScale", "controls", "controlsTutorial", "controlsLayout", "controlsBackArrows", "progress", "slideNumber", "showSlideNumber", "hashOneBasedIndex", "hash", "respondToHashChanges", "history", "keyboard", "keyboardCondition", "disableLayout", "overview", "center", "touch", "loop", "rtl", "navigationMode", "shuffle", "fragments", "fragmentInURL", "embedded", "help", "pause", "showNotes", "showHiddenSlides", "autoPlayMedia", "preloadIframes", "autoAnimate", "autoAnimateMatcher", "autoAnimateEasing", "autoAnimateDuration", "autoAnimateUnmatched", "autoAnimateStyles", "autoSlide", "autoSlideStoppable", "autoSlideMethod", "defaultTiming", "mouseWheel", "previewLinks", "postMessage", "postMessageEvents", "focusBodyOnPageVisibilityChange", "transition", "transitionSpeed", "backgroundTransition", "parallaxBackgroundImage", "parallaxBackgroundSize", "parallaxBackgroundRepeat", "parallaxBackgroundPosition", "parallaxBackgroundHorizontal", "parallaxBackgroundVertical", "pdfMaxPagesPerSlide", "pdfSeparateFragments", "pdfPageHeightOffset", "viewDistance", "mobileViewDistance", "display", "hideInactiveCursor", "hideCursorTime", "dependencies", "plugins"]
+        let valueFor: (String) -> String = { key in
+            switch key {
+            case "slideNumber": return "\"c/t\""
+            case "width", "height", "autoSlide", "pdfMaxPagesPerSlide", "pdfPageHeightOffset", "viewDistance", "mobileViewDistance": return "1"
+            case "margin", "minScale", "maxScale", "autoAnimateDuration", "defaultTiming", "parallaxBackgroundHorizontal", "parallaxBackgroundVertical", "hideCursorTime": return "0.1"
+            case "transition", "backgroundTransition": return "fade"
+            case "transitionSpeed": return "default"
+            case "showSlideNumber": return "all"
+            case "navigationMode": return "default"
+            case "controlsLayout": return "bottom-right"
+            case "controlsBackArrows": return "faded"
+            case "autoAnimateEasing": return "ease"
+            case "display": return "block"
+            case "parallaxBackgroundImage", "parallaxBackgroundSize", "parallaxBackgroundRepeat", "parallaxBackgroundPosition": return "x"
+            case "autoAnimateStyles", "plugins", "dependencies": return "[]"
+            case "keyboard", "keyboardCondition", "katex": return "{}"
+            default: return "true"
+            }
+        }
+        let advancedYAML = revealKeys.map { "    \($0): \(valueFor($0))" }.joined(separator: "\n")
+        let allKeys = MarkdownPipeline.render(text: "---\nmuyan:\n  version: 1\n  advanced:\n\(advancedYAML)\n---\n# A")
+        let unknownWarnings = allKeys.diagnostics.filter { $0.severity == .warning && $0.key.hasPrefix("advanced.") && $0.message.contains("未知") }
+        XCTAssertTrue(unknownWarnings.isEmpty, "unexpected unknown Reveal keys: \(unknownWarnings.map(\.key))")
+
         // Mixed top-level and muyan frontmatter warns and lets muyan win.
         let mixed = MarkdownPipeline.render(text: "---\ntheme: beige\nmuyan:\n  version: 1\n  theme: moon\n---\n# A")
         XCTAssertTrue(mixed.diagnostics.contains { $0.severity == .warning && $0.key == "theme" })

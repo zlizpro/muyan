@@ -3,7 +3,7 @@
 ### 未发布 · muyan 语法收敛、Reveal 参数补全与 advanced 校验
 - 语法收敛：`muyan:` 块支持 `width` / `height`（与 size 并存时以 width/height 为准并警告）；顶层 frontmatter 与 muyan 块重复设置同一 key 时给出 warning，明确 muyan 块优先
 - 补全 Reveal 常用 deck 参数：`margin`、`minScale`、`maxScale`、`viewDistance`、`mobileViewDistance`、`autoPlayMedia`、`preloadIframes`、视差背景整组（`parallaxBackground*`）、PDF 相关（`pdfMaxPagesPerSlide`、`pdfSeparateFragments`、`pdfPageHeightOffset`），带类型/范围诊断与自动补全
-- `advanced` 透传增加 Reveal 4.3.1 配置白名单校验：未知 key、错误类型、无效枚举、JS 函数项、受幕演管理的 plugins/dependencies、与显式 muyan 字段冲突均给 warning；合法透传不变
+- `advanced` 透传增加 Reveal 4.3.1 配置白名单校验：未知 key、错误类型、无效枚举、JS 函数项、受幕演管理的 plugins/dependencies、与显式 muyan 字段冲突均给 warning；合法透传不变；补齐 center/mouseWheel/overview/pdfSeparateFragments 四个白名单漏项并加全量回归测试
 - 新增测试：muyan 新参数解析、advanced 合法/非法校验、混合 frontmatter 冲突警告；swift test 86/86 + 4/4 通过；未推送
 
 ## 2026-12-18

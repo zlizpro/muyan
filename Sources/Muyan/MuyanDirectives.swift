@@ -444,7 +444,8 @@ enum MuyanDirectiveParser {
         "respondToHashChanges", "touch", "loop", "rtl", "shuffle", "fragments", "fragmentInURL",
         "embedded", "help", "pause", "showNotes", "showHiddenSlides", "autoSlideStoppable",
         "previewLinks", "postMessage", "postMessageEvents", "focusBodyOnPageVisibilityChange",
-        "hideInactiveCursor", "disableLayout", "autoAnimate", "autoAnimateUnmatched"
+        "hideInactiveCursor", "disableLayout", "autoAnimate", "autoAnimateUnmatched",
+        "center", "mouseWheel", "overview", "pdfSeparateFragments"
     ]
     private static let revealNumberKeys: Set<String> = [
         "width", "height", "margin", "minScale", "maxScale", "autoSlide", "autoAnimateDuration",
