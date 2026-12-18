@@ -137,6 +137,12 @@ public enum MarkdownPipeline {
             muyanDeck = MuyanDirectiveParser.parseDeck(rawMuyan, diagnostics: &diagnostics)
         }
         if let md = muyanDeck {
+            let topLevel = Set(config.keys)
+            for k in md.configFields.keys.sorted() where topLevel.contains(k) {
+                diagnostics.append(.init(severity: .warning, source: .muyan, key: k,
+                                         message: L10n.t("顶层 frontmatter 和 muyan 块同时设置了 \(k)，以 muyan 块为准",
+                                                         "both top-level frontmatter and the muyan block set \(k); the muyan block wins")))
+            }
             for (k, v) in md.configFields { config[k] = v }
             if let gt = md.globalTop, !gt.isEmpty { config["globalTop"] = gt }
             if let gb = md.globalBottom, !gb.isEmpty { config["globalBottom"] = gb }

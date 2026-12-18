@@ -71,6 +71,22 @@ struct DeckDirectives: Equatable {
     var mouseWheel: Bool?
     var autoScaling: Bool?
     var codeTheme: String?
+    var margin: Double?
+    var minScale: Double?
+    var maxScale: Double?
+    var viewDistance: Int?
+    var mobileViewDistance: Int?
+    var autoPlayMedia: Bool?
+    var preloadIframes: Bool?
+    var parallaxBackgroundImage: String?
+    var parallaxBackgroundSize: String?
+    var parallaxBackgroundRepeat: String?
+    var parallaxBackgroundPosition: String?
+    var parallaxBackgroundHorizontal: Double?
+    var parallaxBackgroundVertical: Double?
+    var pdfMaxPagesPerSlide: Int?
+    var pdfSeparateFragments: Bool?
+    var pdfPageHeightOffset: Int?
 
     var configFields: [String: Any] {
         var out: [String: Any] = [:]
@@ -97,6 +113,22 @@ struct DeckDirectives: Equatable {
         if let v = mouseWheel { out["mouseWheel"] = v }
         if let v = autoScaling { out["autoScaling"] = v }
         if let v = codeTheme { out["codeTheme"] = v }
+        if let v = margin { out["margin"] = v }
+        if let v = minScale { out["minScale"] = v }
+        if let v = maxScale { out["maxScale"] = v }
+        if let v = viewDistance { out["viewDistance"] = v }
+        if let v = mobileViewDistance { out["mobileViewDistance"] = v }
+        if let v = autoPlayMedia { out["autoPlayMedia"] = v }
+        if let v = preloadIframes { out["preloadIframes"] = v }
+        if let v = parallaxBackgroundImage { out["parallaxBackgroundImage"] = v }
+        if let v = parallaxBackgroundSize { out["parallaxBackgroundSize"] = v }
+        if let v = parallaxBackgroundRepeat { out["parallaxBackgroundRepeat"] = v }
+        if let v = parallaxBackgroundPosition { out["parallaxBackgroundPosition"] = v }
+        if let v = parallaxBackgroundHorizontal { out["parallaxBackgroundHorizontal"] = v }
+        if let v = parallaxBackgroundVertical { out["parallaxBackgroundVertical"] = v }
+        if let v = pdfMaxPagesPerSlide { out["pdfMaxPagesPerSlide"] = v }
+        if let v = pdfSeparateFragments { out["pdfSeparateFragments"] = v }
+        if let v = pdfPageHeightOffset { out["pdfPageHeightOffset"] = v }
         return out
     }
 }
@@ -153,6 +185,25 @@ enum MuyanDirectiveParser {
         return nil
     }
 
+    static func doubleValue(_ value: Any) -> Double? {
+        if value is Bool { return nil }
+        if let d = value as? Double { return d }
+        if let i = value as? Int { return Double(i) }
+        if let n = value as? NSNumber {
+            if CFGetTypeID(n) == CFBooleanGetTypeID() { return nil }
+            return n.doubleValue
+        }
+        if let s = value as? String {
+            return Double(s.trimmingCharacters(in: .whitespacesAndNewlines))
+        }
+        return nil
+    }
+
+    static func strictIntValue(_ value: Any) -> Int? {
+        guard let d = doubleValue(value), d.isFinite, d == d.rounded() else { return nil }
+        return Int(d)
+    }
+
     // MARK: Deck frontmatter `muyan:`
 
     static func parseDeck(_ raw: Any, diagnostics: inout [DirectiveDiagnostic]) -> MuyanDeckSpec? {
@@ -162,6 +213,45 @@ enum MuyanDirectiveParser {
             return nil
         }
         var spec = MuyanDeckSpec()
+        var explicitWidth: Int?
+        var explicitHeight: Int?
+        var sawSize = false
+        func error(_ key: String, _ message: String) {
+            diagnostics.append(.init(severity: .error, source: .muyan, key: key, message: message))
+        }
+        func warning(_ key: String, _ message: String) {
+            diagnostics.append(.init(severity: .warning, source: .muyan, key: key, message: message))
+        }
+        func number(_ v: Any, _ key: String, positive: Bool = false) -> Double? {
+            guard let d = Self.doubleValue(v) else {
+                error(key, L10n.t("\(key) 必须是数字", "\(key) must be a number")); return nil
+            }
+            if positive && d <= 0 {
+                error(key, L10n.t("\(key) 必须大于 0", "\(key) must be greater than 0")); return nil
+            }
+            return d
+        }
+        func integer(_ v: Any, _ key: String, minimum: Int? = nil) -> Int? {
+            guard let n = Self.strictIntValue(v) else {
+                error(key, L10n.t("\(key) 必须是整数", "\(key) must be an integer")); return nil
+            }
+            if let m = minimum, n < m {
+                error(key, L10n.t("\(key) 不能小于 \(m)", "\(key) must be at least \(m)")); return nil
+            }
+            return n
+        }
+        func flag(_ v: Any, _ key: String) -> Bool? {
+            guard let b = Self.boolValue(v) else {
+                error(key, L10n.t("\(key) 必须是 true 或 false", "\(key) must be true or false")); return nil
+            }
+            return b
+        }
+        func text(_ v: Any, _ key: String) -> String? {
+            guard let t = v as? String else {
+                error(key, L10n.t("\(key) 必须是字符串", "\(key) must be a string")); return nil
+            }
+            return t
+        }
         if let v = dict["version"] {
             if let n = v as? Int { spec.version = n }
             else if let s = v as? String, let n = Int(s) { spec.version = n }
@@ -186,10 +276,15 @@ enum MuyanDirectiveParser {
             case "theme":
                 spec.deck.theme = stringValue(v)
             case "size":
+                sawSize = true
                 if let (w, h) = parseSizeValue(v, diagnostics: &diagnostics) {
                     spec.deck.width = w
                     spec.deck.height = h
                 }
+            case "width":
+                if let n = integer(v, "width", minimum: 1) { explicitWidth = n }
+            case "height":
+                if let n = integer(v, "height", minimum: 1) { explicitHeight = n }
             case "transition":
                 let raw = stringValue(v)
                 let valid = SlideDirectives.validTransition(raw)
@@ -279,6 +374,41 @@ enum MuyanDirectiveParser {
                     spec.defaultsLayersBottom = sd.layersBottom
                     spec.defaultsListMode = sd.listMode
                 }
+            case "margin":
+                if let d = number(v, "margin") {
+                    if d < 0 || d > 1 { warning("margin", L10n.t("margin 通常位于 0–1 之间（0.06 表示 6% 留白）", "margin is normally between 0 and 1 (0.06 = 6%)")) }
+                    spec.deck.margin = d
+                }
+            case "minScale":
+                if let d = number(v, "minScale", positive: true) { spec.deck.minScale = d }
+            case "maxScale":
+                if let d = number(v, "maxScale", positive: true) { spec.deck.maxScale = d }
+            case "viewDistance":
+                if let n = integer(v, "viewDistance", minimum: 0) { spec.deck.viewDistance = n }
+            case "mobileViewDistance":
+                if let n = integer(v, "mobileViewDistance", minimum: 0) { spec.deck.mobileViewDistance = n }
+            case "autoPlayMedia":
+                if let b = flag(v, "autoPlayMedia") { spec.deck.autoPlayMedia = b }
+            case "preloadIframes":
+                if let b = flag(v, "preloadIframes") { spec.deck.preloadIframes = b }
+            case "parallaxBackgroundImage":
+                if let t = text(v, "parallaxBackgroundImage") { spec.deck.parallaxBackgroundImage = t }
+            case "parallaxBackgroundSize":
+                if let t = text(v, "parallaxBackgroundSize") { spec.deck.parallaxBackgroundSize = t }
+            case "parallaxBackgroundRepeat":
+                if let t = text(v, "parallaxBackgroundRepeat") { spec.deck.parallaxBackgroundRepeat = t }
+            case "parallaxBackgroundPosition":
+                if let t = text(v, "parallaxBackgroundPosition") { spec.deck.parallaxBackgroundPosition = t }
+            case "parallaxBackgroundHorizontal":
+                if let d = number(v, "parallaxBackgroundHorizontal") { spec.deck.parallaxBackgroundHorizontal = d }
+            case "parallaxBackgroundVertical":
+                if let d = number(v, "parallaxBackgroundVertical") { spec.deck.parallaxBackgroundVertical = d }
+            case "pdfMaxPagesPerSlide":
+                if let n = integer(v, "pdfMaxPagesPerSlide", minimum: 1) { spec.deck.pdfMaxPagesPerSlide = n }
+            case "pdfSeparateFragments":
+                if let b = flag(v, "pdfSeparateFragments") { spec.deck.pdfSeparateFragments = b }
+            case "pdfPageHeightOffset":
+                if let n = integer(v, "pdfPageHeightOffset") { spec.deck.pdfPageHeightOffset = n }
             case "advanced":
                 guard let am = v as? [String: Any] else {
                     diagnostics.append(.init(severity: .error, source: .muyan, key: k, message: L10n.t("advanced 必须是映射", "advanced must be a mapping")))
@@ -289,7 +419,95 @@ enum MuyanDirectiveParser {
                 diagnostics.append(.init(severity: .error, source: .muyan, key: k, message: "unhandled deck directive '\(k)'"))
             }
         }
+        if let w = explicitWidth { spec.deck.width = w }
+        if let h = explicitHeight { spec.deck.height = h }
+        if sawSize && (explicitWidth != nil || explicitHeight != nil) {
+            warning("size", L10n.t("同时写了 size 和 width/height，宽高以 width/height 为准", "both size and width/height are set; width/height take precedence"))
+        }
+        if let mn = spec.deck.minScale, let mx = spec.deck.maxScale, mn > mx {
+            warning("minScale", L10n.t("minScale 大于 maxScale，缩放范围可能无效", "minScale is greater than maxScale"))
+        }
+        if !spec.advanced.isEmpty {
+            validateAdvancedConfig(spec.advanced, diagnostics: &diagnostics)
+            let explicit = Set(spec.deck.configFields.keys)
+            for k in spec.advanced.keys.sorted() where explicit.contains(k) {
+                warning("advanced.\(k)", L10n.t("advanced.\(k) 覆盖了显式配置的 \(k)", "advanced.\(k) overrides the explicit \(k) setting"))
+            }
+        }
         return spec
+    }
+
+    // MARK: - Advanced (raw Reveal) config validation
+
+    private static let revealBoolKeys: Set<String> = [
+        "controls", "controlsTutorial", "progress", "hash", "history", "hashOneBasedIndex",
+        "respondToHashChanges", "touch", "loop", "rtl", "shuffle", "fragments", "fragmentInURL",
+        "embedded", "help", "pause", "showNotes", "showHiddenSlides", "autoSlideStoppable",
+        "previewLinks", "postMessage", "postMessageEvents", "focusBodyOnPageVisibilityChange",
+        "hideInactiveCursor", "disableLayout", "autoAnimate", "autoAnimateUnmatched"
+    ]
+    private static let revealNumberKeys: Set<String> = [
+        "width", "height", "margin", "minScale", "maxScale", "autoSlide", "autoAnimateDuration",
+        "defaultTiming", "parallaxBackgroundHorizontal", "parallaxBackgroundVertical",
+        "pdfMaxPagesPerSlide", "pdfPageHeightOffset", "viewDistance", "mobileViewDistance",
+        "hideCursorTime"
+    ]
+    private static let revealStringKeys: Set<String> = [
+        "transition", "transitionSpeed", "backgroundTransition", "showSlideNumber", "navigationMode",
+        "controlsLayout", "controlsBackArrows", "autoAnimateEasing", "parallaxBackgroundImage",
+        "parallaxBackgroundSize", "parallaxBackgroundRepeat", "parallaxBackgroundPosition", "display"
+    ]
+    private static let revealKnownKeys: Set<String> = revealBoolKeys.union(revealNumberKeys)
+        .union(revealStringKeys)
+        .union(["slideNumber", "keyboard", "keyboardCondition", "autoAnimateMatcher", "autoAnimateStyles",
+                "autoSlideMethod", "autoPlayMedia", "preloadIframes", "plugins", "dependencies", "katex"])
+
+    static func validateAdvancedConfig(_ dict: [String: Any], diagnostics: inout [DirectiveDiagnostic]) {
+        func warn(_ key: String, _ message: String) {
+            diagnostics.append(.init(severity: .warning, source: .muyan, key: "advanced.\(key)", message: message))
+        }
+        for (k, v) in dict {
+            guard revealKnownKeys.contains(k) else {
+                warn(k, L10n.t("未知的 Reveal 配置项“\(k)”，将被 Reveal 忽略", "unknown Reveal config key '\(k)' (Reveal will ignore it)"))
+                continue
+            }
+            if revealBoolKeys.contains(k) {
+                if doubleValue(v) == nil && boolValue(v) == nil { warn(k, L10n.t("\(k) 应该是 true 或 false", "\(k) should be true or false")) }
+            } else if revealNumberKeys.contains(k) {
+                if doubleValue(v) == nil { warn(k, L10n.t("\(k) 应该是数字", "\(k) should be a number")) }
+            } else if revealStringKeys.contains(k) {
+                if !(v is String) { warn(k, L10n.t("\(k) 应该是字符串", "\(k) should be a string")) }
+            } else {
+                switch k {
+                case "slideNumber":
+                    if !(v is Bool) && boolValue(v) == nil && !(v is String) { warn(k, L10n.t("slideNumber 应该是布尔值或 c/t 等字符串", "slideNumber should be a bool or a pattern string")) }
+                case "keyboard", "keyboardCondition", "katex":
+                    if !(v is Bool) && !(v is [String: Any]) { warn(k, L10n.t("\(k) 应该是布尔值或映射", "\(k) should be a bool or mapping")) }
+                case "autoAnimateStyles", "plugins", "dependencies":
+                    if !(v is [Any]) { warn(k, L10n.t("\(k) 应该是列表", "\(k) should be a list")) }
+                    if k == "plugins" || k == "dependencies" { warn(k, L10n.t("\(k) 由幕演本地管理，进阶配置可能被应用覆盖", "\(k) is managed locally by Muyan and may be overridden")) }
+                case "autoAnimateMatcher", "autoSlideMethod":
+                    warn(k, L10n.t("\(k) 需要 JS 函数，YAML 中无法表达", "\(k) requires a JS function and cannot be set from YAML"))
+                case "autoPlayMedia", "preloadIframes":
+                    if doubleValue(v) == nil && boolValue(v) == nil { warn(k, L10n.t("\(k) 应该是 true 或 false", "\(k) should be true or false")) }
+                default:
+                    break
+                }
+            }
+            // A few high-value value checks.
+            if k == "transition" || k == "backgroundTransition", let s = v as? String, SlideDirectives.validTransition(s).isEmpty {
+                warn(k, L10n.t("无效的转场“\(s)”", "invalid transition '\(s)'"))
+            }
+            if k == "transitionSpeed", let s = v as? String, !["default", "fast", "slow"].contains(s) {
+                warn(k, L10n.t("transitionSpeed 只能是 default / fast / slow", "transitionSpeed must be default, fast, or slow"))
+            }
+            if k == "navigationMode", let s = v as? String, !["default", "linear", "grid"].contains(s) {
+                warn(k, L10n.t("navigationMode 只能是 default / linear / grid", "navigationMode must be default, linear, or grid"))
+            }
+            if k == "showSlideNumber", let s = v as? String, !["all", "speaker", "print"].contains(s) {
+                warn(k, L10n.t("showSlideNumber 只能是 all / speaker / print", "showSlideNumber must be all, speaker, or print"))
+            }
+        }
     }
 
     private static func parseSizeValue(_ value: Any, diagnostics: inout [DirectiveDiagnostic]) -> (Int, Int)? {

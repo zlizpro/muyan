@@ -4,6 +4,8 @@
 
 ## 快照
 
+> 未发布（v0.34.3 之后）：muyan 支持 width/height，补 margin/scale/媒体/视差/PDF 等 Reveal 参数，advanced 增加白名单与类型校验。
+
 > 未发布（v0.34.3 之后）：新手模板 frontmatter 简化为 theme/transition/slideNumber，去掉 muyan 包装与冗余 size。
 
 > 未发布（v0.34.3 之后）：新建演示封面不再硬编码蓝色渐变，跟随所选主题。

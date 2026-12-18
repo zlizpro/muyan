@@ -1258,6 +1258,70 @@ final class PipelineTests: XCTestCase {
         XCTAssertFalse(deck.diagnostics.contains { $0.severity == .error })
     }
 
+    func testMuyanRevealDeckParityAndAdvancedValidation() {
+        let md = """
+        ---
+        muyan:
+          version: 1
+          width: 1024
+          height: 768
+          margin: 0.12
+          minScale: 0.2
+          maxScale: 2
+          viewDistance: 4
+          mobileViewDistance: 2
+          autoPlayMedia: true
+          preloadIframes: false
+          parallaxBackgroundImage: "assets/bg.jpg"
+          parallaxBackgroundSize: "cover"
+          parallaxBackgroundRepeat: "no-repeat"
+          parallaxBackgroundPosition: "center"
+          parallaxBackgroundHorizontal: 100
+          parallaxBackgroundVertical: -50
+          pdfMaxPagesPerSlide: 1
+          pdfSeparateFragments: false
+          pdfPageHeightOffset: -1
+        ---
+        # A
+        """
+        let deck = MarkdownPipeline.render(text: md)
+        XCTAssertFalse(deck.diagnostics.contains { $0.severity == .error })
+        XCTAssertFalse(deck.diagnostics.contains { $0.severity == .warning })
+        XCTAssertEqual((deck.config["width"]?.value as? NSNumber)?.intValue, 1024)
+        XCTAssertEqual((deck.config["height"]?.value as? NSNumber)?.intValue, 768)
+        XCTAssertEqual((deck.config["margin"]?.value as? Double) ?? -1, 0.12, accuracy: 0.0001)
+        XCTAssertEqual((deck.config["minScale"]?.value as? Double) ?? -1, 0.2, accuracy: 0.0001)
+        XCTAssertEqual((deck.config["maxScale"]?.value as? Double) ?? -1, 2, accuracy: 0.0001)
+        XCTAssertEqual(deck.config["autoPlayMedia"]?.value as? Bool, true)
+        XCTAssertEqual(deck.config["preloadIframes"]?.value as? Bool, false)
+        XCTAssertEqual(deck.config["parallaxBackgroundImage"]?.value as? String, "assets/bg.jpg")
+        XCTAssertEqual((deck.config["parallaxBackgroundHorizontal"]?.value as? Double) ?? -999, 100, accuracy: 0.001)
+        XCTAssertEqual((deck.config["parallaxBackgroundVertical"]?.value as? Double) ?? 999, -50, accuracy: 0.001)
+        XCTAssertEqual((deck.config["pdfMaxPagesPerSlide"]?.value as? NSNumber)?.intValue, 1)
+        XCTAssertEqual(deck.config["pdfSeparateFragments"]?.value as? Bool, false)
+        XCTAssertEqual((deck.config["pdfPageHeightOffset"]?.value as? NSNumber)?.intValue, -1)
+        XCTAssertEqual((deck.config["viewDistance"]?.value as? NSNumber)?.intValue, 4)
+
+        // Advanced raw Reveal config passes through when valid.
+        let goodAdv = MarkdownPipeline.render(text: "---\nmuyan:\n  version: 1\n  advanced:\n    margin: 0.15\n    minScale: 0.3\n---\n# A")
+        XCTAssertFalse(goodAdv.diagnostics.contains { $0.severity != .info })
+        XCTAssertEqual((goodAdv.config["margin"]?.value as? Double) ?? -1, 0.15, accuracy: 0.0001)
+        XCTAssertEqual((goodAdv.config["minScale"]?.value as? Double) ?? -1, 0.3, accuracy: 0.0001)
+
+        // Unknown keys, wrong types, JS-only options and explicit conflicts warn.
+        let bad = MarkdownPipeline.render(text: "---\nmuyan:\n  version: 1\n  margin: 0.1\n  advanced:\n    bogusKey: 1\n    margin: 0.2\n    center: maybe\n    autoAnimateMatcher: foo\n---\n# A")
+        let warnings = bad.diagnostics.filter { $0.severity == .warning }
+        XCTAssertTrue(warnings.contains { $0.key == "advanced.bogusKey" })
+        XCTAssertTrue(warnings.contains { $0.key == "advanced.margin" })
+        XCTAssertTrue(warnings.contains { $0.key == "advanced.center" })
+        XCTAssertTrue(warnings.contains { $0.key == "advanced.autoAnimateMatcher" })
+
+        // Mixed top-level and muyan frontmatter warns and lets muyan win.
+        let mixed = MarkdownPipeline.render(text: "---\ntheme: beige\nmuyan:\n  version: 1\n  theme: moon\n---\n# A")
+        XCTAssertTrue(mixed.diagnostics.contains { $0.severity == .warning && $0.key == "theme" })
+        XCTAssertEqual(mixed.config["theme"]?.value as? String, "moon")
+    }
+
     func testDeckDirectivesModel() {
         var diags: [DirectiveDiagnostic] = []
         let raw: [String: Any] = [
