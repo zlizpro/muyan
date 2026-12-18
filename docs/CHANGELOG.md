@@ -1,5 +1,17 @@
 ## 2026-12-18
 
+### 未发布 · 兼容层 Phase 2 代码隔离
+- 新增 Sources/Muyan/Compat/：
+  - MarpCompat.swift（Marp 指令注释/headingDivider/主题与过渡常量）
+  - SlidevCompat.swift（Slidev 块级 frontmatter）
+  - RevealLegacyCompat.swift（`.slide: data-*` 解析）
+- MarkdownPipeline / MarkdownDiagnostics 改为调用 Compat 适配器；解析行为不变
+- MarkdownEditing 移除与 DirectiveRegistry 重复的 canonical 标签映射（导航/速度/滚轮/循环/进度/autoAnimate/codeTheme/width/height/arrowMode 等），改由注册表带来源标签生成
+- 修复速查表兼容分类过滤：兼容分类统一显示 legacy 条目（含 slide-transition），普通分类和「全部」继续隐藏
+- swift test 93/93 + 4/4 通过；未推送
+
+## 2026-12-18
+
 ### 未发布 · 兼容层 Phase 1 净化
 - 普通 frontmatter 补全移除 Marp 旧字段：`marp:`、`header:`、`footer:`、`headingDivider:`、`math:`、`style:`；旧值池同步移除
 - 斜杠菜单移除「兼容语法（旧写法）」整组插入入口；移除「左文右图 img-side」和「原生 pre code-lines」两个已由 canonical 覆盖的条目

@@ -55,7 +55,7 @@ enum MarkdownDiagnostics {
                         }
                     }
                     if key == "headingDivider", !value.isEmpty,
-                       MarkdownPipeline.parseHeadingDivider(value).isEmpty {
+                       MarpCompat.parseHeadingDivider(value).isEmpty {
                         out.append(MarkdownDiagnostic(line: i + 1,
                                                        message: L10n.t("headingDivider 需为 1–6 或级别数组", "headingDivider must be 1–6 or an array of levels"),
                                                        severity: .warning))
@@ -148,7 +148,7 @@ enum MarkdownDiagnostics {
                         for (rawKey, rawVal) in obj {
                             let isSpot = rawKey.hasPrefix("_")
                             let base = isSpot ? String(rawKey.dropFirst()) : rawKey
-                            if isSpot && !MarkdownPipeline.marpLocalDirectiveKeys.contains(base) {
+                            if isSpot && !MarpCompat.localDirectiveKeys.contains(base) {
                                 out.append(MarkdownDiagnostic(line: startLine + 1,
                                                                message: L10n.t("未知 Marp 指令：\(rawKey)", "Unknown Marp directive: \(rawKey)"),
                                                                severity: .warning))
@@ -156,7 +156,7 @@ enum MarkdownDiagnostics {
                             }
                             if base == "transition" {
                                 let val = "\(rawVal)".trimmingCharacters(in: CharacterSet(charactersIn: "\"'")).lowercased()
-                                if !val.isEmpty && !MarkdownPipeline.marpTransitionSet.contains(val) {
+                                if !val.isEmpty && !MarpCompat.transitionSet.contains(val) {
                                     out.append(MarkdownDiagnostic(line: startLine + 1,
                                                                    message: L10n.t("不支持的换页动画：\(val)", "Unsupported transition: \(val)"),
                                                                    severity: .warning))

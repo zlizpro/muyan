@@ -97,18 +97,6 @@ public enum MarkdownPipeline {
 
     private static let gfmExtensionNames = ["strikethrough", "table", "tagfilter", "autolink"]
 
-    static let marpLocalDirectiveKeys: Set<String> = [
-        "class", "layout", "backgroundColor", "backgroundImage", "backgroundSize",
-        "backgroundPosition", "backgroundRepeat", "color", "transition",
-        "header", "footer", "paginate", "style", "autoScaling",
-    ]
-    static let marpGlobalDirectiveKeys: Set<String> = [
-        "marp", "layout", "paginate", "header", "footer", "headingDivider", "style", "math",
-        "backgroundColor", "color", "backgroundGradient",
-    ]
-    private static let marpThemeMap = ["default": "default", "gaia": "gaia", "uncover": "uncover"]
-    static let marpTransitionSet: Set<String> = ["none", "fade", "slide", "convex", "concave", "zoom"]
-
     /// Parse a markdown deck: YAML frontmatter (Yams) + `---` separators
     /// (3+ dashes on their own line) + HTML comments (`<!-- ... -->` →
     /// presenter notes; `<!-- .slide: ... -->` → per-slide meta;
@@ -159,13 +147,13 @@ public enum MarkdownPipeline {
 
         // ── Marp global directives in frontmatter ────────────────────────
         var marpGlobal: [String: String] = [:]
-        for key in Self.marpGlobalDirectiveKeys {
+        for key in MarpCompat.globalDirectiveKeys {
             if let val = config.removeValue(forKey: key) {
                 marpGlobal[key] = Self.directiveString(val)
             }
         }
         if let rawTheme = config["theme"] as? String,
-           let mapped = Self.marpThemeMap[rawTheme.lowercased()] {
+           let mapped = MarpCompat.themeMap[rawTheme.lowercased()] {
             config["theme"] = mapped
         }
         if marpGlobal["marp"] != nil, config["theme"] == nil {
@@ -177,7 +165,7 @@ public enum MarkdownPipeline {
         }
 
         var bodyLines = Array(lines[cursor...])
-        let headingLevels = Self.parseHeadingDivider(marpGlobal["headingDivider"])
+        let headingLevels = MarpCompat.parseHeadingDivider(marpGlobal["headingDivider"])
         if !headingLevels.isEmpty {
             bodyLines = Self.applyHeadingDivider(lines: bodyLines, levels: headingLevels)
         }
@@ -233,11 +221,11 @@ public enum MarkdownPipeline {
                 let t = comment.trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !t.isEmpty else { continue }
                 if t.hasPrefix(".slide:") {
-                    let parsed = Self.parseSlideMeta(String(t.dropFirst(8)))
+                    let parsed = RevealLegacyCompat.parseSlideMeta(String(t.dropFirst(8)))
                     for (k, v) in parsed { explicitMeta[k] = v }
                     continue
                 }
-                if let dirs = Self.parseMarpDirectiveComment(comment) {
+                if let dirs = MarpCompat.parseDirectiveComment(comment) {
                     Self.updateDirectiveState(dirs, carried: &carriedLocal, spot: &spot)
                 } else {
                     notes.append(t)
@@ -260,7 +248,7 @@ public enum MarkdownPipeline {
             }
             if let mn = muyanSlide?.notes, !mn.isEmpty { notes.append(mn) }
             var blockFM: [String: String] = [:]
-            if let fm = Self.extractBlockFrontmatter(&slideLines) { blockFM = fm }
+            if let fm = SlidevCompat.extractBlockFrontmatter(&slideLines) { blockFM = fm }
             var markdown = slideLines.joined(separator: "\n")
             for dirs in Self.extractInlineMarpDirectives(&markdown) {
                 Self.updateDirectiveState(dirs, carried: &carriedLocal, spot: &spot)
@@ -424,7 +412,7 @@ public enum MarkdownPipeline {
         for (rawKey, val) in dirs {
             let isSpot = rawKey.hasPrefix("_")
             let key = isSpot ? String(rawKey.dropFirst()) : rawKey
-            guard marpLocalDirectiveKeys.contains(key) else { continue }
+            guard MarpCompat.localDirectiveKeys.contains(key) else { continue }
             if isSpot {
                 spot[key] = val
             } else {
@@ -446,7 +434,7 @@ public enum MarkdownPipeline {
                 searchStart = close.upperBound
                 continue
             }
-            guard let dirs = parseMarpDirectiveComment(inner) else {
+            guard let dirs = MarpCompat.parseDirectiveComment(inner) else {
                 searchStart = close.upperBound
                 continue
             }
@@ -961,31 +949,6 @@ public enum MarkdownPipeline {
         return result
     }
 
-    /// Slidev-style block frontmatter: a ```yaml block at the very beginning of
-    /// slide content defines that slide's frontmatter. Lines are blanked so
-    /// source line mapping stays stable.
-    private static func extractBlockFrontmatter(_ slideLines: inout [String]) -> [String: String]? {
-        var start: Int?
-        for (i, line) in slideLines.enumerated() {
-            let t = line.trimmingCharacters(in: .whitespaces)
-            if t.isEmpty { continue }
-            if t == "```yaml" || t == "```yml" { start = i }
-            break
-        }
-        guard let start else { return nil }
-        var end: Int?
-        for j in (start + 1)..<slideLines.count {
-            if slideLines[j].trimmingCharacters(in: .whitespaces) == "```" { end = j; break }
-        }
-        guard let end else { return nil }
-        let yaml = Array(slideLines[(start + 1)..<end]).joined(separator: "\n")
-        guard let obj = try? Yams.load(yaml: yaml) as? [String: Any], !obj.isEmpty else { return nil }
-        var out: [String: String] = [:]
-        for (k, v) in obj { out[k] = directiveString(v) }
-        for i in start...end { slideLines[i] = "" }
-        return out
-    }
-
     private static func addClass(_ cls: String, to meta: inout [String: String]) {
         let existing = meta["class"] ?? ""
         if existing.split(separator: " ").map(String.init).contains(cls) { return }
@@ -1225,37 +1188,6 @@ public enum MarkdownPipeline {
             .joined(separator: ", ")
     }
 
-    /// Parse a Marp directive comment body (YAML) into string values. Returns
-    /// nil when the comment doesn't look like a directive (plain notes).
-    static func parseMarpDirectiveComment(_ comment: String) -> [String: String]? {
-        let trimmed = comment.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, !trimmed.hasPrefix(".slide:") else { return nil }
-        // YAML treats an unquoted `#123456` as a comment; quote hex colors so
-        // Marp-style `_backgroundColor: #123456` works naturally.
-        let yaml = trimmed.components(separatedBy: "\n").map { line -> String in
-            guard let colon = line.firstIndex(of: ":") else { return line }
-            let key = line[..<colon].trimmingCharacters(in: .whitespaces)
-            let value = line[line.index(after: colon)...].trimmingCharacters(in: .whitespaces)
-            let lowerKey = key.lowercased()
-            if (lowerKey.hasSuffix("color") || lowerKey == "color"),
-               value.hasPrefix("#"), !value.contains(" "), value.count >= 4 {
-                return "\(key): \"\(value)\""
-            }
-            return line
-        }.joined(separator: "\n")
-        guard let obj = try? Yams.load(yaml: yaml) as? [String: Any], !obj.isEmpty else { return nil }
-        let knownCount = obj.keys.filter { key in
-            let base = key.hasPrefix("_") ? String(key.dropFirst()) : key
-            return marpLocalDirectiveKeys.contains(base)
-        }.count
-        guard knownCount > 0 else { return nil }
-        var out: [String: String] = [:]
-        for (k, v) in obj {
-            out[k] = directiveString(v)
-        }
-        return out
-    }
-
     private static func directiveString(_ value: Any) -> String {
         if let s = value as? String { return s }
         if let b = value as? Bool { return b ? "true" : "false" }
@@ -1282,17 +1214,6 @@ public enum MarkdownPipeline {
         h = h.replacingOccurrences(of: "<p(?: [^>]*)?>", with: "", options: .regularExpression)
         h = h.replacingOccurrences(of: "</p>", with: "", options: .regularExpression)
         return h.trimmingCharacters(in: .newlines).replacingOccurrences(of: "\n", with: " ")
-    }
-
-    static func parseHeadingDivider(_ raw: String?) -> Set<Int> {
-        guard let raw else { return [] }
-        let nums = raw.components(separatedBy: CharacterSet.decimalDigits.inverted).compactMap(Int.init)
-            .filter { (1...6).contains($0) }
-        guard !nums.isEmpty else { return [] }
-        let isList = raw.contains("[") || raw.contains(",")
-        if isList { return Set(nums) }
-        guard let n = nums.first else { return [] }
-        return Set(n...6)
     }
 
     private static func headingLevel(_ line: String) -> Int? {
@@ -1916,7 +1837,7 @@ public enum MarkdownPipeline {
             let inner = String(t.dropFirst(4).dropLast(3)).trimmingCharacters(in: .whitespaces)
             if inner.hasPrefix(".slide:") {
                 metaLines.append(i)
-                for (k, v) in parseSlideMeta(String(inner.dropFirst(8))) { meta[k] = v }
+                for (k, v) in RevealLegacyCompat.parseSlideMeta(String(inner.dropFirst(8))) { meta[k] = v }
             }
             i += 1
         }
@@ -2214,49 +2135,6 @@ public enum MarkdownPipeline {
     }
 
     // MARK: - helpers
-
-    /// `<!-- .slide: data-background="#000" -->` key/value pairs.
-    static func parseSlideMeta(_ text: String) -> [String: String] {
-        var out: [String: String] = [:]
-        // Split key="a, b" pairs on commas outside quotes so CSS gradients and
-        // multi-source media URLs keep their commas.
-        var pairs: [String] = []
-        var cur = ""
-        var quote: Character?
-        for ch in text {
-            if let q = quote {
-                cur.append(ch)
-                if ch == q { quote = nil }
-            } else if ch == "\"" || ch == "'" {
-                quote = ch
-                cur.append(ch)
-            } else if ch == "," {
-                pairs.append(cur)
-                cur = ""
-            } else {
-                cur.append(ch)
-            }
-        }
-        pairs.append(cur)
-        for pair in pairs {
-            let token = pair.trimmingCharacters(in: .whitespaces)
-            guard !token.isEmpty else { continue }
-            guard let eq = token.firstIndex(of: "=") else {
-                // Valueless boolean attribute, e.g. `data-auto-animate`.
-                out[token] = ""
-                continue
-            }
-            let key = token[token.startIndex..<eq].trimmingCharacters(in: .whitespaces)
-            var value = String(token[token.index(after: eq)...]).trimmingCharacters(in: .whitespaces)
-            if value.count >= 2, (value.first == "\"" || value.first == "'") {
-                value = String(value.dropFirst().dropLast())
-            }
-            if !key.isEmpty {
-                out[key] = value
-            }
-        }
-        return out
-    }
 
     static func extractNoteComments(from markdown: String) -> [String] {
         // Mask fenced code blocks so `<!-- -->` examples inside code are not notes.

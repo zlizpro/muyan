@@ -353,7 +353,6 @@ enum MarkdownEditing {
     static func friendlyCompletionTitle(_ candidate: String) -> String {
         let t = candidate.trimmingCharacters(in: .whitespaces)
         let map: [String: (String, String)] = [
-            "autoScaling:": ("自动缩放 · autoScaling", "Auto-scaling · autoScaling"),
             "_autoScaling:": ("仅本页自动缩放 · _autoScaling", "This-slide auto-scaling · _autoScaling"),
             "class:": ("样式类（后续页生效）· class", "Style class (carries forward) · class"),
             "_class:": ("仅本页样式类 · _class", "This-slide style class · _class"),
@@ -399,21 +398,6 @@ enum MarkdownEditing {
             "transition: slide": ("换页动画：平移 · transition: slide", "Transition: Slide · transition: slide"),
             "paginate: true": ("显示页码 · paginate: true", "Show page numbers · paginate: true"),
             "autoScaling: true": ("内容自动缩放 · autoScaling: true", "Auto-fit content · autoScaling: true"),
-            "navigationMode:": ("导航模式 · navigationMode", "Navigation mode · navigationMode"),
-            "transitionSpeed:": ("换页速度 · transitionSpeed", "Transition speed · transitionSpeed"),
-            "mouseWheel:": ("鼠标滚轮翻页 · mouseWheel", "Mouse wheel navigation · mouseWheel"),
-            "loop:": ("循环播放 · loop", "Loop presentation · loop"),
-            "progress:": ("显示进度条 · progress", "Show progress bar · progress"),
-            "showSlideNumber:": ("显示页码范围 · showSlideNumber", "Where to show slide numbers · showSlideNumber"),
-            "autoPlayMedia:": ("进入页面自动播放媒体 · autoPlayMedia", "Autoplay media on slide entry · autoPlayMedia"),
-            "preloadIframes:": ("预加载 iframe · preloadIframes", "Preload iframes · preloadIframes"),
-            "autoAnimateDuration:": ("自动动画时长（秒）· autoAnimateDuration", "Auto-Animate duration (s) · autoAnimateDuration"),
-            "autoAnimateEasing:": ("自动动画缓动 · autoAnimateEasing", "Auto-Animate easing · autoAnimateEasing"),
-            "autoAnimateUnmatched:": ("未匹配元素自动动画 · autoAnimateUnmatched", "Auto-Animate unmatched elements · autoAnimateUnmatched"),
-            "codeTheme:": ("代码高亮主题 · codeTheme", "Code highlight theme · codeTheme"),
-            "width:": ("画布宽度 · width", "Canvas width · width"),
-            "height:": ("画布高度 · height", "Canvas height · height"),
-            "arrowMode:": ("方向键模式 · arrowMode", "Arrow key mode · arrowMode"),
             "slideNumber: c/t": ("页码：当前页 / 总页数 · slideNumber: c/t", "Page numbers: current / total · slideNumber: c/t"),
         ]
         let bareKey = t.hasSuffix(":") ? String(t.dropLast()).trimmingCharacters(in: .whitespaces) : t

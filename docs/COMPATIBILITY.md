@@ -19,6 +19,16 @@
 
 `muyan` 块 > Slidev ```yaml 块 > `<!-- .slide: ... -->` > Marp 单页/延续指令 > 文档 frontmatter `muyan:` > `muyan.defaults` > 顶层 Reveal/Marp/Slidev 配置 > 内置默认。
 
+## 代码位置
+
+兼容解析层已与主流程隔离到 `Sources/Muyan/Compat/`：
+
+- `MarpCompat.swift`：Marp 指令注释解析、headingDivider、Marp 主题/过渡映射常量
+- `SlidevCompat.swift`：Slidev 块级 frontmatter 提取
+- `RevealLegacyCompat.swift`：`<!-- .slide: ... -->` 属性解析
+
+这三层只读、冻结：新功能只进 `muyan` 原生模型；普通补全/斜杠不再插入旧写法，速查兼容分类只读。
+
 ## 明确不承诺
 
 - Slidev 完整 MDC / Vue 组件 / 插槽 / `dragPos`
