@@ -23,7 +23,7 @@
 
 兼容解析层已与主流程隔离到 `Sources/Muyan/Compat/`：
 
-- `MarpCompat.swift`：Marp 指令注释解析、headingDivider、Marp 主题/过渡映射常量
+- `MarpCompat.swift`：Marp 指令注释/延续、headingDivider、主题/过渡常量、fit 标题、分步列表、`![bg]` 背景解析与渲染
 - `SlidevCompat.swift`：Slidev 块级 frontmatter 提取
 - `RevealLegacyCompat.swift`：`<!-- .slide: ... -->` 属性解析
 

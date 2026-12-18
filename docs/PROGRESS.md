@@ -4,6 +4,8 @@
 
 ## 快照
 
+> 未发布（v0.34.3 之后）：兼容层 Phase 2 继续——Marp fit/分步列表/![bg] 背景/指令延续全部迁入 Compat/MarpCompat.swift。
+
 > 未发布（v0.34.3 之后）：兼容层 Phase 2——Marp/Slidev/Reveal legacy 适配器拆到 Compat/，MarkdownEditing 重复标签映射清理，速查兼容分类只读过滤修复。
 
 > 未发布（v0.34.3 之后）：兼容层 Phase 1 净化——旧方言退为只读参考（补全/斜杠不推荐、速查禁插、删冗余 legacy 条目），新增 COMPATIBILITY.md。
