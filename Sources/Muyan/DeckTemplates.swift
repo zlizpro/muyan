@@ -334,7 +334,6 @@ enum DeckTemplates {
           version: 1
           theme: \(theme)
           transition: \(tr)
-          size: "16:9"
           slideNumber: c/t
           globalLayers:
             top: "**幕演 Muyan** · 原生语法"
@@ -401,12 +400,9 @@ enum DeckTemplates {
         Template(id: id, title: title, subtitle: subtitle) { theme, tr in
             var out = """
             ---
-            muyan:
-              version: 1
-              theme: \(theme)
-              transition: \(tr)
-              size: "16:9"
-              slideNumber: c/t
+            theme: \(theme)
+            transition: \(tr)
+            slideNumber: \(SettingsStore.defaultSlideNumber)
             ---
 
             ```muyan

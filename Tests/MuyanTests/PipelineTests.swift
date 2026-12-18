@@ -109,9 +109,13 @@ final class PipelineTests: XCTestCase {
         // Novice templates must let the chosen theme paint the cover; no
         // hard-coded cover gradients should override it.
         for t in DeckTemplates.all where t.id.hasPrefix("novice-") {
-            let d = MarkdownPipeline.render(text: t.build("beige", "fade"))
+            let md = t.build("beige", "fade")
+            let d = MarkdownPipeline.render(text: md)
             XCTAssertFalse(d.slides[0].html.contains("muyan-bg-gradient"), t.id)
             XCTAssertTrue(d.slides[0].meta["class"]?.contains("layout-cover") == true, t.id)
+            // Beginner templates stay simple: plain frontmatter, no wrapper or redundant size.
+            XCTAssertFalse(md.contains("muyan:\n  version"), t.id)
+            XCTAssertFalse(md.contains("size:"), t.id)
         }
         // 经典结构 = 5 slides
         let classic = DeckTemplates.all.first { $0.id == "classic" }!
