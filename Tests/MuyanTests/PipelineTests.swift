@@ -1467,6 +1467,36 @@ final class PipelineTests: XCTestCase {
         }
     }
 
+    func testAllLayoutsComposerAndMigration() {
+        // Every layout's own skeleton maps to non-empty form fields and round-trips.
+        for r in SlideLayoutRecipes.all {
+            let sk = r.skeleton(zh: true, existingTitle: "示例标题")
+            let prefix = r.id == "default" ? "" : "```muyan\nlayout: \(r.id)\n```\n\n"
+            let doc = SlideComposer.parse(source: prefix + sk, recipeID: r.id)
+            let hasValue = doc.values.values.contains { v in
+                switch v {
+                case .text(let t): return !t.trimmingCharacters(in: .whitespaces).isEmpty
+                case .bullets(let a): return !a.isEmpty
+                }
+            }
+            XCTAssertTrue(hasValue, "empty composer fields for \(r.id)")
+            XCTAssertFalse(SlideComposer.serialize(doc).isEmpty, r.id)
+        }
+
+        // Switching to every layout migrates a generic content page without
+        // dropping its title, bullets, image or paragraph.
+        let source = "## 标题\n\n- 一\n- 二\n- 三\n\n![图](assets/a.png)\n\n补充段落"
+        for id in DirectiveRegistry.layoutValues {
+            let prefix = id == "default" ? "" : "```muyan\nlayout: \(id)\n```"
+            let migrated = SlideComposer.migrate(source: source, from: "default", to: id, newPrefix: prefix)
+            let out = SlideComposer.serialize(migrated)
+            XCTAssertTrue(out.contains("标题"), "title lost for \(id): \(out)")
+            XCTAssertTrue(out.contains("一"), "bullet lost for \(id): \(out)")
+            XCTAssertTrue(out.contains("补充段落"), "paragraph lost for \(id): \(out)")
+            XCTAssertTrue(out.contains("assets/a.png"), "image lost for \(id): \(out)")
+        }
+    }
+
     func testDeckDirectivesModel() {
         var diags: [DirectiveDiagnostic] = []
         let raw: [String: Any] = [

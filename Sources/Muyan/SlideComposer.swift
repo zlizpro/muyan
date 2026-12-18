@@ -227,6 +227,11 @@ enum SlideComposer {
                 i += 1
                 continue
             }
+            if t.hasPrefix(":::") {
+                c.leftovers.append(raw)
+                i += 1
+                continue
+            }
             var para: [String] = []
             while i < lines.count {
                 let tt = trim(lines[i])
@@ -456,9 +461,40 @@ enum SlideComposer {
         let oldRightBullets = old.bullets("rightBullets")
         let oldQuote = old.text("quote")
         let oldSource = old.text("source")
-        let oldImagePath = old.text("imagePath")
-        let oldImageCaption = old.text("imageCaption")
-        let oldIframe = old.text("iframe")
+        var oldImagePath = old.text("imagePath")
+        var oldImageCaption = old.text("imageCaption")
+        var oldIframe = old.text("iframe")
+        var oldExtra = old.extra
+
+        func pullImage(from text: String) -> (String, String, String)? {
+            var lines = text.components(separatedBy: "\n")
+            for (i, line) in lines.enumerated() {
+                if let img = parseImageLine(trim(line)) {
+                    lines.remove(at: i)
+                    return (img.0, img.1, lines.joined(separator: "\n"))
+                }
+            }
+            return nil
+        }
+        func pullIframe(from text: String) -> (String, String)? {
+            var lines = text.components(separatedBy: "\n")
+            for (i, line) in lines.enumerated() where line.contains("<iframe") {
+                if let src = extractAttr("src", from: line) {
+                    lines.remove(at: i)
+                    return (src, lines.joined(separator: "\n"))
+                }
+            }
+            return nil
+        }
+        if oldImagePath.isEmpty, let p = pullImage(from: oldExtra) {
+            oldImageCaption = p.0
+            oldImagePath = p.1
+            oldExtra = p.2
+        }
+        if oldIframe.isEmpty, let p = pullIframe(from: oldExtra) {
+            oldIframe = p.0
+            oldExtra = p.1
+        }
 
         let newIDs = Set(new.fields.map { $0.id })
         var allBullets = oldBullets
@@ -467,13 +503,32 @@ enum SlideComposer {
         if newIDs.contains("title") {
             if !oldTitle.isEmpty { new.values["title"] = .text(oldTitle); consumed.insert("title") }
         }
+        let targetHasBullets = newIDs.contains("bullets")
         if newIDs.contains("subtitle") {
-            if !oldSubtitle.isEmpty { new.values["subtitle"] = .text(oldSubtitle); consumed.insert("subtitle") }
+            if !oldSubtitle.isEmpty {
+                new.values["subtitle"] = .text(oldSubtitle); consumed.insert("subtitle")
+            } else if !targetHasBullets && !allBullets.isEmpty {
+                new.values["subtitle"] = .text(allBullets.joined(separator: " · "))
+                if !oldBullets.isEmpty { consumed.insert("bullets") } else {
+                    consumed.insert("leftBullets"); consumed.insert("rightBullets")
+                }
+            } else if !oldQuote.isEmpty {
+                new.values["subtitle"] = .text(oldQuote); consumed.insert("quote")
+            }
         }
         if newIDs.contains("bullets") {
-            if !allBullets.isEmpty {
-                new.values["bullets"] = .bullets(allBullets)
-                if !oldBullets.isEmpty { consumed.insert("bullets") } else {
+            var items = allBullets
+            if items.isEmpty && !oldSubtitle.isEmpty {
+                items = [oldSubtitle]; consumed.insert("subtitle")
+            }
+            if items.isEmpty && !oldQuote.isEmpty {
+                items = oldQuote.components(separatedBy: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+                consumed.insert("quote")
+                if !oldSource.isEmpty { consumed.insert("source") }
+            }
+            if !items.isEmpty {
+                new.values["bullets"] = .bullets(items)
+                if !oldBullets.isEmpty { consumed.insert("bullets") } else if !oldLeftBullets.isEmpty || !oldRightBullets.isEmpty {
                     consumed.insert("leftBullets"); consumed.insert("rightBullets")
                 }
             }
@@ -528,7 +583,7 @@ enum SlideComposer {
         }
 
         var leftovers: [String] = []
-        if !old.extra.isEmpty { leftovers.append(old.extra) }
+        if !oldExtra.isEmpty { leftovers.append(oldExtra) }
         if !oldTitle.isEmpty && !consumed.contains("title") { leftovers.append("# " + oldTitle) }
         if !oldSubtitle.isEmpty && !consumed.contains("subtitle") { leftovers.append(oldSubtitle) }
         if !oldLeftTitle.isEmpty && !consumed.contains("leftTitle") { leftovers.append("**" + oldLeftTitle + "**") }
