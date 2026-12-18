@@ -759,6 +759,7 @@ final class PipelineTests: XCTestCase {
         XCTAssertEqual(arDefault, 16.0 / 9.0, accuracy: 0.001)
         XCTAssertTrue(RevealJSBridge.templateHTML().contains("data-visibility=\"hidden\""))
         XCTAssertTrue(RevealJSBridge.templateHTML().contains("showHiddenSlides: true"))
+        XCTAssertTrue(RevealJSBridge.templateHTML().contains("layout-full > p > img:only-child"))
         for id in ["auto-animate-duration", "auto-animate-easing", "auto-animate-unmatched",
                    "media-video", "media-video-autoplay", "media-audio", "media-iframe",
                    "config-advanced", "config-parallax"] {

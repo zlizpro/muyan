@@ -115,7 +115,10 @@ enum RevealJSBridge {
           .reveal .slides section.layout-fact > h2 { font-size: 3.2em; }
           .reveal .slides section.layout-statement { text-align: center; }
           .reveal .slides section.layout-statement > p { font-size: 1.5em; font-weight: 600; }
-          .reveal .slides section.layout-full { padding: 0 !important; }
+          .reveal .slides section.layout-full { padding: 0 !important; overflow: hidden; }
+          .reveal .slides section.layout-full > p:has(> img:only-child) { margin: 0 !important; padding: 0 !important; width: 100% !important; height: 100% !important; display: block !important; text-align: center; }
+          .reveal .slides section.layout-full > p > img:only-child,
+          .reveal .slides section.layout-full > img { display: block !important; width: 100% !important; height: 100% !important; max-width: none !important; max-height: none !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; object-fit: cover; object-position: center; }
           .reveal .slides section.layout-intro > h1 { font-size: 2.6em; }
           .reveal .slides section.layout-end { text-align: center; }
           .reveal .slides section.layout-big-points > ul,
