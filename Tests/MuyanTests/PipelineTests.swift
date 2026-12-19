@@ -1531,6 +1531,21 @@ final class PipelineTests: XCTestCase {
         XCTAssertTrue(MarkdownEditing.friendlyCompletionTitle("arrowMode: ").contains("幕演扩展"))
         XCTAssertTrue(MarkdownEditing.friendlyCompletionTitle("margin: ").contains("Reveal 原生"))
         XCTAssertTrue(MarkdownEditing.friendlyCompletionTitle("autoAnimateDuration: ").contains("Reveal 原生"))
+        let savedLang = L10n.override
+        L10n.override = .zh
+        XCTAssertTrue(MarkdownEditing.friendlyCompletionTitle("autoAnimate: true").contains("自动动画"))
+        XCTAssertTrue(MarkdownEditing.friendlyCompletionTitle("arrowMode: split").contains("分离"))
+        XCTAssertTrue(MarkdownEditing.friendlyCompletionTitle("codeTheme: zenburn").contains("代码高亮"))
+        XCTAssertTrue(MarkdownEditing.friendlyCompletionTitle("ease-out").contains("缓出"))
+        L10n.override = .en
+        let enDuration = MarkdownEditing.friendlyCompletionTitle("autoAnimateDuration: ")
+        XCTAssertTrue(enDuration.contains("Auto-animate duration"))
+        XCTAssertFalse(enDuration.contains("自动"))
+        XCTAssertTrue(MarkdownEditing.friendlyCompletionTitle("autoAnimate: true").contains("Auto-animate: On"))
+        XCTAssertTrue(MarkdownEditing.friendlyCompletionTitle("arrowMode: split").contains("Arrow keys: Split"))
+        XCTAssertTrue(MarkdownEditing.friendlyCompletionTitle("codeTheme: zenburn").contains("Code theme: Zenburn"))
+        XCTAssertTrue(MarkdownEditing.friendlyCompletionTitle("monokai").contains("Monokai"))
+        L10n.override = savedLang
         let helpEntries = MainActor.assumeIsolated { RevealHelpWindowController.muyanEntries }
         XCTAssertTrue(helpEntries.contains { $0.id == "defaultdiff:canvas" })
     }

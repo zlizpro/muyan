@@ -1,3 +1,12 @@
+## 2026-12-19
+
+### 未发布 · 斜杠补全本地化补全 + 编辑器关闭时收起弹窗
+- 补全标题补齐：autoAnimate: true、arrowMode: split、codeTheme: zenburn、方向键 standard/split、代码主题 monokai/zenburn、autoAnimate 时长/缓动、背景尺寸/位置/平铺等，中文/英文随系统语言切换
+- DirectiveRegistry 新增英文标题/说明表（deck/slide/background/autoAnimate/layers 全部指令），英文界面补全不再回落中文；localizedValueTitle 补齐 codeTheme/size/autoAnimateDuration/Easing/Styles/backgroundSize/Position/Repeat
+- 中文 detail 去英文词：frontmatter 快捷插入 → 文档属性快捷插入（键/值同步）
+- 修复斜杠补全弹窗残留：windowShouldClose 先 closeCompletion，新增 windowWillClose / windowDidResignKey / windowDidMiniaturize 收起补全；CompletionPopup panel hidesOnDeactivate=true
+- swift test 93/93 + 4/4 通过；未推送
+
 ## 2026-12-18
 
 ### 未发布 · 工具栏「⋯」菜单改为分组弹层

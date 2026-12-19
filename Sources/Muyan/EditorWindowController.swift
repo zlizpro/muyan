@@ -2033,21 +2033,21 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
         let bgSizeRoot = NSMenuItem(title: L10n.t("背景尺寸 ▸", "Background Size ▸"), action: nil, keyEquivalent: "")
         let bgSize = NSMenu(title: L10n.t("背景尺寸", "Background Size"))
         for v in ["cover", "contain", "auto"] {
-            add(bgSize, v, #selector(slashMuyanBackgroundField(_:)), "size=\(v)")
+            add(bgSize, DirectiveRegistry.localizedValueTitle(v, key: "backgroundSize"), #selector(slashMuyanBackgroundField(_:)), "size=\(v)")
         }
         bgSizeRoot.submenu = bgSize
         bg.addItem(bgSizeRoot)
         let bgPosRoot = NSMenuItem(title: L10n.t("背景位置 ▸", "Background Position ▸"), action: nil, keyEquivalent: "")
         let bgPos = NSMenu(title: L10n.t("背景位置", "Background Position"))
         for v in ["center", "top", "bottom", "left", "right"] {
-            add(bgPos, v, #selector(slashMuyanBackgroundField(_:)), "position=\(v)")
+            add(bgPos, DirectiveRegistry.localizedValueTitle(v, key: "backgroundPosition"), #selector(slashMuyanBackgroundField(_:)), "position=\(v)")
         }
         bgPosRoot.submenu = bgPos
         bg.addItem(bgPosRoot)
         let bgRepeatRoot = NSMenuItem(title: L10n.t("背景平铺 ▸", "Background Repeat ▸"), action: nil, keyEquivalent: "")
         let bgRepeat = NSMenu(title: L10n.t("背景平铺", "Background Repeat"))
         for v in ["no-repeat", "repeat", "repeat-x", "repeat-y"] {
-            add(bgRepeat, v, #selector(slashMuyanBackgroundField(_:)), "repeat=\(v)")
+            add(bgRepeat, DirectiveRegistry.localizedValueTitle(v, key: "backgroundRepeat"), #selector(slashMuyanBackgroundField(_:)), "repeat=\(v)")
         }
         bgRepeatRoot.submenu = bgRepeat
         bg.addItem(bgRepeatRoot)
@@ -2449,10 +2449,10 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
                 return nil
             }
             let range = NSRange(location: lineStart + start, length: lineUp.length - start)
-            return FrontmatterContext(range: range, candidates: candidates, detail: L10n.t("frontmatter 值", "frontmatter value"))
+            return FrontmatterContext(range: range, candidates: candidates, detail: L10n.t("文档属性值", "frontmatter value"))
         }
         let range = NSRange(location: lineStart + lead, length: lineUp.length - lead)
-        return FrontmatterContext(range: range, candidates: candidates, detail: L10n.t("frontmatter 键", "frontmatter key"))
+        return FrontmatterContext(range: range, candidates: candidates, detail: L10n.t("文档属性键", "frontmatter key"))
     }
 
     private func refreshFrontmatterCompletion() {
@@ -4310,11 +4310,24 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSOutl
     /// audience keeps showing the current slide, the editor stays open and
     /// the presenter view can be reopened.
     func windowShouldClose(_ sender: NSWindow) -> Bool {
+        closeCompletion()
         if presentationMode, AppModel.shared.isPresenting {
             exitPresentationModeKeepingTalk()
             return false
         }
         return true
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        closeCompletion()
+    }
+
+    func windowDidResignKey(_ notification: Notification) {
+        closeCompletion()
+    }
+
+    func windowDidMiniaturize(_ notification: Notification) {
+        closeCompletion()
     }
 
     func toggleSplit() {

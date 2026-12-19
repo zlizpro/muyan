@@ -66,7 +66,7 @@ final class CompletionPopup: NSObject, NSTableViewDataSource, NSTableViewDelegat
         super.init()
         panel.isFloatingPanel = true
         panel.level = .floating
-        panel.hidesOnDeactivate = false
+        panel.hidesOnDeactivate = true
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = true

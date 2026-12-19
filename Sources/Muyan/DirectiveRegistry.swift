@@ -176,6 +176,93 @@ enum DirectiveRegistry {
         guard let d = def(id, scope: scope), !d.allowedValues.isEmpty else { return nil }
         return d.allowedValues
     }
+    /// English labels for directive keys, used by completion titles when the
+    /// active UI language is English. Keyed as "<scope>.<id>".
+    private static let englishLabels: [String: (String, String)] = [
+        "deck.version": ("Syntax version", "Muyan syntax version (currently 1)"),
+        "deck.theme": ("Theme", "Deck theme"),
+        "deck.size": ("Canvas size", "16:9 / 4:3 / 9:16 / 1280x720 / {width,height}"),
+        "deck.width": ("Canvas width", "Logical canvas width (px), alias of size"),
+        "deck.height": ("Canvas height", "Logical canvas height (px), alias of size"),
+        "deck.transition": ("Deck transition", "none / fade / slide / zoom / convex / concave"),
+        "deck.transitionSpeed": ("Transition speed", "default / fast / slow"),
+        "deck.backgroundTransition": ("Background transition", "Background transition effect"),
+        "deck.slideNumber": ("Page numbers", "true / false / c/t / c / t"),
+        "deck.showSlideNumber": ("Page number placement", "all / speaker / print"),
+        "deck.autoSlide": ("Auto-advance interval", "Milliseconds, 0 = off"),
+        "deck.loop": ("Loop", "Return to the first slide after the last"),
+        "deck.rtl": ("Right-to-left", "RTL layout"),
+        "deck.shuffle": ("Shuffle", "Randomize slide order"),
+        "deck.progress": ("Progress bar", "Show presentation progress bar"),
+        "deck.center": ("Center content", "Vertically center slide content"),
+        "deck.navigationMode": ("Navigation mode", "default / linear / grid"),
+        "deck.arrowMode": ("Arrow keys mode", "standard / split"),
+        "deck.mouseWheel": ("Mouse wheel navigation", "Allow wheel to change slides"),
+        "deck.autoScaling": ("Auto scaling", "Shrink overflowing content"),
+        "deck.autoAnimate": ("Default auto-animate", "Global Reveal autoAnimate switch"),
+        "deck.autoAnimateEasing": ("Auto-animate easing", "Global easing, e.g. ease / ease-out"),
+        "deck.autoAnimateDuration": ("Auto-animate duration", "Global duration (seconds)"),
+        "deck.autoAnimateUnmatched": ("Auto-animate unmatched", "Fade unmatched elements"),
+        "deck.autoAnimateStyles": ("Auto-animate styles", "CSS properties to animate"),
+        "deck.codeTheme": ("Code highlight theme", "monokai / zenburn"),
+        "deck.margin": ("Canvas margin", "Reveal margin, e.g. 0.06"),
+        "deck.minScale": ("Minimum scale", "Reveal minScale, e.g. 0.2"),
+        "deck.maxScale": ("Maximum scale", "Reveal maxScale, e.g. 2"),
+        "deck.viewDistance": ("Prerender distance", "Reveal viewDistance"),
+        "deck.mobileViewDistance": ("Mobile prerender distance", "Reveal mobileViewDistance"),
+        "deck.autoPlayMedia": ("Autoplay media", "Reveal autoPlayMedia"),
+        "deck.preloadIframes": ("Preload iframes", "Reveal preloadIframes"),
+        "deck.parallaxBackgroundImage": ("Parallax background image", ""),
+        "deck.parallaxBackgroundSize": ("Parallax background size", ""),
+        "deck.parallaxBackgroundRepeat": ("Parallax background repeat", ""),
+        "deck.parallaxBackgroundPosition": ("Parallax background position", ""),
+        "deck.parallaxBackgroundHorizontal": ("Parallax horizontal speed", ""),
+        "deck.parallaxBackgroundVertical": ("Parallax vertical speed", ""),
+        "deck.pdfMaxPagesPerSlide": ("Max PDF pages per slide", ""),
+        "deck.pdfSeparateFragments": ("Separate PDF fragment pages", ""),
+        "deck.pdfPageHeightOffset": ("PDF page height offset", ""),
+        "deck.marpListFragments": ("List step policy", "auto / always / off"),
+        "deck.globalLayers": ("Global layers", "top / bottom persistent text"),
+        "deck.defaults": ("Slide defaults", "Default directives for all slides"),
+        "deck.advanced": ("Advanced passthrough", "Raw Reveal config"),
+        "slide.version": ("Syntax version", "Currently 1"),
+        "slide.layout": ("Layout", "Slide layout"),
+        "slide.class": ("Style class", "Extra CSS classes"),
+        "slide.background": ("Background", "Color / image / gradient / video / iframe"),
+        "slide.color": ("Text color", "Text color for this slide"),
+        "slide.transition": ("Slide transition", "Transition for this slide"),
+        "slide.visibility": ("Visibility", "normal / hidden / uncounted"),
+        "slide.paginate": ("Page number", "true / false / skip"),
+        "slide.autoScaling": ("Auto scaling", "Auto-scale this slide's content"),
+        "slide.list": ("List mode", "normal / steps"),
+        "slide.autoAnimate": ("Auto-animate", "Bool or config object"),
+        "slide.layers": ("Slide layers", "top / bottom"),
+        "slide.notes": ("Speaker notes", "Notes for this slide"),
+        "background.color": ("Background color", "CSS color"),
+        "background.image": ("Background image", "Relative path or URL"),
+        "background.gradient": ("Gradient background", "CSS gradient"),
+        "background.size": ("Background size", "cover / contain / auto …"),
+        "background.position": ("Background position", "center / top left …"),
+        "background.repeat": ("Background repeat", "no-repeat / repeat …"),
+        "background.opacity": ("Background opacity", "0–1"),
+        "background.video": ("Background video", "Local path or URL"),
+        "background.iframe": ("Background iframe", "Display only, non-interactive"),
+        "background.transition": ("Background transition", "Background transition effect"),
+        "autoAnimate.enabled": ("Enabled", "Toggle auto-animate"),
+        "autoAnimate.duration": ("Duration", "Seconds"),
+        "autoAnimate.easing": ("Easing", "CSS easing or cubic-bezier()"),
+        "autoAnimate.unmatched": ("Unmatched fade", "false disables it"),
+        "autoAnimate.id": ("Group ID", "Isolate animation group"),
+        "autoAnimate.restart": ("Restart matching", "Break continuous animation chain"),
+        "layers.top": ("Top layer", "Text at the top of the slide"),
+        "layers.bottom": ("Bottom layer", "Text at the bottom of the slide"),
+    ]
+
+    static func englishLabels(for id: String, scope: DirectiveScope) -> (title: String, detail: String) {
+        if let pair = englishLabels["\(scope.rawValue).\(id)"] { return pair }
+        return (id, "")
+    }
+
     /// Human-friendly localized label for an enum value; the inserted syntax
     /// still uses the raw `value`.
     static func localizedValueTitle(_ value: String, key: String) -> String {
@@ -216,6 +303,53 @@ enum DirectiveRegistry {
             if let p = map[value] { return L10n.t(p.0, p.1) }
         case "arrowMode":
             return value == "split" ? L10n.t("分离模式（split）", "Split") : L10n.t("标准模式（standard）", "Standard")
+        case "codeTheme":
+            return value == "zenburn" ? L10n.t("Zenburn 配色（zenburn）", "Zenburn (zenburn)") : L10n.t("Monokai 配色（monokai）", "Monokai (monokai)")
+        case "size":
+            let map: [String: (String, String)] = [
+                "16:9": ("宽屏 16:9", "Widescreen 16:9"),
+                "4:3": ("标准 4:3", "Standard 4:3"),
+                "9:16": ("竖屏 9:16", "Portrait 9:16"),
+                "1280x720": ("1280×720", "1280×720"),
+            ]
+            if let p = map[value] { return L10n.t(p.0, p.1) }
+        case "autoAnimateDuration":
+            return L10n.t("\(value) 秒", "\(value)s")
+        case "autoAnimateEasing":
+            let map: [String: (String, String)] = [
+                "ease": ("平滑（ease）", "Ease (ease)"),
+                "linear": ("线性（linear）", "Linear (linear)"),
+                "ease-out": ("缓出（ease-out）", "Ease out (ease-out)"),
+                "ease-in-out": ("缓入缓出（ease-in-out）", "Ease in-out (ease-in-out)"),
+            ]
+            if let p = map[value] { return L10n.t(p.0, p.1) }
+        case "autoAnimateStyles":
+            if value.contains("background-color") { return L10n.t("透明度 + 位移 + 颜色 + 背景色", "Opacity + transform + color + background") }
+            return L10n.t("透明度 + 位移", "Opacity + transform")
+        case "backgroundSize":
+            let map: [String: (String, String)] = [
+                "cover": ("铺满（cover）", "Cover (cover)"),
+                "contain": ("适应（contain）", "Contain (contain)"),
+                "auto": ("原始尺寸（auto）", "Original size (auto)"),
+            ]
+            if let p = map[value] { return L10n.t(p.0, p.1) }
+        case "backgroundPosition":
+            let map: [String: (String, String)] = [
+                "center": ("居中（center）", "Center (center)"),
+                "top": ("顶部（top）", "Top (top)"),
+                "bottom": ("底部（bottom）", "Bottom (bottom)"),
+                "left": ("左侧（left）", "Left (left)"),
+                "right": ("右侧（right）", "Right (right)"),
+            ]
+            if let p = map[value] { return L10n.t(p.0, p.1) }
+        case "backgroundRepeat":
+            let map: [String: (String, String)] = [
+                "no-repeat": ("不平铺（no-repeat）", "No repeat (no-repeat)"),
+                "repeat": ("平铺（repeat）", "Repeat (repeat)"),
+                "repeat-x": ("横向平铺（repeat-x）", "Repeat horizontally (repeat-x)"),
+                "repeat-y": ("纵向平铺（repeat-y）", "Repeat vertically (repeat-y)"),
+            ]
+            if let p = map[value] { return L10n.t(p.0, p.1) }
         case "marpListFragments":
             let map: [String: (String, String)] = [
                 "auto": ("自动兼容（auto）", "Auto"), "always": ("总是分步（always）", "Always"), "off": ("关闭（off）", "Off")

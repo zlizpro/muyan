@@ -399,6 +399,49 @@ enum MarkdownEditing {
             "paginate: true": ("显示页码 · paginate: true", "Show page numbers · paginate: true"),
             "autoScaling: true": ("内容自动缩放 · autoScaling: true", "Auto-fit content · autoScaling: true"),
             "slideNumber: c/t": ("页码：当前页 / 总页数 · slideNumber: c/t", "Page numbers: current / total · slideNumber: c/t"),
+            "muyan:": ("文档配置块 · muyan", "Deck config block · muyan"),
+            "autoAnimate: true": ("自动动画：开启 · autoAnimate: true", "Auto-animate: On · autoAnimate: true"),
+            "arrowMode: split": ("方向键：分离模式 · arrowMode: split", "Arrow keys: Split · arrowMode: split"),
+            "codeTheme: zenburn": ("代码高亮：Zenburn · codeTheme: zenburn", "Code theme: Zenburn · codeTheme: zenburn"),
+            "standard": ("方向键：标准模式 · standard", "Arrow keys: Standard · standard"),
+            "split": ("方向键：分离模式 · split", "Arrow keys: Split · split"),
+            "monokai": ("代码高亮：Monokai · monokai", "Code theme: Monokai · monokai"),
+            "zenburn": ("代码高亮：Zenburn · zenburn", "Code theme: Zenburn · zenburn"),
+            "ease": ("缓动：平滑 · ease", "Easing: Ease · ease"),
+            "linear": ("线性 · linear", "Linear · linear"),
+            "ease-out": ("缓动：缓出 · ease-out", "Easing: Ease out · ease-out"),
+            "ease-in-out": ("缓动：缓入缓出 · ease-in-out", "Easing: Ease in-out · ease-in-out"),
+            "cubic-bezier(0.2, 0.8, 0.2, 1)": ("自定义缓动曲线 · cubic-bezier(0.2, 0.8, 0.2, 1)", "Custom easing · cubic-bezier(0.2, 0.8, 0.2, 1)"),
+            "0.4": ("0.4 秒 · 0.4", "0.4 s · 0.4"),
+            "0.5": ("0.5 秒 · 0.5", "0.5 s · 0.5"),
+            "0.6": ("0.6 秒 · 0.6", "0.6 s · 0.6"),
+            "0.8": ("0.8 秒 · 0.8", "0.8 s · 0.8"),
+            "1": ("1 秒 · 1", "1 s · 1"),
+            "1.5": ("1.5 秒 · 1.5", "1.5 s · 1.5"),
+            "fast": ("快 · fast", "Fast · fast"),
+            "slow": ("慢 · slow", "Slow · slow"),
+            "grid": ("网格 · grid", "Grid · grid"),
+            "all": ("全部页面 · all", "All slides · all"),
+            "speaker": ("仅演讲者视图 · speaker", "Speaker view only · speaker"),
+            "print": ("仅打印 · print", "Print only · print"),
+            "auto": ("自动 · auto", "Auto · auto"),
+            "always": ("总是 · always", "Always · always"),
+            "off": ("关闭 · off", "Off · off"),
+            "16:9": ("宽屏 16:9 · 16:9", "Widescreen 16:9 · 16:9"),
+            "4:3": ("标准 4:3 · 4:3", "Standard 4:3 · 4:3"),
+            "9:16": ("竖屏 9:16 · 9:16", "Portrait 9:16 · 9:16"),
+            "1280x720": ("1280×720 · 1280x720", "1280×720 · 1280x720"),
+            "cover": ("背景尺寸：铺满 · cover", "Background size: Cover · cover"),
+            "contain": ("背景尺寸：适应 · contain", "Background size: Contain · contain"),
+            "center": ("背景位置：居中 · center", "Background position: Center · center"),
+            "top": ("背景位置：顶部 · top", "Background position: Top · top"),
+            "bottom": ("背景位置：底部 · bottom", "Background position: Bottom · bottom"),
+            "left": ("背景位置：左侧 · left", "Background position: Left · left"),
+            "right": ("背景位置：右侧 · right", "Background position: Right · right"),
+            "no-repeat": ("背景平铺：不平铺 · no-repeat", "Background repeat: No repeat · no-repeat"),
+            "repeat": ("背景平铺：平铺 · repeat", "Background repeat: Repeat · repeat"),
+            "repeat-x": ("背景平铺：横向 · repeat-x", "Background repeat: Horizontal · repeat-x"),
+            "repeat-y": ("背景平铺：纵向 · repeat-y", "Background repeat: Vertical · repeat-y"),
         ]
         let bareKey = t.hasSuffix(":") ? String(t.dropLast()).trimmingCharacters(in: .whitespaces) : t
         func originTag() -> String? {
@@ -416,9 +459,14 @@ enum MarkdownEditing {
         }
         for scope in [DirectiveScope.slide, .deck, .background, .autoAnimate, .layers] {
             if let d = DirectiveRegistry.def(bareKey, scope: scope) {
-                let base = d.localizedDetail.isEmpty ? d.localizedTitle : "\(d.localizedTitle) · \(d.localizedDetail)"
                 let tag = d.origin == .muyan ? L10n.t("幕演扩展", "Muyan") : L10n.t("Reveal 原生", "Reveal")
-                return L10n.isZh ? "\(base)（\(d.id)）· \(tag)" : "\(base) (\(d.id)) · \(tag)"
+                if !L10n.isZh {
+                    let en = DirectiveRegistry.englishLabels(for: d.id, scope: scope)
+                    let enBase = en.detail.isEmpty ? en.title : "\(en.title) · \(en.detail)"
+                    return "\(enBase) (\(d.id)) · \(tag)"
+                }
+                let base = d.localizedDetail.isEmpty ? d.localizedTitle : "\(d.localizedTitle) · \(d.localizedDetail)"
+                return "\(base)（\(d.id)）· \(tag)"
             }
         }
         let themes: [String: (String, String)] = [
@@ -538,7 +586,7 @@ enum MarkdownEditing {
                     let cands = snippets.filter { q.isEmpty || $0.lowercased().contains(q) }
                     guard !cands.isEmpty else { return nil }
                     return ContextualSlash(range: NSRange(location: lineStart, length: loc - lineStart),
-                                           candidates: cands, detail: L10n.t("frontmatter 快捷插入", "Frontmatter quick insert"))
+                                           candidates: cands, detail: L10n.t("文档属性快捷插入", "Frontmatter quick insert"))
                 }
                 return nil
             }
